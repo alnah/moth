@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/alnah/moth/internal/browser"
+	"github.com/alnah/moth/internal/oci"
 )
 
 type methodHandler func(
@@ -35,11 +36,17 @@ type Server struct {
 	logger            *slog.Logger
 	pool              *browser.Pool
 	browserBin        string
+	browserImage      string
+	browserSeccomp    string
+	browserIsolation  browser.Isolation
+	runtime           oci.Runtime
 	newBrowserService BrowserServiceFactory
+	newProfileManager func(browser.ManagerOptions) *browser.ProfileManager
 	handlers          map[string]methodHandler
 
 	browserMu sync.Mutex
 	browsers  map[browserServiceKey]*browser.PersistentService
+	managers  map[browserServiceKey]*browser.ProfileManager
 	lastReap  map[browserServiceKey]time.Time
 
 	activityMu   sync.Mutex
@@ -71,6 +78,10 @@ func NewServer(options ServerOptions) *Server {
 	if logger == nil {
 		logger = slog.New(slog.NewTextHandler(io.Discard, nil))
 	}
+	isolation := options.BrowserIsolation
+	if isolation == "" {
+		isolation = browser.IsolationHost
+	}
 	factory := options.PersistentServiceFactory
 	if factory == nil {
 		factory = func(options browser.PersistentServiceOptions) *browser.PersistentService {
@@ -90,14 +101,23 @@ func NewServer(options ServerOptions) *Server {
 		logger:            logger,
 		pool:              options.Pool,
 		browserBin:        options.BrowserBin,
+		browserImage:      options.BrowserImage,
+		browserSeccomp:    options.BrowserSeccompProfile,
+		browserIsolation:  isolation,
+		runtime:           options.Runtime,
 		newBrowserService: factory,
+		newProfileManager: options.ManagerFactory,
 		browsers:          make(map[browserServiceKey]*browser.PersistentService),
+		managers:          make(map[browserServiceKey]*browser.ProfileManager),
 		lastReap:          make(map[browserServiceKey]time.Time),
 		handlers:          make(map[string]methodHandler),
 		lastActivity:      startedAt,
 		callCtx:           callCtx,
 		cancelCalls:       cancelCalls,
 		shutdownCh:        make(chan struct{}),
+	}
+	if server.newProfileManager == nil {
+		server.newProfileManager = browser.NewManager
 	}
 	server.handlers[MethodHealth] = server.handleHealth
 	server.handlers[MethodShutdown] = server.handleShutdown

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/alnah/moth/internal/browser"
+	"github.com/alnah/moth/internal/oci"
 )
 
 const (
@@ -53,6 +54,11 @@ var (
 	ErrDaemonProtocol = errors.New("daemon protocol error")
 	// ErrDaemonMethod reports a valid daemon method that failed.
 	ErrDaemonMethod = errors.New("daemon method failed")
+	// ErrBrowserIsolationUnavailable reports a missing or unusable container runtime.
+	ErrBrowserIsolationUnavailable = errors.New("browser isolation unavailable")
+
+	// DaemonSpecEnv carries the internal daemon spawn spec outside CLI arguments.
+	DaemonSpecEnv = "MOTH_DAEMON_SPEC"
 )
 
 // Runtime describes the durable endpoint and credentials of a running daemon.
@@ -115,35 +121,49 @@ type Endpoint struct {
 
 // DaemonSpec describes how to start a daemon.
 type DaemonSpec struct {
-	RuntimeDir string
-	Version    string
-	BrowserBin string
+	RuntimeDir            string `json:"runtime_dir,omitempty"`
+	Version               string `json:"version,omitempty"`
+	BrowserBin            string `json:"browser_bin,omitempty"`
+	BrowserBackend        string `json:"browser_backend,omitempty"`
+	BrowserIsolation      string `json:"browser_isolation,omitempty"`
+	BrowserImage          string `json:"browser_image,omitempty"`
+	BrowserSeccompProfile string `json:"browser_seccomp_profile,omitempty"`
 }
 
 // ClientOptions configures a daemon client.
 type ClientOptions struct {
-	RuntimeDir  string
-	Version     string
-	BrowserBin  string
-	Executable  string
-	WorkingDir  string
-	StateDirs   browser.StateDirs
-	HTTPClient  *http.Client
-	CommandFunc func(context.Context, DaemonSpec) error
+	RuntimeDir            string
+	Version               string
+	BrowserBin            string
+	BrowserBackend        string
+	BrowserIsolation      string
+	BrowserImage          string
+	BrowserSeccompProfile string
+	Executable            string
+	WorkingDir            string
+	StateDirs             browser.StateDirs
+	HTTPClient            *http.Client
+	CommandFunc           func(context.Context, DaemonSpec) error
 }
 
 // RunOptions configures a daemon process.
 type RunOptions struct {
-	RuntimeDir   string
-	Version      string
-	BrowserBin   string
-	IdleTimeout  time.Duration
-	ReapInterval time.Duration
-	Lifecycle    browser.LifecycleOptions
-	Logger       *slog.Logger
-	LogPath      string
-	LogMaxBytes  int64
-	Pool         *browser.Pool
+	RuntimeDir            string
+	Version               string
+	BrowserBin            string
+	BrowserBackend        string
+	BrowserIsolation      string
+	BrowserImage          string
+	BrowserSeccompProfile string
+	IdleTimeout           time.Duration
+	ReapInterval          time.Duration
+	Lifecycle             browser.LifecycleOptions
+	Logger                *slog.Logger
+	LogPath               string
+	LogMaxBytes           int64
+	Pool                  *browser.Pool
+	OCIRuntime            oci.Runtime
+	OCISelect             func(context.Context, oci.Config) (oci.Runtime, oci.Info, error)
 }
 
 // BrowserServiceFactory creates one persistent browser service.
@@ -159,5 +179,11 @@ type ServerOptions struct {
 	Logger                   *slog.Logger
 	Pool                     *browser.Pool
 	BrowserBin               string
+	BrowserBackend           string
+	BrowserIsolation         browser.Isolation
+	BrowserImage             string
+	BrowserSeccompProfile    string
+	Runtime                  oci.Runtime
 	PersistentServiceFactory BrowserServiceFactory
+	ManagerFactory           func(browser.ManagerOptions) *browser.ProfileManager
 }

@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
@@ -42,7 +43,11 @@ func daemonCommand(ctx context.Context, spec supervisor.DaemonSpec) (*exec.Cmd, 
 	//nolint:gosec,noctx // Executable is os.Executable and the daemon must outlive the CLI context.
 	command := exec.Command(executable, args...)
 	command.SysProcAttr = daemonSysProcAttr()
-	command.Env = daemonEnvironment(os.Environ())
+	environment, err := daemonEnvironmentWithSpec(os.Environ(), spec)
+	if err != nil {
+		return nil, err
+	}
+	command.Env = environment
 	return command, nil
 }
 
@@ -87,6 +92,20 @@ var daemonEnvironmentAllowlist = map[string]struct{}{
 	"XDG_RUNTIME_DIR":         {},
 	"ROD_NO_SANDBOX":          {},
 	"ROD_BROWSER_BIN":         {},
+}
+
+func daemonEnvironmentWithSpec(environment []string, spec supervisor.DaemonSpec) ([]string, error) {
+	filtered := daemonEnvironment(environment)
+	if spec.BrowserBackend == "" && spec.BrowserIsolation == "" &&
+		spec.BrowserImage == "" && spec.BrowserSeccompProfile == "" {
+		return filtered, nil
+	}
+	data, err := json.Marshal(spec)
+	if err != nil {
+		return nil, fmt.Errorf("encode daemon spec: %w", err)
+	}
+	filtered = append(filtered, supervisor.DaemonSpecEnv+"="+string(data))
+	return filtered, nil
 }
 
 func daemonEnvironment(environment []string) []string {

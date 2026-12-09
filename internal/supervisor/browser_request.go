@@ -84,22 +84,18 @@ func resolveClientPath(cwd string, path string) (string, error) {
 	return filepath.Join(cwd, path), nil
 }
 
-func (server *Server) useBrowser(
+func (server *Server) useBrowserProfile(
 	metadata requestMetadata,
+	profile string,
+	autoReap bool,
 	run func(*browser.PersistentService) error,
 ) error {
-	return server.useBrowserWithReap(metadata, true, run)
-}
-
-func (server *Server) useBrowserNoReap(
-	metadata requestMetadata,
-	run func(*browser.PersistentService) error,
-) error {
-	return server.useBrowserWithReap(metadata, false, run)
+	return server.useBrowserWithReap(metadata, profile, autoReap, run)
 }
 
 func (server *Server) useBrowserWithReap(
 	metadata requestMetadata,
+	profile string,
 	autoReap bool,
 	run func(*browser.PersistentService) error,
 ) error {
@@ -114,6 +110,38 @@ func (server *Server) useBrowserWithReap(
 	if server.closed.Load() {
 		return errors.New("daemon closing")
 	}
+	if server.browserIsolation == browser.IsolationContainer {
+		manager := server.managers[key]
+		if manager == nil {
+			manager = server.newProfileManager(browser.ManagerOptions{
+				StateDirs:      dirs,
+				Isolation:      browser.IsolationContainer,
+				Runtime:        server.runtime,
+				Image:          server.browserImage,
+				SeccompProfile: server.browserSeccomp,
+				ServiceOptions: browser.PersistentServiceOptions{
+					BrowserBin: server.browserBin,
+					Lifecycle:  server.lifecycle,
+					Clock:      server.clock,
+					Logger:     server.logger.With("component", "browser"),
+				},
+				ServiceFactory: server.newBrowserService,
+			})
+			if manager == nil {
+				return errors.New("browser manager unavailable")
+			}
+			server.managers[key] = manager
+		}
+		service := manager.ServiceForProfile(profile)
+		if service == nil {
+			return errors.New("browser profile service unavailable")
+		}
+		if autoReap {
+			server.reapManagerOnFirstUse(key, manager)
+		}
+		return run(service)
+	}
+
 	service := server.browsers[key]
 	if service == nil {
 		service = server.newBrowserService(browser.PersistentServiceOptions{
@@ -132,6 +160,18 @@ func (server *Server) useBrowserWithReap(
 		server.reapOnFirstUse(key, service)
 	}
 	return run(service)
+}
+
+func (server *Server) reapManagerOnFirstUse(key browserServiceKey, manager *browser.ProfileManager) {
+	now := server.clock()
+	if last, ok := server.lastReap[key]; ok && now.Sub(last) < defaultFirstUseReapCooldown {
+		return
+	}
+	server.lastReap[key] = now
+	ctx, cancel := context.WithTimeout(context.Background(), defaultReapTimeout)
+	defer cancel()
+	report, err := manager.Reap(ctx, now)
+	server.logReapReport("first_use", report, err)
 }
 
 func (server *Server) reapOnFirstUse(key browserServiceKey, service *browser.PersistentService) {

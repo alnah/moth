@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -23,6 +24,7 @@ var daemonErrorMappings = []struct {
 	err  error
 	code string
 }{
+	{err: supervisor.ErrBrowserIsolationUnavailable, code: "browser_isolation_unavailable"},
 	{err: supervisor.ErrDaemonUnavailable, code: "daemon_unavailable"},
 	{err: supervisor.ErrDaemonVersion, code: "daemon_version_mismatch"},
 	{err: supervisor.ErrDaemonAuth, code: "daemon_unauthorized"},
@@ -58,11 +60,19 @@ func newDaemonRunCommand(rootOptions *rootFlags, daemonOptions *daemonFlags) *co
 			}
 			ctx, stop := daemonSignalContext(cmd.Context())
 			defer stop()
+			spec, err := daemonSpecFromEnvironment()
+			if err != nil {
+				return err
+			}
 			return runDaemon(ctx, supervisor.RunOptions{
-				RuntimeDir: daemonOptions.runtimeDir(),
-				Version:    version,
-				BrowserBin: daemonBrowserBin(browserBin, rootOptions),
-				LogPath:    supervisor.DefaultLogPath(),
+				RuntimeDir:            daemonOptions.runtimeDir(),
+				Version:               version,
+				BrowserBin:            daemonBrowserBin(browserBin, rootOptions),
+				BrowserBackend:        daemonConfigValue(spec.BrowserBackend, rootOptions.Runtime.BrowserBackend),
+				BrowserIsolation:      daemonConfigValue(spec.BrowserIsolation, rootOptions.Runtime.BrowserIsolation),
+				BrowserImage:          daemonConfigValue(spec.BrowserImage, rootOptions.Runtime.BrowserImage),
+				BrowserSeccompProfile: daemonConfigValue(spec.BrowserSeccompProfile, rootOptions.Runtime.BrowserSeccompProfile),
+				LogPath:               supervisor.DefaultLogPath(),
 			})
 		},
 	}
@@ -160,6 +170,25 @@ func daemonErrorCode(err error) (string, bool) {
 		}
 	}
 	return "", false
+}
+
+func daemonSpecFromEnvironment() (supervisor.DaemonSpec, error) {
+	raw, ok := os.LookupEnv(supervisor.DaemonSpecEnv)
+	if !ok || strings.TrimSpace(raw) == "" {
+		return supervisor.DaemonSpec{}, nil
+	}
+	var spec supervisor.DaemonSpec
+	if err := json.Unmarshal([]byte(raw), &spec); err != nil {
+		return supervisor.DaemonSpec{}, fmt.Errorf("decode daemon spec: %w", err)
+	}
+	return spec, nil
+}
+
+func daemonConfigValue(configured string, configValue string) string {
+	if configured != "" {
+		return configured
+	}
+	return configValue
 }
 
 func daemonBrowserBin(configured string, rootOptions *rootFlags) string {

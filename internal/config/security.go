@@ -70,6 +70,9 @@ func parseBrowserSecurityOptions(raw map[string]json.RawMessage, browser *Browse
 		}
 		browser.ApprovalHosts = hosts
 	}
+	if err := parseBrowserRuntimeOptions(raw, browser); err != nil {
+		return err
+	}
 	if data, ok := raw["critical_actions"]; ok {
 		actions, err := parseActionList(data, "browser.critical_actions")
 		if err != nil {
@@ -83,6 +86,31 @@ func parseBrowserSecurityOptions(raw map[string]json.RawMessage, browser *Browse
 			return err
 		}
 		browser.Network = network
+	}
+	return nil
+}
+
+func rawHas(raw map[string]json.RawMessage, field string) bool {
+	_, ok := raw[field]
+	return ok
+}
+
+func parseBrowserRuntimeOptions(raw map[string]json.RawMessage, browser *BrowserConfig) error {
+	if data, ok := raw["image"]; ok {
+		if err := json.Unmarshal(data, &browser.Image); err != nil {
+			return fmt.Errorf("parse JSON config browser.image: %w", err)
+		}
+		if strings.TrimSpace(browser.Image) == "" {
+			return fmt.Errorf("validate config browser.image: must not be empty")
+		}
+	}
+	if data, ok := raw["seccomp_profile"]; ok {
+		if err := json.Unmarshal(data, &browser.SeccompProfile); err != nil {
+			return fmt.Errorf("parse JSON config browser.seccomp_profile: %w", err)
+		}
+		if strings.TrimSpace(browser.SeccompProfile) == "" {
+			return fmt.Errorf("validate config browser.seccomp_profile: must not be empty")
+		}
 	}
 	return nil
 }

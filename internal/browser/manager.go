@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"sync"
+	"time"
 
 	"github.com/alnah/moth/internal/oci"
 )
@@ -18,6 +19,7 @@ type ManagerOptions struct {
 	NetworkName    string
 	SeccompProfile string
 	ServiceOptions PersistentServiceOptions
+	ServiceFactory func(PersistentServiceOptions) *PersistentService
 }
 
 // ProfileManager owns one PersistentService and state directory per profile.
@@ -99,6 +101,54 @@ func (manager *ProfileManager) List(ctx context.Context, scope string) ([]Instan
 	return instances, nil
 }
 
+// ServiceForProfile returns the service for an existing profile or creates one.
+func (manager *ProfileManager) ServiceForProfile(profile string) *PersistentService {
+	profile = normalizedBrowserProfile(profile)
+	manager.mu.Lock()
+	defer manager.mu.Unlock()
+	if err := manager.migrateLocked(); err != nil {
+		return nil
+	}
+	for key, service := range manager.services {
+		if key.Profile == profile {
+			return service
+		}
+	}
+	scope := "local"
+	dirs := ProfileStateDirs(manager.stateDirs, profile)
+	if !stateFileExists(dirs.Local) && stateFileExists(dirs.Global) {
+		scope = "global"
+	}
+	return manager.serviceLocked(InstanceKey{Scope: scope, Profile: profile})
+}
+
+// Reap runs one maintenance pass for every tracked profile.
+func (manager *ProfileManager) Reap(ctx context.Context, now time.Time) (ReapReport, error) {
+	manager.mu.Lock()
+	defer manager.mu.Unlock()
+	report := ReapReport{}
+	var errs []error
+	for key, service := range manager.services {
+		value, err := service.Reap(ctx, now)
+		report.Add(value)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("reap profile %q: %w", key.Profile, err))
+		}
+	}
+	return report, errors.Join(errs...)
+}
+
+// ActiveBrowsers returns the number of tracked profile browsers.
+func (manager *ProfileManager) ActiveBrowsers() int {
+	manager.mu.Lock()
+	defer manager.mu.Unlock()
+	active := 0
+	for _, service := range manager.services {
+		active += service.ActiveBrowsers()
+	}
+	return active
+}
+
 // Shutdown stops every tracked profile browser.
 func (manager *ProfileManager) Shutdown(ctx context.Context) error {
 	manager.mu.Lock()
@@ -140,7 +190,12 @@ func (manager *ProfileManager) serviceLocked(key InstanceKey) *PersistentService
 			SeccompProfile: manager.options.SeccompProfile,
 		})
 	}
-	service := NewPersistentService(options)
+	var service *PersistentService
+	if manager.options.ServiceFactory != nil {
+		service = manager.options.ServiceFactory(options)
+	} else {
+		service = NewPersistentService(options)
+	}
 	manager.services[key] = service
 	return service
 }

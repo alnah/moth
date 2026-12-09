@@ -19,7 +19,7 @@ func (server *Server) handleBrowserStart(
 		return nil, err
 	}
 	var status browser.BrowserStatus
-	err := server.useBrowser(metadata, func(service *browser.PersistentService) error {
+	err := server.useBrowserProfile(metadata, params.Profile, true, func(service *browser.PersistentService) error {
 		var runErr error
 		status, runErr = service.Start(ctx, browser.StartRequest{
 			Scope: params.Scope, Profile: params.Profile, Show: params.Show,
@@ -42,7 +42,7 @@ func (server *Server) handleBrowserStop(
 		return nil, err
 	}
 	var status browser.BrowserStatus
-	err := server.useBrowserNoReap(metadata, func(service *browser.PersistentService) error {
+	err := server.useBrowserProfile(metadata, params.Profile, false, func(service *browser.PersistentService) error {
 		var runErr error
 		status, runErr = service.Stop(ctx, browser.StopRequest{Scope: params.Scope, Profile: params.Profile})
 		return runErr
@@ -63,7 +63,7 @@ func (server *Server) handleBrowserStatus(
 		return nil, err
 	}
 	var status browser.BrowserStatus
-	err := server.useBrowserNoReap(metadata, func(service *browser.PersistentService) error {
+	err := server.useBrowserProfile(metadata, params.Profile, false, func(service *browser.PersistentService) error {
 		var runErr error
 		status, runErr = service.Status(ctx, browser.StatusRequest{Scope: params.Scope, Profile: params.Profile})
 		return runErr
@@ -87,7 +87,7 @@ func (server *Server) handleBrowserConnect(
 		return nil, fmt.Errorf("%w: host_port is required", errInvalidParams)
 	}
 	var status browser.BrowserStatus
-	err := server.useBrowser(metadata, func(service *browser.PersistentService) error {
+	err := server.useBrowserProfile(metadata, "", true, func(service *browser.PersistentService) error {
 		var runErr error
 		status, runErr = service.Connect(ctx, browser.ConnectRequest{
 			Scope:    params.Scope,
@@ -114,7 +114,7 @@ func (server *Server) handleBrowserOpen(
 		return nil, fmt.Errorf("%w: url is required", errInvalidParams)
 	}
 	var page browser.PageInfo
-	err := server.useBrowser(metadata, func(service *browser.PersistentService) error {
+	err := server.useBrowserProfile(metadata, params.ProfileName, true, func(service *browser.PersistentService) error {
 		var runErr error
 		page, runErr = service.OpenPage(ctx, browser.OpenPageRequest{
 			ProfileName: params.ProfileName,
@@ -141,7 +141,7 @@ func (server *Server) handleBrowserPages(
 		return nil, err
 	}
 	var pages []browser.PageInfo
-	err := server.useBrowser(metadata, func(service *browser.PersistentService) error {
+	err := server.useBrowserProfile(metadata, params.ProfileName, true, func(service *browser.PersistentService) error {
 		var runErr error
 		pages, runErr = service.ListPages(ctx, browser.SessionRequest{
 			ProfileName: params.ProfileName,
@@ -169,7 +169,7 @@ func (server *Server) handleBrowserSwitch(
 		return nil, err
 	}
 	var page browser.PageInfo
-	err := server.useBrowser(metadata, func(service *browser.PersistentService) error {
+	err := server.useBrowserProfile(metadata, params.ProfileName, true, func(service *browser.PersistentService) error {
 		var runErr error
 		page, runErr = service.SwitchPage(ctx, browser.PageSelection{
 			ProfileName: params.ProfileName,
@@ -193,7 +193,7 @@ func (server *Server) handleBrowserClosePage(
 	if err := decodeParams(raw, &params); err != nil {
 		return nil, err
 	}
-	err := server.useBrowser(metadata, func(service *browser.PersistentService) error {
+	err := server.useBrowserProfile(metadata, params.ProfileName, true, func(service *browser.PersistentService) error {
 		return service.ClosePage(ctx, browser.PageSelection{
 			ProfileName: params.ProfileName,
 			SessionName: params.SessionName,
@@ -218,7 +218,7 @@ func (server *Server) handleBrowserClick(
 	if strings.TrimSpace(params.Selector) == "" {
 		return nil, fmt.Errorf("%w: selector is required", errInvalidParams)
 	}
-	err := server.useBrowser(metadata, func(service *browser.PersistentService) error {
+	err := server.useBrowserProfile(metadata, params.ProfileName, true, func(service *browser.PersistentService) error {
 		return service.Click(ctx, browser.InteractionRequest{
 			ProfileName: params.ProfileName,
 			SessionName: params.SessionName,
@@ -244,7 +244,7 @@ func (server *Server) handleBrowserInput(
 	if strings.TrimSpace(params.Selector) == "" {
 		return nil, fmt.Errorf("%w: selector is required", errInvalidParams)
 	}
-	err := server.useBrowser(metadata, func(service *browser.PersistentService) error {
+	err := server.useBrowserProfile(metadata, params.ProfileName, true, func(service *browser.PersistentService) error {
 		return service.Input(ctx, browser.InputRequest{
 			ProfileName: params.ProfileName,
 			SessionName: params.SessionName,
@@ -275,7 +275,7 @@ func (server *Server) handleBrowserWait(
 	if state != browser.WaitAttached && state != browser.WaitVisible {
 		return nil, fmt.Errorf("%w: invalid wait state", errInvalidParams)
 	}
-	err := server.useBrowser(metadata, func(service *browser.PersistentService) error {
+	err := server.useBrowserProfile(metadata, params.ProfileName, true, func(service *browser.PersistentService) error {
 		return service.Wait(ctx, browser.WaitRequest{
 			ProfileName: params.ProfileName,
 			SessionName: params.SessionName,
@@ -300,7 +300,7 @@ func (server *Server) handleBrowserAccessibility(
 		return nil, err
 	}
 	var tree browser.AccessibilityTree
-	err := server.useBrowser(metadata, func(service *browser.PersistentService) error {
+	err := server.useBrowserProfile(metadata, params.ProfileName, true, func(service *browser.PersistentService) error {
 		var runErr error
 		tree, runErr = service.AccessibilityTree(ctx, browser.AccessibilityRequest{
 			ProfileName: params.ProfileName,
@@ -326,7 +326,7 @@ func (server *Server) handleBrowserChallenge(
 		return nil, err
 	}
 	var challenge browser.ManualChallengeResult
-	err := server.useBrowser(metadata, func(service *browser.PersistentService) error {
+	err := server.useBrowserProfile(metadata, params.ProfileName, true, func(service *browser.PersistentService) error {
 		var runErr error
 		challenge, runErr = service.DetectManualChallenge(ctx, browser.ManualChallengeRequest{
 			ProfileName: params.ProfileName,
@@ -359,7 +359,7 @@ func (server *Server) handleBrowserDownload(
 		return nil, err
 	}
 	var captured browser.CapturedDownload
-	err = server.useBrowser(metadata, func(service *browser.PersistentService) error {
+	err = server.useBrowserProfile(metadata, params.ProfileName, true, func(service *browser.PersistentService) error {
 		var runErr error
 		captured, runErr = service.Download(ctx, browser.DownloadRequest{
 			ProfileName: params.ProfileName,
@@ -394,7 +394,7 @@ func (server *Server) handleBrowserPrune(
 		return nil, err
 	}
 	var report browser.ReapReport
-	err := server.useBrowserNoReap(metadata, func(service *browser.PersistentService) error {
+	err := server.useBrowserProfile(metadata, params.Profile, false, func(service *browser.PersistentService) error {
 		var runErr error
 		report, runErr = service.Prune(ctx, browser.MaintenanceOptions{
 			Profile: params.Profile, DryRun: params.DryRun,
@@ -418,7 +418,7 @@ func (server *Server) handleBrowserReap(
 		return nil, err
 	}
 	var report browser.ReapReport
-	err := server.useBrowserNoReap(metadata, func(service *browser.PersistentService) error {
+	err := server.useBrowserProfile(metadata, params.Profile, false, func(service *browser.PersistentService) error {
 		var runErr error
 		report, runErr = service.ReapAll(ctx, browser.ReapOptions{
 			All:    params.All,

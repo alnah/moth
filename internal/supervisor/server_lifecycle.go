@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sort"
 	"time"
 
 	"github.com/alnah/moth/internal/browser"
@@ -28,6 +29,13 @@ func (server *Server) Reap(ctx context.Context) (browser.ReapReport, error) {
 		report.Add(value)
 		if err != nil {
 			errs = append(errs, fmt.Errorf("reap browser %s/%s: %w", key.Local, key.Global, err))
+		}
+	}
+	for _, key := range sortedManagerKeys(server.managers) {
+		value, err := server.managers[key].Reap(ctx, now)
+		report.Add(value)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("reap profile browser %s/%s: %w", key.Local, key.Global, err))
 		}
 	}
 	server.logReapReport("periodic", report, errors.Join(errs...))
@@ -124,6 +132,12 @@ func (server *Server) Close() error {
 			}
 		}
 		clear(server.browsers)
+		for _, key := range sortedManagerKeys(server.managers) {
+			if err := server.managers[key].Shutdown(ctx); err != nil {
+				errs = append(errs, fmt.Errorf("close profile browser %s/%s: %w", key.Local, key.Global, err))
+			}
+		}
+		clear(server.managers)
 		server.browserMu.Unlock()
 		if server.pool != nil {
 			errs = append(errs, server.pool.Close())
@@ -170,5 +184,22 @@ func (server *Server) activeBrowsers() int {
 	for _, service := range server.browsers {
 		active += service.ActiveBrowsers()
 	}
+	for _, manager := range server.managers {
+		active += manager.ActiveBrowsers()
+	}
 	return active
+}
+
+func sortedManagerKeys(managers map[browserServiceKey]*browser.ProfileManager) []browserServiceKey {
+	keys := make([]browserServiceKey, 0, len(managers))
+	for key := range managers {
+		keys = append(keys, key)
+	}
+	sort.Slice(keys, func(i, j int) bool {
+		if keys[i].Local != keys[j].Local {
+			return keys[i].Local < keys[j].Local
+		}
+		return keys[i].Global < keys[j].Global
+	})
+	return keys
 }

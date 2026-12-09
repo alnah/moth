@@ -29,13 +29,19 @@ type BrowserConfig struct {
 	Mode            string        `json:"mode,omitempty"`
 	ApprovalHosts   []string      `json:"approval_hosts,omitempty"`
 	CriticalActions []string      `json:"critical_actions,omitempty"`
+	Image           string        `json:"image,omitempty"`
+	SeccompProfile  string        `json:"seccomp_profile,omitempty"`
 	Network         NetworkConfig `json:"network"`
 }
 
 // FileConfigPresence reports fields explicitly present in the config file.
 type FileConfigPresence struct {
-	BrowserBin bool
-	Limits     LimitsConfigPresence
+	BrowserBin            bool
+	BrowserBackend        bool
+	BrowserIsolation      bool
+	BrowserImage          bool
+	BrowserSeccompProfile bool
+	Limits                LimitsConfigPresence
 }
 
 // LimitsConfigPresence reports limit fields explicitly present in the config file.
@@ -76,6 +82,10 @@ func LoadFile(path string) (FileConfig, error) {
 		}
 		fileConfig.Browser = browser
 		fileConfig.Presence.BrowserBin = present.BrowserBin
+		fileConfig.Presence.BrowserBackend = present.BrowserBackend
+		fileConfig.Presence.BrowserIsolation = present.BrowserIsolation
+		fileConfig.Presence.BrowserImage = present.BrowserImage
+		fileConfig.Presence.BrowserSeccompProfile = present.BrowserSeccompProfile
 	}
 	if data, ok := raw["limits"]; ok {
 		limitOptions, present, err := parseFileLimits(data)
@@ -111,6 +121,8 @@ func parseFileBrowserOptions(data json.RawMessage) (BrowserConfig, FileConfigPre
 		"mode":             {},
 		"approval_hosts":   {},
 		"critical_actions": {},
+		"image":            {},
+		"seccomp_profile":  {},
 		"network":          {},
 	}
 	if err := rejectUnsupportedConfigFields(raw, allowed, "browser"); err != nil {
@@ -131,6 +143,10 @@ func parseFileBrowserOptions(data json.RawMessage) (BrowserConfig, FileConfigPre
 	if err := parseBrowserSecurityOptions(raw, &browser); err != nil {
 		return BrowserConfig{}, FileConfigPresence{}, err
 	}
+	present.BrowserBackend = rawHas(raw, "backend")
+	present.BrowserIsolation = rawHas(raw, "isolation")
+	present.BrowserImage = rawHas(raw, "image")
+	present.BrowserSeccompProfile = rawHas(raw, "seccomp_profile")
 
 	return browser, present, nil
 }

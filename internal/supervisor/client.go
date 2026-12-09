@@ -166,9 +166,13 @@ func (client *Client) startDaemonLocked(ctx context.Context) (Health, error) {
 		return Health{}, fmt.Errorf("%w: no daemon command configured", ErrDaemonUnavailable)
 	}
 	spec := DaemonSpec{
-		RuntimeDir: client.options.RuntimeDir,
-		Version:    client.options.Version,
-		BrowserBin: client.options.BrowserBin,
+		RuntimeDir:            client.options.RuntimeDir,
+		Version:               client.options.Version,
+		BrowserBin:            client.options.BrowserBin,
+		BrowserBackend:        client.options.BrowserBackend,
+		BrowserIsolation:      client.options.BrowserIsolation,
+		BrowserImage:          client.options.BrowserImage,
+		BrowserSeccompProfile: client.options.BrowserSeccompProfile,
 	}
 	if startErr := client.options.CommandFunc(ctx, spec); startErr != nil {
 		return Health{}, fmt.Errorf("%w: %w", ErrDaemonUnavailable, startErr)
