@@ -78,8 +78,11 @@ func newDaemonRunCommand(rootOptions *rootFlags, daemonOptions *daemonFlags) *co
 				BrowserMode:            daemonConfigValue(spec.BrowserMode, rootOptions.Runtime.BrowserMode),
 				BrowserApprovalHosts:   daemonConfigList(spec.BrowserApprovalHosts, rootOptions.Runtime.BrowserApprovalHosts),
 				BrowserCriticalActions: daemonConfigList(spec.BrowserCriticalActions, rootOptions.Runtime.BrowserCriticalActions),
+				BrowserAllowHosts:      daemonConfigList(spec.BrowserAllowHosts, rootOptions.Runtime.BrowserAllowHosts),
+				BrowserAllowPorts:      daemonConfigIntList(spec.BrowserAllowPorts, rootOptions.Runtime.BrowserAllowPorts),
 				BrowserImage:           daemonConfigValue(spec.BrowserImage, rootOptions.Runtime.BrowserImage),
 				BrowserSeccompProfile:  daemonConfigValue(spec.BrowserSeccompProfile, rootOptions.Runtime.BrowserSeccompProfile),
+				AuditDir:               audit.DefaultDir(),
 				LogPath:                supervisor.DefaultLogPath(),
 			})
 		},
@@ -193,6 +196,13 @@ func daemonSpecFromEnvironment() (supervisor.DaemonSpec, error) {
 }
 
 func daemonConfigList(configured []string, configValue []string) []string {
+	if len(configured) > 0 {
+		return configured
+	}
+	return configValue
+}
+
+func daemonConfigIntList(configured []int, configValue []int) []int {
 	if len(configured) > 0 {
 		return configured
 	}

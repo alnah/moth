@@ -98,7 +98,8 @@ func daemonEnvironmentWithSpec(environment []string, spec supervisor.DaemonSpec)
 	filtered := daemonEnvironment(environment)
 	if spec.BrowserBackend == "" && spec.BrowserIsolation == "" &&
 		spec.BrowserMode == "" && len(spec.BrowserApprovalHosts) == 0 &&
-		len(spec.BrowserCriticalActions) == 0 && spec.BrowserImage == "" &&
+		len(spec.BrowserCriticalActions) == 0 && len(spec.BrowserAllowHosts) == 0 &&
+		len(spec.BrowserAllowPorts) == 0 && spec.BrowserImage == "" &&
 		spec.BrowserSeccompProfile == "" {
 		return filtered, nil
 	}

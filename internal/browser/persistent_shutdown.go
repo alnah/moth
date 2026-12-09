@@ -37,6 +37,7 @@ func (service *PersistentService) Shutdown(ctx context.Context) error {
 		service.invalidateConnection(scope)
 		service.deleteBrowser(scope)
 	}
+	errs = append(errs, service.closeLauncher(ctx))
 	return errors.Join(errs...)
 }
 

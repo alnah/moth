@@ -127,6 +127,8 @@ type defaultDependencyOptions struct {
 	BrowserMode            string
 	BrowserApprovalHosts   []string
 	BrowserCriticalActions []string
+	BrowserAllowHosts      []string
+	BrowserAllowPorts      []int
 	BrowserImage           string
 	BrowserSeccompProfile  string
 }
@@ -158,6 +160,8 @@ func (runtime *defaultDependencyRuntime) fill(deps *Dependencies) {
 		BrowserMode:            runtime.options.Runtime.BrowserMode,
 		BrowserApprovalHosts:   runtime.options.Runtime.BrowserApprovalHosts,
 		BrowserCriticalActions: runtime.options.Runtime.BrowserCriticalActions,
+		BrowserAllowHosts:      runtime.options.Runtime.BrowserAllowHosts,
+		BrowserAllowPorts:      runtime.options.Runtime.BrowserAllowPorts,
 		BrowserImage:           runtime.options.Runtime.BrowserImage,
 		BrowserSeccompProfile:  runtime.options.Runtime.BrowserSeccompProfile,
 	})
@@ -218,6 +222,8 @@ func defaultDependencies(options defaultDependencyOptions) defaultDependencySet 
 		BrowserMode:            options.BrowserMode,
 		BrowserApprovalHosts:   options.BrowserApprovalHosts,
 		BrowserCriticalActions: options.BrowserCriticalActions,
+		BrowserAllowHosts:      options.BrowserAllowHosts,
+		BrowserAllowPorts:      options.BrowserAllowPorts,
 		BrowserImage:           options.BrowserImage,
 		BrowserSeccompProfile:  options.BrowserSeccompProfile,
 		CommandFunc:            startDaemonProcess,

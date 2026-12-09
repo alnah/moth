@@ -44,6 +44,8 @@ type FileConfigPresence struct {
 	BrowserCriticalActions bool
 	BrowserImage           bool
 	BrowserSeccompProfile  bool
+	BrowserAllowHosts      bool
+	BrowserAllowPorts      bool
 	Limits                 LimitsConfigPresence
 }
 
@@ -92,6 +94,8 @@ func LoadFile(path string) (FileConfig, error) {
 		fileConfig.Presence.BrowserMode = present.BrowserMode
 		fileConfig.Presence.BrowserApprovalHosts = present.BrowserApprovalHosts
 		fileConfig.Presence.BrowserCriticalActions = present.BrowserCriticalActions
+		fileConfig.Presence.BrowserAllowHosts = present.BrowserAllowHosts
+		fileConfig.Presence.BrowserAllowPorts = present.BrowserAllowPorts
 	}
 	if data, ok := raw["limits"]; ok {
 		limitOptions, present, err := parseFileLimits(data)
@@ -156,6 +160,13 @@ func parseFileBrowserOptions(data json.RawMessage) (BrowserConfig, FileConfigPre
 	present.BrowserMode = rawHas(raw, "mode")
 	present.BrowserApprovalHosts = rawHas(raw, "approval_hosts")
 	present.BrowserCriticalActions = rawHas(raw, "critical_actions")
+	if network, ok := raw["network"]; ok {
+		var rawNetwork map[string]json.RawMessage
+		if err := json.Unmarshal(network, &rawNetwork); err == nil {
+			present.BrowserAllowHosts = rawHas(rawNetwork, "allow_hosts")
+			present.BrowserAllowPorts = rawHas(rawNetwork, "allow_ports")
+		}
+	}
 
 	return browser, present, nil
 }

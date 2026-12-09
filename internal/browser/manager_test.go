@@ -157,6 +157,7 @@ func TestContainerLauncherBuildsHardenedContainer(t *testing.T) {
 		SeccompProfile: "/etc/moth/seccomp.json",
 		HTTPClient:     server.Client(),
 		CDPTimeout:     time.Second,
+		ProxyProbe:     func(context.Context, string, int) error { return nil },
 	})
 	result, err := launcher.LaunchBrowser(ctx, LaunchRequest{
 		Scope: "local", Profile: "research", InstanceID: "instance-12345678", DataDir: t.TempDir(),
@@ -167,18 +168,28 @@ func TestContainerLauncherBuildsHardenedContainer(t *testing.T) {
 	if result.ContainerID != "container-id" || result.DebugURL == "" || result.Isolation != IsolationContainer {
 		t.Fatalf("LaunchBrowser() = %#v", result)
 	}
-	if len(runtime.networkSpecs) != 1 || !runtime.networkSpecs[0].Internal {
+	if len(runtime.networkSpecs) != 2 || !runtime.networkSpecs[0].Internal || runtime.networkSpecs[1].Internal {
 		t.Fatalf("network specs = %#v", runtime.networkSpecs)
 	}
-	if len(runtime.containerSpecs) != 1 {
+	if len(runtime.containerSpecs) != 2 {
 		t.Fatalf("container specs = %#v", runtime.containerSpecs)
 	}
-	spec := runtime.containerSpecs[0]
+	proxySpec := runtime.containerSpecs[0]
+	if proxySpec.Labels["moth.role"] != "egress-proxy" || len(proxySpec.Networks) != 2 ||
+		!containsAny(strings.Join(proxySpec.Networks, " "), "moth-internal") ||
+		!containsAny(strings.Join(proxySpec.Networks, " "), "moth-external") {
+		t.Fatalf("proxy spec = %#v", proxySpec)
+	}
+	spec := runtime.containerSpecs[1]
 	if spec.ReadOnly != true || spec.PidsLimit != 512 || len(spec.CapDrop) != 1 || spec.CapDrop[0] != "ALL" {
 		t.Fatalf("container security = %#v", spec)
 	}
 	if spec.UserNS != "keep-id" || spec.User != "1000:1000" || len(spec.Networks) != 1 {
 		t.Fatalf("container identity = %#v", spec)
+	}
+	proxyName := egressProxyName(LaunchRequest{Scope: "local", Profile: "research"})
+	if !containsAny(strings.Join(spec.Command, " "), "--proxy-server=http://"+proxyName+":8080") {
+		t.Fatalf("browser proxy command = %#v", spec.Command)
 	}
 	if len(spec.Publish) != 1 || spec.Publish[0].HostIP != "127.0.0.1" || spec.Publish[0].HostPort != 0 {
 		t.Fatalf("container publish = %#v", spec.Publish)
@@ -239,4 +250,50 @@ func serverPort(t *testing.T, server *httptest.Server) int {
 
 func matchString(values []string, want string) bool {
 	return slices.Contains(values, want)
+}
+
+func TestProfileManagerReapAndShutdownCloseLauncher(t *testing.T) {
+	launcher := &closingPersistentLauncher{}
+	manager := NewManager(ManagerOptions{
+		StateDirs: newTestStateDirs(t), Isolation: IsolationContainer,
+		ServiceOptions: PersistentServiceOptions{Launcher: launcher},
+	})
+	service := manager.ServiceForProfile("research")
+	if service == nil {
+		t.Fatal("ServiceForProfile() = nil")
+	}
+	if _, err := manager.Reap(context.Background(), time.Now()); err != nil {
+		t.Fatalf("Reap() error = %v", err)
+	}
+	if launcher.closes != 1 {
+		t.Fatalf("Reap closer calls = %d, want 1", launcher.closes)
+	}
+	if err := manager.Shutdown(context.Background()); err != nil {
+		t.Fatalf("Shutdown() error = %v", err)
+	}
+	if launcher.closes != 2 {
+		t.Fatalf("Shutdown closer calls = %d, want 2", launcher.closes)
+	}
+}
+
+func TestProfileManagersCloseOnlyOwnProxy(t *testing.T) {
+	first := &closingPersistentLauncher{}
+	second := &closingPersistentLauncher{}
+	firstManager := NewManager(ManagerOptions{
+		StateDirs: newTestStateDirs(t), Isolation: IsolationContainer,
+		ServiceOptions: PersistentServiceOptions{Launcher: first},
+	})
+	secondManager := NewManager(ManagerOptions{
+		StateDirs: newTestStateDirs(t), Isolation: IsolationContainer,
+		ServiceOptions: PersistentServiceOptions{Launcher: second},
+	})
+	if firstManager.ServiceForProfile("research") == nil || secondManager.ServiceForProfile("research") == nil {
+		t.Fatal("ServiceForProfile() returned nil")
+	}
+	if err := firstManager.Stop(context.Background(), InstanceKey{Scope: "local", Profile: "research"}); err != nil {
+		t.Fatalf("firstManager.Stop() error = %v", err)
+	}
+	if first.closes != 1 || second.closes != 0 {
+		t.Fatalf("closer calls first=%d second=%d, want 1/0", first.closes, second.closes)
+	}
 }

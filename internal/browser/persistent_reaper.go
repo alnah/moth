@@ -29,6 +29,9 @@ func (service *PersistentService) Reap(ctx context.Context, now time.Time) (Reap
 			errs = append(errs, persistErr)
 		}
 	}
+	if len(service.browsers) == 0 {
+		errs = append(errs, service.closeLauncher(ctx))
+	}
 	return report, errors.Join(errs...)
 }
 

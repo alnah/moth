@@ -11,6 +11,7 @@ func TestLoadFilePhase3ContainerFieldsAndMerge(t *testing.T) {
 			"mode": "approval",
 			"approval_hosts": ["example.org"],
 			"critical_actions": ["input", "download"],
+			"network": {"allow_hosts": ["api.example.org"], "allow_ports": [443, 8443]},
 			"image": "moth/browser:test",
 			"seccomp_profile": "/etc/moth/seccomp.json"
 		}
@@ -24,8 +25,12 @@ func TestLoadFilePhase3ContainerFieldsAndMerge(t *testing.T) {
 		got.Browser.SeccompProfile != "/etc/moth/seccomp.json" {
 		t.Fatalf("LoadFile() browser = %#v", got.Browser)
 	}
+	if got.Browser.Network.AllowHosts[0] != "api.example.org" || got.Browser.Network.AllowPorts[1] != 8443 {
+		t.Fatalf("LoadFile() network = %#v", got.Browser.Network)
+	}
 	if !got.Presence.BrowserBackend || !got.Presence.BrowserIsolation || !got.Presence.BrowserMode ||
 		!got.Presence.BrowserApprovalHosts || !got.Presence.BrowserCriticalActions ||
+		!got.Presence.BrowserAllowHosts || !got.Presence.BrowserAllowPorts ||
 		!got.Presence.BrowserImage || !got.Presence.BrowserSeccompProfile {
 		t.Fatalf("LoadFile() presence = %#v", got.Presence)
 	}
@@ -43,12 +48,14 @@ func TestLoadFilePhase3ContainerFieldsAndMerge(t *testing.T) {
 	merged, applied := MergeFileConfig(base, got, FieldSet{})
 	if merged.BrowserBackend != "podman" || merged.BrowserIsolation != "container" ||
 		merged.BrowserMode != "approval" || len(merged.BrowserApprovalHosts) != 1 ||
-		len(merged.BrowserCriticalActions) != 2 || merged.BrowserImage != "moth/browser:test" ||
+		len(merged.BrowserCriticalActions) != 2 || len(merged.BrowserAllowHosts) != 1 ||
+		len(merged.BrowserAllowPorts) != 2 || merged.BrowserImage != "moth/browser:test" ||
 		merged.BrowserSeccompProfile != "/etc/moth/seccomp.json" {
 		t.Fatalf("MergeFileConfig() = %#v", merged)
 	}
 	if !applied.BrowserBackend || !applied.BrowserIsolation || !applied.BrowserMode ||
 		!applied.BrowserApprovalHosts || !applied.BrowserCriticalActions ||
+		!applied.BrowserAllowHosts || !applied.BrowserAllowPorts ||
 		!applied.BrowserImage || !applied.BrowserSeccompProfile {
 		t.Fatalf("MergeFileConfig() applied = %#v", applied)
 	}

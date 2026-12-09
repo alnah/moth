@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/alnah/moth/internal/audit"
 	"github.com/alnah/moth/internal/supervisor"
 )
 
@@ -20,6 +21,8 @@ func TestDaemonCommandPropagatesContainerConfigThroughEnvironment(t *testing.T) 
 		BrowserMode:            "approval",
 		BrowserApprovalHosts:   []string{"example.org"},
 		BrowserCriticalActions: []string{"input"},
+		BrowserAllowHosts:      []string{"example.org"},
+		BrowserAllowPorts:      []int{443, 8443},
 		BrowserImage:           "moth/browser:test",
 		BrowserSeccompProfile:  "/etc/moth/seccomp.json",
 	}
@@ -56,7 +59,8 @@ func TestDaemonCommandPropagatesContainerConfigThroughEnvironment(t *testing.T) 
 	}
 	if got.BrowserBackend != spec.BrowserBackend || got.BrowserIsolation != spec.BrowserIsolation ||
 		got.BrowserMode != spec.BrowserMode || len(got.BrowserApprovalHosts) != 1 ||
-		len(got.BrowserCriticalActions) != 1 || got.BrowserImage != spec.BrowserImage ||
+		len(got.BrowserCriticalActions) != 1 || len(got.BrowserAllowHosts) != 1 ||
+		len(got.BrowserAllowPorts) != 2 || got.BrowserImage != spec.BrowserImage ||
 		got.BrowserSeccompProfile != spec.BrowserSeccompProfile {
 		t.Fatalf("daemon spec = %#v, want %#v", got, spec)
 	}
@@ -77,6 +81,8 @@ func TestDaemonRunPropagatesContainerConfigFromEnvironment(t *testing.T) {
 		BrowserMode:            "approval",
 		BrowserApprovalHosts:   []string{"example.org"},
 		BrowserCriticalActions: []string{"input"},
+		BrowserAllowHosts:      []string{"example.org"},
+		BrowserAllowPorts:      []int{443, 8443},
 		BrowserImage:           "moth/browser:test",
 		BrowserSeccompProfile:  "/etc/moth/seccomp.json",
 	})
@@ -156,5 +162,21 @@ func TestDaemonEnvironmentReplacesParentInternalSpec(t *testing.T) {
 	}
 	if found != 1 {
 		t.Fatalf("daemon spec environment entries = %d, want 1", found)
+	}
+}
+
+func TestDaemonRunPassesDefaultAuditDir(t *testing.T) {
+	previousRunDaemon := runDaemon
+	t.Cleanup(func() { runDaemon = previousRunDaemon })
+	var got supervisor.RunOptions
+	runDaemon = func(_ context.Context, options supervisor.RunOptions) error {
+		got = options
+		return nil
+	}
+	if _, stderr, err := executeRootCommand("daemon", "run"); err != nil {
+		t.Fatalf("execute daemon run: %v\nstderr: %s", err, stderr)
+	}
+	if got.AuditDir != audit.DefaultDir() {
+		t.Fatalf("AuditDir = %q, want %q", got.AuditDir, audit.DefaultDir())
 	}
 }

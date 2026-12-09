@@ -149,6 +149,9 @@ func (service *PersistentService) Stop(ctx context.Context, request StopRequest)
 	if errors.Is(err, os.ErrNotExist) {
 		status, stopErr := service.stopMissingBrowser(scope)
 		status.Profile = profile
+		if closeErr := service.closeLauncher(ctx); closeErr != nil {
+			return status, errors.Join(stopErr, closeErr)
+		}
 		return status, stopErr
 	}
 	if err != nil {
@@ -163,6 +166,9 @@ func (service *PersistentService) Stop(ctx context.Context, request StopRequest)
 	status := state.status("stopped")
 	status.Scope = scope
 	status.Profile = profile
+	if closeErr := service.closeLauncher(ctx); closeErr != nil {
+		return status, closeErr
+	}
 	return status, nil
 }
 

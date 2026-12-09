@@ -8,9 +8,11 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
+	"github.com/alnah/moth/internal/audit"
 	"github.com/alnah/moth/internal/browser"
 	"github.com/alnah/moth/internal/oci"
 )
@@ -124,6 +126,19 @@ func startDaemon(ctx context.Context, options RunOptions) (*daemonProcess, error
 	}
 	startedAt := time.Now().UTC()
 	policy := requestPolicyForConfig(options.BrowserMode, options.BrowserApprovalHosts, options.BrowserCriticalActions)
+	proxyEnv := proxyEnvironmentForConfig(options.BrowserAllowHosts, options.BrowserAllowPorts)
+	auditRecorder := options.Audit
+	if auditRecorder == nil {
+		auditDir := strings.TrimSpace(options.AuditDir)
+		if auditDir == "" {
+			auditDir = audit.DefaultDir()
+		}
+		recorder, auditErr := audit.NewFileRecorder(audit.FileRecorderOptions{Dir: auditDir})
+		if auditErr != nil {
+			return nil, fmt.Errorf("create audit recorder: %w", auditErr)
+		}
+		auditRecorder = recorder
+	}
 	pool := options.Pool
 	if pool == nil {
 		pool = browser.NewPool(
@@ -156,7 +171,8 @@ func startDaemon(ctx context.Context, options RunOptions) (*daemonProcess, error
 		BrowserApprovalHosts:   options.BrowserApprovalHosts,
 		BrowserCriticalActions: options.BrowserCriticalActions,
 		Policy:                 policy,
-		Audit:                  options.Audit,
+		Audit:                  auditRecorder,
+		ProxyEnv:               proxyEnv,
 		Runtime:                containerRuntime,
 	})
 	daemon.server = server
@@ -321,4 +337,22 @@ func DefaultRuntimeDir() string {
 
 func defaultRuntimeDir() string {
 	return filepath.Join(defaultMothDir(), "run")
+}
+
+func proxyEnvironmentForConfig(hosts []string, ports []int) map[string]string {
+	env := map[string]string{}
+	if len(hosts) > 0 {
+		env["MOTH_EGRESS_ALLOW_HOSTS"] = strings.Join(hosts, ",")
+	}
+	if len(ports) > 0 {
+		values := make([]string, 0, len(ports))
+		for _, port := range ports {
+			values = append(values, strconv.Itoa(port))
+		}
+		env["MOTH_EGRESS_ALLOW_PORTS"] = strings.Join(values, ",")
+	}
+	if len(env) == 0 {
+		return nil
+	}
+	return env
 }

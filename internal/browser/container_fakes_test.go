@@ -15,6 +15,8 @@ type fakeOCIRuntime struct {
 	info           oci.Info
 	infoErr        error
 	ensureErr      error
+	ensureErrors   []error
+	listErr        error
 	createErr      error
 	startErr       error
 	inspectErr     error
@@ -29,6 +31,9 @@ type fakeOCIRuntime struct {
 	inspected      []string
 	networks       []string
 	containerState oci.ContainerState
+	proxyState     oci.ContainerState
+	listStates     []oci.ContainerState
+	states         map[string]oci.ContainerState
 }
 
 func (runtime *fakeOCIRuntime) Info(context.Context) (oci.Info, error) {
@@ -39,6 +44,13 @@ func (runtime *fakeOCIRuntime) EnsureNetwork(_ context.Context, spec oci.Network
 	runtime.mu.Lock()
 	defer runtime.mu.Unlock()
 	runtime.networkSpecs = append(runtime.networkSpecs, spec)
+	if len(runtime.ensureErrors) > 0 {
+		err := runtime.ensureErrors[0]
+		runtime.ensureErrors = runtime.ensureErrors[1:]
+		if err != nil {
+			return oci.Network{}, err
+		}
+	}
 	if runtime.ensureErr != nil {
 		return oci.Network{}, runtime.ensureErr
 	}
@@ -53,7 +65,7 @@ func (runtime *fakeOCIRuntime) RemoveNetwork(_ context.Context, name string) err
 }
 
 func (runtime *fakeOCIRuntime) ListContainers(context.Context, oci.LabelSelector) ([]oci.ContainerState, error) {
-	return nil, nil
+	return runtime.listStates, runtime.listErr
 }
 
 func (runtime *fakeOCIRuntime) CreateContainer(_ context.Context, spec oci.ContainerSpec) (oci.Container, error) {
@@ -64,8 +76,28 @@ func (runtime *fakeOCIRuntime) CreateContainer(_ context.Context, spec oci.Conta
 		return oci.Container{}, runtime.createErr
 	}
 	container := oci.Container{ID: "container-id", Name: spec.Name}
+	if spec.Labels["moth.role"] == "egress-proxy" {
+		container.ID = "proxy-id"
+		if runtime.proxyState.ID == "" {
+			runtime.proxyState = oci.ContainerState{
+				ID: "proxy-id", Name: spec.Name, Running: true,
+				Ports: []oci.PortBinding{{HostIP: "127.0.0.1", HostPort: 18080, ContainerPort: 8080}},
+			}
+		}
+	}
+	if runtime.states == nil {
+		runtime.states = make(map[string]oci.ContainerState)
+	}
+	runtime.states[container.ID] = runtime.containerFor(container.ID)
 	runtime.containers = append(runtime.containers, container)
 	return container, nil
+}
+
+func (runtime *fakeOCIRuntime) containerFor(id string) oci.ContainerState {
+	if id == "proxy-id" {
+		return runtime.proxyState
+	}
+	return runtime.containerState
 }
 
 func (runtime *fakeOCIRuntime) StartContainer(_ context.Context, id string) error {
@@ -79,6 +111,9 @@ func (runtime *fakeOCIRuntime) InspectContainer(_ context.Context, id string) (o
 	runtime.mu.Lock()
 	defer runtime.mu.Unlock()
 	runtime.inspected = append(runtime.inspected, id)
+	if id == "proxy-id" {
+		return runtime.proxyState, runtime.inspectErr
+	}
 	return runtime.containerState, runtime.inspectErr
 }
 

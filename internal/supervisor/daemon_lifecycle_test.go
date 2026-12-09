@@ -93,6 +93,7 @@ func startDaemonWithOptions(
 	return daemon
 }
 
+//nolint:unparam // Version remains explicit for the helper contract.
 func launchDaemonWithOptions(
 	runtimeDir string,
 	version string,

@@ -12,6 +12,8 @@ type RuntimeConfig struct {
 	BrowserCriticalActions []string
 	BrowserImage           string
 	BrowserSeccompProfile  string
+	BrowserAllowHosts      []string
+	BrowserAllowPorts      []int
 	Limits                 limits.Options
 }
 
@@ -25,6 +27,8 @@ type FieldSet struct {
 	BrowserCriticalActions bool
 	BrowserImage           bool
 	BrowserSeccompProfile  bool
+	BrowserAllowHosts      bool
+	BrowserAllowPorts      bool
 	Timeout                bool
 	MaxResults             bool
 	MaxBytes               bool
@@ -63,6 +67,14 @@ func MergeFileConfig(base RuntimeConfig, file FileConfig, flags FieldSet) (Runti
 	if file.Presence.BrowserCriticalActions && !flags.BrowserCriticalActions {
 		merged.BrowserCriticalActions = append([]string(nil), file.Browser.CriticalActions...)
 		applied.BrowserCriticalActions = true
+	}
+	if file.Presence.BrowserAllowHosts && !flags.BrowserAllowHosts {
+		merged.BrowserAllowHosts = append([]string(nil), file.Browser.Network.AllowHosts...)
+		applied.BrowserAllowHosts = true
+	}
+	if file.Presence.BrowserAllowPorts && !flags.BrowserAllowPorts {
+		merged.BrowserAllowPorts = append([]int(nil), file.Browser.Network.AllowPorts...)
+		applied.BrowserAllowPorts = true
 	}
 	if file.Presence.BrowserImage && !flags.BrowserImage {
 		merged.BrowserImage = file.Browser.Image

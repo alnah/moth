@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/alnah/moth/internal/oci"
@@ -19,6 +20,12 @@ const (
 	defaultContainerCDPTimeout  = 30 * time.Second
 	defaultContainerStopTimeout = 10 * time.Second
 	defaultContainerNetwork     = "moth-internal"
+	defaultEgressNetwork        = "moth-external"
+	defaultEgressProxyImage     = "moth/egress:latest"
+	defaultEgressProxyName      = "moth-egress-proxy"
+	egressProxyPort             = 8080
+	egressProxyPidsLimit        = 128
+	egressProxyTmpBytes         = int64(16 << 20)
 	containerCDPPort            = 9222
 	containerShmBytes           = int64(1 << 30)
 	containerTmpBytes           = int64(64 << 20)
@@ -26,24 +33,36 @@ const (
 
 // ContainerLauncherOptions configures hardened browser container launches.
 type ContainerLauncherOptions struct {
-	Runtime        oci.Runtime
-	Image          string
-	NetworkName    string
-	SeccompProfile string
-	HTTPClient     *http.Client
-	CDPTimeout     time.Duration
-	StopTimeout    time.Duration
+	Runtime             oci.Runtime
+	Image               string
+	NetworkName         string
+	SeccompProfile      string
+	ProxyImage          string
+	ProxyNetworkName    string
+	ProxySeccompProfile string
+	ProxyEnv            map[string]string
+	HTTPClient          *http.Client
+	CDPTimeout          time.Duration
+	StopTimeout         time.Duration
+	ProxyProbe          func(context.Context, string, int) error
 }
 
 // ContainerLauncher launches one browser container per profile.
 type ContainerLauncher struct {
-	runtime        oci.Runtime
-	image          string
-	networkName    string
-	seccompProfile string
-	httpClient     *http.Client
-	cdpTimeout     time.Duration
-	stopTimeout    time.Duration
+	runtime          oci.Runtime
+	image            string
+	networkName      string
+	seccompProfile   string
+	proxyImage       string
+	proxyNetworkName string
+	proxySeccomp     string
+	proxyEnv         map[string]string
+	httpClient       *http.Client
+	cdpTimeout       time.Duration
+	stopTimeout      time.Duration
+	proxyProbe       func(context.Context, string, int) error
+	proxy            egressProxy
+	proxyMu          sync.Mutex
 }
 
 // NewContainerLauncher creates a container-backed persistent launcher.
@@ -51,6 +70,18 @@ func NewContainerLauncher(options ContainerLauncherOptions) *ContainerLauncher {
 	networkName := strings.TrimSpace(options.NetworkName)
 	if networkName == "" {
 		networkName = defaultContainerNetwork
+	}
+	proxyImage := strings.TrimSpace(options.ProxyImage)
+	if proxyImage == "" {
+		proxyImage = defaultEgressProxyImage
+	}
+	proxyNetwork := strings.TrimSpace(options.ProxyNetworkName)
+	if proxyNetwork == "" {
+		proxyNetwork = defaultEgressNetwork
+	}
+	proxySeccomp := strings.TrimSpace(options.ProxySeccompProfile)
+	if proxySeccomp == "" {
+		proxySeccomp = options.SeccompProfile
 	}
 	httpClient := options.HTTPClient
 	if httpClient == nil {
@@ -65,13 +96,18 @@ func NewContainerLauncher(options ContainerLauncherOptions) *ContainerLauncher {
 		stopTimeout = defaultContainerStopTimeout
 	}
 	return &ContainerLauncher{
-		runtime:        options.Runtime,
-		image:          options.Image,
-		networkName:    networkName,
-		seccompProfile: options.SeccompProfile,
-		httpClient:     httpClient,
-		cdpTimeout:     cdpTimeout,
-		stopTimeout:    stopTimeout,
+		runtime:          options.Runtime,
+		image:            options.Image,
+		networkName:      networkName,
+		seccompProfile:   options.SeccompProfile,
+		proxyImage:       proxyImage,
+		proxyNetworkName: proxyNetwork,
+		proxySeccomp:     proxySeccomp,
+		proxyEnv:         options.ProxyEnv,
+		httpClient:       httpClient,
+		cdpTimeout:       cdpTimeout,
+		stopTimeout:      stopTimeout,
+		proxyProbe:       options.ProxyProbe,
 	}
 }
 
@@ -96,17 +132,16 @@ func (launcher *ContainerLauncher) LaunchBrowser(
 		return LaunchResult{}, err
 	}
 
-	network, err := launcher.runtime.EnsureNetwork(ctx, oci.NetworkSpec{
-		Name:     launcher.networkName,
-		Internal: true,
-		Labels:   map[string]string{"moth.managed": "true"},
-	})
-	if err != nil {
-		return LaunchResult{}, fmt.Errorf("%w: ensure network: %w", ErrContainerLaunch, err)
+	launcher.proxyMu.Lock()
+	proxy, err := launcher.ensureEgressProxy(ctx, request)
+	if err == nil {
+		launcher.proxy = proxy
 	}
-	_ = network
-
-	spec := launcher.containerSpec(request)
+	launcher.proxyMu.Unlock()
+	if err != nil {
+		return LaunchResult{}, err
+	}
+	spec := launcher.containerSpec(request, proxy.name)
 	container, err := launcher.runtime.CreateContainer(ctx, spec)
 	if err != nil {
 		return LaunchResult{}, fmt.Errorf("%w: create container: %w", ErrContainerLaunch, err)
@@ -146,7 +181,7 @@ func (launcher *ContainerLauncher) LaunchBrowser(
 	}, nil
 }
 
-func (launcher *ContainerLauncher) containerSpec(request LaunchRequest) oci.ContainerSpec {
+func (launcher *ContainerLauncher) containerSpec(request LaunchRequest, proxyName string) oci.ContainerSpec {
 	labels := map[string]string{
 		"moth.managed":     "true",
 		"moth.scope":       normalizedScope(request.Scope),
@@ -167,6 +202,8 @@ func (launcher *ContainerLauncher) containerSpec(request LaunchRequest) oci.Cont
 			"--remote-debugging-port=9222",
 			"--user-data-dir=/home/moth/chrome-data",
 			"--no-first-run",
+			"--proxy-server=http://" + proxyName + ":" + strconv.Itoa(egressProxyPort),
+			"--proxy-bypass-list=<-loopback>",
 		},
 		Env:          map[string]string{"HOME": "/home/moth"},
 		Labels:       labels,

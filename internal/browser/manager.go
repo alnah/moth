@@ -12,14 +12,18 @@ import (
 
 // ManagerOptions configures the profile-scoped persistent browser manager.
 type ManagerOptions struct {
-	StateDirs      StateDirs
-	Isolation      Isolation
-	Runtime        oci.Runtime
-	Image          string
-	NetworkName    string
-	SeccompProfile string
-	ServiceOptions PersistentServiceOptions
-	ServiceFactory func(PersistentServiceOptions) *PersistentService
+	StateDirs           StateDirs
+	Isolation           Isolation
+	Runtime             oci.Runtime
+	Image               string
+	NetworkName         string
+	SeccompProfile      string
+	ProxyImage          string
+	ProxyNetworkName    string
+	ProxySeccompProfile string
+	ProxyEnv            map[string]string
+	ServiceOptions      PersistentServiceOptions
+	ServiceFactory      func(PersistentServiceOptions) *PersistentService
 }
 
 // ProfileManager owns one PersistentService and state directory per profile.
@@ -184,10 +188,14 @@ func (manager *ProfileManager) serviceLocked(key InstanceKey) *PersistentService
 	options.Isolation = manager.options.Isolation
 	if manager.options.Isolation == IsolationContainer && options.Launcher == nil {
 		options.Launcher = NewContainerLauncher(ContainerLauncherOptions{
-			Runtime:        manager.options.Runtime,
-			Image:          manager.options.Image,
-			NetworkName:    manager.options.NetworkName,
-			SeccompProfile: manager.options.SeccompProfile,
+			Runtime:             manager.options.Runtime,
+			Image:               manager.options.Image,
+			NetworkName:         manager.options.NetworkName,
+			SeccompProfile:      manager.options.SeccompProfile,
+			ProxyImage:          manager.options.ProxyImage,
+			ProxyNetworkName:    manager.options.ProxyNetworkName,
+			ProxySeccompProfile: manager.options.ProxySeccompProfile,
+			ProxyEnv:            manager.options.ProxyEnv,
 		})
 	}
 	var service *PersistentService

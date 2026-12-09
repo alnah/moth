@@ -182,7 +182,16 @@ func shortRuntimeDir(t *testing.T) string {
 	if err != nil {
 		t.Fatalf("create short runtime dir: %v", err)
 	}
-	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+	home, err := os.MkdirTemp("/tmp", "moth-home-")
+	if err != nil {
+		t.Fatalf("create test home: %v", err)
+	}
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	t.Cleanup(func() {
+		_ = os.RemoveAll(dir)
+		_ = os.RemoveAll(home)
+	})
 	return dir
 }
 
@@ -230,5 +239,74 @@ func TestClientContainerOptionsReachDaemonSpec(t *testing.T) {
 	if got.BrowserBackend != "docker" || got.BrowserIsolation != "container" ||
 		got.BrowserImage != "moth/browser:test" || got.BrowserSeccompProfile != "/etc/moth/seccomp.json" {
 		t.Fatalf("DaemonSpec = %#v", got)
+	}
+}
+
+func TestDaemonAuditDefaultsToHomeAndSurvivesRuntimeRemoval(t *testing.T) {
+	runtimeDir := shortRuntimeDir(t)
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	daemon, err := launchDaemonWithOptions(runtimeDir, testVersion, supervisor.RunOptions{})
+	if err != nil {
+		t.Fatalf("launchDaemonWithOptions(audit default) error = %v", err)
+	}
+	client := supervisor.NewClient(supervisor.ClientOptions{RuntimeDir: runtimeDir, Version: testVersion})
+	t.Cleanup(func() { _ = client.Close() })
+	if _, err := client.Health(context.Background()); err != nil {
+		t.Fatalf("Health() error = %v", err)
+	}
+	auditDir := filepath.Join(home, ".moth", "audit")
+	if _, err := os.Stat(auditDir); err != nil {
+		t.Fatalf("default audit dir missing: %v", err)
+	}
+	if err := daemon.stop(); err != nil {
+		t.Fatalf("daemon.stop() error = %v", err)
+	}
+	if err := os.RemoveAll(runtimeDir); err != nil {
+		t.Fatalf("remove runtime dir: %v", err)
+	}
+	if _, err := os.Stat(auditDir); err != nil {
+		t.Fatalf("audit dir removed with runtime: %v", err)
+	}
+}
+
+func TestDaemonAuditFailureFailsStartup(t *testing.T) {
+	runtimeDir := shortRuntimeDir(t)
+	blocker := filepath.Join(t.TempDir(), "audit-blocker")
+	if err := os.WriteFile(blocker, []byte("x"), 0o600); err != nil {
+		t.Fatalf("write audit blocker: %v", err)
+	}
+	err := supervisor.Run(context.Background(), supervisor.RunOptions{
+		RuntimeDir: runtimeDir,
+		Version:    testVersion,
+		AuditDir:   blocker,
+	})
+	if err == nil {
+		t.Fatal("Run(audit unavailable) error = nil, want startup failure")
+	}
+}
+
+func TestDaemonAuditDirOverride(t *testing.T) {
+	runtimeDir := shortRuntimeDir(t)
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	auditDir := t.TempDir()
+	daemon, err := launchDaemonWithOptions(runtimeDir, testVersion, supervisor.RunOptions{AuditDir: auditDir})
+	if err != nil {
+		t.Fatalf("launchDaemonWithOptions(audit override) error = %v", err)
+	}
+	client := supervisor.NewClient(supervisor.ClientOptions{RuntimeDir: runtimeDir, Version: testVersion})
+	t.Cleanup(func() { _ = client.Close() })
+	if _, healthErr := client.Health(context.Background()); healthErr != nil {
+		t.Fatalf("Health() error = %v", healthErr)
+	}
+	entries, err := os.ReadDir(auditDir)
+	if err != nil || len(entries) == 0 {
+		t.Fatalf("audit override entries = %#v, %v", entries, err)
+	}
+	if err := daemon.stop(); err != nil {
+		t.Fatalf("daemon.stop() error = %v", err)
 	}
 }

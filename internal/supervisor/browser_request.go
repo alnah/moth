@@ -119,6 +119,7 @@ func (server *Server) useBrowserWithReap(
 				Runtime:        server.runtime,
 				Image:          server.browserImage,
 				SeccompProfile: server.browserSeccomp,
+				ProxyEnv:       server.proxyEnv,
 				ServiceOptions: browser.PersistentServiceOptions{
 					BrowserBin: server.browserBin,
 					Lifecycle:  server.lifecycle,

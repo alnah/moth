@@ -30,6 +30,11 @@ type PersistentLauncher interface {
 	LaunchBrowser(context.Context, LaunchRequest) (LaunchResult, error)
 }
 
+// PersistentLauncherCloser releases launcher-owned resources such as a proxy sidecar.
+type PersistentLauncherCloser interface {
+	Close(context.Context) error
+}
+
 // PersistentConnector reconnects to a browser debug WebSocket URL.
 type PersistentConnector interface {
 	ConnectBrowser(context.Context, string) (BrowserConnection, error)
@@ -364,6 +369,14 @@ func (state persistentBrowserState) status(status string) BrowserStatus {
 		DataDir:      state.DataDir,
 		ActivePageID: state.ActivePageID,
 	}
+}
+
+func (service *PersistentService) closeLauncher(ctx context.Context) error {
+	closer, ok := service.launcher.(PersistentLauncherCloser)
+	if !ok {
+		return nil
+	}
+	return closer.Close(ctx)
 }
 
 func (service *PersistentService) persistAction(scope string) {

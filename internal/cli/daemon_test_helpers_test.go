@@ -21,7 +21,16 @@ func newShortRuntimeDir(t *testing.T) string {
 	if err != nil {
 		t.Fatalf("create runtime dir: %v", err)
 	}
-	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+	home, err := os.MkdirTemp("", "moth-cli-home-")
+	if err != nil {
+		t.Fatalf("create test home: %v", err)
+	}
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	t.Cleanup(func() {
+		_ = os.RemoveAll(dir)
+		_ = os.RemoveAll(home)
+	})
 	return dir
 }
 

@@ -130,6 +130,8 @@ type DaemonSpec struct {
 	BrowserMode            string   `json:"browser_mode,omitempty"`
 	BrowserApprovalHosts   []string `json:"browser_approval_hosts,omitempty"`
 	BrowserCriticalActions []string `json:"browser_critical_actions,omitempty"`
+	BrowserAllowHosts      []string `json:"browser_allow_hosts,omitempty"`
+	BrowserAllowPorts      []int    `json:"browser_allow_ports,omitempty"`
 	BrowserImage           string   `json:"browser_image,omitempty"`
 	BrowserSeccompProfile  string   `json:"browser_seccomp_profile,omitempty"`
 }
@@ -144,6 +146,8 @@ type ClientOptions struct {
 	BrowserMode            string
 	BrowserApprovalHosts   []string
 	BrowserCriticalActions []string
+	BrowserAllowHosts      []string
+	BrowserAllowPorts      []int
 	BrowserImage           string
 	BrowserSeccompProfile  string
 	Executable             string
@@ -163,8 +167,11 @@ type RunOptions struct {
 	BrowserMode            string
 	BrowserApprovalHosts   []string
 	BrowserCriticalActions []string
+	BrowserAllowHosts      []string
+	BrowserAllowPorts      []int
 	BrowserImage           string
 	BrowserSeccompProfile  string
+	AuditDir               string
 	IdleTimeout            time.Duration
 	ReapInterval           time.Duration
 	Lifecycle              browser.LifecycleOptions
@@ -195,6 +202,9 @@ type ServerOptions struct {
 	BrowserMode              string
 	BrowserApprovalHosts     []string
 	BrowserCriticalActions   []string
+	BrowserAllowHosts        []string
+	BrowserAllowPorts        []int
+	ProxyEnv                 map[string]string
 	BrowserImage             string
 	BrowserSeccompProfile    string
 	Policy                   browser.RequestPolicy

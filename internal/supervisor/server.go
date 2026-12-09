@@ -42,6 +42,7 @@ type Server struct {
 	browserIsolation  browser.Isolation
 	policy            browser.RequestPolicy
 	audit             audit.Recorder
+	proxyEnv          map[string]string
 	runtime           oci.Runtime
 	newBrowserService BrowserServiceFactory
 	newProfileManager func(browser.ManagerOptions) *browser.ProfileManager
@@ -109,6 +110,7 @@ func NewServer(options ServerOptions) *Server {
 		browserIsolation:  isolation,
 		policy:            options.Policy,
 		audit:             options.Audit,
+		proxyEnv:          options.ProxyEnv,
 		runtime:           options.Runtime,
 		newBrowserService: factory,
 		newProfileManager: options.ManagerFactory,

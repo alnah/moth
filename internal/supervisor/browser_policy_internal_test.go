@@ -31,3 +31,16 @@ func TestRequestPolicyForConfig(t *testing.T) {
 		t.Fatalf("critical input = %#v", decision)
 	}
 }
+
+func TestProxyEnvironmentForConfig(t *testing.T) {
+	env := proxyEnvironmentForConfig([]string{"example.org", "api.example.org"}, []int{443, 8443})
+	if env["MOTH_EGRESS_ALLOW_HOSTS"] != "example.org,api.example.org" {
+		t.Fatalf("allow hosts env = %q", env["MOTH_EGRESS_ALLOW_HOSTS"])
+	}
+	if env["MOTH_EGRESS_ALLOW_PORTS"] != "443,8443" {
+		t.Fatalf("allow ports env = %q", env["MOTH_EGRESS_ALLOW_PORTS"])
+	}
+	if proxyEnvironmentForConfig(nil, nil) != nil {
+		t.Fatal("empty proxy env should be nil")
+	}
+}

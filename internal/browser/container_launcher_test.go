@@ -3,6 +3,7 @@ package browser
 import (
 	"context"
 	"errors"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -57,6 +58,7 @@ func TestContainerLauncherFailurePaths(t *testing.T) {
 			launcher := NewContainerLauncher(ContainerLauncherOptions{
 				Runtime: tt.runtime, Image: "image", SeccompProfile: "/tmp/seccomp.json",
 				CDPTimeout: 10 * time.Millisecond,
+				ProxyProbe: func(context.Context, string, int) error { return nil },
 			})
 			_, err := launcher.LaunchBrowser(context.Background(), LaunchRequest{
 				Scope: "local", Profile: "default", InstanceID: "instance-id", DataDir: t.TempDir(),
@@ -111,5 +113,293 @@ func TestCDPPortAndContainerName(t *testing.T) {
 	}
 	if name := containerName(LaunchRequest{Scope: "local", Profile: "research"}); name == "" {
 		t.Fatal("containerName() empty, want stable name")
+	}
+}
+
+func TestContainerLauncherReusesLabeledEgressProxy(t *testing.T) {
+	server := newBrowserVersionServer(t, "ws://debug")
+	runtime := &fakeOCIRuntime{
+		listStates: []oci.ContainerState{{
+			ID: "proxy-id", Name: "moth-egress-proxy", Running: true,
+			Labels: map[string]string{"moth.managed": "true", "moth.role": "egress-proxy"},
+			Ports:  []oci.PortBinding{{HostIP: "127.0.0.1", HostPort: 18080, ContainerPort: 8080}},
+		}},
+		containerState: oci.ContainerState{
+			ID: "container-id", Running: true,
+			Ports: []oci.PortBinding{{HostIP: "127.0.0.1", HostPort: serverPort(t, server), ContainerPort: 9222}},
+		},
+	}
+	launcher := NewContainerLauncher(ContainerLauncherOptions{
+		Runtime: runtime, Image: "image", SeccompProfile: "/tmp/seccomp.json",
+		HTTPClient: server.Client(),
+		ProxyProbe: func(context.Context, string, int) error { return nil },
+	})
+	if _, err := launcher.LaunchBrowser(context.Background(), LaunchRequest{
+		Scope: "local", Profile: "default", InstanceID: "instance-id", DataDir: t.TempDir(),
+	}); err != nil {
+		t.Fatalf("LaunchBrowser(reuse proxy) error = %v", err)
+	}
+	if len(runtime.containerSpecs) != 1 || runtime.containerSpecs[0].Labels["moth.role"] == "egress-proxy" {
+		t.Fatalf("container specs = %#v, want browser only", runtime.containerSpecs)
+	}
+}
+
+func TestContainerLauncherProxyFailureCleansProxy(t *testing.T) {
+	runtime := &fakeOCIRuntime{startErr: errFakeRuntime}
+	launcher := NewContainerLauncher(ContainerLauncherOptions{
+		Runtime: runtime, Image: "image", SeccompProfile: "/tmp/seccomp.json",
+		ProxyProbe: func(context.Context, string, int) error { return nil },
+	})
+	if _, err := launcher.LaunchBrowser(context.Background(), LaunchRequest{
+		Scope: "local", Profile: "default", InstanceID: "instance-id", DataDir: t.TempDir(),
+	}); !errors.Is(err, ErrContainerLaunch) {
+		t.Fatalf("LaunchBrowser(proxy failure) error = %v", err)
+	}
+	if len(runtime.removed) != 1 || runtime.removed[0] != "proxy-id" {
+		t.Fatalf("removed = %#v, want proxy cleanup", runtime.removed)
+	}
+	if len(runtime.containerSpecs) != 1 {
+		t.Fatalf("container specs = %#v, want proxy only", runtime.containerSpecs)
+	}
+}
+
+//nolint:gocyclo // Test keeps proxy security invariants explicit.
+func TestContainerLauncherProxySpecIsHardened(t *testing.T) {
+	server := newBrowserVersionServer(t, "ws://debug")
+	runtime := &fakeOCIRuntime{
+		containerState: oci.ContainerState{
+			ID: "container-id", Running: true,
+			Ports: []oci.PortBinding{{HostIP: "127.0.0.1", HostPort: serverPort(t, server), ContainerPort: 9222}},
+		},
+	}
+	launcher := NewContainerLauncher(ContainerLauncherOptions{
+		Runtime: runtime, Image: "browser", SeccompProfile: "/tmp/seccomp.json",
+		HTTPClient: server.Client(),
+		ProxyEnv:   map[string]string{"MOTH_EGRESS_ALLOW_HOSTS": "example.org"},
+		ProxyProbe: func(context.Context, string, int) error { return nil },
+	})
+	if _, err := launcher.LaunchBrowser(context.Background(), LaunchRequest{
+		Scope: "local", Profile: "default", InstanceID: "instance-id", DataDir: t.TempDir(),
+	}); err != nil {
+		t.Fatalf("LaunchBrowser() error = %v", err)
+	}
+	if len(runtime.containerSpecs) != 2 {
+		t.Fatalf("container specs = %#v, want proxy and browser", runtime.containerSpecs)
+	}
+	proxy := runtime.containerSpecs[0]
+	if !proxy.ReadOnly || proxy.PidsLimit != egressProxyPidsLimit || len(proxy.CapDrop) != 1 ||
+		proxy.CapDrop[0] != "ALL" || len(proxy.SecurityOpts) < 2 || len(proxy.Mounts) != 0 {
+		t.Fatalf("proxy security = %#v", proxy)
+	}
+	if len(proxy.Networks) != 2 {
+		t.Fatalf("proxy networks = %#v", proxy.Networks)
+	}
+	if len(proxy.Publish) != 1 || proxy.Publish[0].HostIP != "127.0.0.1" ||
+		proxy.Publish[0].ContainerPort != egressProxyPort {
+		t.Fatalf("proxy publish = %#v", proxy.Publish)
+	}
+	if proxy.Labels["moth.role"] != "egress-proxy" || proxy.Labels["moth.managed"] != "true" {
+		t.Fatalf("proxy labels = %#v", proxy.Labels)
+	}
+	if proxy.Env["MOTH_EGRESS_ALLOW_HOSTS"] != "example.org" {
+		t.Fatalf("proxy env = %#v", proxy.Env)
+	}
+}
+
+func TestEgressProxyEnsureErrorsAndStoppedReuse(t *testing.T) {
+	launcher := NewContainerLauncher(ContainerLauncherOptions{
+		Runtime: &fakeOCIRuntime{ensureErrors: []error{nil, errFakeRuntime}},
+		Image:   "image", SeccompProfile: "/tmp/seccomp.json",
+		ProxyProbe: func(context.Context, string, int) error { return nil },
+	})
+	if _, err := launcher.LaunchBrowser(context.Background(), LaunchRequest{
+		DataDir: t.TempDir(), InstanceID: "id",
+	}); !errors.Is(err, ErrContainerLaunch) {
+		t.Fatalf("LaunchBrowser(external network error) error = %v", err)
+	}
+
+	runtime := &fakeOCIRuntime{
+		listStates: []oci.ContainerState{{
+			ID: "stopped-proxy", Name: "moth-egress-proxy", Running: false,
+			Labels: map[string]string{"moth.managed": "true", "moth.role": "egress-proxy"},
+		}},
+		containerState: oci.ContainerState{
+			ID: "container-id", Running: true,
+			Ports: []oci.PortBinding{{HostIP: "127.0.0.1", HostPort: 1, ContainerPort: 9222}},
+		},
+	}
+	server := newBrowserVersionServer(t, "ws://debug")
+	runtime.containerState.Ports = []oci.PortBinding{{
+		HostIP: "127.0.0.1", HostPort: serverPort(t, server), ContainerPort: 9222,
+	}}
+	launcher = NewContainerLauncher(ContainerLauncherOptions{
+		Runtime: runtime, Image: "image", SeccompProfile: "/tmp/seccomp.json",
+		HTTPClient: server.Client(), ProxyProbe: func(context.Context, string, int) error { return nil },
+	})
+	if _, err := launcher.LaunchBrowser(context.Background(), LaunchRequest{
+		DataDir: t.TempDir(), InstanceID: "id",
+	}); err != nil {
+		t.Fatalf("LaunchBrowser(stopped proxy) error = %v", err)
+	}
+	if len(runtime.removed) != 1 || runtime.removed[0] != "stopped-proxy" {
+		t.Fatalf("removed = %#v, want stopped proxy removed", runtime.removed)
+	}
+}
+
+func TestEgressProxyProbeErrorsCleanup(t *testing.T) {
+	runtime := &fakeOCIRuntime{}
+	launcher := NewContainerLauncher(ContainerLauncherOptions{
+		Runtime: runtime, Image: "image", SeccompProfile: "/tmp/seccomp.json",
+		ProxyProbe: func(context.Context, string, int) error { return errFakeRuntime },
+	})
+	if _, err := launcher.LaunchBrowser(context.Background(), LaunchRequest{
+		DataDir: t.TempDir(), InstanceID: "id",
+	}); !errors.Is(err, ErrContainerLaunch) {
+		t.Fatalf("LaunchBrowser(probe error) error = %v", err)
+	}
+	if len(runtime.removed) != 1 || runtime.removed[0] != "proxy-id" {
+		t.Fatalf("removed = %#v, want proxy cleanup", runtime.removed)
+	}
+}
+
+func TestProxyPortValidation(t *testing.T) {
+	if _, _, err := proxyPort(oci.ContainerState{}); err == nil {
+		t.Fatal("proxyPort(missing) error = nil")
+	}
+	badHostState := oci.ContainerState{Ports: []oci.PortBinding{{
+		HostIP: "0.0.0.0", HostPort: 1, ContainerPort: 8080,
+	}}}
+	if _, _, err := proxyPort(badHostState); err == nil {
+		t.Fatal("proxyPort(non-loopback) error = nil")
+	}
+	defaultHostState := oci.ContainerState{Ports: []oci.PortBinding{{
+		HostPort: 1, ContainerPort: 8080,
+	}}}
+	if _, host, err := proxyPort(defaultHostState); err != nil || host != "127.0.0.1" {
+		t.Fatalf("proxyPort(default host) = %q, %v", host, err)
+	}
+}
+
+func TestEgressProxyValidationAndProbe(t *testing.T) {
+	launcher := &ContainerLauncher{}
+	request := LaunchRequest{Scope: "local", Profile: "default"}
+	if _, err := launcher.ensureEgressProxy(context.Background(), request); !errors.Is(err, ErrContainerLaunch) {
+		t.Fatalf("ensureEgressProxy(nil runtime) error = %v", err)
+	}
+	launcher = &ContainerLauncher{runtime: &fakeOCIRuntime{}}
+	if _, err := launcher.ensureEgressProxy(context.Background(), request); !errors.Is(err, ErrContainerLaunch) {
+		t.Fatalf("ensureEgressProxy(empty image) error = %v", err)
+	}
+
+	listErr := &fakeOCIRuntime{listErr: errFakeRuntime}
+	launcher = NewContainerLauncher(ContainerLauncherOptions{
+		Runtime: listErr, Image: "image", SeccompProfile: "/tmp/seccomp.json",
+		ProxyProbe: func(context.Context, string, int) error { return nil },
+	})
+	if _, err := launcher.ensureEgressProxy(context.Background(), request); !errors.Is(err, ErrContainerLaunch) {
+		t.Fatalf("ensureEgressProxy(list error) error = %v", err)
+	}
+
+	noPort := &fakeOCIRuntime{proxyState: oci.ContainerState{ID: "proxy-id", Running: true}}
+	launcher = NewContainerLauncher(ContainerLauncherOptions{
+		Runtime: noPort, Image: "image", SeccompProfile: "/tmp/seccomp.json",
+		ProxyProbe: func(context.Context, string, int) error { return nil },
+	})
+	if _, err := launcher.ensureEgressProxy(context.Background(), request); !errors.Is(err, ErrContainerLaunch) {
+		t.Fatalf("ensureEgressProxy(no port) error = %v", err)
+	}
+	if len(noPort.removed) != 1 {
+		t.Fatalf("proxy cleanup removed = %#v", noPort.removed)
+	}
+
+	launcher = NewContainerLauncher(ContainerLauncherOptions{CDPTimeout: time.Millisecond})
+	listener, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Skipf("TCP listener unavailable: %v", err)
+	}
+	defer func() { _ = listener.Close() }()
+	tcpAddr, ok := listener.Addr().(*net.TCPAddr)
+	if !ok {
+		t.Fatalf("listener address = %T, want TCP", listener.Addr())
+	}
+	port := tcpAddr.Port
+	if err := launcher.waitProxyPort(context.Background(), oci.ContainerState{
+		Ports: []oci.PortBinding{{HostIP: "127.0.0.1", HostPort: port, ContainerPort: 8080}},
+	}); err != nil {
+		t.Fatalf("waitProxyPort(listening) error = %v", err)
+	}
+	if err := launcher.waitProxyPort(context.Background(), oci.ContainerState{
+		Ports: []oci.PortBinding{{HostIP: "127.0.0.1", HostPort: 1, ContainerPort: 8080}},
+	}); !errors.Is(err, ErrContainerLaunch) {
+		t.Fatalf("waitProxyPort(closed) error = %v, want timeout", err)
+	}
+}
+
+func TestEgressProxyNameIsProfileSpecific(t *testing.T) {
+	first := egressProxyName(LaunchRequest{Scope: "local", Profile: "research"})
+	second := egressProxyName(LaunchRequest{Scope: "local", Profile: "default"})
+	if first == second {
+		t.Fatalf("proxy names collide: %q", first)
+	}
+	if first == defaultEgressProxyName {
+		t.Fatalf("proxy name = global default %q", first)
+	}
+}
+
+func TestContainerLauncherCloseRemovesOwnedProxy(t *testing.T) {
+	server := newBrowserVersionServer(t, "ws://debug")
+	runtime := &fakeOCIRuntime{
+		containerState: oci.ContainerState{
+			ID: "container-id", Running: true,
+			Ports: []oci.PortBinding{{HostIP: "127.0.0.1", HostPort: serverPort(t, server), ContainerPort: 9222}},
+		},
+	}
+	launcher := NewContainerLauncher(ContainerLauncherOptions{
+		Runtime: runtime, Image: "image", SeccompProfile: "/tmp/seccomp.json",
+		HTTPClient: server.Client(), ProxyProbe: func(context.Context, string, int) error { return nil },
+	})
+	if _, err := launcher.LaunchBrowser(context.Background(), LaunchRequest{
+		Scope: "local", Profile: "research", InstanceID: "id", DataDir: t.TempDir(),
+	}); err != nil {
+		t.Fatalf("LaunchBrowser() error = %v", err)
+	}
+	if err := launcher.Close(context.Background()); err != nil {
+		t.Fatalf("Close() error = %v", err)
+	}
+	if len(runtime.stopped) != 1 || runtime.stopped[0] != "proxy-id" ||
+		len(runtime.removed) != 1 || runtime.removed[0] != "proxy-id" {
+		t.Fatalf("proxy cleanup stopped=%#v removed=%#v", runtime.stopped, runtime.removed)
+	}
+	if err := launcher.Close(context.Background()); err != nil {
+		t.Fatalf("Close(idempotent) error = %v", err)
+	}
+}
+
+type closingPersistentLauncher struct {
+	fakePersistentLauncher
+	closes int
+}
+
+func (launcher *closingPersistentLauncher) Close(context.Context) error {
+	launcher.closes++
+	return nil
+}
+
+func TestPersistentServiceShutdownAndStopCloseLauncher(t *testing.T) {
+	launcher := &closingPersistentLauncher{}
+	service := NewPersistentService(PersistentServiceOptions{
+		StateDirs: newTestStateDirs(t), Launcher: launcher, Isolation: IsolationContainer,
+	})
+	if err := service.Shutdown(context.Background()); err != nil {
+		t.Fatalf("Shutdown() error = %v", err)
+	}
+	if launcher.closes != 1 {
+		t.Fatalf("Shutdown closer calls = %d, want 1", launcher.closes)
+	}
+	if _, err := service.Stop(context.Background(), StopRequest{Scope: "local"}); err != nil {
+		t.Fatalf("Stop() error = %v", err)
+	}
+	if launcher.closes != 2 {
+		t.Fatalf("Stop closer calls = %d, want 2", launcher.closes)
 	}
 }
