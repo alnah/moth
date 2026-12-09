@@ -13,8 +13,31 @@ type Resolver interface {
 }
 
 func (policy Policy) validateAddress(ctx context.Context, host string) error {
+	_, err := policy.ResolveHost(ctx, host)
+	return err
+}
+
+// ResolveHost returns validated addresses for host.
+func (policy Policy) ResolveHost(ctx context.Context, host string) ([]netip.Addr, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	host = normalizeHost(host)
+	if host == "" {
+		return nil, blocked("host is empty")
+	}
+	if !policy.allowAll {
+		if err := policy.validateHostAllowlist(host); err != nil {
+			return nil, err
+		}
+	}
 	if addr, err := netip.ParseAddr(host); err == nil {
-		return validateAddr(addr)
+		if !policy.allowAll {
+			if err := validateAddr(addr); err != nil {
+				return nil, err
+			}
+		}
+		return []netip.Addr{addr}, nil
 	}
 	resolver := policy.Resolver
 	if resolver == nil {
@@ -22,17 +45,19 @@ func (policy Policy) validateAddress(ctx context.Context, host string) error {
 	}
 	addrs, err := resolver.LookupNetIP(ctx, "ip", host)
 	if err != nil {
-		return blocked("resolve %q: %v", host, err)
+		return nil, blocked("resolve %q: %v", host, err)
 	}
 	if len(addrs) == 0 {
-		return blocked("resolve %q: no addresses", host)
+		return nil, blocked("resolve %q: no addresses", host)
 	}
-	for _, addr := range addrs {
-		if err := validateAddr(addr); err != nil {
-			return err
+	if !policy.allowAll {
+		for _, addr := range addrs {
+			if err := validateAddr(addr); err != nil {
+				return nil, err
+			}
 		}
 	}
-	return nil
+	return addrs, nil
 }
 
 func validateAddr(addr netip.Addr) error {

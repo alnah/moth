@@ -153,6 +153,16 @@ func TestPolicyPorts(t *testing.T) {
 	}
 }
 
+func TestPolicyValidateHostAllowAll(t *testing.T) {
+	policy := TestPolicy()
+	if err := policy.ValidateHost(context.Background(), "127.0.0.1"); err != nil {
+		t.Fatalf("ValidateHost(TestPolicy) error = %v", err)
+	}
+	if err := policy.ValidateHost(context.Background(), ""); !errors.Is(err, ErrBlockedDestination) {
+		t.Fatalf("ValidateHost(empty TestPolicy) error = %v, want ErrBlockedDestination", err)
+	}
+}
+
 func TestPolicyContextPriority(t *testing.T) {
 	policy := DefaultPolicy()
 	resolver := &fakeResolver{}
