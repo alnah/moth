@@ -1,0 +1,185 @@
+package oci
+
+import (
+	"context"
+	"errors"
+	"reflect"
+	"strings"
+	"testing"
+
+	"github.com/alnah/moth/internal/tools"
+)
+
+func TestBuildCreateArgsPodmanSecurityInvariants(t *testing.T) {
+	runtime := newTestRuntime(t, BackendPodman, &fakeRunner{}, Info{})
+	args, err := runtime.buildCreateArgs(testContainerSpec())
+	if err != nil {
+		t.Fatalf("buildCreateArgs() error = %v", err)
+	}
+	joined := strings.Join(args, " ")
+	for _, want := range []string{
+		"create --name moth-browser-default",
+		"--read-only",
+		"--read-only-tmpfs=false",
+		"--pids-limit 512",
+		"--cap-drop ALL",
+		"--security-opt no-new-privileges",
+		"--security-opt seccomp=/etc/moth/seccomp.json",
+		"--userns keep-id",
+		"--init",
+		"--shm-size 1024",
+		"--user 1000:1000",
+		"--label moth.managed=true",
+		"--label moth.scope=local",
+		"--env A=1",
+		"--env B=2",
+		"--network moth-internal",
+		"--publish 127.0.0.1::9222/tcp",
+		"--mount type=volume,source=moth-profile,destination=/home/moth",
+		"--tmpfs /tmp:rw,size=4096",
+		"moth/browser:test --headless",
+	} {
+		if !strings.Contains(joined, want) {
+			t.Fatalf("podman args %q missing %q", joined, want)
+		}
+	}
+	for _, forbidden := range []string{"--privileged", "--network=host", "--no-sandbox", "podman.sock", "docker.sock"} {
+		if strings.Contains(joined, forbidden) {
+			t.Fatalf("podman args %q contain forbidden %q", joined, forbidden)
+		}
+	}
+}
+
+func TestBuildCreateArgsDockerOmitsUnsupportedFlags(t *testing.T) {
+	runtime := newTestRuntime(t, BackendDocker, &fakeRunner{}, Info{})
+	args, err := runtime.buildCreateArgs(testContainerSpec())
+	if err != nil {
+		t.Fatalf("buildCreateArgs() error = %v", err)
+	}
+	joined := strings.Join(args, " ")
+	if strings.Contains(joined, "--userns") || strings.Contains(joined, "--read-only-tmpfs") {
+		t.Fatalf("docker args %q contain podman-only flags", joined)
+	}
+	if !strings.Contains(joined, "--read-only") || !strings.Contains(joined, "--pids-limit 512") {
+		t.Fatalf("docker args %q missing security flags", joined)
+	}
+}
+
+func TestBuildCreateArgsPorts(t *testing.T) {
+	tests := []struct {
+		name    string
+		binding PortBinding
+		want    string
+	}{
+		{name: "random host port", binding: PortBinding{ContainerPort: 9222}, want: "127.0.0.1::9222/tcp"},
+		{name: "host port one", binding: PortBinding{HostPort: 1, ContainerPort: 1}, want: "127.0.0.1:1:1/tcp"},
+		{
+			name:    "max ports",
+			binding: PortBinding{HostPort: 65535, ContainerPort: 65535, Protocol: "udp"},
+			want:    "127.0.0.1:65535:65535/udp",
+		},
+		{
+			name:    "IPv6 loopback",
+			binding: PortBinding{HostIP: "::1", HostPort: 8080, ContainerPort: 80},
+			want:    "[::1]:8080:80/tcp",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if err := validatePortBinding(tt.binding); err != nil {
+				t.Fatalf("validatePortBinding() error = %v", err)
+			}
+			if got := formatPortBinding(tt.binding); got != tt.want {
+				t.Fatalf("formatPortBinding() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestBuildCreateArgsRejectsUnsafeSpecs(t *testing.T) {
+	base := testContainerSpec()
+	tests := []struct {
+		name string
+		edit func(*ContainerSpec)
+	}{
+		{name: "empty name", edit: func(spec *ContainerSpec) { spec.Name = "" }},
+		{name: "empty image", edit: func(spec *ContainerSpec) { spec.Image = "" }},
+		{name: "invalid name", edit: func(spec *ContainerSpec) { spec.Name = "bad name" }},
+		{name: "negative pids", edit: func(spec *ContainerSpec) { spec.PidsLimit = -1 }},
+		{name: "negative shm", edit: func(spec *ContainerSpec) { spec.ShmSize = -1 }},
+		{name: "host user namespace", edit: func(spec *ContainerSpec) { spec.UserNS = "host" }},
+		{name: "host network", edit: func(spec *ContainerSpec) { spec.Networks = []string{"host"} }},
+		{name: "container network", edit: func(spec *ContainerSpec) { spec.Networks = []string{"container:abc"} }},
+		{name: "empty network", edit: func(spec *ContainerSpec) { spec.Networks = []string{""} }},
+		{name: "insecure seccomp", edit: func(spec *ContainerSpec) { spec.SecurityOpts = []string{"seccomp=unconfined"} }},
+		{name: "label disable", edit: func(spec *ContainerSpec) { spec.SecurityOpts = []string{"label=disable"} }},
+		{name: "public host IP", edit: func(spec *ContainerSpec) {
+			spec.Publish[0].HostIP = "0.0.0.0"
+		}},
+		{name: "negative host port", edit: func(spec *ContainerSpec) { spec.Publish[0].HostPort = -1 }},
+		{name: "host port too high", edit: func(spec *ContainerSpec) { spec.Publish[0].HostPort = 65536 }},
+		{name: "container port zero", edit: func(spec *ContainerSpec) { spec.Publish[0].ContainerPort = 0 }},
+		{name: "container port too high", edit: func(spec *ContainerSpec) { spec.Publish[0].ContainerPort = 65536 }},
+		{name: "invalid protocol", edit: func(spec *ContainerSpec) { spec.Publish[0].Protocol = "sctp" }},
+		{name: "bad mount type", edit: func(spec *ContainerSpec) { spec.Mounts[0].Type = "tmpfs" }},
+		{name: "empty mount source", edit: func(spec *ContainerSpec) { spec.Mounts[0].Source = "" }},
+		{name: "docker socket mount", edit: func(spec *ContainerSpec) { spec.Mounts[0].Source = "/var/run/docker.sock" }},
+		{name: "podman socket mount", edit: func(spec *ContainerSpec) { spec.Mounts[0].Source = "/run/podman/podman.sock" }},
+		{name: "comma mount", edit: func(spec *ContainerSpec) { spec.Mounts[0].Source = "/a,b" }},
+		{name: "relative tmpfs", edit: func(spec *ContainerSpec) { spec.Tmpfs[0].Destination = "tmp" }},
+		{name: "zero tmpfs size", edit: func(spec *ContainerSpec) { spec.Tmpfs[0].Size = 0 }},
+		{name: "comma tmpfs", edit: func(spec *ContainerSpec) { spec.Tmpfs[0].Destination = "/tmp,x" }},
+		{name: "bad env key", edit: func(spec *ContainerSpec) { spec.Env[""] = "x" }},
+		{name: "bad label key", edit: func(spec *ContainerSpec) { spec.Labels[""] = "x" }},
+		{name: "control in command", edit: func(spec *ContainerSpec) { spec.Command = []string{"bad\x00arg"} }},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			spec := base
+			spec.Env = map[string]string{"A": "1"}
+			spec.Labels = map[string]string{"moth.managed": "true"}
+			spec.Publish = []PortBinding{{HostIP: "127.0.0.1", ContainerPort: 80}}
+			spec.Mounts = []Mount{{Type: "volume", Source: "profile", Destination: "/data"}}
+			spec.Tmpfs = []Tmpfs{{Destination: "/tmp", Size: 1024}}
+			spec.Command = []string{"run"}
+			tt.edit(&spec)
+			runtime := newTestRuntime(t, BackendPodman, &fakeRunner{}, Info{})
+			if _, err := runtime.buildCreateArgs(spec); !errors.Is(err, ErrInvalidSpec) {
+				t.Fatalf("buildCreateArgs() error = %v, want ErrInvalidSpec", err)
+			}
+		})
+	}
+}
+
+func TestCreateContainerAndErrors(t *testing.T) {
+	runner := &fakeRunner{handler: func(tools.Command) (tools.Result, error) {
+		return tools.Result{Stdout: []byte("container-id\n")}, nil
+	}}
+	runtime := newTestRuntime(t, BackendPodman, runner, Info{})
+	container, err := runtime.CreateContainer(context.Background(), testContainerSpec())
+	if err != nil {
+		t.Fatalf("CreateContainer() error = %v", err)
+	}
+	if container.ID != "container-id" || container.Name != testContainerSpec().Name {
+		t.Fatalf("CreateContainer() = %#v", container)
+	}
+
+	emptyRuntime := newTestRuntime(t, BackendPodman, &fakeRunner{}, Info{})
+	_, err = emptyRuntime.CreateContainer(context.Background(), testContainerSpec())
+	if !errors.Is(err, ErrInvalidOutput) {
+		t.Fatalf("CreateContainer(empty id) error = %v, want ErrInvalidOutput", err)
+	}
+}
+
+func TestFormatHelpers(t *testing.T) {
+	mount := Mount{Type: "bind", Source: "/a", Destination: "/b", ReadOnly: true}
+	if got := formatMount(mount); got != "type=bind,source=/a,destination=/b,readonly" {
+		t.Fatalf("formatMount() = %q", got)
+	}
+	if got := formatTmpfs(Tmpfs{Destination: "/tmp", Size: 10}); got != "/tmp:rw,size=10" {
+		t.Fatalf("formatTmpfs() = %q", got)
+	}
+	if got := sortedKeys(map[string]string{"b": "", "a": ""}); !reflect.DeepEqual(got, []string{"a", "b"}) {
+		t.Fatalf("sortedKeys() = %#v", got)
+	}
+}
