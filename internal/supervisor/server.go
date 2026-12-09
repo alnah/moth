@@ -199,7 +199,8 @@ func (server *Server) handleCall(writer http.ResponseWriter, request *http.Reque
 	}
 
 	metadata := requestMetadataFrom(request)
-	if err := server.preAudit(ctx, metadata, call); err != nil {
+	ctx, err := server.preAudit(ctx, metadata, call)
+	if err != nil {
 		errorCode = callErrorCode(err)
 		writeReply(writer, http.StatusOK, Reply{
 			Error: &CallError{Code: errorCode, Message: err.Error()},

@@ -55,6 +55,18 @@ func TestPersistentServiceApprovalRequiresConfiguredAction(t *testing.T) {
 	}
 }
 
+func TestPersistentServiceAuthenticatedApprovalAllowsAction(t *testing.T) {
+	service := NewPersistentService(PersistentServiceOptions{
+		Policy: ApprovalRequestPolicy().WithCriticalActions(ActionInput),
+	})
+	if err := service.allow(context.Background(), ActionInput, ""); !errors.Is(err, ErrApprovalRequired) {
+		t.Fatalf("allow(unapproved) error = %v, want ErrApprovalRequired", err)
+	}
+	if err := service.allow(WithApproval(context.Background()), ActionInput, ""); err != nil {
+		t.Fatalf("allow(approved) error = %v, want nil", err)
+	}
+}
+
 func TestPersistentServiceInteractiveAllowsLocalEffects(t *testing.T) {
 	dirs := newTestStateDirs(t)
 	browser := newFakePersistentBrowser()

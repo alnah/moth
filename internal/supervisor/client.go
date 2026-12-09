@@ -9,7 +9,9 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
+	"strings"
 	"sync"
 	"time"
 
@@ -316,6 +318,29 @@ func (client *Client) callWithParamsAndHeadersLocked(
 		}
 		call.Params = encodedParams
 	}
+	err := client.sendCallLocked(ctx, call, headers, result)
+	if !errors.Is(err, browser.ErrApprovalRequired) || client.options.Approver == nil {
+		return err
+	}
+	approval := approvalRequestFor(method, call.Params, err)
+	if approveErr := client.options.Approver.Approve(ctx, approval); approveErr != nil {
+		return approveErr
+	}
+	call.ApprovalToken = approvalTokenFor(
+		client.endpoint.Token,
+		call.Method,
+		call.Params,
+		time.Now().Add(approvalTokenTTL),
+	)
+	return client.sendCallLocked(ctx, call, headers, result)
+}
+
+func (client *Client) sendCallLocked(
+	ctx context.Context,
+	call Call,
+	headers map[string]string,
+	result any,
+) error {
 	payload, err := json.Marshal(call)
 	if err != nil {
 		return fmt.Errorf("encode daemon call: %w", err)
@@ -348,6 +373,34 @@ func (client *Client) callWithParamsAndHeadersLocked(
 		return err
 	}
 	return decodeCallReply(response.Body, result)
+}
+
+func approvalRequestFor(method string, params []byte, cause error) audit.ApprovalRequest {
+	request := audit.ApprovalRequest{
+		Action: strings.TrimPrefix(method, "browser."),
+		Method: method,
+		Reason: cause.Error(),
+	}
+	var fields struct {
+		Scope       string `json:"scope"`
+		Profile     string `json:"profile"`
+		ProfileName string `json:"profile_name"`
+		Host        string `json:"host"`
+		URL         string `json:"url"`
+	}
+	_ = json.Unmarshal(params, &fields)
+	request.Scope = fields.Scope
+	request.Profile = fields.Profile
+	if request.Profile == "" {
+		request.Profile = fields.ProfileName
+	}
+	request.Host = fields.Host
+	if request.Host == "" {
+		if parsed, err := url.Parse(strings.TrimSpace(fields.URL)); err == nil {
+			request.Host = parsed.Hostname()
+		}
+	}
+	return request
 }
 
 func statusError(status int) error {

@@ -83,8 +83,9 @@ type Health struct {
 
 // Call is one daemon request.
 type Call struct {
-	Method string          `json:"method"`
-	Params json.RawMessage `json:"params,omitempty"`
+	Method        string          `json:"method"`
+	Params        json.RawMessage `json:"params,omitempty"`
+	ApprovalToken string          `json:"approval_token,omitempty"`
 }
 
 // Reply is one daemon response.
@@ -153,6 +154,7 @@ type ClientOptions struct {
 	Executable             string
 	WorkingDir             string
 	StateDirs              browser.StateDirs
+	Approver               audit.Approver
 	HTTPClient             *http.Client
 	CommandFunc            func(context.Context, DaemonSpec) error
 }

@@ -266,7 +266,7 @@ func (service *PersistentService) Status(ctx context.Context, request StatusRequ
 
 // Connect validates and stores an external browser debugger endpoint.
 func (service *PersistentService) Connect(ctx context.Context, request ConnectRequest) (BrowserStatus, error) {
-	if err := service.allow(ActionConnect, policyHostFromHostPort(request.HostPort)); err != nil {
+	if err := service.allow(ctx, ActionConnect, policyHostFromHostPort(request.HostPort)); err != nil {
 		return BrowserStatus{}, err
 	}
 	scope := service.writeScope(request.Scope)

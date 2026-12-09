@@ -1,6 +1,7 @@
 package browser
 
 import (
+	"context"
 	"net/url"
 	"strings"
 
@@ -53,6 +54,19 @@ type ApprovalRequest = audit.ApprovalRequest
 
 // Approver decides whether an action may proceed.
 type Approver = audit.Approver
+
+type approvalContextKey struct{}
+
+// WithApproval marks an authenticated approval decision in a request context.
+func WithApproval(ctx context.Context) context.Context {
+	return context.WithValue(ctx, approvalContextKey{}, true)
+}
+
+// ApprovalGranted reports whether the context carries an authenticated approval.
+func ApprovalGranted(ctx context.Context) bool {
+	approved, _ := ctx.Value(approvalContextKey{}).(bool)
+	return approved
+}
 
 // Decision is the result of one policy evaluation.
 type Decision struct {

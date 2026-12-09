@@ -176,7 +176,7 @@ func (service *PersistentService) ResponseMetadata(
 
 // Screenshot delegates URL-scoped screenshot capture to the stateless browser service.
 func (service *PersistentService) Screenshot(ctx context.Context, request ScreenshotRequest) error {
-	if err := service.allow(ActionScreenshot, policyHostFromURL(request.URL)); err != nil {
+	if err := service.allow(ctx, ActionScreenshot, policyHostFromURL(request.URL)); err != nil {
 		return err
 	}
 	if service.stateless == nil {
@@ -187,7 +187,7 @@ func (service *PersistentService) Screenshot(ctx context.Context, request Screen
 
 // PDF delegates URL-scoped PDF capture to the stateless browser service.
 func (service *PersistentService) PDF(ctx context.Context, request PDFRequest) error {
-	if err := service.allow(ActionPDF, policyHostFromURL(request.URL)); err != nil {
+	if err := service.allow(ctx, ActionPDF, policyHostFromURL(request.URL)); err != nil {
 		return err
 	}
 	if service.stateless == nil {

@@ -7,7 +7,7 @@ import (
 
 // OpenPage opens a page in the stored persistent browser and records it active.
 func (service *PersistentService) OpenPage(ctx context.Context, request OpenPageRequest) (PageInfo, error) {
-	if err := service.allow(ActionOpen, policyHostFromURL(request.URL)); err != nil {
+	if err := service.allow(ctx, ActionOpen, policyHostFromURL(request.URL)); err != nil {
 		return PageInfo{}, err
 	}
 	state, connection, err := service.connectFromState(ctx)
@@ -129,7 +129,7 @@ func (service *PersistentService) ClosePage(ctx context.Context, request PageSel
 
 // Click clicks a selector on the active or selected persistent page.
 func (service *PersistentService) Click(ctx context.Context, request InteractionRequest) error {
-	if err := service.allow(ActionClick, request.Host); err != nil {
+	if err := service.allow(ctx, ActionClick, request.Host); err != nil {
 		return err
 	}
 	state, connection, err := service.connectFromState(ctx)
@@ -147,7 +147,7 @@ func (service *PersistentService) Click(ctx context.Context, request Interaction
 
 // Input types text into a selector on the active or selected persistent page.
 func (service *PersistentService) Input(ctx context.Context, request InputRequest) error {
-	if err := service.allow(ActionInput, request.Host); err != nil {
+	if err := service.allow(ctx, ActionInput, request.Host); err != nil {
 		return err
 	}
 	state, connection, err := service.connectFromState(ctx)
@@ -221,7 +221,7 @@ func (service *PersistentService) DetectManualChallenge(
 
 // Download captures a download from the active or selected persistent page.
 func (service *PersistentService) Download(ctx context.Context, request DownloadRequest) (CapturedDownload, error) {
-	if err := service.allow(ActionDownload, request.Host); err != nil {
+	if err := service.allow(ctx, ActionDownload, request.Host); err != nil {
 		return CapturedDownload{}, err
 	}
 	state, connection, err := service.connectFromState(ctx)

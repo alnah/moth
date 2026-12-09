@@ -32,38 +32,54 @@ var sensitiveAuditMethods = map[string]struct{}{
 	MethodBrowserScreenshot: {}, MethodBrowserPDF: {}, MethodBrowserMetadata: {},
 }
 
-func (server *Server) preAudit(ctx context.Context, metadata requestMetadata, call Call) error {
-	if server.audit == nil {
-		return nil
-	}
+func (server *Server) preAudit(
+	ctx context.Context,
+	metadata requestMetadata,
+	call Call,
+) (context.Context, error) {
 	if _, sensitive := sensitiveAuditMethods[call.Method]; !sensitive {
-		return nil
+		return ctx, nil
 	}
 	subject := auditSubjectFor(call)
 	decision := server.auditPolicyDecision(subject)
 	if !decision.Allowed {
-		if recordErr := server.recordAudit(ctx, metadata, call, subject, audit.Event{
-			Result: "denied", Reason: decision.Reason, Decision: "deny",
-		}); recordErr != nil {
-			return fmt.Errorf("%w: %w", audit.ErrUnavailable, recordErr)
+		if server.audit != nil {
+			if recordErr := server.recordAudit(ctx, metadata, call, subject, audit.Event{
+				Result: "denied", Reason: decision.Reason, Decision: "deny",
+			}); recordErr != nil {
+				return ctx, fmt.Errorf("%w: %w", audit.ErrUnavailable, recordErr)
+			}
 		}
-		return fmt.Errorf("%w: %s", browser.ErrPolicyDenied, decision.Reason)
+		return ctx, fmt.Errorf("%w: %s", browser.ErrPolicyDenied, decision.Reason)
 	}
 	if decision.ApprovalRequired {
-		if recordErr := server.recordAudit(ctx, metadata, call, subject, audit.Event{
-			Result: "approval_required", Reason: decision.Reason, Decision: "approval_required",
-		}); recordErr != nil {
-			return fmt.Errorf("%w: %w", audit.ErrUnavailable, recordErr)
+		if !validApprovalToken(server.token, call, server.clock()) {
+			if server.audit != nil {
+				if recordErr := server.recordAudit(ctx, metadata, call, subject, audit.Event{
+					Result: "approval_required", Reason: decision.Reason, Decision: "approval_required",
+				}); recordErr != nil {
+					return ctx, fmt.Errorf("%w: %w", audit.ErrUnavailable, recordErr)
+				}
+			}
+			return ctx, fmt.Errorf("%w: %s", browser.ErrApprovalRequired, decision.Reason)
 		}
-		return fmt.Errorf("%w: %s", browser.ErrApprovalRequired, decision.Reason)
+		if server.audit != nil {
+			if recordErr := server.recordAudit(ctx, metadata, call, subject, audit.Event{
+				Result: "approved", Reason: decision.Reason, Decision: "approved",
+			}); recordErr != nil {
+				return ctx, fmt.Errorf("%w: %w", audit.ErrUnavailable, recordErr)
+			}
+		}
+		return browser.WithApproval(ctx), nil
 	}
-	event := audit.Event{Result: "intent", Reason: decision.Reason, Decision: "allow"}
-	if err := server.recordAudit(ctx, metadata, call, subject, event); err != nil {
-		return fmt.Errorf("%w: %w", audit.ErrUnavailable, err)
+	if server.audit != nil {
+		event := audit.Event{Result: "intent", Reason: decision.Reason, Decision: "allow"}
+		if err := server.recordAudit(ctx, metadata, call, subject, event); err != nil {
+			return ctx, fmt.Errorf("%w: %w", audit.ErrUnavailable, err)
+		}
 	}
-	return nil
+	return ctx, nil
 }
-
 func (server *Server) postAudit(
 	ctx context.Context,
 	metadata requestMetadata,
@@ -83,7 +99,11 @@ func (server *Server) postAudit(
 		Reason:     decision.Reason,
 	}
 	if decision.ApprovalRequired {
-		event.Decision = "approval_required"
+		if browser.ApprovalGranted(ctx) {
+			event.Decision = "approved"
+		} else {
+			event.Decision = "approval_required"
+		}
 	}
 	if runErr != nil {
 		event.Result = "error"

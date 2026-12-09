@@ -19,6 +19,7 @@ var (
 // ApprovalRequest describes one human approval prompt.
 type ApprovalRequest struct {
 	Action  string
+	Method  string
 	Scope   string
 	Profile string
 	Host    string
@@ -71,8 +72,9 @@ func (approver *TTYApprover) Approve(ctx context.Context, request ApprovalReques
 	}
 	_, err := fmt.Fprintf(
 		approver.out,
-		"Approve action=%q scope=%q profile=%q host=%q? [y/N] ",
+		"Approve action=%q method=%q scope=%q profile=%q host=%q? [y/N] ",
 		request.Action,
+		request.Method,
 		request.Scope,
 		request.Profile,
 		request.Host,

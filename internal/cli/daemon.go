@@ -28,6 +28,8 @@ var daemonErrorMappings = []struct {
 }{
 	{err: browser.ErrPolicyDenied, code: "policy_denied"},
 	{err: browser.ErrApprovalRequired, code: "approval_required"},
+	{err: audit.ErrApprovalDenied, code: "approval_denied"},
+	{err: audit.ErrApprovalNotTTY, code: "approval_required"},
 	{err: audit.ErrUnavailable, code: "audit_unavailable"},
 	{err: supervisor.ErrBrowserIsolationUnavailable, code: "browser_isolation_unavailable"},
 	{err: supervisor.ErrDaemonUnavailable, code: "daemon_unavailable"},

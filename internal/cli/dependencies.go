@@ -3,9 +3,11 @@ package cli
 import (
 	"context"
 	"errors"
+	"os"
 	"runtime"
 	"strings"
 
+	"github.com/alnah/moth/internal/audit"
 	"github.com/alnah/moth/internal/browser"
 	"github.com/alnah/moth/internal/config"
 	"github.com/alnah/moth/internal/content"
@@ -230,7 +232,11 @@ func defaultDependencies(options defaultDependencyOptions) defaultDependencySet 
 		BrowserAllowPorts:      options.BrowserAllowPorts,
 		BrowserImage:           options.BrowserImage,
 		BrowserSeccompProfile:  options.BrowserSeccompProfile,
-		CommandFunc:            startDaemonProcess,
+		Approver: audit.NewTTYApprover(audit.TTYApproverOptions{
+			In:  os.Stdin,
+			Out: os.Stderr,
+		}),
+		CommandFunc: startDaemonProcess,
 	})
 
 	ytdlpToolPath := resolvedYTDLPPath()

@@ -1,13 +1,14 @@
 package browser
 
 import (
+	"context"
 	"fmt"
 	"net"
 	"net/url"
 	"strings"
 )
 
-func (service *PersistentService) allow(action Action, host string) error {
+func (service *PersistentService) allow(ctx context.Context, action Action, host string) error {
 	if service.policy.Mode == "" {
 		return nil
 	}
@@ -15,7 +16,7 @@ func (service *PersistentService) allow(action Action, host string) error {
 	if !decision.Allowed {
 		return fmt.Errorf("%w: %s", ErrPolicyDenied, decision.Reason)
 	}
-	if decision.ApprovalRequired {
+	if decision.ApprovalRequired && !ApprovalGranted(ctx) {
 		return fmt.Errorf("%w: %s", ErrApprovalRequired, decision.Reason)
 	}
 	return nil

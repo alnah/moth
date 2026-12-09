@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/alnah/moth/internal/audit"
 	"github.com/alnah/moth/internal/supervisor"
 )
 
@@ -135,6 +136,8 @@ func TestCLIErrorMapsDaemonErrors(t *testing.T) {
 		{name: "protocol", err: supervisor.ErrDaemonProtocol, want: "daemon_protocol_error"},
 		{name: "method", err: supervisor.ErrDaemonMethod, want: "daemon_method_failed"},
 		{name: "already running", err: supervisor.ErrDaemonAlreadyRunning, want: "daemon_already_running"},
+		{name: "approval denied", err: audit.ErrApprovalDenied, want: "approval_denied"},
+		{name: "approval not tty", err: audit.ErrApprovalNotTTY, want: "approval_required"},
 		{name: "wrapped method", err: wrapError{supervisor.ErrDaemonMethod}, want: "daemon_method_failed"},
 	}
 

@@ -295,6 +295,13 @@ Moth fetches untrusted URLs, starts browsers, executes explicit local tools, and
 writes files requested by CLI arguments. Use it locally or in trusted job
 runners. Validate inputs before exposing Moth through another service.
 
+Approval tokens are short-lived HMAC grants signed with the local daemon bearer
+token. They are bound to the daemon method, exact params, and expiration. This
+protects an agent that can only call the Moth CLI and has no shell or TTY. It
+does not protect against an arbitrary shell: such a process can read the daemon
+token, sign its own grants, or bypass Moth entirely. Tokens are replayable
+within their short lifetime.
+
 Security boundaries:
 
 - credentials are environment-only;
