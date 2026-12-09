@@ -49,23 +49,11 @@ type Downloader struct {
 
 // New creates a Downloader using defaults for unset options.
 func New(options Options) *Downloader {
-	httpClient := options.HTTPClient
-	if httpClient == nil {
-		httpClient = http.DefaultClient
+	policy := egress.PolicyOrDefault(options.Policy)
+	return &Downloader{
+		httpClient: egress.GuardedClient(options.HTTPClient, policy),
+		policy:     policy,
 	}
-	policy := egress.DefaultPolicy()
-	if options.Policy != nil {
-		policy = *options.Policy
-	}
-
-	guardedClient := *httpClient
-	baseTransport := guardedClient.Transport
-	if baseTransport == nil {
-		baseTransport = http.DefaultTransport
-	}
-	guardedClient.Transport = egress.GuardTransport{Base: baseTransport, Policy: policy}
-
-	return &Downloader{httpClient: &guardedClient, policy: policy}
 }
 
 // Download fetches a URL and rejects disallowed content types, statuses, timeouts, and oversized bodies.

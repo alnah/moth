@@ -13,10 +13,7 @@ func (worker *rodWorker) ResponseMetadata(
 	ctx context.Context,
 	request ResponseMetadataRequest,
 ) (ResponseMetadata, error) {
-	policy := egress.DefaultPolicy()
-	if worker.egressPolicy != nil {
-		policy = *worker.egressPolicy
-	}
+	policy := egress.PolicyOrDefault(worker.egressPolicy)
 	if _, err := policy.ValidateURL(ctx, request.URL); err != nil {
 		return ResponseMetadata{}, err
 	}
@@ -25,13 +22,8 @@ func (worker *rodWorker) ResponseMetadata(
 	if err != nil {
 		return ResponseMetadata{}, fmt.Errorf("create metadata request: %w", err)
 	}
-	client := *http.DefaultClient
-	baseTransport := client.Transport
-	if baseTransport == nil {
-		baseTransport = http.DefaultTransport
-	}
-	client.Transport = egress.GuardTransport{Base: baseTransport, Policy: policy}
-	//nolint:gosec // G704: the egress policy validates the request URL before transport use.
+	client := egress.GuardedClient(http.DefaultClient, policy)
+	//nolint:gosec // G704: request URL is validated by the egress policy before transport use.
 	response, err := client.Do(httpRequest)
 	if err != nil {
 		return ResponseMetadata{}, fmt.Errorf("fetch response metadata: %w", err)

@@ -82,10 +82,7 @@ func (downloader *AudioDownloader) DownloadEpisodeAudio(
 }
 
 func (downloader *AudioDownloader) fetchFeed(ctx context.Context, feedURL string) (rssfeed.Feed, error) {
-	policy := egress.DefaultPolicy()
-	if downloader.policy != nil {
-		policy = *downloader.policy
-	}
+	policy := egress.PolicyOrDefault(downloader.policy)
 	if _, err := policy.ValidateURL(ctx, feedURL); err != nil {
 		return rssfeed.Feed{}, fmt.Errorf("podcast feed destination: %w", err)
 	}
@@ -94,13 +91,8 @@ func (downloader *AudioDownloader) fetchFeed(ctx context.Context, feedURL string
 	if err != nil {
 		return rssfeed.Feed{}, fmt.Errorf("podcast feed request: %w", err)
 	}
-	client := *downloader.httpClient
-	baseTransport := client.Transport
-	if baseTransport == nil {
-		baseTransport = http.DefaultTransport
-	}
-	client.Transport = egress.GuardTransport{Base: baseTransport, Policy: policy}
-	//nolint:gosec // Podcast feed downloads intentionally fetch caller-selected URLs after policy validation.
+	client := egress.GuardedClient(downloader.httpClient, policy)
+	//nolint:gosec // G704: feed URL is validated by the egress policy before transport use.
 	resp, err := client.Do(req)
 	if err != nil {
 		return rssfeed.Feed{}, fmt.Errorf("podcast feed download: %w", err)

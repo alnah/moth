@@ -4,8 +4,10 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"net/http/cookiejar"
 	"net/netip"
 	"testing"
+	"time"
 )
 
 func TestDefaultPolicyAllowsPublicDestinations(t *testing.T) {
@@ -279,5 +281,68 @@ func TestPolicyDefaultsPortsWhenAllowPortsIsEmpty(t *testing.T) {
 	policy := Policy{Resolver: &fakeResolver{addrs: []netip.Addr{netip.MustParseAddr("93.184.216.34")}}}
 	if _, err := policy.ValidateURL(context.Background(), "https://example.test/"); err != nil {
 		t.Fatalf("ValidateURL(default ports) error = %v, want nil", err)
+	}
+}
+
+func TestPolicyOrDefault(t *testing.T) {
+	if policy := PolicyOrDefault(nil); len(policy.AllowPorts) != 2 || policy.Resolver == nil {
+		t.Fatalf("PolicyOrDefault(nil) = %#v, want default policy", policy)
+	}
+
+	custom := DefaultPolicy()
+	custom.AllowHosts = []string{"example.org"}
+	if policy := PolicyOrDefault(&custom); len(policy.AllowHosts) != 1 || policy.AllowHosts[0] != "example.org" {
+		t.Fatalf("PolicyOrDefault(custom) = %#v, want custom policy", policy)
+	}
+}
+
+func TestGuardedClientPreservesClientSettings(t *testing.T) {
+	jar, err := cookiejar.New(nil)
+	if err != nil {
+		t.Fatalf("cookiejar.New() error = %v", err)
+	}
+	baseTransport := &fakeRoundTripper{}
+	redirectErr := errors.New("redirect stopped")
+	base := &http.Client{
+		Transport: baseTransport,
+		Timeout:   3 * time.Second,
+		Jar:       jar,
+		CheckRedirect: func(*http.Request, []*http.Request) error {
+			return redirectErr
+		},
+	}
+
+	client := GuardedClient(base, DefaultPolicy())
+	if client == base {
+		t.Fatal("GuardedClient() returned original client, want copy")
+	}
+	if client.Timeout != base.Timeout || client.Jar != base.Jar {
+		t.Fatalf("GuardedClient() lost client settings: %#v", client)
+	}
+	guarded, ok := client.Transport.(GuardTransport)
+	if !ok || guarded.Base != baseTransport {
+		t.Fatalf("GuardedClient() transport = %#v, want GuardTransport over base", client.Transport)
+	}
+	request, err := http.NewRequestWithContext(context.Background(), http.MethodGet, "https://93.184.216.34/", nil)
+	if err != nil {
+		t.Fatalf("NewRequest() error = %v", err)
+	}
+	if err := client.CheckRedirect(request, nil); !errors.Is(err, redirectErr) {
+		t.Fatalf("GuardedClient() CheckRedirect error = %v, want preserved function", err)
+	}
+	if base.Transport != baseTransport {
+		t.Fatal("GuardedClient() mutated base transport")
+	}
+}
+
+func TestGuardedClientUsesDefaultClientWhenNil(t *testing.T) {
+	client := GuardedClient(nil, DefaultPolicy())
+	if client == nil {
+		t.Fatal("GuardedClient(nil) = nil, want client")
+		return
+	}
+	guarded, ok := client.Transport.(GuardTransport)
+	if !ok || guarded.Base != http.DefaultTransport {
+		t.Fatalf("GuardedClient(nil) transport = %#v, want default transport", client.Transport)
 	}
 }
