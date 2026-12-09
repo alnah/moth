@@ -1,3 +1,4 @@
+//nolint:lll // Test fixtures keep protocol tables explicit.
 package browser
 
 import (
@@ -79,7 +80,7 @@ func TestLifecycleDoesNotPersistPageURL(t *testing.T) {
 	if _, err := service.OpenPage(ctx, OpenPageRequest{URL: "https://example.test/secret"}); err != nil {
 		t.Fatalf("OpenPage() error = %v, want nil", err)
 	}
-	data, err := os.ReadFile(filepath.Join(dirs.Local, "lifecycle.json")) //nolint:gosec // Test reads below the temporary state dir.
+	data, err := os.ReadFile(filepath.Join(dirs.Local, "lifecycle.json"))
 	if err != nil {
 		t.Fatalf("read lifecycle: %v", err)
 	}
@@ -99,7 +100,7 @@ func TestLifecycleCorruptReturnsStableError(t *testing.T) {
 		"owned":       true,
 		"instance_id": "test-instance",
 	})
-	if err := os.WriteFile(filepath.Join(dirs.Local, "lifecycle.json"), []byte("{"), 0o600); err != nil { //nolint:gosec // Test writes below the temporary state dir.
+	if err := os.WriteFile(filepath.Join(dirs.Local, "lifecycle.json"), []byte("{"), 0o600); err != nil {
 		t.Fatalf("write corrupt lifecycle: %v", err)
 	}
 	if _, err := service.OpenPage(ctx, OpenPageRequest{URL: "https://example.test/corrupt"}); !errors.Is(err, ErrBrowserLifecycleCorrupt) {
@@ -119,7 +120,7 @@ func TestLifecycleUnsupportedVersionReturnsStableError(t *testing.T) {
 		"instance_id": "test-instance",
 	})
 	data := []byte(`{"version":99,"instance_id":"test-instance","browser":{"created_at":"2026-05-02T12:00:00Z","last_used":"2026-05-02T12:00:00Z","sessions":[]}}`)
-	if err := os.WriteFile(filepath.Join(dirs.Local, "lifecycle.json"), data, 0o600); err != nil { //nolint:gosec // Test writes below the temporary state dir.
+	if err := os.WriteFile(filepath.Join(dirs.Local, "lifecycle.json"), data, 0o600); err != nil {
 		t.Fatalf("write unsupported lifecycle: %v", err)
 	}
 	if _, err := service.OpenPage(ctx, OpenPageRequest{URL: "https://example.test/version"}); !errors.Is(err, ErrBrowserLifecycleUnsupported) {
@@ -176,7 +177,7 @@ func TestReapReportIncludesPageDecision(t *testing.T) {
 
 func readTestLifecycle(t *testing.T, dir string) map[string]any {
 	t.Helper()
-	data, err := os.ReadFile(filepath.Join(dir, "lifecycle.json")) //nolint:gosec // Test reads below the temporary state dir.
+	data, err := os.ReadFile(filepath.Join(dir, "lifecycle.json")) //nolint:gosec // Test reads a temporary lifecycle file.
 	if err != nil {
 		t.Fatalf("read lifecycle: %v", err)
 	}

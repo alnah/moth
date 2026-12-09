@@ -30,6 +30,9 @@ func (service *PersistentService) Shutdown(ctx context.Context) error {
 			if removeErr := service.removeState(scope); removeErr != nil {
 				errs = append(errs, removeErr)
 			}
+			if removeErr := service.removeLifecycle(scope); removeErr != nil {
+				errs = append(errs, removeErr)
+			}
 		}
 		service.invalidateConnection(scope)
 		service.deleteBrowser(scope)

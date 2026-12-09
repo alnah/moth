@@ -18,4 +18,6 @@ func (server *Server) registerBrowserHandlers() {
 	server.handlers[MethodBrowserPDF] = server.handleBrowserPDF
 	server.handlers[MethodBrowserDownload] = server.handleBrowserDownload
 	server.handlers[MethodBrowserMetadata] = server.handleBrowserMetadata
+	server.handlers[MethodBrowserPrune] = server.handleBrowserPrune
+	server.handlers[MethodBrowserReap] = server.handleBrowserReap
 }

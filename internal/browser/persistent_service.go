@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/url"
@@ -73,6 +74,8 @@ type PersistentServiceOptions struct {
 	NoSandbox        bool
 	Lifecycle        LifecycleOptions
 	TerminateProcess func(int) error
+	InspectProcess   func(pid int) (ProcessIdentity, error)
+	Logger           *slog.Logger
 }
 
 // PersistentService stores short-lived CLI browser state and reconnects per command.
@@ -87,8 +90,11 @@ type PersistentService struct {
 	noSandbox        bool
 	lifecycle        LifecycleOptions
 	terminateProcess func(int) error
+	inspectProcess   func(pid int) (ProcessIdentity, error)
+	logger           *slog.Logger
 	browsers         map[string]*browserRecord
 	connections      map[string]cachedBrowserConnection
+	restored         map[string]string
 }
 
 // NewPersistentService creates a service for cross-process browser commands.
@@ -108,8 +114,14 @@ func NewPersistentService(options PersistentServiceOptions) *PersistentService {
 		noSandbox:        options.NoSandbox,
 		lifecycle:        options.Lifecycle.withDefaults(),
 		terminateProcess: options.TerminateProcess,
+		inspectProcess:   options.InspectProcess,
+		logger:           options.Logger,
 		browsers:         make(map[string]*browserRecord),
 		connections:      make(map[string]cachedBrowserConnection),
+		restored:         make(map[string]string),
+	}
+	if service.inspectProcess == nil {
+		service.inspectProcess = defaultInspectProcess
 	}
 	if service.launcher == nil {
 		service.launcher = rodPersistentLauncher{}
@@ -167,6 +179,12 @@ func (service *PersistentService) connectFromState(
 	connection, err := service.connectionFor(ctx, state.Scope, state.DebugURL)
 	if err != nil {
 		return persistentBrowserState{}, nil, fmt.Errorf("%w: %w", ErrBrowserStateUnavailable, err)
+	}
+	if err := service.ensureInstanceState(&state); err != nil {
+		return persistentBrowserState{}, nil, err
+	}
+	if err := service.restoreLifecycle(ctx, state, connection); err != nil {
+		return persistentBrowserState{}, nil, err
 	}
 	return state, connection, nil
 }
@@ -272,39 +290,8 @@ func (service *PersistentService) saveState(state persistentBrowserState) error 
 	if err != nil {
 		return fmt.Errorf("encode browser state: %w", err)
 	}
-	dir := service.stateDir(state.Scope)
-	if mkdirErr := os.MkdirAll(dir, 0o750); mkdirErr != nil {
-		return fmt.Errorf("create browser state directory: %w", mkdirErr)
-	}
-
-	temp, err := os.CreateTemp(dir, persistentStateFileName+".tmp-*")
-	if err != nil {
-		return fmt.Errorf("create browser state temporary file: %w", err)
-	}
-	tempPath := temp.Name()
-	cleanup := func() {
-		_ = temp.Close()
-		_ = os.Remove(tempPath)
-	}
-	if err := temp.Chmod(0o600); err != nil {
-		cleanup()
-		return fmt.Errorf("secure browser state temporary file: %w", err)
-	}
-	if _, err := temp.Write(data); err != nil {
-		cleanup()
-		return fmt.Errorf("write browser state: %w", err)
-	}
-	if err := temp.Sync(); err != nil {
-		cleanup()
-		return fmt.Errorf("sync browser state: %w", err)
-	}
-	if err := temp.Close(); err != nil {
-		_ = os.Remove(tempPath) //nolint:gosec // temp path is created below the validated state directory.
-		return fmt.Errorf("close browser state: %w", err)
-	}
-	//nolint:gosec // tempPath is created by os.CreateTemp below the validated state directory.
-	if err := os.Rename(tempPath, filepath.Join(dir, persistentStateFileName)); err != nil {
-		_ = os.Remove(tempPath) //nolint:gosec // temp path is created below the validated state directory.
+	path := filepath.Join(service.stateDir(state.Scope), persistentStateFileName)
+	if err := writeFileAtomic(path, data, 0o600); err != nil {
 		return fmt.Errorf("replace browser state: %w", err)
 	}
 	return nil
@@ -319,13 +306,16 @@ func (service *PersistentService) removeState(scope string) error {
 }
 
 type persistentBrowserState struct {
-	Scope        string    `json:"-"`
-	DebugURL     string    `json:"debug_url"`
-	ChromePID    int       `json:"chrome_pid,omitempty"`
-	Owned        bool      `json:"owned"`
-	DataDir      string    `json:"data_dir,omitempty"`
-	ActivePageID string    `json:"active_page_id,omitempty"`
-	UpdatedAt    time.Time `json:"updated_at"`
+	Scope            string    `json:"-"`
+	DebugURL         string    `json:"debug_url"`
+	ChromePID        int       `json:"chrome_pid,omitempty"`
+	Owned            bool      `json:"owned"`
+	DataDir          string    `json:"data_dir,omitempty"`
+	ActivePageID     string    `json:"active_page_id,omitempty"`
+	InstanceID       string    `json:"instance_id,omitempty"`
+	ProcessStartedAt time.Time `json:"process_started_at"`
+	Executable       string    `json:"executable,omitempty"`
+	UpdatedAt        time.Time `json:"updated_at"`
 }
 
 func (state persistentBrowserState) status(status string) BrowserStatus {
@@ -337,5 +327,11 @@ func (state persistentBrowserState) status(status string) BrowserStatus {
 		Owned:        state.Owned,
 		DataDir:      state.DataDir,
 		ActivePageID: state.ActivePageID,
+	}
+}
+
+func (service *PersistentService) persistAction(scope string) {
+	if err := service.persistLifecycle(scope); err != nil {
+		service.logger.Warn("browser lifecycle persist failed after action", "scope", scope)
 	}
 }

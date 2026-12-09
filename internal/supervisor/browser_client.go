@@ -417,3 +417,32 @@ func newBrowserChallengeResultFromWarnings(
 		Warnings:       warnings,
 	}
 }
+
+// Prune removes dead browser state and expired pages.
+func (client *Client) Prune(
+	ctx context.Context,
+	options browser.MaintenanceOptions,
+) (browser.ReapReport, error) {
+	var result BrowserMaintenanceResult
+	if err := client.callBrowser(ctx, MethodBrowserPrune, BrowserMaintenanceParams{
+		DryRun: options.DryRun,
+	}, &result); err != nil {
+		return browser.ReapReport{}, err
+	}
+	return newBrowserReapReport(result), nil
+}
+
+// ReapAll runs one reaper pass and optionally kills verified stale owned browsers.
+func (client *Client) ReapAll(
+	ctx context.Context,
+	options browser.ReapOptions,
+) (browser.ReapReport, error) {
+	var result BrowserMaintenanceResult
+	if err := client.callBrowser(ctx, MethodBrowserReap, BrowserMaintenanceParams{
+		All:    options.All,
+		DryRun: options.DryRun,
+	}, &result); err != nil {
+		return browser.ReapReport{}, err
+	}
+	return newBrowserReapReport(result), nil
+}

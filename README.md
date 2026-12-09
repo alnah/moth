@@ -103,6 +103,8 @@ moth browser start --local
 moth browser open https://example.com --local --pretty
 moth browser pages --local --pretty
 moth browser stop --local
+moth browser prune --pretty
+moth browser reap --all --pretty
 ```
 
 ## Output
@@ -232,6 +234,7 @@ container environments where Chrome cannot start with its sandbox enabled.
 | `moth pdf2txt <file-or-url>` | Extract text from a PDF. |
 | `moth transcribe <file>` | Transcribe one local audio file. |
 | `moth browser start`, `open`, `pages`, `stop` | Run persistent browser operations. |
+| `moth browser prune`, `reap` | Remove dead browser state and stale owned browsers. |
 | `moth tools doctor` | Inspect external tools. |
 | `moth version` | Print the Moth version. |
 

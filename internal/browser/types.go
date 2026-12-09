@@ -3,6 +3,7 @@ package browser
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/alnah/moth/internal/content"
 )
@@ -18,6 +19,18 @@ var ErrBrowserStateUnavailable = errors.New("browser state unavailable")
 
 // ErrBrowserStateCorrupt reports unreadable persistent browser state.
 var ErrBrowserStateCorrupt = errors.New("browser state corrupt")
+
+// ErrBrowserLifecycleCorrupt reports unreadable persistent lifecycle state.
+var ErrBrowserLifecycleCorrupt = errors.New("browser lifecycle corrupt")
+
+// ErrBrowserLifecycleUnsupported reports an unsupported lifecycle schema.
+var ErrBrowserLifecycleUnsupported = errors.New("browser lifecycle unsupported")
+
+// ErrBrowserLifecyclePersist reports a failed lifecycle state write.
+var ErrBrowserLifecyclePersist = errors.New("browser lifecycle persist")
+
+// ErrBrowserIdentityUnavailable reports a process identity that cannot be verified.
+var ErrBrowserIdentityUnavailable = errors.New("browser process identity unavailable")
 
 // WorkerFactory creates a browser worker for a pool slot.
 type WorkerFactory func(context.Context) (Worker, error)
@@ -90,6 +103,36 @@ type ScreenshotRequest struct {
 type StateDirs struct {
 	Local  string
 	Global string
+}
+
+// MaintenanceOptions configures a non-destructive browser maintenance pass.
+type MaintenanceOptions struct {
+	DryRun bool
+}
+
+// ReapOptions configures one reaper pass.
+type ReapOptions struct {
+	All    bool
+	DryRun bool
+}
+
+// ProcessIdentity identifies a launched browser process for safe reaping.
+type ProcessIdentity struct {
+	StartedAt  time.Time
+	Executable string
+}
+
+// ReapDecision describes one reaper or pruning decision.
+type ReapDecision struct {
+	Action      string
+	Reason      string
+	Scope       string
+	ProfileName string
+	SessionName string
+	PageID      string
+	PID         int
+	Owned       bool
+	Age         time.Duration
 }
 
 // StartRequest describes a persistent browser launch request.

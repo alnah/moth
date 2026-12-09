@@ -40,6 +40,7 @@ type Server struct {
 
 	browserMu sync.Mutex
 	browsers  map[browserServiceKey]*browser.PersistentService
+	lastReap  map[browserServiceKey]time.Time
 
 	activityMu   sync.Mutex
 	lastActivity time.Time
@@ -91,6 +92,7 @@ func NewServer(options ServerOptions) *Server {
 		browserBin:        options.BrowserBin,
 		newBrowserService: factory,
 		browsers:          make(map[browserServiceKey]*browser.PersistentService),
+		lastReap:          make(map[browserServiceKey]time.Time),
 		handlers:          make(map[string]methodHandler),
 		lastActivity:      startedAt,
 		callCtx:           callCtx,
@@ -181,6 +183,10 @@ func (server *Server) handleCall(writer http.ResponseWriter, request *http.Reque
 			code = CodeBrowserStateCorrupt
 		case errors.Is(err, browser.ErrBrowserStateUnavailable):
 			code = CodeBrowserStateUnavailable
+		case errors.Is(err, browser.ErrBrowserLifecycleCorrupt):
+			code = CodeBrowserLifecycleCorrupt
+		case errors.Is(err, browser.ErrBrowserLifecycleUnsupported):
+			code = CodeBrowserLifecycleUnsupported
 		}
 		errorCode = code
 		writeReply(writer, http.StatusOK, Reply{

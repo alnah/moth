@@ -265,6 +265,12 @@ func commandErrorFields(err error) (string, string, string) {
 	if errors.Is(err, browser.ErrBrowserStateCorrupt) {
 		return "browser_state_corrupt", err.Error(), "write browser state error"
 	}
+	if errors.Is(err, browser.ErrBrowserLifecycleCorrupt) {
+		return "browser_lifecycle_corrupt", err.Error(), "write browser lifecycle error"
+	}
+	if errors.Is(err, browser.ErrBrowserLifecycleUnsupported) {
+		return "browser_lifecycle_unsupported", err.Error(), "write browser lifecycle error"
+	}
 
 	return "command_failed", err.Error(), "write command error"
 }

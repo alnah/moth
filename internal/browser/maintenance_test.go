@@ -1,3 +1,4 @@
+//nolint:lll // Test fixtures keep protocol tables explicit.
 package browser
 
 import (
@@ -281,7 +282,7 @@ func writeMaintenanceLifecycle(t *testing.T, dir string) {
 		t.Fatalf("create lifecycle dir: %v", err)
 	}
 	data := []byte(`{"version":1,"instance_id":"stale-instance","updated_at":"2026-05-02T12:00:00Z","browser":{"created_at":"2026-05-02T12:00:00Z","last_used":"2026-05-02T12:00:00Z","sessions":[]}}`)
-	if err := os.WriteFile(filepath.Join(dir, "lifecycle.json"), data, 0o600); err != nil { //nolint:gosec // Test writes below the temporary state dir.
+	if err := os.WriteFile(filepath.Join(dir, "lifecycle.json"), data, 0o600); err != nil {
 		t.Fatalf("write lifecycle: %v", err)
 	}
 }

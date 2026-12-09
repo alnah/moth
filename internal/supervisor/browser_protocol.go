@@ -35,11 +35,19 @@ const (
 	MethodBrowserDownload = "browser.download"
 	// MethodBrowserMetadata captures stateless response metadata.
 	MethodBrowserMetadata = "browser.metadata"
+	// MethodBrowserPrune removes dead browser state and expired pages.
+	MethodBrowserPrune = "browser.prune"
+	// MethodBrowserReap runs one reaper pass and may kill stale owned browsers.
+	MethodBrowserReap = "browser.reap"
 
 	// CodeBrowserStateUnavailable reports missing or unusable browser state.
 	CodeBrowserStateUnavailable = "browser_state_unavailable"
 	// CodeBrowserStateCorrupt reports corrupt browser state.
 	CodeBrowserStateCorrupt = "browser_state_corrupt"
+	// CodeBrowserLifecycleCorrupt reports corrupt browser lifecycle state.
+	CodeBrowserLifecycleCorrupt = "browser_lifecycle_corrupt"
+	// CodeBrowserLifecycleUnsupported reports an unsupported lifecycle schema.
+	CodeBrowserLifecycleUnsupported = "browser_lifecycle_unsupported"
 )
 
 // BrowserStartParams describes a persistent browser start.
@@ -157,6 +165,44 @@ type BrowserPDFParams struct {
 type BrowserMetadataParams struct {
 	URL            string `json:"url"`
 	MaxHeaderBytes int    `json:"max_header_bytes,omitempty"`
+}
+
+// BrowserMaintenanceParams describes a browser maintenance request.
+type BrowserMaintenanceParams struct {
+	All    bool `json:"all,omitempty"`
+	DryRun bool `json:"dry_run,omitempty"`
+}
+
+// BrowserMaintenanceReport contains maintenance counters.
+type BrowserMaintenanceReport struct {
+	ClosedPages       int `json:"closed_pages"`
+	ClosedSessions    int `json:"closed_sessions"`
+	ClosedBrowsers    int `json:"closed_browsers"`
+	RemovedStates     int `json:"removed_states"`
+	RemovedLifecycles int `json:"removed_lifecycles"`
+	KilledProcesses   int `json:"killed_processes"`
+	Skipped           int `json:"skipped"`
+	Failed            int `json:"failed"`
+}
+
+// BrowserMaintenanceDecision describes one maintenance action.
+type BrowserMaintenanceDecision struct {
+	Action      string `json:"action"`
+	Reason      string `json:"reason"`
+	Scope       string `json:"scope,omitempty"`
+	ProfileName string `json:"profile,omitempty"`
+	SessionName string `json:"session,omitempty"`
+	PageID      string `json:"page_id,omitempty"`
+	PID         int    `json:"pid,omitempty"`
+	Owned       bool   `json:"owned,omitempty"`
+	AgeMS       int64  `json:"age_ms,omitempty"`
+}
+
+// BrowserMaintenanceResult contains one maintenance report.
+type BrowserMaintenanceResult struct {
+	Report    BrowserMaintenanceReport     `json:"report"`
+	Decisions []BrowserMaintenanceDecision `json:"decisions"`
+	Warnings  []string                     `json:"warnings"`
 }
 
 // BrowserStatusResult describes persistent browser state.

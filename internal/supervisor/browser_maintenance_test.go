@@ -95,7 +95,7 @@ func TestServerBrowserPruneLogsDecisionsWithoutSecrets(t *testing.T) {
 	}
 
 	var decision map[string]any
-	for _, line := range strings.Split(strings.TrimSpace(logs.String()), "\n") {
+	for line := range strings.SplitSeq(strings.TrimSpace(logs.String()), "\n") {
 		if line == "" {
 			continue
 		}
@@ -171,7 +171,7 @@ func writeBrowserMaintenanceState(t *testing.T, dir string, state map[string]any
 	if err != nil {
 		t.Fatalf("marshal state: %v", err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, "state.json"), data, 0o600); err != nil { //nolint:gosec // Test writes below a temporary state dir.
+	if err := os.WriteFile(filepath.Join(dir, "state.json"), data, 0o600); err != nil {
 		t.Fatalf("write state: %v", err)
 	}
 }
@@ -218,7 +218,7 @@ func TestServerBrowserOpenMapsLifecycleCorruption(t *testing.T) {
 	if err := os.MkdirAll(dirs.Local, 0o750); err != nil {
 		t.Fatalf("create state dir: %v", err)
 	}
-	if err := os.WriteFile(filepath.Join(dirs.Local, "lifecycle.json"), []byte("{"), 0o600); err != nil { //nolint:gosec // Test writes below a temporary state dir.
+	if err := os.WriteFile(filepath.Join(dirs.Local, "lifecycle.json"), []byte("{"), 0o600); err != nil {
 		t.Fatalf("write corrupt lifecycle: %v", err)
 	}
 	launcher := &browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", ChromePID: 4242}}

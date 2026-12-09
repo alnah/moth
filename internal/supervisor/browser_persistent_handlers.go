@@ -40,7 +40,7 @@ func (server *Server) handleBrowserStop(
 		return nil, err
 	}
 	var status browser.BrowserStatus
-	err := server.useBrowser(metadata, func(service *browser.PersistentService) error {
+	err := server.useBrowserNoReap(metadata, func(service *browser.PersistentService) error {
 		var runErr error
 		status, runErr = service.Stop(ctx, browser.StopRequest{Scope: params.Scope})
 		return runErr
@@ -61,7 +61,7 @@ func (server *Server) handleBrowserStatus(
 		return nil, err
 	}
 	var status browser.BrowserStatus
-	err := server.useBrowser(metadata, func(service *browser.PersistentService) error {
+	err := server.useBrowserNoReap(metadata, func(service *browser.PersistentService) error {
 		var runErr error
 		status, runErr = service.Status(ctx, browser.StatusRequest{Scope: params.Scope})
 		return runErr
@@ -380,4 +380,51 @@ func (server *Server) handleBrowserDownload(
 		Bytes:       bytes,
 		ContentType: captured.ContentType,
 	})
+}
+
+func (server *Server) handleBrowserPrune(
+	ctx context.Context,
+	metadata requestMetadata,
+	raw json.RawMessage,
+) (json.RawMessage, error) {
+	var params BrowserMaintenanceParams
+	if err := decodeParams(raw, &params); err != nil {
+		return nil, err
+	}
+	var report browser.ReapReport
+	err := server.useBrowserNoReap(metadata, func(service *browser.PersistentService) error {
+		var runErr error
+		report, runErr = service.Prune(ctx, browser.MaintenanceOptions{DryRun: params.DryRun})
+		return runErr
+	})
+	if err != nil {
+		return nil, err
+	}
+	server.logReapReport("manual", report, nil)
+	return marshalResult(newBrowserMaintenanceResult(report))
+}
+
+func (server *Server) handleBrowserReap(
+	ctx context.Context,
+	metadata requestMetadata,
+	raw json.RawMessage,
+) (json.RawMessage, error) {
+	var params BrowserMaintenanceParams
+	if err := decodeParams(raw, &params); err != nil {
+		return nil, err
+	}
+	var report browser.ReapReport
+	err := server.useBrowserNoReap(metadata, func(service *browser.PersistentService) error {
+		var runErr error
+		report, runErr = service.ReapAll(ctx, browser.ReapOptions{
+			All:    params.All,
+			DryRun: params.DryRun,
+		})
+		return runErr
+	})
+	if err != nil {
+		return nil, err
+	}
+	server.logReapReport("manual", report, nil)
+	return marshalResult(newBrowserMaintenanceResult(report))
 }

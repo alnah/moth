@@ -47,9 +47,28 @@ func (options LifecycleOptions) withDefaults() LifecycleOptions {
 
 // ReapReport counts resources closed by one reaping pass.
 type ReapReport struct {
-	ClosedPages    int
-	ClosedSessions int
-	ClosedBrowsers int
+	ClosedPages       int
+	ClosedSessions    int
+	ClosedBrowsers    int
+	RemovedStates     int
+	RemovedLifecycles int
+	KilledProcesses   int
+	Skipped           int
+	Failed            int
+	Decisions         []ReapDecision
+}
+
+// Add merges another reaper report into report.
+func (report *ReapReport) Add(other ReapReport) {
+	report.ClosedPages += other.ClosedPages
+	report.ClosedSessions += other.ClosedSessions
+	report.ClosedBrowsers += other.ClosedBrowsers
+	report.RemovedStates += other.RemovedStates
+	report.RemovedLifecycles += other.RemovedLifecycles
+	report.KilledProcesses += other.KilledProcesses
+	report.Skipped += other.Skipped
+	report.Failed += other.Failed
+	report.Decisions = append(report.Decisions, other.Decisions...)
 }
 
 type cachedBrowserConnection struct {
@@ -72,11 +91,12 @@ func newPersistentSessionKey(scope string, profileName string, sessionName strin
 }
 
 type browserRecord struct {
-	Scope     string
-	Owned     bool
-	CreatedAt time.Time
-	LastUsed  time.Time
-	Sessions  map[persistentSessionKey]*sessionRecord
+	Scope      string
+	InstanceID string
+	Owned      bool
+	CreatedAt  time.Time
+	LastUsed   time.Time
+	Sessions   map[persistentSessionKey]*sessionRecord
 }
 
 type sessionRecord struct {

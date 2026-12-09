@@ -2,6 +2,7 @@ package supervisor
 
 import (
 	"fmt"
+	"time"
 
 	"github.com/alnah/moth/internal/browser"
 )
@@ -70,4 +71,62 @@ func capturedByteCount(value any) (int64, error) {
 	default:
 		return 0, fmt.Errorf("unsupported download byte count %T", value)
 	}
+}
+
+func newBrowserMaintenanceResult(value browser.ReapReport) BrowserMaintenanceResult {
+	decisions := make([]BrowserMaintenanceDecision, 0, len(value.Decisions))
+	for _, decision := range value.Decisions {
+		decisions = append(decisions, BrowserMaintenanceDecision{
+			Action:      decision.Action,
+			Reason:      decision.Reason,
+			Scope:       decision.Scope,
+			ProfileName: decision.ProfileName,
+			SessionName: decision.SessionName,
+			PageID:      decision.PageID,
+			PID:         decision.PID,
+			Owned:       decision.Owned,
+			AgeMS:       decision.Age.Milliseconds(),
+		})
+	}
+	return BrowserMaintenanceResult{
+		Report: BrowserMaintenanceReport{
+			ClosedPages:       value.ClosedPages,
+			ClosedSessions:    value.ClosedSessions,
+			ClosedBrowsers:    value.ClosedBrowsers,
+			RemovedStates:     value.RemovedStates,
+			RemovedLifecycles: value.RemovedLifecycles,
+			KilledProcesses:   value.KilledProcesses,
+			Skipped:           value.Skipped,
+			Failed:            value.Failed,
+		},
+		Decisions: decisions,
+		Warnings:  []string{},
+	}
+}
+
+func newBrowserReapReport(result BrowserMaintenanceResult) browser.ReapReport {
+	report := browser.ReapReport{
+		ClosedPages:       result.Report.ClosedPages,
+		ClosedSessions:    result.Report.ClosedSessions,
+		ClosedBrowsers:    result.Report.ClosedBrowsers,
+		RemovedStates:     result.Report.RemovedStates,
+		RemovedLifecycles: result.Report.RemovedLifecycles,
+		KilledProcesses:   result.Report.KilledProcesses,
+		Skipped:           result.Report.Skipped,
+		Failed:            result.Report.Failed,
+	}
+	for _, decision := range result.Decisions {
+		report.Decisions = append(report.Decisions, browser.ReapDecision{
+			Action:      decision.Action,
+			Reason:      decision.Reason,
+			Scope:       decision.Scope,
+			ProfileName: decision.ProfileName,
+			SessionName: decision.SessionName,
+			PageID:      decision.PageID,
+			PID:         decision.PID,
+			Owned:       decision.Owned,
+			Age:         time.Duration(decision.AgeMS) * time.Millisecond,
+		})
+	}
+	return report
 }

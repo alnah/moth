@@ -27,6 +27,10 @@ func (service *PersistentService) OpenPage(ctx context.Context, request OpenPage
 	if err := service.enforcePageLimit(ctx, connection, key, page.ID, now); err != nil {
 		return PageInfo{}, err
 	}
+	if err := service.persistLifecycle(state.Scope); err != nil {
+		rollbackErr := service.closePage(ctx, connection, key, page.ID)
+		return PageInfo{}, errors.Join(err, rollbackErr)
+	}
 	state.ActivePageID = page.ID
 	if err := service.saveState(state); err != nil {
 		return PageInfo{}, err
@@ -54,6 +58,9 @@ func (service *PersistentService) ListPages(ctx context.Context, request Session
 		service.touchSession(state.Scope, key, now)
 	}
 	service.touchBrowser(state.Scope, now, state.Owned)
+	if persistErr := service.persistLifecycle(state.Scope); persistErr != nil {
+		return nil, persistErr
+	}
 	service.markActivePage(pages, state.ActivePageID)
 	if active := activePageID(pages); active != "" && active != state.ActivePageID {
 		state.ActivePageID = active
@@ -81,6 +88,9 @@ func (service *PersistentService) SwitchPage(ctx context.Context, request PageSe
 		return PageInfo{}, err
 	}
 	service.recordPage(state.Scope, key, page, now)
+	if err := service.persistLifecycle(state.Scope); err != nil {
+		return PageInfo{}, err
+	}
 	state.ActivePageID = page.ID
 	if err := service.saveState(state); err != nil {
 		return PageInfo{}, err
@@ -103,6 +113,9 @@ func (service *PersistentService) ClosePage(ctx context.Context, request PageSel
 	}
 	service.removePage(state.Scope, key, request.PageID)
 	service.touchBrowser(state.Scope, now, state.Owned)
+	if persistErr := service.persistLifecycle(state.Scope); persistErr != nil {
+		return persistErr
+	}
 	pages, err := connection.ListPages(ctx, selectionSession(request))
 	if err != nil {
 		return err
@@ -122,6 +135,7 @@ func (service *PersistentService) Click(ctx context.Context, request Interaction
 		return err
 	}
 	service.touchRequestPage(state, request.ProfileName, request.SessionName, request.PageID)
+	service.persistAction(state.Scope)
 	return nil
 }
 
@@ -136,6 +150,7 @@ func (service *PersistentService) Input(ctx context.Context, request InputReques
 		return err
 	}
 	service.touchRequestPage(state, request.ProfileName, request.SessionName, request.PageID)
+	service.persistAction(state.Scope)
 	return nil
 }
 
@@ -150,7 +165,7 @@ func (service *PersistentService) Wait(ctx context.Context, request WaitRequest)
 		return err
 	}
 	service.touchRequestPage(state, request.ProfileName, request.SessionName, request.PageID)
-	return nil
+	return service.persistLifecycle(state.Scope)
 }
 
 // AccessibilityTree extracts accessibility data from the active or selected persistent page.
@@ -168,6 +183,9 @@ func (service *PersistentService) AccessibilityTree(
 		return AccessibilityTree{}, err
 	}
 	service.touchRequestPage(state, request.ProfileName, request.SessionName, request.PageID)
+	if err := service.persistLifecycle(state.Scope); err != nil {
+		return AccessibilityTree{}, err
+	}
 	return tree, nil
 }
 
@@ -186,6 +204,9 @@ func (service *PersistentService) DetectManualChallenge(
 		return ManualChallengeResult{}, err
 	}
 	service.touchRequestPage(state, request.ProfileName, request.SessionName, request.PageID)
+	if err := service.persistLifecycle(state.Scope); err != nil {
+		return ManualChallengeResult{}, err
+	}
 	return result, nil
 }
 
@@ -205,6 +226,9 @@ func (service *PersistentService) Download(ctx context.Context, request Download
 		return CapturedDownload{}, err
 	}
 	service.touchRequestPage(state, request.ProfileName, request.SessionName, request.PageID)
+	if persistErr := service.persistLifecycle(state.Scope); persistErr != nil {
+		return CapturedDownload{}, persistErr
+	}
 	if captured.Path == request.Path {
 		return captured, nil
 	}

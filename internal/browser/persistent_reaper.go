@@ -3,6 +3,8 @@ package browser
 import (
 	"context"
 	"errors"
+	"fmt"
+	"os"
 	"sort"
 	"time"
 )
@@ -12,16 +14,54 @@ func (service *PersistentService) Reap(ctx context.Context, now time.Time) (Reap
 	var report ReapReport
 	var errs []error
 
+	for _, scope := range []string{"local", "global"} {
+		if err := service.restoreStateScope(ctx, scope); err != nil {
+			errs = append(errs, fmt.Errorf("restore browser %s: %w", scope, err))
+		}
+	}
 	for _, scope := range sortedBrowserScopes(service.browsers) {
 		scopeReport, err := service.reapScope(ctx, scope, now)
-		report.ClosedPages += scopeReport.ClosedPages
-		report.ClosedSessions += scopeReport.ClosedSessions
-		report.ClosedBrowsers += scopeReport.ClosedBrowsers
+		report.Add(scopeReport)
 		if err != nil {
 			errs = append(errs, err)
 		}
+		if persistErr := service.persistLifecycle(scope); persistErr != nil {
+			errs = append(errs, persistErr)
+		}
 	}
 	return report, errors.Join(errs...)
+}
+
+func (service *PersistentService) restoreStateScope(ctx context.Context, scope string) error {
+	if _, ok := service.browsers[scope]; ok {
+		return nil
+	}
+	lifecycle, err := service.loadLifecycle(scope)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	state, err := service.loadState(scope)
+	if errors.Is(err, os.ErrNotExist) {
+		return service.removeLifecycle(scope)
+	}
+	if err != nil {
+		return err
+	}
+	state.Scope = scope
+	if state.InstanceID != lifecycle.InstanceID {
+		return nil
+	}
+	connection, err := service.connectionFor(ctx, scope, state.DebugURL)
+	if err != nil {
+		return nil //nolint:nilerr // A missing CDP connection is handled by the maintenance command.
+	}
+	if err := service.ensureInstanceState(&state); err != nil {
+		return err
+	}
+	return service.restoreLifecycle(ctx, state, connection)
 }
 
 func (service *PersistentService) reapScope(
@@ -47,6 +87,7 @@ func (service *PersistentService) reapScope(
 	sessionReport, failed, sessionErr := service.reapSessions(ctx, connection.Connection, record, now)
 	report.ClosedPages += sessionReport.ClosedPages
 	report.ClosedSessions += sessionReport.ClosedSessions
+	report.Decisions = append(report.Decisions, sessionReport.Decisions...)
 	if failed {
 		return report, sessionErr
 	}
@@ -66,8 +107,26 @@ func (service *PersistentService) reapScope(
 		if removeErr := service.removeState(scope); removeErr != nil {
 			return report, errors.Join(sessionErr, removeErr)
 		}
+		if removeErr := service.removeLifecycle(scope); removeErr != nil {
+			return report, errors.Join(sessionErr, removeErr)
+		}
+		report.Decisions = append(report.Decisions, ReapDecision{
+			Action: "close_browser",
+			Reason: "browser_idle",
+			Scope:  scope,
+			PID:    state.ChromePID,
+			Owned:  true,
+		})
 	} else if disconnectErr := disconnectConnection(ctx, connection.Connection); disconnectErr != nil {
 		return report, errors.Join(sessionErr, disconnectErr)
+	}
+	if !state.Owned {
+		report.Decisions = append(report.Decisions, ReapDecision{
+			Action: "disconnect_browser",
+			Reason: "browser_idle",
+			Scope:  scope,
+		})
+		_ = service.removeLifecycle(scope)
 	}
 	service.invalidateConnection(scope)
 	service.deleteBrowser(scope)
@@ -98,6 +157,7 @@ func (service *PersistentService) reapSessions(
 
 		pageReport, pageErr := service.reapIdlePages(ctx, connection, key, session, now)
 		report.ClosedPages += pageReport.ClosedPages
+		report.Decisions = append(report.Decisions, pageReport.Decisions...)
 		if pageErr != nil {
 			errs = append(errs, pageErr)
 			failed = true
@@ -109,6 +169,18 @@ func (service *PersistentService) reapSessions(
 
 		closed, closeErr := service.closeSession(ctx, connection, key, session)
 		report.ClosedPages += closed
+		reason := "session_idle"
+		if now.Sub(session.CreatedAt) >= service.lifecycle.SessionMax {
+			reason = "session_max_age"
+		}
+		report.Decisions = append(report.Decisions, ReapDecision{
+			Action:      "close_session",
+			Reason:      reason,
+			Scope:       key.Scope,
+			ProfileName: key.ProfileName,
+			SessionName: key.SessionName,
+			Age:         now.Sub(session.LastUsed),
+		})
 		if closeErr != nil {
 			errs = append(errs, closeErr)
 			failed = true
@@ -139,6 +211,15 @@ func (service *PersistentService) reapIdlePages(
 			continue
 		}
 		report.ClosedPages++
+		report.Decisions = append(report.Decisions, ReapDecision{
+			Action:      "close_page",
+			Reason:      "page_idle",
+			Scope:       key.Scope,
+			ProfileName: key.ProfileName,
+			SessionName: key.SessionName,
+			PageID:      pageID,
+			Age:         now.Sub(page.LastUsed),
+		})
 	}
 	return report, errors.Join(errs...)
 }

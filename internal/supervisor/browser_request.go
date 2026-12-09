@@ -1,6 +1,7 @@
 package supervisor
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -87,6 +88,21 @@ func (server *Server) useBrowser(
 	metadata requestMetadata,
 	run func(*browser.PersistentService) error,
 ) error {
+	return server.useBrowserWithReap(metadata, true, run)
+}
+
+func (server *Server) useBrowserNoReap(
+	metadata requestMetadata,
+	run func(*browser.PersistentService) error,
+) error {
+	return server.useBrowserWithReap(metadata, false, run)
+}
+
+func (server *Server) useBrowserWithReap(
+	metadata requestMetadata,
+	autoReap bool,
+	run func(*browser.PersistentService) error,
+) error {
 	dirs, err := resolveStateDirs(metadata)
 	if err != nil {
 		return err
@@ -105,13 +121,29 @@ func (server *Server) useBrowser(
 			BrowserBin: server.browserBin,
 			Lifecycle:  server.lifecycle,
 			Clock:      server.clock,
+			Logger:     server.logger.With("component", "browser"),
 		})
 		if service == nil {
 			return errors.New("browser service unavailable")
 		}
 		server.browsers[key] = service
 	}
+	if autoReap {
+		server.reapOnFirstUse(key, service)
+	}
 	return run(service)
+}
+
+func (server *Server) reapOnFirstUse(key browserServiceKey, service *browser.PersistentService) {
+	now := server.clock()
+	if last, ok := server.lastReap[key]; ok && now.Sub(last) < defaultFirstUseReapCooldown {
+		return
+	}
+	server.lastReap[key] = now
+	ctx, cancel := context.WithTimeout(context.Background(), defaultReapTimeout)
+	defer cancel()
+	report, err := service.ReapAll(ctx, browser.ReapOptions{})
+	server.logReapReport("first_use", report, err)
 }
 
 func sortedBrowserServiceKeys(services map[browserServiceKey]*browser.PersistentService) []browserServiceKey {

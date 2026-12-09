@@ -9,6 +9,8 @@ import (
 	"github.com/alnah/moth/internal/browser"
 )
 
+const defaultFirstUseReapCooldown = 30 * time.Second
+
 // Reap runs one persistent browser lifecycle pass.
 func (server *Server) Reap(ctx context.Context) (browser.ReapReport, error) {
 	server.browserMu.Lock()
@@ -23,14 +25,65 @@ func (server *Server) Reap(ctx context.Context) (browser.ReapReport, error) {
 	for _, key := range sortedBrowserServiceKeys(server.browsers) {
 		service := server.browsers[key]
 		value, err := service.Reap(ctx, now)
-		report.ClosedPages += value.ClosedPages
-		report.ClosedSessions += value.ClosedSessions
-		report.ClosedBrowsers += value.ClosedBrowsers
+		report.Add(value)
 		if err != nil {
 			errs = append(errs, fmt.Errorf("reap browser %s/%s: %w", key.Local, key.Global, err))
 		}
 	}
+	server.logReapReport("periodic", report, errors.Join(errs...))
 	return report, errors.Join(errs...)
+}
+
+func (server *Server) logReapReport(trigger string, report browser.ReapReport, err error) {
+	for _, decision := range report.Decisions {
+		server.logReapDecision(trigger, decision)
+	}
+	if report.ClosedPages != 0 || report.ClosedSessions != 0 || report.ClosedBrowsers != 0 ||
+		report.RemovedStates != 0 || report.RemovedLifecycles != 0 || report.KilledProcesses != 0 ||
+		report.Skipped != 0 || report.Failed != 0 {
+		server.logger.Info("browser reaper completed",
+			"trigger", trigger,
+			"closed_pages", report.ClosedPages,
+			"closed_sessions", report.ClosedSessions,
+			"closed_browsers", report.ClosedBrowsers,
+			"removed_states", report.RemovedStates,
+			"removed_lifecycles", report.RemovedLifecycles,
+			"killed_processes", report.KilledProcesses,
+			"skipped", report.Skipped,
+			"failed", report.Failed,
+		)
+	}
+	if err != nil {
+		server.logger.Warn("browser reaper failed", "trigger", trigger)
+	}
+}
+
+func (server *Server) logReapDecision(trigger string, decision browser.ReapDecision) {
+	attributes := []any{
+		"trigger", trigger,
+		"action", decision.Action,
+		"reason", decision.Reason,
+		"scope", decision.Scope,
+	}
+	if decision.ProfileName != "" {
+		attributes = append(attributes, "profile", decision.ProfileName)
+	}
+	if decision.SessionName != "" {
+		attributes = append(attributes, "session", decision.SessionName)
+	}
+	if decision.PageID != "" {
+		attributes = append(attributes, "page_id", decision.PageID)
+	}
+	if decision.PID > 0 {
+		attributes = append(attributes, "pid", decision.PID)
+	}
+	if decision.Owned {
+		attributes = append(attributes, "owned", true)
+	}
+	if decision.Age > 0 {
+		attributes = append(attributes, "age_ms", decision.Age.Milliseconds())
+	}
+	server.logger.Info("browser reaper decision", attributes...)
 }
 
 // Idle reports whether the daemon can stop after the given inactivity.

@@ -9,13 +9,25 @@ import (
 )
 
 // Start launches an owned browser unless current state is still running.
+//
+//nolint:gocyclo // The start path explicitly handles cached, stale, and new browser states.
 func (service *PersistentService) Start(ctx context.Context, request StartRequest) (BrowserStatus, error) {
 	scope := service.writeScope(request.Scope)
 	state, readErr := service.loadState(scope)
 	switch {
 	case readErr == nil:
-		if _, connectErr := service.connectAndCache(ctx, scope, state.DebugURL); connectErr == nil {
+		connection, connectErr := service.connectAndCache(ctx, scope, state.DebugURL)
+		if connectErr == nil {
+			if err := service.ensureInstanceState(&state); err != nil {
+				return BrowserStatus{}, err
+			}
+			if err := service.restoreLifecycle(ctx, state, connection); err != nil {
+				return BrowserStatus{}, err
+			}
 			service.touchBrowser(scope, service.clock(), state.Owned)
+			if err := service.persistLifecycle(scope); err != nil {
+				return BrowserStatus{}, err
+			}
 			return state.status("running"), nil
 		} else if ctxErr := ctx.Err(); ctxErr != nil {
 			return BrowserStatus{}, ctxErr
@@ -32,6 +44,10 @@ func (service *PersistentService) Start(ctx context.Context, request StartReques
 		service.invalidateConnection(scope)
 	}
 
+	instanceID, err := newBrowserInstanceID()
+	if err != nil {
+		return BrowserStatus{}, fmt.Errorf("create browser instance: %w", err)
+	}
 	stateDir := service.stateDir(scope)
 	dataDir := filepath.Join(stateDir, persistentChromeDirName)
 	result, err := service.launcher.LaunchBrowser(ctx, LaunchRequest{
@@ -44,11 +60,16 @@ func (service *PersistentService) Start(ctx context.Context, request StartReques
 		return BrowserStatus{}, fmt.Errorf("launch persistent browser: %w", err)
 	}
 	state = persistentBrowserState{
-		Scope:     scope,
-		DebugURL:  result.DebugURL,
-		ChromePID: result.ChromePID,
-		Owned:     true,
-		DataDir:   dataDir,
+		Scope:      scope,
+		DebugURL:   result.DebugURL,
+		ChromePID:  result.ChromePID,
+		Owned:      true,
+		DataDir:    dataDir,
+		InstanceID: instanceID,
+	}
+	if identity, identityErr := service.inspectProcess(result.ChromePID); identityErr == nil {
+		state.ProcessStartedAt = identity.StartedAt.UTC()
+		state.Executable = identity.Executable
 	}
 	connection, connectErr := service.connectAndCache(ctx, scope, state.DebugURL)
 	if saveErr := service.saveState(state); saveErr != nil {
@@ -62,6 +83,17 @@ func (service *PersistentService) Start(ctx context.Context, request StartReques
 		return BrowserStatus{}, errors.Join(saveErr, termErr)
 	}
 	service.resetBrowser(scope, service.clock(), true)
+	service.browsers[scope].InstanceID = instanceID
+	if err := service.persistLifecycle(scope); err != nil {
+		if connectErr == nil {
+			_ = connection.Close(ctx)
+		} else {
+			_ = service.terminateOwned(ctx, state.ChromePID)
+		}
+		_ = service.removeState(scope)
+		service.deleteBrowser(scope)
+		return BrowserStatus{}, err
+	}
 	// A saved state is usable even when the eager cache fill failed.
 	//nolint:nilerr // connection errors are retried by the next command.
 	if connectErr != nil {
@@ -71,12 +103,17 @@ func (service *PersistentService) Start(ctx context.Context, request StartReques
 }
 
 // Stop clears state and closes only owned browsers.
+//
+//nolint:gocyclo // The stop path explicitly handles owned, external, and missing browsers.
 func (service *PersistentService) Stop(ctx context.Context, request StopRequest) (BrowserStatus, error) {
 	scope := service.readScope(request.Scope)
 	state, err := service.loadState(scope)
 	if errors.Is(err, os.ErrNotExist) {
 		service.invalidateConnection(scope)
 		service.deleteBrowser(scope)
+		if removeErr := service.removeLifecycle(scope); removeErr != nil {
+			return BrowserStatus{}, removeErr
+		}
 		return BrowserStatus{Status: "stopped", Scope: scope}, nil
 	}
 	if err != nil {
@@ -116,6 +153,9 @@ func (service *PersistentService) Stop(ctx context.Context, request StopRequest)
 		}
 	}
 	if err := service.removeState(scope); err != nil {
+		return BrowserStatus{}, err
+	}
+	if err := service.removeLifecycle(scope); err != nil {
 		return BrowserStatus{}, err
 	}
 	service.invalidateConnection(scope)
@@ -165,11 +205,17 @@ func (service *PersistentService) Connect(ctx context.Context, request ConnectRe
 			return BrowserStatus{}, closeErr
 		}
 	}
+	instanceID, err := newBrowserInstanceID()
+	if err != nil {
+		_ = disconnectConnection(ctx, connection)
+		return BrowserStatus{}, fmt.Errorf("create browser instance: %w", err)
+	}
 	state := persistentBrowserState{
-		Scope:     scope,
-		DebugURL:  debugURL,
-		Owned:     false,
-		UpdatedAt: service.clock().UTC(),
+		Scope:      scope,
+		DebugURL:   debugURL,
+		Owned:      false,
+		InstanceID: instanceID,
+		UpdatedAt:  service.clock().UTC(),
 	}
 	if err := service.saveState(state); err != nil {
 		_ = disconnectConnection(ctx, connection)
@@ -178,5 +224,9 @@ func (service *PersistentService) Connect(ctx context.Context, request ConnectRe
 	}
 	service.cacheConnection(scope, debugURL, connection)
 	service.resetBrowser(scope, service.clock(), false)
+	service.browsers[scope].InstanceID = instanceID
+	if err := service.removeLifecycle(scope); err != nil {
+		return BrowserStatus{}, err
+	}
 	return state.status("running"), nil
 }

@@ -102,6 +102,8 @@ type BrowserService interface {
 	Stop(context.Context, browser.StopRequest) (browser.BrowserStatus, error)
 	Status(context.Context, browser.StatusRequest) (browser.BrowserStatus, error)
 	Connect(context.Context, browser.ConnectRequest) (browser.BrowserStatus, error)
+	Prune(context.Context, browser.MaintenanceOptions) (browser.ReapReport, error)
+	ReapAll(context.Context, browser.ReapOptions) (browser.ReapReport, error)
 	OpenPage(context.Context, browser.OpenPageRequest) (browser.PageInfo, error)
 	ListPages(context.Context, browser.SessionRequest) ([]browser.PageInfo, error)
 	SwitchPage(context.Context, browser.PageSelection) (browser.PageInfo, error)
