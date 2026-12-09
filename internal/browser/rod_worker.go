@@ -12,14 +12,17 @@ import (
 	"github.com/go-rod/rod/lib/launcher"
 	"github.com/go-rod/rod/lib/launcher/flags"
 	"github.com/go-rod/rod/lib/proto"
+
+	"github.com/alnah/moth/internal/egress"
 )
 
 const browserCloseTimeout = 5 * time.Second
 
 type rodWorker struct {
-	browser  *rod.Browser
-	launcher *launcher.Launcher
-	options  WorkerOptions
+	browser      *rod.Browser
+	launcher     *launcher.Launcher
+	options      WorkerOptions
+	egressPolicy *egress.Policy
 
 	mu       sync.Mutex
 	sessions map[string]*rodSession
@@ -59,10 +62,11 @@ func newRodWorker(ctx context.Context, config poolConfig) (*rodWorker, error) {
 	}
 
 	return &rodWorker{
-		browser:  rodBrowser.Context(context.Background()),
-		launcher: browserLauncher,
-		options:  workerOptions,
-		sessions: make(map[string]*rodSession),
+		browser:      rodBrowser.Context(context.Background()),
+		launcher:     browserLauncher,
+		options:      workerOptions,
+		egressPolicy: config.egressPolicy,
+		sessions:     make(map[string]*rodSession),
 	}, nil
 }
 

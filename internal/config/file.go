@@ -17,12 +17,19 @@ var ErrUnsupportedConfigField = errors.New("unsupported config field")
 type FileConfig struct {
 	Browser  BrowserConfig      `json:"browser"`
 	Limits   limits.Options     `json:"limits"`
+	Audit    AuditConfig        `json:"audit"`
 	Presence FileConfigPresence `json:"-"`
 }
 
 // BrowserConfig contains browser settings from the config file.
 type BrowserConfig struct {
-	Bin string `json:"bin"`
+	Bin             string        `json:"bin"`
+	Backend         string        `json:"backend,omitempty"`
+	Isolation       string        `json:"isolation,omitempty"`
+	Mode            string        `json:"mode,omitempty"`
+	ApprovalHosts   []string      `json:"approval_hosts,omitempty"`
+	CriticalActions []string      `json:"critical_actions,omitempty"`
+	Network         NetworkConfig `json:"network"`
 }
 
 // FileConfigPresence reports fields explicitly present in the config file.
@@ -56,7 +63,8 @@ func LoadFile(path string) (FileConfig, error) {
 		return FileConfig{}, fmt.Errorf("parse JSON config: root must be an object")
 	}
 
-	if err := rejectUnsupportedConfigFields(raw, map[string]struct{}{"browser": {}, "limits": {}}, ""); err != nil {
+	topLevelFields := map[string]struct{}{"browser": {}, "limits": {}, "audit": {}}
+	if err := rejectUnsupportedConfigFields(raw, topLevelFields, ""); err != nil {
 		return FileConfig{}, err
 	}
 
@@ -77,6 +85,13 @@ func LoadFile(path string) (FileConfig, error) {
 		fileConfig.Limits = limitOptions
 		fileConfig.Presence.Limits = present
 	}
+	if data, ok := raw["audit"]; ok {
+		auditConfig, err := parseFileAuditOptions(data)
+		if err != nil {
+			return FileConfig{}, err
+		}
+		fileConfig.Audit = auditConfig
+	}
 
 	return fileConfig, nil
 }
@@ -89,7 +104,16 @@ func parseFileBrowserOptions(data json.RawMessage) (BrowserConfig, FileConfigPre
 	if raw == nil {
 		return BrowserConfig{}, FileConfigPresence{}, fmt.Errorf("parse JSON config browser: must be an object")
 	}
-	if err := rejectUnsupportedConfigFields(raw, map[string]struct{}{"bin": {}}, "browser"); err != nil {
+	allowed := map[string]struct{}{
+		"bin":              {},
+		"backend":          {},
+		"isolation":        {},
+		"mode":             {},
+		"approval_hosts":   {},
+		"critical_actions": {},
+		"network":          {},
+	}
+	if err := rejectUnsupportedConfigFields(raw, allowed, "browser"); err != nil {
 		return BrowserConfig{}, FileConfigPresence{}, err
 	}
 
@@ -103,6 +127,9 @@ func parseFileBrowserOptions(data json.RawMessage) (BrowserConfig, FileConfigPre
 		if browser.Bin == "" {
 			return BrowserConfig{}, FileConfigPresence{}, fmt.Errorf("validate config browser.bin: must not be empty")
 		}
+	}
+	if err := parseBrowserSecurityOptions(raw, &browser); err != nil {
+		return BrowserConfig{}, FileConfigPresence{}, err
 	}
 
 	return browser, present, nil

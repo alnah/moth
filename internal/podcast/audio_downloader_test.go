@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/alnah/moth/internal/egress"
 	"github.com/alnah/moth/internal/httpdownload"
 )
 
@@ -31,7 +32,7 @@ func TestAudioDownloaderDownloadsRSSEnclosureWithLimits(t *testing.T) {
 	}))
 	defer server.Close()
 
-	downloader := NewAudioDownloader(AudioDownloaderConfig{HTTPClient: server.Client()})
+	downloader := newTestAudioDownloader(server.Client())
 
 	file, err := downloader.DownloadEpisodeAudio(context.Background(), AudioDownloadOptions{
 		FeedURL:             server.URL + "/feed.xml",
@@ -74,7 +75,7 @@ func TestAudioDownloaderRejectsOversizedEnclosureBeforeReadingBody(t *testing.T)
 	}))
 	defer server.Close()
 
-	downloader := NewAudioDownloader(AudioDownloaderConfig{HTTPClient: server.Client()})
+	downloader := newTestAudioDownloader(server.Client())
 
 	_, err := downloader.DownloadEpisodeAudio(context.Background(), AudioDownloadOptions{
 		FeedURL:             server.URL + "/feed.xml",
@@ -111,7 +112,7 @@ func TestAudioDownloaderRejectsUnknownLengthBodyOverMaxBytes(t *testing.T) {
 	}))
 	defer server.Close()
 
-	downloader := NewAudioDownloader(AudioDownloaderConfig{HTTPClient: server.Client()})
+	downloader := newTestAudioDownloader(server.Client())
 
 	_, err := downloader.DownloadEpisodeAudio(context.Background(), AudioDownloadOptions{
 		FeedURL:             server.URL + "/feed.xml",
@@ -131,7 +132,7 @@ func TestAudioDownloaderRejectsFeedFailures(t *testing.T) {
 		}))
 		defer server.Close()
 
-		_, err := NewAudioDownloader(AudioDownloaderConfig{HTTPClient: server.Client()}).DownloadEpisodeAudio(
+		_, err := newTestAudioDownloader(server.Client()).DownloadEpisodeAudio(
 			context.Background(),
 			AudioDownloadOptions{FeedURL: server.URL + "/feed.xml", EpisodeGUID: "episode-17"},
 		)
@@ -144,7 +145,7 @@ func TestAudioDownloaderRejectsFeedFailures(t *testing.T) {
 		}))
 		defer server.Close()
 
-		_, err := NewAudioDownloader(AudioDownloaderConfig{HTTPClient: server.Client()}).DownloadEpisodeAudio(
+		_, err := newTestAudioDownloader(server.Client()).DownloadEpisodeAudio(
 			context.Background(),
 			AudioDownloadOptions{FeedURL: server.URL + "/feed.xml", EpisodeGUID: "episode-17"},
 		)
@@ -157,7 +158,7 @@ func TestAudioDownloaderRejectsFeedFailures(t *testing.T) {
 		}))
 		defer server.Close()
 
-		_, err := NewAudioDownloader(AudioDownloaderConfig{HTTPClient: server.Client()}).DownloadEpisodeAudio(
+		_, err := newTestAudioDownloader(server.Client()).DownloadEpisodeAudio(
 			context.Background(),
 			AudioDownloadOptions{FeedURL: server.URL + "/feed.xml", EpisodeGUID: "episode-17"},
 		)
@@ -175,7 +176,7 @@ func TestAudioDownloaderRejectsFeedFailures(t *testing.T) {
 		}))
 		defer server.Close()
 
-		_, err := NewAudioDownloader(AudioDownloaderConfig{HTTPClient: server.Client()}).DownloadEpisodeAudio(
+		_, err := newTestAudioDownloader(server.Client()).DownloadEpisodeAudio(
 			context.Background(),
 			AudioDownloadOptions{
 				FeedURL:             server.URL + "/feed.xml",
@@ -201,7 +202,7 @@ func TestAudioDownloaderRejectsAudioResponseFailures(t *testing.T) {
 		}))
 		defer server.Close()
 
-		_, err := NewAudioDownloader(AudioDownloaderConfig{HTTPClient: server.Client()}).DownloadEpisodeAudio(
+		_, err := newTestAudioDownloader(server.Client()).DownloadEpisodeAudio(
 			context.Background(),
 			AudioDownloadOptions{
 				FeedURL:             server.URL + "/feed.xml",
@@ -231,7 +232,7 @@ func TestAudioDownloaderRejectsAudioResponseFailures(t *testing.T) {
 		}))
 		defer server.Close()
 
-		_, err := NewAudioDownloader(AudioDownloaderConfig{HTTPClient: server.Client()}).DownloadEpisodeAudio(
+		_, err := newTestAudioDownloader(server.Client()).DownloadEpisodeAudio(
 			context.Background(),
 			AudioDownloadOptions{
 				FeedURL:             server.URL + "/feed.xml",
@@ -268,4 +269,8 @@ func podcastFeedXMLWithType(guid string, enclosureURL string, contentType string
 
 func serverURLFromRequest(r *http.Request) string {
 	return "http://" + r.Host
+}
+
+func newTestAudioDownloader(client *http.Client) *AudioDownloader {
+	return NewAudioDownloader(AudioDownloaderConfig{HTTPClient: client, Policy: egress.TestPolicy()})
 }

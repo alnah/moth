@@ -10,6 +10,7 @@ import (
 )
 
 func newBrowserPruneCommand(rootOptions *rootFlags, deps *Dependencies) *cobra.Command {
+	var profile string
 	var dryRun bool
 	var strict bool
 	cmd := &cobra.Command{
@@ -21,7 +22,7 @@ func newBrowserPruneCommand(rootOptions *rootFlags, deps *Dependencies) *cobra.C
 			}
 			ctx, cancel := commandContext(cmd, rootOptions)
 			defer cancel()
-			report, err := deps.Browser.Prune(ctx, browser.MaintenanceOptions{DryRun: dryRun})
+			report, err := deps.Browser.Prune(ctx, browser.MaintenanceOptions{Profile: profile, DryRun: dryRun})
 			if err != nil {
 				return fmt.Errorf("browser prune: %w", err)
 			}
@@ -36,6 +37,7 @@ func newBrowserPruneCommand(rootOptions *rootFlags, deps *Dependencies) *cobra.C
 			return renderResult(cmd, rootOptions.Output, browserPruneResult(report, dryRun))
 		},
 	}
+	cmd.Flags().StringVar(&profile, "profile", "", "browser profile")
 	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "report decisions without changing state")
 	cmd.Flags().BoolVar(&strict, "strict", false, "fail when a resource cannot be maintained")
 	return cmd

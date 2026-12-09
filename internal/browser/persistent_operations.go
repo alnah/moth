@@ -11,10 +11,12 @@ import (
 // Start launches an owned browser unless current state is still running.
 func (service *PersistentService) Start(ctx context.Context, request StartRequest) (BrowserStatus, error) {
 	scope := service.writeScope(request.Scope)
+	profile := normalizedBrowserProfile(request.Profile)
 	state, readErr := service.loadState(scope)
 	switch {
 	case readErr == nil:
 		if status, done, err := service.resumeBrowser(ctx, scope, state); done {
+			status.Profile = profile
 			return status, err
 		}
 	case !errors.Is(readErr, os.ErrNotExist) && !errors.Is(readErr, ErrBrowserStateCorrupt):
@@ -22,7 +24,9 @@ func (service *PersistentService) Start(ctx context.Context, request StartReques
 	default:
 		service.invalidateConnection(scope)
 	}
-	return service.launchBrowser(ctx, scope, request.Show)
+	status, err := service.launchBrowser(ctx, scope, request.Show)
+	status.Profile = profile
+	return status, err
 }
 
 func (service *PersistentService) resumeBrowser(
@@ -119,9 +123,12 @@ func (service *PersistentService) abortNewBrowser(
 // Stop clears state and closes only owned browsers.
 func (service *PersistentService) Stop(ctx context.Context, request StopRequest) (BrowserStatus, error) {
 	scope := service.readScope(request.Scope)
+	profile := normalizedBrowserProfile(request.Profile)
 	state, err := service.loadState(scope)
 	if errors.Is(err, os.ErrNotExist) {
-		return service.stopMissingBrowser(scope)
+		status, stopErr := service.stopMissingBrowser(scope)
+		status.Profile = profile
+		return status, stopErr
 	}
 	if err != nil {
 		return BrowserStatus{}, err
@@ -134,6 +141,7 @@ func (service *PersistentService) Stop(ctx context.Context, request StopRequest)
 	}
 	status := state.status("stopped")
 	status.Scope = scope
+	status.Profile = profile
 	return status, nil
 }
 
@@ -199,9 +207,10 @@ func (service *PersistentService) removeStoppedState(scope string) error {
 // Status reports missing, running, or stale state without failing for missing or stale state.
 func (service *PersistentService) Status(ctx context.Context, request StatusRequest) (BrowserStatus, error) {
 	scope := service.readScope(request.Scope)
+	profile := normalizedBrowserProfile(request.Profile)
 	state, err := service.loadState(scope)
 	if errors.Is(err, os.ErrNotExist) {
-		return BrowserStatus{Status: "missing", Scope: scope}, nil
+		return BrowserStatus{Status: "missing", Scope: scope, Profile: profile}, nil
 	}
 	if err != nil {
 		return BrowserStatus{}, err
@@ -209,14 +218,20 @@ func (service *PersistentService) Status(ctx context.Context, request StatusRequ
 	connection, connectErr := service.connectionFor(ctx, scope, state.DebugURL)
 	if connectErr != nil {
 		service.invalidateConnection(scope)
-		return state.status("stale"), nil //nolint:nilerr // stale state is a valid status.
+		status := state.status("stale")
+		status.Profile = profile
+		return status, nil //nolint:nilerr // stale state is a valid status.
 	}
 	if pingErr := connection.Ping(ctx); pingErr != nil {
 		_ = disconnectConnection(ctx, connection)
 		service.invalidateConnection(scope)
-		return state.status("stale"), nil //nolint:nilerr // stale state is a valid status.
+		status := state.status("stale")
+		status.Profile = profile
+		return status, nil //nolint:nilerr // stale state is a valid status.
 	}
-	return state.status("running"), nil
+	status := state.status("running")
+	status.Profile = profile
+	return status, nil
 }
 
 // Connect validates and stores an external browser debugger endpoint.

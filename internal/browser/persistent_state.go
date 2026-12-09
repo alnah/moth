@@ -36,6 +36,14 @@ func stateFileExists(dir string) bool {
 	return err == nil
 }
 
+func normalizedBrowserProfile(profile string) string {
+	profile = strings.TrimSpace(profile)
+	if profile == "" {
+		return "default"
+	}
+	return profile
+}
+
 func selectedPageID(explicit string, active string) string {
 	if explicit != "" {
 		return explicit

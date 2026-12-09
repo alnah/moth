@@ -11,6 +11,7 @@ func newBrowserStatusResult(value browser.BrowserStatus) BrowserStatusResult {
 	return BrowserStatusResult{
 		Status:       value.Status,
 		Scope:        value.Scope,
+		Profile:      value.Profile,
 		DebugURL:     value.DebugURL,
 		ChromePID:    value.ChromePID,
 		Owned:        value.Owned,

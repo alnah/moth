@@ -52,18 +52,21 @@ const (
 
 // BrowserStartParams describes a persistent browser start.
 type BrowserStartParams struct {
-	Scope string `json:"scope,omitempty"`
-	Show  bool   `json:"show,omitempty"`
+	Scope   string `json:"scope,omitempty"`
+	Profile string `json:"profile,omitempty"`
+	Show    bool   `json:"show,omitempty"`
 }
 
 // BrowserStopParams describes a persistent browser stop.
 type BrowserStopParams struct {
-	Scope string `json:"scope,omitempty"`
+	Scope   string `json:"scope,omitempty"`
+	Profile string `json:"profile,omitempty"`
 }
 
 // BrowserStatusParams describes a persistent browser status request.
 type BrowserStatusParams struct {
-	Scope string `json:"scope,omitempty"`
+	Scope   string `json:"scope,omitempty"`
+	Profile string `json:"profile,omitempty"`
 }
 
 // BrowserConnectParams describes an external browser connection.
@@ -169,8 +172,9 @@ type BrowserMetadataParams struct {
 
 // BrowserMaintenanceParams describes a browser maintenance request.
 type BrowserMaintenanceParams struct {
-	All    bool `json:"all,omitempty"`
-	DryRun bool `json:"dry_run,omitempty"`
+	Profile string `json:"profile,omitempty"`
+	All     bool   `json:"all,omitempty"`
+	DryRun  bool   `json:"dry_run,omitempty"`
 }
 
 // BrowserMaintenanceReport contains maintenance counters.
@@ -209,6 +213,7 @@ type BrowserMaintenanceResult struct {
 type BrowserStatusResult struct {
 	Status       string `json:"status"`
 	Scope        string `json:"scope"`
+	Profile      string `json:"profile,omitempty"`
 	DebugURL     string `json:"debug_url,omitempty"`
 	ChromePID    int    `json:"chrome_pid,omitempty"`
 	Owned        bool   `json:"owned"`

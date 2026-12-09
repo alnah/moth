@@ -107,7 +107,8 @@ type StateDirs struct {
 
 // MaintenanceOptions configures a non-destructive browser maintenance pass.
 type MaintenanceOptions struct {
-	DryRun bool
+	Profile string
+	DryRun  bool
 }
 
 // ReapOptions configures one reaper pass.
@@ -137,18 +138,21 @@ type ReapDecision struct {
 
 // StartRequest describes a persistent browser launch request.
 type StartRequest struct {
-	Scope string
-	Show  bool
+	Scope   string
+	Profile string
+	Show    bool
 }
 
 // StopRequest describes a persistent browser stop request.
 type StopRequest struct {
-	Scope string
+	Scope   string
+	Profile string
 }
 
 // StatusRequest describes a persistent browser status request.
 type StatusRequest struct {
-	Scope string
+	Scope   string
+	Profile string
 }
 
 // ConnectRequest describes an external browser debugger connection request.
@@ -163,6 +167,7 @@ type ConnectRequest struct {
 type BrowserStatus struct {
 	Status       string `json:"status"`
 	Scope        string `json:"scope"`
+	Profile      string `json:"profile,omitempty"`
 	DebugURL     string `json:"debug_url,omitempty"`
 	ChromePID    int    `json:"chrome_pid,omitempty"`
 	Owned        bool   `json:"owned"`

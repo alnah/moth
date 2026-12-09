@@ -3,6 +3,8 @@ package browser
 import (
 	"path/filepath"
 	"strings"
+
+	"github.com/alnah/moth/internal/egress"
 )
 
 // Option changes browser pool and worker creation behavior.
@@ -18,6 +20,7 @@ type poolConfig struct {
 	headless                bool
 	proxyURL                string
 	blockedResources        ResourceSet
+	egressPolicy            *egress.Policy
 }
 
 func defaultPoolConfig() poolConfig {
@@ -70,6 +73,13 @@ func WithProfileName(name string) Option {
 func WithProxy(proxyURL string) Option {
 	return func(config *poolConfig) {
 		config.proxyURL = proxyURL
+	}
+}
+
+// WithEgressPolicy overrides browser HTTP metadata destination checks, mainly for tests.
+func WithEgressPolicy(policy *egress.Policy) Option {
+	return func(config *poolConfig) {
+		config.egressPolicy = policy
 	}
 }
 

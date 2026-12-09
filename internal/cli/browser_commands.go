@@ -16,7 +16,8 @@ type browserSessionFlags struct {
 }
 
 type browserScopeFlags struct {
-	Scope string
+	Scope   string
+	Profile string
 }
 
 func addBrowserCommand(root *cobra.Command, rootOptions *rootFlags, deps *Dependencies) {
@@ -57,7 +58,9 @@ func newBrowserStartCommand(rootOptions *rootFlags, deps *Dependencies) *cobra.C
 			}
 			ctx, cancel := commandContext(cmd, rootOptions)
 			defer cancel()
-			status, err := deps.Browser.Start(ctx, browser.StartRequest{Scope: flags.Scope, Show: show})
+			status, err := deps.Browser.Start(ctx, browser.StartRequest{
+				Scope: flags.Scope, Profile: flags.Profile, Show: show,
+			})
 			if err != nil {
 				return fmt.Errorf("browser start: %w", err)
 			}
@@ -66,6 +69,7 @@ func newBrowserStartCommand(rootOptions *rootFlags, deps *Dependencies) *cobra.C
 	}
 	cmd.Flags().BoolVar(&show, "show", false, "show browser window")
 	addBrowserScopeFlags(cmd, &flags)
+	addBrowserProfileFlag(cmd, &flags)
 	return cmd
 }
 
@@ -80,7 +84,7 @@ func newBrowserStopCommand(rootOptions *rootFlags, deps *Dependencies) *cobra.Co
 			}
 			ctx, cancel := commandContext(cmd, rootOptions)
 			defer cancel()
-			status, err := deps.Browser.Stop(ctx, browser.StopRequest{Scope: flags.Scope})
+			status, err := deps.Browser.Stop(ctx, browser.StopRequest{Scope: flags.Scope, Profile: flags.Profile})
 			if err != nil {
 				return fmt.Errorf("browser stop: %w", err)
 			}
@@ -88,6 +92,7 @@ func newBrowserStopCommand(rootOptions *rootFlags, deps *Dependencies) *cobra.Co
 		},
 	}
 	addBrowserScopeFlags(cmd, &flags)
+	addBrowserProfileFlag(cmd, &flags)
 	return cmd
 }
 
@@ -102,7 +107,7 @@ func newBrowserStatusCommand(rootOptions *rootFlags, deps *Dependencies) *cobra.
 			}
 			ctx, cancel := commandContext(cmd, rootOptions)
 			defer cancel()
-			status, err := deps.Browser.Status(ctx, browser.StatusRequest{Scope: flags.Scope})
+			status, err := deps.Browser.Status(ctx, browser.StatusRequest{Scope: flags.Scope, Profile: flags.Profile})
 			if err != nil {
 				return fmt.Errorf("browser status: %w", err)
 			}
@@ -110,6 +115,7 @@ func newBrowserStatusCommand(rootOptions *rootFlags, deps *Dependencies) *cobra.
 		},
 	}
 	addBrowserScopeFlags(cmd, &flags)
+	addBrowserProfileFlag(cmd, &flags)
 	return cmd
 }
 
@@ -472,6 +478,10 @@ func newBrowserDownloadCommand(rootOptions *rootFlags, deps *Dependencies) *cobr
 	}
 	addBrowserPageFlags(cmd, &flags)
 	return cmd
+}
+
+func addBrowserProfileFlag(cmd *cobra.Command, flags *browserScopeFlags) {
+	cmd.Flags().StringVar(&flags.Profile, "profile", "", "browser profile")
 }
 
 func addBrowserScopeFlags(cmd *cobra.Command, flags *browserScopeFlags) {

@@ -4,6 +4,9 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/google/go-cmp/cmp"
 )
 
 func TestLoadFileAcceptsPhase3SecurityConfig(t *testing.T) {
@@ -25,8 +28,27 @@ func TestLoadFileAcceptsPhase3SecurityConfig(t *testing.T) {
 		}
 	}`
 
-	if _, err := LoadFile(writeConfigFile(t, configJSON)); err != nil {
+	got, err := LoadFile(writeConfigFile(t, configJSON))
+	if err != nil {
 		t.Fatalf("LoadFile(valid Phase 3 security config) error = %v, want nil", err)
+	}
+
+	wantBrowser := BrowserConfig{
+		Backend:         "auto",
+		Isolation:       "container",
+		Mode:            "readonly",
+		ApprovalHosts:   []string{"example.org"},
+		CriticalActions: []string{"download", "input", "connect"},
+		Network: NetworkConfig{
+			AllowHosts: []string{"example.org"},
+			AllowPorts: []int{80, 443},
+		},
+	}
+	if diff := cmp.Diff(wantBrowser, got.Browser); diff != "" {
+		t.Fatalf("LoadFile(browser) mismatch (-want +got):\n%s", diff)
+	}
+	if diff := cmp.Diff(AuditConfig{MaxBytes: 104857600, Retention: 720 * time.Hour}, got.Audit); diff != "" {
+		t.Fatalf("LoadFile(audit) mismatch (-want +got):\n%s", diff)
 	}
 }
 

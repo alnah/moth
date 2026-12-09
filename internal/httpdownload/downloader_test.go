@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/alnah/moth/internal/egress"
 )
 
 func TestDownloadReturnsBodyWhenContentTypeAndSizeAreAllowed(t *testing.T) {
@@ -24,7 +26,7 @@ func TestDownloadReturnsBodyWhenContentTypeAndSizeAreAllowed(t *testing.T) {
 	}))
 	defer server.Close()
 
-	downloader := New(Options{HTTPClient: server.Client()})
+	downloader := newTestDownloader(server.Client())
 	got, err := downloader.Download(context.Background(), Request{
 		URL:                 server.URL + "/paper.pdf",
 		AllowedContentTypes: []string{"application/pdf"},
@@ -53,7 +55,7 @@ func TestDownloadRejectsUnexpectedContentType(t *testing.T) {
 	}))
 	defer server.Close()
 
-	downloader := New(Options{HTTPClient: server.Client()})
+	downloader := newTestDownloader(server.Client())
 	_, err := downloader.Download(context.Background(), Request{
 		URL:                 server.URL,
 		AllowedContentTypes: []string{"application/pdf"},
@@ -77,7 +79,7 @@ func TestDownloadRejectsContentLengthOverLimit(t *testing.T) {
 	}))
 	defer server.Close()
 
-	downloader := New(Options{HTTPClient: server.Client()})
+	downloader := newTestDownloader(server.Client())
 	_, err := downloader.Download(context.Background(), Request{
 		URL:                 server.URL,
 		AllowedContentTypes: []string{"audio/mpeg"},
@@ -100,7 +102,7 @@ func TestDownloadStopsWhenStreamingBodyExceedsLimit(t *testing.T) {
 	}))
 	defer server.Close()
 
-	downloader := New(Options{HTTPClient: server.Client()})
+	downloader := newTestDownloader(server.Client())
 	_, err := downloader.Download(context.Background(), Request{
 		URL:                 server.URL,
 		AllowedContentTypes: []string{"audio/mpeg"},
@@ -122,7 +124,7 @@ func TestDownloadRejectsHTTPFailureStatus(t *testing.T) {
 	}))
 	defer server.Close()
 
-	downloader := New(Options{HTTPClient: server.Client()})
+	downloader := newTestDownloader(server.Client())
 	_, err := downloader.Download(context.Background(), Request{
 		URL:                 server.URL,
 		AllowedContentTypes: []string{"application/pdf"},
@@ -144,7 +146,7 @@ func TestDownloadEnforcesRequestTimeout(t *testing.T) {
 	}))
 	defer server.Close()
 
-	downloader := New(Options{HTTPClient: server.Client()})
+	downloader := newTestDownloader(server.Client())
 	_, err := downloader.Download(context.Background(), Request{
 		URL:                 server.URL,
 		AllowedContentTypes: []string{"application/pdf"},
@@ -167,7 +169,7 @@ func TestDownloadUsesSafeDefaultsWhenOptionalLimitsAreUnset(t *testing.T) {
 	}))
 	defer server.Close()
 
-	got, err := New(Options{}).Download(context.Background(), Request{URL: server.URL})
+	got, err := newTestDownloader(nil).Download(context.Background(), Request{URL: server.URL})
 	if err != nil {
 		t.Fatalf("Download(default options) error = %v, want nil", err)
 	}
@@ -187,7 +189,7 @@ func TestDownloadAcceptsBodyAtExactByteLimit(t *testing.T) {
 	}))
 	defer server.Close()
 
-	got, err := New(Options{HTTPClient: server.Client()}).Download(context.Background(), Request{
+	got, err := newTestDownloader(server.Client()).Download(context.Background(), Request{
 		URL:      server.URL,
 		MaxBytes: int64(len(body)),
 	})
@@ -207,7 +209,7 @@ func TestDownloadNormalizesMalformedContentTypeHeader(t *testing.T) {
 	}))
 	defer server.Close()
 
-	got, err := New(Options{HTTPClient: server.Client()}).Download(context.Background(), Request{
+	got, err := newTestDownloader(server.Client()).Download(context.Background(), Request{
 		URL:                 server.URL,
 		AllowedContentTypes: []string{"text/plain ; bad"},
 	})
@@ -220,7 +222,7 @@ func TestDownloadNormalizesMalformedContentTypeHeader(t *testing.T) {
 }
 
 func TestDownloadReturnsBodyReadError(t *testing.T) {
-	downloader := New(Options{HTTPClient: &http.Client{Transport: staticDownloadTransport{}}})
+	downloader := New(Options{HTTPClient: &http.Client{Transport: staticDownloadTransport{}}, Policy: egress.TestPolicy()})
 
 	_, err := downloader.Download(context.Background(), Request{URL: "https://example.test/file"})
 	if err == nil {
@@ -272,4 +274,8 @@ func writeHTTPBody(t *testing.T, w http.ResponseWriter, body string) {
 	if _, err := io.WriteString(w, body); err != nil {
 		t.Fatalf("write HTTP body: %v", err)
 	}
+}
+
+func newTestDownloader(client *http.Client) *Downloader {
+	return New(Options{HTTPClient: client, Policy: egress.TestPolicy()})
 }

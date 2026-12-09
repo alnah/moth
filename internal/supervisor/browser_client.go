@@ -18,8 +18,9 @@ func (client *Client) Start(
 ) (browser.BrowserStatus, error) {
 	var result BrowserStatusResult
 	if err := client.callBrowser(ctx, MethodBrowserStart, BrowserStartParams{
-		Scope: request.Scope,
-		Show:  request.Show,
+		Scope:   request.Scope,
+		Profile: request.Profile,
+		Show:    request.Show,
 	}, &result); err != nil {
 		return browser.BrowserStatus{}, err
 	}
@@ -33,7 +34,8 @@ func (client *Client) Stop(
 ) (browser.BrowserStatus, error) {
 	var result BrowserStatusResult
 	if err := client.callBrowser(ctx, MethodBrowserStop, BrowserStopParams{
-		Scope: request.Scope,
+		Scope:   request.Scope,
+		Profile: request.Profile,
 	}, &result); err != nil {
 		return browser.BrowserStatus{}, err
 	}
@@ -47,7 +49,8 @@ func (client *Client) Status(
 ) (browser.BrowserStatus, error) {
 	var result BrowserStatusResult
 	if err := client.callBrowser(ctx, MethodBrowserStatus, BrowserStatusParams{
-		Scope: request.Scope,
+		Scope:   request.Scope,
+		Profile: request.Profile,
 	}, &result); err != nil {
 		return browser.BrowserStatus{}, err
 	}
@@ -384,6 +387,7 @@ func (value BrowserStatusResult) browserStatus() browser.BrowserStatus {
 	return browser.BrowserStatus{
 		Status:       value.Status,
 		Scope:        value.Scope,
+		Profile:      value.Profile,
 		DebugURL:     value.DebugURL,
 		ChromePID:    value.ChromePID,
 		Owned:        value.Owned,

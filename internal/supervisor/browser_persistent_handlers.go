@@ -21,7 +21,9 @@ func (server *Server) handleBrowserStart(
 	var status browser.BrowserStatus
 	err := server.useBrowser(metadata, func(service *browser.PersistentService) error {
 		var runErr error
-		status, runErr = service.Start(ctx, browser.StartRequest{Scope: params.Scope, Show: params.Show})
+		status, runErr = service.Start(ctx, browser.StartRequest{
+			Scope: params.Scope, Profile: params.Profile, Show: params.Show,
+		})
 		return runErr
 	})
 	if err != nil {
@@ -42,7 +44,7 @@ func (server *Server) handleBrowserStop(
 	var status browser.BrowserStatus
 	err := server.useBrowserNoReap(metadata, func(service *browser.PersistentService) error {
 		var runErr error
-		status, runErr = service.Stop(ctx, browser.StopRequest{Scope: params.Scope})
+		status, runErr = service.Stop(ctx, browser.StopRequest{Scope: params.Scope, Profile: params.Profile})
 		return runErr
 	})
 	if err != nil {
@@ -63,7 +65,7 @@ func (server *Server) handleBrowserStatus(
 	var status browser.BrowserStatus
 	err := server.useBrowserNoReap(metadata, func(service *browser.PersistentService) error {
 		var runErr error
-		status, runErr = service.Status(ctx, browser.StatusRequest{Scope: params.Scope})
+		status, runErr = service.Status(ctx, browser.StatusRequest{Scope: params.Scope, Profile: params.Profile})
 		return runErr
 	})
 	if err != nil {
@@ -394,7 +396,9 @@ func (server *Server) handleBrowserPrune(
 	var report browser.ReapReport
 	err := server.useBrowserNoReap(metadata, func(service *browser.PersistentService) error {
 		var runErr error
-		report, runErr = service.Prune(ctx, browser.MaintenanceOptions{DryRun: params.DryRun})
+		report, runErr = service.Prune(ctx, browser.MaintenanceOptions{
+			Profile: params.Profile, DryRun: params.DryRun,
+		})
 		return runErr
 	})
 	if err != nil {

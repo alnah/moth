@@ -9,6 +9,8 @@ import (
 	"net/url"
 	"sync/atomic"
 	"testing"
+
+	"github.com/alnah/moth/internal/egress"
 )
 
 func TestDownloadBlocksIPv4LoopbackWithoutRequest(t *testing.T) {
@@ -20,8 +22,8 @@ func TestDownloadBlocksIPv4LoopbackWithoutRequest(t *testing.T) {
 	defer server.Close()
 
 	_, err := New(Options{}).Download(context.Background(), Request{URL: server.URL})
-	if err == nil {
-		t.Fatal("Download(IPv4 loopback) error = nil, want blocked destination")
+	if !errors.Is(err, egress.ErrBlockedDestination) {
+		t.Fatalf("Download(IPv4 loopback) error = %v, want ErrBlockedDestination", err)
 	}
 	if hits.Load() != 0 {
 		t.Fatalf("Download(IPv4 loopback) server hits = %d, want 0", hits.Load())
@@ -37,8 +39,8 @@ func TestDownloadBlocksIPv6LoopbackWithoutRequest(t *testing.T) {
 	defer server.Close()
 
 	_, err := New(Options{}).Download(context.Background(), Request{URL: server.URL})
-	if err == nil {
-		t.Fatal("Download(IPv6 loopback) error = nil, want blocked destination")
+	if !errors.Is(err, egress.ErrBlockedDestination) {
+		t.Fatalf("Download(IPv6 loopback) error = %v, want ErrBlockedDestination", err)
 	}
 	if hits.Load() != 0 {
 		t.Fatalf("Download(IPv6 loopback) server hits = %d, want 0", hits.Load())
@@ -49,13 +51,15 @@ func TestDownloadRejectsInvalidDestinationsBeforeHTTPClient(t *testing.T) {
 	tests := []struct {
 		name string
 		url  string
+		want error
 	}{
-		{name: "file scheme", url: "file:///etc/passwd"},
-		{name: "ftp scheme", url: "ftp://example.org/file"},
-		{name: "userinfo", url: "http://user:pass@example.org/"},
-		{name: "disallowed port", url: "http://example.org:22/"},
-		{name: "missing host", url: "http:///missing-host"},
-		{name: "empty URL", url: ""},
+		{name: "file scheme", url: "file:///etc/passwd", want: egress.ErrBlockedDestination},
+		{name: "ftp scheme", url: "ftp://example.org/file", want: egress.ErrBlockedDestination},
+		//nolint:gosec // G101: controlled fixture intentionally exercises userinfo rejection.
+		{name: "userinfo", url: "http://user:pass@example.org/", want: egress.ErrBlockedDestination},
+		{name: "disallowed port", url: "http://example.org:22/", want: egress.ErrBlockedDestination},
+		{name: "missing host", url: "http:///missing-host", want: egress.ErrBlockedDestination},
+		{name: "empty URL", url: "", want: egress.ErrBlockedDestination},
 	}
 
 	for _, tt := range tests {
@@ -64,8 +68,8 @@ func TestDownloadRejectsInvalidDestinationsBeforeHTTPClient(t *testing.T) {
 			client := &http.Client{Transport: transport}
 
 			_, err := New(Options{HTTPClient: client}).Download(context.Background(), Request{URL: tt.url})
-			if err == nil {
-				t.Fatalf("Download(%q) error = nil, want rejected destination", tt.url)
+			if !errors.Is(err, tt.want) {
+				t.Fatalf("Download(%q) error = %v, want %v", tt.url, err, tt.want)
 			}
 			if got := transport.calls.Load(); got != 0 {
 				t.Fatalf("Download(%q) transport calls = %d, want 0 before client", tt.url, got)
@@ -102,8 +106,8 @@ func TestDownloadBlocksPrivateDestinationsBeforeHTTPClient(t *testing.T) {
 			client := &http.Client{Transport: transport}
 
 			_, err := New(Options{HTTPClient: client}).Download(context.Background(), Request{URL: tt.url})
-			if err == nil {
-				t.Fatalf("Download(%s) error = nil, want blocked destination", tt.url)
+			if !errors.Is(err, egress.ErrBlockedDestination) {
+				t.Fatalf("Download(%s) error = %v, want ErrBlockedDestination", tt.url, err)
 			}
 			if got := transport.calls.Load(); got != 0 {
 				t.Fatalf("Download(%s) transport calls = %d, want 0 before client", tt.url, got)
@@ -135,7 +139,7 @@ func TestDownloadLoopbackGuardHonorsCanceledContext(t *testing.T) {
 func newIPv6LoopbackServer(t *testing.T, handler http.Handler) *httptest.Server {
 	t.Helper()
 
-	listener, err := net.Listen("tcp6", "[::1]:0")
+	listener, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp6", "[::1]:0")
 	if err != nil {
 		t.Skipf("IPv6 loopback unavailable: %v", err)
 	}

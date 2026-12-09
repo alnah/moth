@@ -21,8 +21,9 @@ func TestBrowserStartAcceptsProfileFlag(t *testing.T) {
 	if harness.browser.start.Scope != "local" {
 		t.Fatalf("browser start scope = %q, want local", harness.browser.start.Scope)
 	}
-	// Blocker: browser.StartRequest has no Profile field yet, so profile routing
-	// cannot be asserted without inventing a production API.
+	if harness.browser.start.Profile != "research" {
+		t.Fatalf("browser start profile = %q, want research", harness.browser.start.Profile)
+	}
 }
 
 func TestBrowserOpenRoutesProfileFlag(t *testing.T) {
@@ -42,20 +43,39 @@ func TestBrowserOpenRoutesProfileFlag(t *testing.T) {
 
 func TestBrowserProfileFlagAcceptedByLifecycleCommands(t *testing.T) {
 	tests := []struct {
-		name string
-		args []string
+		name   string
+		args   []string
+		expect func(*testing.T, *fakeBrowser)
 	}{
 		{
 			name: "stop",
 			args: []string{"browser", "stop", "--profile", "research", "--local"},
+			expect: func(t *testing.T, fake *fakeBrowser) {
+				t.Helper()
+				if fake.stop.Profile != "research" {
+					t.Fatalf("browser stop profile = %q, want research", fake.stop.Profile)
+				}
+			},
 		},
 		{
 			name: "status",
 			args: []string{"browser", "status", "--profile", "research", "--local"},
+			expect: func(t *testing.T, fake *fakeBrowser) {
+				t.Helper()
+				if fake.status.Profile != "research" {
+					t.Fatalf("browser status profile = %q, want research", fake.status.Profile)
+				}
+			},
 		},
 		{
 			name: "prune",
 			args: []string{"browser", "prune", "--profile", "research", "--dry-run"},
+			expect: func(t *testing.T, fake *fakeBrowser) {
+				t.Helper()
+				if fake.pruneOptions.Profile != "research" {
+					t.Fatalf("browser prune profile = %q, want research", fake.pruneOptions.Profile)
+				}
+			},
 		},
 	}
 
@@ -69,8 +89,7 @@ func TestBrowserProfileFlagAcceptedByLifecycleCommands(t *testing.T) {
 			if stdout == "" {
 				t.Fatalf("browser %s --profile stdout = empty, want JSON", tt.name)
 			}
-			// Blocker: StopRequest, StatusRequest and MaintenanceOptions have no
-			// Profile field yet, so profile routing cannot be asserted.
+			tt.expect(t, harness.browser)
 		})
 	}
 }
