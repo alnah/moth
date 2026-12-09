@@ -9,27 +9,29 @@ import (
 
 // Prune removes dead browser state and lifecycle files and expires inactive pages.
 func (service *PersistentService) Prune(ctx context.Context, options MaintenanceOptions) (ReapReport, error) {
-	var report ReapReport
-	var errs []error
-	for _, scope := range []string{"local", "global"} {
-		scopeReport, err := service.pruneScope(ctx, scope, options)
-		report.Add(scopeReport)
-		if err != nil {
-			errs = append(errs, fmt.Errorf("prune browser %s: %w", scope, err))
-		}
-	}
-	return report, errors.Join(errs...)
+	return service.runMaintenance("prune", func(scope string) (ReapReport, error) {
+		return service.pruneScope(ctx, scope, options)
+	})
 }
 
 // ReapAll runs a maintenance pass and optionally kills verified stale owned browsers.
 func (service *PersistentService) ReapAll(ctx context.Context, options ReapOptions) (ReapReport, error) {
+	return service.runMaintenance("reap", func(scope string) (ReapReport, error) {
+		return service.reapAllScope(ctx, scope, options)
+	})
+}
+
+func (service *PersistentService) runMaintenance(
+	operation string,
+	run func(scope string) (ReapReport, error),
+) (ReapReport, error) {
 	var report ReapReport
 	var errs []error
 	for _, scope := range []string{"local", "global"} {
-		scopeReport, err := service.reapAllScope(ctx, scope, options)
+		scopeReport, err := run(scope)
 		report.Add(scopeReport)
 		if err != nil {
-			errs = append(errs, fmt.Errorf("reap browser %s: %w", scope, err))
+			errs = append(errs, fmt.Errorf("%s browser %s: %w", operation, scope, err))
 		}
 	}
 	return report, errors.Join(errs...)
@@ -77,9 +79,9 @@ func (service *PersistentService) maintainState(
 ) (ReapReport, error) {
 	var report ReapReport
 	scope := state.Scope
-	alive, verified := service.processState(state)
+	status := service.processState(state)
 
-	if !alive {
+	if !status.Alive {
 		return service.removeDeadState(scope, state, dryRun)
 	}
 	if !state.Owned {
@@ -133,7 +135,7 @@ func (service *PersistentService) maintainState(
 		})
 		return report, nil
 	}
-	if !verified {
+	if !status.Verified {
 		report.Skipped++
 		report.Decisions = append(report.Decisions, ReapDecision{
 			Action: "skip",
@@ -290,16 +292,24 @@ func (service *PersistentService) pruneOrphanLifecycle(
 	return report, nil
 }
 
-func (service *PersistentService) processState(state persistentBrowserState) (bool, bool) {
+type processStatus struct {
+	Alive    bool
+	Verified bool
+}
+
+func (service *PersistentService) processState(state persistentBrowserState) processStatus {
 	if state.ChromePID <= 0 {
-		return false, false
+		return processStatus{}
 	}
 	if state.ProcessStartedAt.IsZero() || state.Executable == "" {
-		return true, false
+		return processStatus{Alive: true}
 	}
 	identity, err := service.inspectProcess(state.ChromePID)
 	if err != nil {
-		return false, false
+		return processStatus{}
 	}
-	return true, identity.StartedAt.Equal(state.ProcessStartedAt) && identity.Executable == state.Executable
+	return processStatus{
+		Alive:    true,
+		Verified: identity.StartedAt.Equal(state.ProcessStartedAt) && identity.Executable == state.Executable,
+	}
 }
