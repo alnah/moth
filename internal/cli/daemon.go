@@ -69,12 +69,19 @@ func newDaemonRunCommand(rootOptions *rootFlags, daemonOptions *daemonFlags) *co
 			if err != nil {
 				return err
 			}
+			isolation := daemonConfigValue(spec.BrowserIsolation, rootOptions.Runtime.BrowserIsolation)
+			configuredBrowserBin := ""
+			if !isContainerIsolation(isolation) {
+				configuredBrowserBin = daemonBrowserBin(browserBin, rootOptions)
+			} else if browserBin != "" {
+				configuredBrowserBin = browserBin
+			}
 			return runDaemon(ctx, supervisor.RunOptions{
 				RuntimeDir:             daemonOptions.runtimeDir(),
 				Version:                version,
-				BrowserBin:             daemonBrowserBin(browserBin, rootOptions),
+				BrowserBin:             configuredBrowserBin,
 				BrowserBackend:         daemonConfigValue(spec.BrowserBackend, rootOptions.Runtime.BrowserBackend),
-				BrowserIsolation:       daemonConfigValue(spec.BrowserIsolation, rootOptions.Runtime.BrowserIsolation),
+				BrowserIsolation:       isolation,
 				BrowserMode:            daemonConfigValue(spec.BrowserMode, rootOptions.Runtime.BrowserMode),
 				BrowserApprovalHosts:   daemonConfigList(spec.BrowserApprovalHosts, rootOptions.Runtime.BrowserApprovalHosts),
 				BrowserCriticalActions: daemonConfigList(spec.BrowserCriticalActions, rootOptions.Runtime.BrowserCriticalActions),

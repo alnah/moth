@@ -2,7 +2,7 @@
 #
 # Runtime invariants are applied by internal/browser/ContainerLauncher:
 #   --read-only --pids-limit 512 --cap-drop ALL
-#   --security-opt no-new-privileges --security-opt seccomp=docker/seccomp.json
+#   --security-opt no-new-privileges --security-opt seccomp=<embedded profile>
 #   --tmpfs /tmp:rw,size=64m --tmpfs /dev/shm:rw,size=1g
 #   --network <moth-internal> --publish 127.0.0.1::9222
 #

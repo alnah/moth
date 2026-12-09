@@ -19,20 +19,10 @@ func TestContainerLauncherRejectsInvalidOptions(t *testing.T) {
 		t.Fatalf("LaunchBrowser(nil runtime) error = %v, want ErrContainerLaunch", err)
 	}
 	launcher := NewContainerLauncher(ContainerLauncherOptions{
-		Runtime: &fakeOCIRuntime{}, SeccompProfile: "/tmp/seccomp.json",
-	})
-	if _, err := launcher.LaunchBrowser(ctx, LaunchRequest{DataDir: t.TempDir()}); !errors.Is(err, ErrContainerLaunch) {
-		t.Fatalf("LaunchBrowser(empty image) error = %v, want ErrContainerLaunch", err)
-	}
-	launcher = NewContainerLauncher(ContainerLauncherOptions{
 		Runtime: &fakeOCIRuntime{}, Image: "image", SeccompProfile: "/tmp/seccomp.json",
 	})
 	if _, err := launcher.LaunchBrowser(ctx, LaunchRequest{}); !errors.Is(err, ErrContainerLaunch) {
 		t.Fatalf("LaunchBrowser(empty data dir) error = %v, want ErrContainerLaunch", err)
-	}
-	launcher = NewContainerLauncher(ContainerLauncherOptions{Runtime: &fakeOCIRuntime{}, Image: "image"})
-	if _, err := launcher.LaunchBrowser(ctx, LaunchRequest{DataDir: t.TempDir()}); !errors.Is(err, ErrContainerLaunch) {
-		t.Fatalf("LaunchBrowser(empty seccomp) error = %v, want ErrContainerLaunch", err)
 	}
 }
 

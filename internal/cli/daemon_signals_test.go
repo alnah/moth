@@ -8,6 +8,7 @@ import (
 	"errors"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"syscall"
 	"testing"
 	"time"
@@ -48,11 +49,15 @@ func runDaemonSignalHelper(t *testing.T) {
 		t.Fatalf("%s is empty", daemonSignalRuntimeEnv)
 	}
 
+	configPath := filepath.Join(t.TempDir(), "moth.json")
+	if err := os.WriteFile(configPath, []byte(`{"browser":{"isolation":"host"}}`), 0o600); err != nil {
+		t.Fatalf("write host config: %v", err)
+	}
 	var stdout bytes.Buffer
 	var stderr bytes.Buffer
 	if err := Execute(
 		context.Background(),
-		[]string{"daemon", "run", "--runtime-dir", runtimeDir},
+		[]string{"--config", configPath, "daemon", "run", "--runtime-dir", runtimeDir},
 		&stdout,
 		&stderr,
 	); err != nil {

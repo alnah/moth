@@ -297,3 +297,26 @@ func TestProfileManagersCloseOnlyOwnProxy(t *testing.T) {
 		t.Fatalf("closer calls first=%d second=%d, want 1/0", first.closes, second.closes)
 	}
 }
+
+func TestManagerDefaultsContainerImage(t *testing.T) {
+	dirs := StateDirs{Local: t.TempDir(), Global: t.TempDir()}
+	var got string
+	manager := NewManager(ManagerOptions{
+		StateDirs: dirs,
+		Isolation: IsolationContainer,
+		ServiceFactory: func(options PersistentServiceOptions) *PersistentService {
+			launcher, ok := options.Launcher.(*ContainerLauncher)
+			if !ok {
+				t.Fatalf("launcher = %T, want *ContainerLauncher", options.Launcher)
+			}
+			got = launcher.image
+			return NewPersistentService(options)
+		},
+	})
+	if service := manager.ServiceForProfile("default"); service == nil {
+		t.Fatal("ServiceForProfile() = nil")
+	}
+	if got != DefaultBrowserImage {
+		t.Fatalf("default image = %q, want %q", got, DefaultBrowserImage)
+	}
+}

@@ -8,6 +8,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -63,6 +64,7 @@ type ContainerLauncher struct {
 	proxyProbe       func(context.Context, string, int) error
 	proxy            egressProxy
 	proxyMu          sync.Mutex
+	seccompMu        sync.Mutex
 }
 
 // NewContainerLauncher creates a container-backed persistent launcher.
@@ -70,6 +72,10 @@ func NewContainerLauncher(options ContainerLauncherOptions) *ContainerLauncher {
 	networkName := strings.TrimSpace(options.NetworkName)
 	if networkName == "" {
 		networkName = defaultContainerNetwork
+	}
+	image := strings.TrimSpace(options.Image)
+	if image == "" {
+		image = DefaultBrowserImage
 	}
 	proxyImage := strings.TrimSpace(options.ProxyImage)
 	if proxyImage == "" {
@@ -97,7 +103,7 @@ func NewContainerLauncher(options ContainerLauncherOptions) *ContainerLauncher {
 	}
 	return &ContainerLauncher{
 		runtime:          options.Runtime,
-		image:            options.Image,
+		image:            image,
 		networkName:      networkName,
 		seccompProfile:   options.SeccompProfile,
 		proxyImage:       proxyImage,
@@ -122,11 +128,11 @@ func (launcher *ContainerLauncher) LaunchBrowser(
 	if strings.TrimSpace(launcher.image) == "" {
 		return LaunchResult{}, fmt.Errorf("%w: image is empty", ErrContainerLaunch)
 	}
-	if strings.TrimSpace(launcher.seccompProfile) == "" {
-		return LaunchResult{}, fmt.Errorf("%w: seccomp profile is required", ErrContainerLaunch)
-	}
 	if strings.TrimSpace(request.DataDir) == "" {
 		return LaunchResult{}, fmt.Errorf("%w: data directory is empty", ErrContainerLaunch)
+	}
+	if err := launcher.resolveSeccomp(request); err != nil {
+		return LaunchResult{}, err
 	}
 	if err := ctx.Err(); err != nil {
 		return LaunchResult{}, err
@@ -179,6 +185,23 @@ func (launcher *ContainerLauncher) LaunchBrowser(
 		ContainerName: container.Name,
 		Isolation:     IsolationContainer,
 	}, nil
+}
+
+func (launcher *ContainerLauncher) resolveSeccomp(request LaunchRequest) error {
+	launcher.seccompMu.Lock()
+	defer launcher.seccompMu.Unlock()
+	if strings.TrimSpace(launcher.seccompProfile) != "" {
+		return nil
+	}
+	path, err := DefaultSeccompProfile(filepath.Dir(request.DataDir))
+	if err != nil {
+		return err
+	}
+	launcher.seccompProfile = path
+	if strings.TrimSpace(launcher.proxySeccomp) == "" {
+		launcher.proxySeccomp = path
+	}
+	return nil
 }
 
 func (launcher *ContainerLauncher) containerSpec(request LaunchRequest, proxyName string) oci.ContainerSpec {

@@ -155,6 +155,10 @@ func startDaemon(ctx context.Context, options RunOptions) (*daemonProcess, error
 	if err != nil {
 		return nil, err
 	}
+	browserImage := strings.TrimSpace(options.BrowserImage)
+	if isolation == browser.IsolationContainer && browserImage == "" {
+		browserImage = browser.DefaultBrowserImage
+	}
 	server := NewServer(ServerOptions{
 		Version:                options.Version,
 		Token:                  token,
@@ -165,7 +169,7 @@ func startDaemon(ctx context.Context, options RunOptions) (*daemonProcess, error
 		BrowserBin:             options.BrowserBin,
 		BrowserBackend:         options.BrowserBackend,
 		BrowserIsolation:       isolation,
-		BrowserImage:           options.BrowserImage,
+		BrowserImage:           browserImage,
 		BrowserSeccompProfile:  options.BrowserSeccompProfile,
 		BrowserMode:            options.BrowserMode,
 		BrowserApprovalHosts:   options.BrowserApprovalHosts,

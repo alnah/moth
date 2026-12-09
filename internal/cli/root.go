@@ -140,7 +140,11 @@ func NewRootCommand(deps Dependencies) *cobra.Command {
 
 func newRootFlags() *rootFlags {
 	return &rootFlags{
-		Runtime: config.RuntimeConfig{Limits: limits.DefaultOptions()},
+		Runtime: config.RuntimeConfig{
+			BrowserIsolation: string(browser.IsolationContainer),
+			BrowserImage:     browser.DefaultBrowserImage,
+			Limits:           limits.DefaultOptions(),
+		},
 	}
 }
 

@@ -170,6 +170,8 @@ Example:
 ```json
 {
   "browser": {
+    "isolation": "container",
+    "image": "moth/browser:latest",
     "bin": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
   },
   "limits": {
@@ -206,11 +208,43 @@ available.
 | `ocrmypdf` | PDF OCR fallback |
 | `tesseract` | OCR engine used by `ocrmypdf` |
 
-You can point Moth at a browser with `browser.bin` in the config file or with
-`ROD_BROWSER_BIN`.
+Container isolation is the default for browser commands. Build the browser and
+egress proxy images first:
 
-`ROD_NO_SANDBOX=1` disables the Chromium sandbox. Use it only in trusted CI or
-container environments where Chrome cannot start with its sandbox enabled.
+```sh
+podman build -f docker/browser.Containerfile -t moth/browser:latest .
+podman build -f docker/egress.Containerfile -t moth/egress:latest .
+# Or with Docker:
+docker build -f docker/browser.Containerfile -t moth/browser:latest .
+docker build -f docker/egress.Containerfile -t moth/egress:latest .
+```
+
+On Linux, use rootless Podman with cgroups v2. On macOS and Windows, Docker
+Desktop is the supported runtime. Browser containers have no host browser
+fallback.
+
+Host mode is explicit. Configure it in the JSON config file:
+
+```json
+{
+  "browser": {
+    "isolation": "host",
+    "bin": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+  }
+}
+```
+
+Host mode requires `browser.bin` or `ROD_BROWSER_BIN`. The internal
+`moth daemon run` command also accepts `--browser-bin`. Moth does not search
+common install paths or fall back to a host browser when container isolation
+fails.
+
+The embedded seccomp profile is written owner-only into each browser profile
+state directory. Set `browser.seccomp_profile` to override it.
+
+`ROD_NO_SANDBOX=1` disables the Chromium sandbox in host mode. Use it only in
+trusted CI or container environments where Chrome cannot start with its sandbox
+enabled.
 
 ## Commands
 

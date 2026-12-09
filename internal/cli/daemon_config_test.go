@@ -3,12 +3,16 @@ package cli
 import (
 	"context"
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
 
 	"github.com/alnah/moth/internal/audit"
+	"github.com/alnah/moth/internal/browser"
 	"github.com/alnah/moth/internal/supervisor"
+	"github.com/alnah/moth/internal/tools"
 )
 
 //nolint:gocyclo // Test keeps args, env filtering and JSON propagation explicit.
@@ -178,5 +182,99 @@ func TestDaemonRunPassesDefaultAuditDir(t *testing.T) {
 	}
 	if got.AuditDir != audit.DefaultDir() {
 		t.Fatalf("AuditDir = %q, want %q", got.AuditDir, audit.DefaultDir())
+	}
+}
+
+func TestDaemonRunDefaultsToContainerAndImage(t *testing.T) {
+	previousRunDaemon := runDaemon
+	t.Cleanup(func() { runDaemon = previousRunDaemon })
+	var got supervisor.RunOptions
+	runDaemon = func(_ context.Context, options supervisor.RunOptions) error {
+		got = options
+		return nil
+	}
+	if _, stderr, err := executeRootCommand("daemon", "run"); err != nil {
+		t.Fatalf("execute daemon run: %v\nstderr: %s", err, stderr)
+	}
+	if got.BrowserIsolation != "container" || got.BrowserImage != "moth/browser:latest" {
+		t.Fatalf("RunOptions = %#v, want container and default image", got)
+	}
+}
+
+func TestDaemonRunUsesExplicitHostIsolationConfig(t *testing.T) {
+	previousRunDaemon := runDaemon
+	t.Cleanup(func() { runDaemon = previousRunDaemon })
+	var got supervisor.RunOptions
+	runDaemon = func(_ context.Context, options supervisor.RunOptions) error {
+		got = options
+		return nil
+	}
+	configPath := writeCLIConfigFile(t, `{"browser":{"isolation":"host"}}`)
+	if _, stderr, err := executeRootCommand("--config", configPath, "daemon", "run"); err != nil {
+		t.Fatalf("execute daemon run: %v\nstderr: %s", err, stderr)
+	}
+	if got.BrowserIsolation != "host" {
+		t.Fatalf("BrowserIsolation = %q, want host", got.BrowserIsolation)
+	}
+}
+
+func TestResolvedBrowserBinUsesExplicitEnvironmentAndDiscovery(t *testing.T) {
+	t.Setenv("ROD_BROWSER_BIN", "/env/chrome")
+	if got := resolvedBrowserBin("/explicit/chrome", "/env/chrome"); got != "/explicit/chrome" {
+		t.Fatalf("resolvedBrowserBin(explicit) = %q", got)
+	}
+	previous := resolveHostBrowser
+	t.Cleanup(func() { resolveHostBrowser = previous })
+	resolveHostBrowser = func(context.Context, tools.BrowserDoctorOptions, tools.Platform) (tools.ResolvedTool, error) {
+		return tools.ResolvedTool{Path: "/discovered/chrome"}, nil
+	}
+	if got := resolvedBrowserBin("", ""); got != "/discovered/chrome" {
+		t.Fatalf("resolvedBrowserBin(discovery) = %q, want /discovered/chrome", got)
+	}
+}
+
+func TestResolvedBrowserBinDiscoversRODBrowser(t *testing.T) {
+	binary := filepath.Join(t.TempDir(), "browser")
+	if err := os.WriteFile(binary, []byte("#!/bin/sh\n"), 0o700); err != nil { //nolint:gosec // Test executable.
+		t.Fatalf("write fake browser: %v", err)
+	}
+	t.Setenv("ROD_BROWSER_BIN", binary)
+	if got := resolvedBrowserBin("", ""); got != binary {
+		t.Fatalf("resolvedBrowserBin(ROD) = %q, want %q", got, binary)
+	}
+}
+
+func TestContainerDependenciesDoNotResolveHostBrowser(t *testing.T) {
+	previous := resolveHostBrowser
+	t.Cleanup(func() { resolveHostBrowser = previous })
+	called := false
+	resolveHostBrowser = func(context.Context, tools.BrowserDoctorOptions, tools.Platform) (tools.ResolvedTool, error) {
+		called = true
+		return tools.ResolvedTool{Path: "/host/chrome"}, nil
+	}
+	_ = defaultDependencies(defaultDependencyOptions{
+		BrowserIsolation: string(browser.IsolationContainer),
+	})
+	if called {
+		t.Fatal("container dependencies resolved a host browser")
+	}
+}
+
+func TestDaemonRunContainerDoesNotResolveHostBrowser(t *testing.T) {
+	previousRunDaemon := runDaemon
+	t.Cleanup(func() { runDaemon = previousRunDaemon })
+	runDaemon = func(context.Context, supervisor.RunOptions) error { return nil }
+	previousResolve := resolveHostBrowser
+	t.Cleanup(func() { resolveHostBrowser = previousResolve })
+	called := false
+	resolveHostBrowser = func(context.Context, tools.BrowserDoctorOptions, tools.Platform) (tools.ResolvedTool, error) {
+		called = true
+		return tools.ResolvedTool{Path: "/host/chrome"}, nil
+	}
+	if _, stderr, err := executeRootCommand("daemon", "run"); err != nil {
+		t.Fatalf("execute daemon run: %v\nstderr: %s", err, stderr)
+	}
+	if called {
+		t.Fatal("container daemon resolved a host browser")
 	}
 }

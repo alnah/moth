@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"runtime"
+	"strings"
 
 	"github.com/alnah/moth/internal/browser"
 	"github.com/alnah/moth/internal/config"
@@ -213,7 +214,10 @@ var defaultDependencyFactory = defaultDependencies
 func defaultDependencies(options defaultDependencyOptions) defaultDependencySet {
 	credentials, environmentSettings, _ := config.LoadFromEnv(nil)
 	retryingHTTPClient := defaultRetryingHTTPClient(options.Limits)
-	browserBin := resolvedBrowserBin(options.BrowserBin, environmentSettings.RodBrowserBin)
+	browserBin := ""
+	if !isContainerIsolation(options.BrowserIsolation) {
+		browserBin = resolvedBrowserBin(options.BrowserBin, environmentSettings.RodBrowserBin)
+	}
 	supervisorClient := supervisor.NewClient(supervisor.ClientOptions{
 		Version:                version,
 		BrowserBin:             browserBin,
@@ -266,6 +270,8 @@ func defaultDependencies(options defaultDependencyOptions) defaultDependencySet 
 	}
 }
 
+var resolveHostBrowser = tools.ResolveBrowser
+
 func resolvedBrowserBin(configuredPath string, environmentPath string) string {
 	if configuredPath != "" {
 		return configuredPath
@@ -274,13 +280,17 @@ func resolvedBrowserBin(configuredPath string, environmentPath string) string {
 		return environmentPath
 	}
 
-	resolved, err := tools.ResolveBrowser(context.Background(), tools.BrowserDoctorOptions{
+	resolved, err := resolveHostBrowser(context.Background(), tools.BrowserDoctorOptions{
 		SearchCommonInstallPaths: true,
 	}, tools.Platform{OS: runtime.GOOS})
 	if err != nil {
 		return ""
 	}
 	return resolved.Path
+}
+
+func isContainerIsolation(isolation string) bool {
+	return strings.EqualFold(strings.TrimSpace(isolation), string(browser.IsolationContainer))
 }
 
 func resolvedYTDLPPath() string {

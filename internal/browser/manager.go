@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"sync"
 	"time"
 
@@ -43,6 +44,9 @@ func NewManager(options ManagerOptions) *ProfileManager {
 	}
 	if options.Isolation == "" {
 		options.Isolation = IsolationContainer
+	}
+	if options.Isolation == IsolationContainer && strings.TrimSpace(options.Image) == "" {
+		options.Image = DefaultBrowserImage
 	}
 	return &ProfileManager{
 		stateDirs: options.StateDirs,

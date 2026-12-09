@@ -38,6 +38,7 @@ type browserIntegrationEnv struct {
 	Binary     string
 	BrowserBin string
 	RuntimeDir string
+	ConfigPath string
 
 	env []string
 }
@@ -115,12 +116,17 @@ func newBrowserIntegrationEnv(t *testing.T) *browserIntegrationEnv {
 		t.Fatalf("resolve test executable: %v", err)
 	}
 
+	configPath := filepath.Join(work, "moth.json")
+	if err := os.WriteFile(configPath, []byte(`{"browser":{"isolation":"host"}}`), 0o600); err != nil {
+		t.Fatalf("write host isolation config: %v", err)
+	}
 	env := &browserIntegrationEnv{
 		Home:       home,
 		Work:       work,
 		Tmp:        tmp,
 		Binary:     binary,
 		RuntimeDir: filepath.Join(home, ".moth", "run"),
+		ConfigPath: configPath,
 	}
 	env.env = env.environment()
 	t.Cleanup(func() { env.cleanup(t) })
@@ -179,6 +185,7 @@ func (env *browserIntegrationEnv) requireBrowser(t *testing.T) {
 func (env *browserIntegrationEnv) command(t *testing.T, args ...string) *exec.Cmd {
 	t.Helper()
 
+	args = append(args, "--config", env.ConfigPath)
 	//nolint:gosec,noctx // The test executable path comes from os.Executable.
 	cmd := exec.Command(env.Binary, args...)
 	cmd.Dir = env.Work
@@ -192,6 +199,7 @@ func (env *browserIntegrationEnv) run(t *testing.T, args ...string) commandResul
 	ctx, cancel := context.WithTimeout(t.Context(), browserIntegrationOutput)
 	defer cancel()
 
+	args = append(args, "--config", env.ConfigPath)
 	//nolint:gosec // The test executable path comes from os.Executable.
 	cmd := exec.CommandContext(ctx, env.Binary, args...)
 	cmd.Dir = env.Work
