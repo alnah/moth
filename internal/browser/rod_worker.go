@@ -19,10 +19,11 @@ import (
 const browserCloseTimeout = 5 * time.Second
 
 type rodWorker struct {
-	browser      *rod.Browser
-	launcher     *launcher.Launcher
-	options      WorkerOptions
-	egressPolicy *egress.Policy
+	browser       *rod.Browser
+	launcher      *launcher.Launcher
+	options       WorkerOptions
+	egressPolicy  *egress.Policy
+	requestPolicy RequestPolicy
 
 	mu       sync.Mutex
 	sessions map[string]*rodSession
@@ -62,11 +63,12 @@ func newRodWorker(ctx context.Context, config poolConfig) (*rodWorker, error) {
 	}
 
 	return &rodWorker{
-		browser:      rodBrowser.Context(context.Background()),
-		launcher:     browserLauncher,
-		options:      workerOptions,
-		egressPolicy: config.egressPolicy,
-		sessions:     make(map[string]*rodSession),
+		browser:       rodBrowser.Context(context.Background()),
+		launcher:      browserLauncher,
+		options:       workerOptions,
+		egressPolicy:  config.egressPolicy,
+		requestPolicy: config.requestPolicy,
+		sessions:      make(map[string]*rodSession),
 	}, nil
 }
 

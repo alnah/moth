@@ -36,12 +36,15 @@ type BrowserConfig struct {
 
 // FileConfigPresence reports fields explicitly present in the config file.
 type FileConfigPresence struct {
-	BrowserBin            bool
-	BrowserBackend        bool
-	BrowserIsolation      bool
-	BrowserImage          bool
-	BrowserSeccompProfile bool
-	Limits                LimitsConfigPresence
+	BrowserBin             bool
+	BrowserBackend         bool
+	BrowserIsolation       bool
+	BrowserMode            bool
+	BrowserApprovalHosts   bool
+	BrowserCriticalActions bool
+	BrowserImage           bool
+	BrowserSeccompProfile  bool
+	Limits                 LimitsConfigPresence
 }
 
 // LimitsConfigPresence reports limit fields explicitly present in the config file.
@@ -86,6 +89,9 @@ func LoadFile(path string) (FileConfig, error) {
 		fileConfig.Presence.BrowserIsolation = present.BrowserIsolation
 		fileConfig.Presence.BrowserImage = present.BrowserImage
 		fileConfig.Presence.BrowserSeccompProfile = present.BrowserSeccompProfile
+		fileConfig.Presence.BrowserMode = present.BrowserMode
+		fileConfig.Presence.BrowserApprovalHosts = present.BrowserApprovalHosts
+		fileConfig.Presence.BrowserCriticalActions = present.BrowserCriticalActions
 	}
 	if data, ok := raw["limits"]; ok {
 		limitOptions, present, err := parseFileLimits(data)
@@ -147,6 +153,9 @@ func parseFileBrowserOptions(data json.RawMessage) (BrowserConfig, FileConfigPre
 	present.BrowserIsolation = rawHas(raw, "isolation")
 	present.BrowserImage = rawHas(raw, "image")
 	present.BrowserSeccompProfile = rawHas(raw, "seccomp_profile")
+	present.BrowserMode = rawHas(raw, "mode")
+	present.BrowserApprovalHosts = rawHas(raw, "approval_hosts")
+	present.BrowserCriticalActions = rawHas(raw, "critical_actions")
 
 	return browser, present, nil
 }

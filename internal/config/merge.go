@@ -4,30 +4,38 @@ import "github.com/alnah/moth/internal/limits"
 
 // RuntimeConfig contains merged non-secret settings for one CLI execution.
 type RuntimeConfig struct {
-	BrowserBin            string
-	BrowserBackend        string
-	BrowserIsolation      string
-	BrowserImage          string
-	BrowserSeccompProfile string
-	Limits                limits.Options
+	BrowserBin             string
+	BrowserBackend         string
+	BrowserIsolation       string
+	BrowserMode            string
+	BrowserApprovalHosts   []string
+	BrowserCriticalActions []string
+	BrowserImage           string
+	BrowserSeccompProfile  string
+	Limits                 limits.Options
 }
 
 // FieldSet selects non-secret config fields for precedence decisions.
 type FieldSet struct {
-	BrowserBin            bool
-	BrowserBackend        bool
-	BrowserIsolation      bool
-	BrowserImage          bool
-	BrowserSeccompProfile bool
-	Timeout               bool
-	MaxResults            bool
-	MaxBytes              bool
-	Retries               bool
-	RetryBase             bool
-	RetryMax              bool
+	BrowserBin             bool
+	BrowserBackend         bool
+	BrowserIsolation       bool
+	BrowserMode            bool
+	BrowserApprovalHosts   bool
+	BrowserCriticalActions bool
+	BrowserImage           bool
+	BrowserSeccompProfile  bool
+	Timeout                bool
+	MaxResults             bool
+	MaxBytes               bool
+	Retries                bool
+	RetryBase              bool
+	RetryMax               bool
 }
 
 // MergeFileConfig applies file values unless command flags already set them.
+//
+//nolint:gocyclo // Field precedence remains explicit per field.
 func MergeFileConfig(base RuntimeConfig, file FileConfig, flags FieldSet) (RuntimeConfig, FieldSet) {
 	merged := base
 	applied := FieldSet{}
@@ -43,6 +51,18 @@ func MergeFileConfig(base RuntimeConfig, file FileConfig, flags FieldSet) (Runti
 	if file.Presence.BrowserIsolation && !flags.BrowserIsolation {
 		merged.BrowserIsolation = file.Browser.Isolation
 		applied.BrowserIsolation = true
+	}
+	if file.Presence.BrowserMode && !flags.BrowserMode {
+		merged.BrowserMode = file.Browser.Mode
+		applied.BrowserMode = true
+	}
+	if file.Presence.BrowserApprovalHosts && !flags.BrowserApprovalHosts {
+		merged.BrowserApprovalHosts = append([]string(nil), file.Browser.ApprovalHosts...)
+		applied.BrowserApprovalHosts = true
+	}
+	if file.Presence.BrowserCriticalActions && !flags.BrowserCriticalActions {
+		merged.BrowserCriticalActions = append([]string(nil), file.Browser.CriticalActions...)
+		applied.BrowserCriticalActions = true
 	}
 	if file.Presence.BrowserImage && !flags.BrowserImage {
 		merged.BrowserImage = file.Browser.Image

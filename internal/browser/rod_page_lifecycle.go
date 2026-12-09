@@ -72,6 +72,10 @@ func (worker *rodWorker) newLoadedPage(
 		_ = page.Close()
 		return nil, err
 	}
+	if err := worker.configureRequestPolicy(page); err != nil {
+		_ = page.Close()
+		return nil, err
+	}
 	if err := page.Navigate(pageURL); err != nil {
 		_ = page.Close()
 		if ctxErr := ctx.Err(); ctxErr != nil {
@@ -85,6 +89,10 @@ func (worker *rodWorker) newLoadedPage(
 			return nil, ctxErr
 		}
 		return nil, fmt.Errorf("wait %s load: %w", label, err)
+	}
+	if err := worker.configurePageDownloadPolicy(page); err != nil {
+		_ = page.Close()
+		return nil, err
 	}
 	return page, nil
 }

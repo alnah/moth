@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/alnah/moth/internal/audit"
 	"github.com/alnah/moth/internal/browser"
 )
 
@@ -166,13 +167,16 @@ func (client *Client) startDaemonLocked(ctx context.Context) (Health, error) {
 		return Health{}, fmt.Errorf("%w: no daemon command configured", ErrDaemonUnavailable)
 	}
 	spec := DaemonSpec{
-		RuntimeDir:            client.options.RuntimeDir,
-		Version:               client.options.Version,
-		BrowserBin:            client.options.BrowserBin,
-		BrowserBackend:        client.options.BrowserBackend,
-		BrowserIsolation:      client.options.BrowserIsolation,
-		BrowserImage:          client.options.BrowserImage,
-		BrowserSeccompProfile: client.options.BrowserSeccompProfile,
+		RuntimeDir:             client.options.RuntimeDir,
+		Version:                client.options.Version,
+		BrowserBin:             client.options.BrowserBin,
+		BrowserBackend:         client.options.BrowserBackend,
+		BrowserIsolation:       client.options.BrowserIsolation,
+		BrowserMode:            client.options.BrowserMode,
+		BrowserApprovalHosts:   client.options.BrowserApprovalHosts,
+		BrowserCriticalActions: client.options.BrowserCriticalActions,
+		BrowserImage:           client.options.BrowserImage,
+		BrowserSeccompProfile:  client.options.BrowserSeccompProfile,
 	}
 	if startErr := client.options.CommandFunc(ctx, spec); startErr != nil {
 		return Health{}, fmt.Errorf("%w: %w", ErrDaemonUnavailable, startErr)
@@ -399,6 +403,12 @@ func callReplyError(callErr *CallError) error {
 		return fmt.Errorf("%w: %s", ErrDaemonProtocol, callErr.Message)
 	case CodeMethodFailed:
 		return fmt.Errorf("%w: %s", ErrDaemonMethod, callErr.Message)
+	case CodePolicyDenied:
+		return fmt.Errorf("%w: %s", browser.ErrPolicyDenied, callErr.Message)
+	case CodeApprovalRequired:
+		return fmt.Errorf("%w: %s", browser.ErrApprovalRequired, callErr.Message)
+	case CodeAuditUnavailable:
+		return fmt.Errorf("%w: %s", audit.ErrUnavailable, callErr.Message)
 	case CodeBrowserStateUnavailable:
 		return fmt.Errorf("%w: %s", browser.ErrBrowserStateUnavailable, callErr.Message)
 	case CodeBrowserStateCorrupt:

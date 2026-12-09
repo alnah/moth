@@ -141,6 +141,7 @@ func (client *Client) Click(ctx context.Context, request browser.InteractionRequ
 		SessionName: request.SessionName,
 		PageID:      request.PageID,
 		Selector:    request.Selector,
+		Host:        request.Host,
 	}, nil)
 }
 
@@ -152,6 +153,7 @@ func (client *Client) Input(ctx context.Context, request browser.InputRequest) e
 		PageID:      request.PageID,
 		Selector:    request.Selector,
 		Text:        request.Text,
+		Host:        request.Host,
 	}, nil)
 }
 
@@ -236,6 +238,7 @@ func (client *Client) Download(
 		PageID:      request.PageID,
 		Selector:    request.Selector,
 		Path:        request.Path,
+		Host:        request.Host,
 	}, &result); err != nil {
 		return browser.CapturedDownload{}, err
 	}

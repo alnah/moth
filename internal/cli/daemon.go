@@ -10,6 +10,8 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/alnah/moth/internal/audit"
+	"github.com/alnah/moth/internal/browser"
 	"github.com/alnah/moth/internal/config"
 	"github.com/alnah/moth/internal/supervisor"
 )
@@ -24,6 +26,9 @@ var daemonErrorMappings = []struct {
 	err  error
 	code string
 }{
+	{err: browser.ErrPolicyDenied, code: "policy_denied"},
+	{err: browser.ErrApprovalRequired, code: "approval_required"},
+	{err: audit.ErrUnavailable, code: "audit_unavailable"},
 	{err: supervisor.ErrBrowserIsolationUnavailable, code: "browser_isolation_unavailable"},
 	{err: supervisor.ErrDaemonUnavailable, code: "daemon_unavailable"},
 	{err: supervisor.ErrDaemonVersion, code: "daemon_version_mismatch"},
@@ -65,14 +70,17 @@ func newDaemonRunCommand(rootOptions *rootFlags, daemonOptions *daemonFlags) *co
 				return err
 			}
 			return runDaemon(ctx, supervisor.RunOptions{
-				RuntimeDir:            daemonOptions.runtimeDir(),
-				Version:               version,
-				BrowserBin:            daemonBrowserBin(browserBin, rootOptions),
-				BrowserBackend:        daemonConfigValue(spec.BrowserBackend, rootOptions.Runtime.BrowserBackend),
-				BrowserIsolation:      daemonConfigValue(spec.BrowserIsolation, rootOptions.Runtime.BrowserIsolation),
-				BrowserImage:          daemonConfigValue(spec.BrowserImage, rootOptions.Runtime.BrowserImage),
-				BrowserSeccompProfile: daemonConfigValue(spec.BrowserSeccompProfile, rootOptions.Runtime.BrowserSeccompProfile),
-				LogPath:               supervisor.DefaultLogPath(),
+				RuntimeDir:             daemonOptions.runtimeDir(),
+				Version:                version,
+				BrowserBin:             daemonBrowserBin(browserBin, rootOptions),
+				BrowserBackend:         daemonConfigValue(spec.BrowserBackend, rootOptions.Runtime.BrowserBackend),
+				BrowserIsolation:       daemonConfigValue(spec.BrowserIsolation, rootOptions.Runtime.BrowserIsolation),
+				BrowserMode:            daemonConfigValue(spec.BrowserMode, rootOptions.Runtime.BrowserMode),
+				BrowserApprovalHosts:   daemonConfigList(spec.BrowserApprovalHosts, rootOptions.Runtime.BrowserApprovalHosts),
+				BrowserCriticalActions: daemonConfigList(spec.BrowserCriticalActions, rootOptions.Runtime.BrowserCriticalActions),
+				BrowserImage:           daemonConfigValue(spec.BrowserImage, rootOptions.Runtime.BrowserImage),
+				BrowserSeccompProfile:  daemonConfigValue(spec.BrowserSeccompProfile, rootOptions.Runtime.BrowserSeccompProfile),
+				LogPath:                supervisor.DefaultLogPath(),
 			})
 		},
 	}
@@ -182,6 +190,13 @@ func daemonSpecFromEnvironment() (supervisor.DaemonSpec, error) {
 		return supervisor.DaemonSpec{}, fmt.Errorf("decode daemon spec: %w", err)
 	}
 	return spec, nil
+}
+
+func daemonConfigList(configured []string, configValue []string) []string {
+	if len(configured) > 0 {
+		return configured
+	}
+	return configValue
 }
 
 func daemonConfigValue(configured string, configValue string) string {

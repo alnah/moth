@@ -42,9 +42,14 @@ func newRodPersistentChromeLauncher(ctx context.Context, request LaunchRequest, 
 	return browserLauncher
 }
 
-type rodPersistentConnector struct{}
+type rodPersistentConnector struct {
+	RequestPolicy RequestPolicy
+}
 
-func (rodPersistentConnector) ConnectBrowser(ctx context.Context, debugURL string) (BrowserConnection, error) {
+func (connector rodPersistentConnector) ConnectBrowser(
+	ctx context.Context,
+	debugURL string,
+) (BrowserConnection, error) {
 	websocket := &cdp.WebSocket{}
 	if err := websocket.Connect(ctx, debugURL, nil); err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
@@ -61,7 +66,11 @@ func (rodPersistentConnector) ConnectBrowser(ctx context.Context, debugURL strin
 		}
 		return nil, fmt.Errorf("connect browser: %w", err)
 	}
-	worker := &rodWorker{browser: rodBrowser, sessions: make(map[string]*rodSession)}
+	worker := &rodWorker{
+		browser:       rodBrowser,
+		requestPolicy: connector.RequestPolicy,
+		sessions:      make(map[string]*rodSession),
+	}
 	return &rodBrowserConnection{worker: worker, websocket: websocket}, nil
 }
 

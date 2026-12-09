@@ -8,6 +8,9 @@ func TestLoadFilePhase3ContainerFieldsAndMerge(t *testing.T) {
 		"browser": {
 			"backend": "podman",
 			"isolation": "container",
+			"mode": "approval",
+			"approval_hosts": ["example.org"],
+			"critical_actions": ["input", "download"],
 			"image": "moth/browser:test",
 			"seccomp_profile": "/etc/moth/seccomp.json"
 		}
@@ -16,27 +19,36 @@ func TestLoadFilePhase3ContainerFieldsAndMerge(t *testing.T) {
 		t.Fatalf("LoadFile() error = %v", err)
 	}
 	if got.Browser.Backend != "podman" || got.Browser.Isolation != "container" ||
-		got.Browser.Image != "moth/browser:test" || got.Browser.SeccompProfile != "/etc/moth/seccomp.json" {
+		got.Browser.Mode != "approval" || len(got.Browser.ApprovalHosts) != 1 ||
+		len(got.Browser.CriticalActions) != 2 || got.Browser.Image != "moth/browser:test" ||
+		got.Browser.SeccompProfile != "/etc/moth/seccomp.json" {
 		t.Fatalf("LoadFile() browser = %#v", got.Browser)
 	}
-	if !got.Presence.BrowserBackend || !got.Presence.BrowserIsolation ||
+	if !got.Presence.BrowserBackend || !got.Presence.BrowserIsolation || !got.Presence.BrowserMode ||
+		!got.Presence.BrowserApprovalHosts || !got.Presence.BrowserCriticalActions ||
 		!got.Presence.BrowserImage || !got.Presence.BrowserSeccompProfile {
 		t.Fatalf("LoadFile() presence = %#v", got.Presence)
 	}
 
 	base := RuntimeConfig{
-		BrowserBin:            "/base/chrome",
-		BrowserBackend:        "auto",
-		BrowserIsolation:      "host",
-		BrowserImage:          "base/image",
-		BrowserSeccompProfile: "/base/seccomp.json",
+		BrowserBin:             "/base/chrome",
+		BrowserBackend:         "auto",
+		BrowserIsolation:       "host",
+		BrowserMode:            "readonly",
+		BrowserApprovalHosts:   []string{"base.test"},
+		BrowserCriticalActions: []string{"connect"},
+		BrowserImage:           "base/image",
+		BrowserSeccompProfile:  "/base/seccomp.json",
 	}
 	merged, applied := MergeFileConfig(base, got, FieldSet{})
 	if merged.BrowserBackend != "podman" || merged.BrowserIsolation != "container" ||
-		merged.BrowserImage != "moth/browser:test" || merged.BrowserSeccompProfile != "/etc/moth/seccomp.json" {
+		merged.BrowserMode != "approval" || len(merged.BrowserApprovalHosts) != 1 ||
+		len(merged.BrowserCriticalActions) != 2 || merged.BrowserImage != "moth/browser:test" ||
+		merged.BrowserSeccompProfile != "/etc/moth/seccomp.json" {
 		t.Fatalf("MergeFileConfig() = %#v", merged)
 	}
-	if !applied.BrowserBackend || !applied.BrowserIsolation ||
+	if !applied.BrowserBackend || !applied.BrowserIsolation || !applied.BrowserMode ||
+		!applied.BrowserApprovalHosts || !applied.BrowserCriticalActions ||
 		!applied.BrowserImage || !applied.BrowserSeccompProfile {
 		t.Fatalf("MergeFileConfig() applied = %#v", applied)
 	}

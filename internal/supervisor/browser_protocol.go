@@ -48,6 +48,12 @@ const (
 	CodeBrowserLifecycleCorrupt = "browser_lifecycle_corrupt"
 	// CodeBrowserLifecycleUnsupported reports an unsupported lifecycle schema.
 	CodeBrowserLifecycleUnsupported = "browser_lifecycle_unsupported"
+	// CodePolicyDenied reports an action denied by browser policy.
+	CodePolicyDenied = "policy_denied"
+	// CodeApprovalRequired reports an action that needs approval.
+	CodeApprovalRequired = "approval_required"
+	// CodeAuditUnavailable reports an audit write failure.
+	CodeAuditUnavailable = "audit_unavailable"
 )
 
 // BrowserStartParams describes a persistent browser start.
@@ -103,6 +109,7 @@ type BrowserInteractionParams struct {
 	SessionName string `json:"session_name,omitempty"`
 	PageID      string `json:"page_id,omitempty"`
 	Selector    string `json:"selector"`
+	Host        string `json:"host,omitempty"`
 }
 
 // BrowserInputParams describes a persistent text input.
@@ -112,6 +119,7 @@ type BrowserInputParams struct {
 	PageID      string `json:"page_id,omitempty"`
 	Selector    string `json:"selector"`
 	Text        string `json:"text"`
+	Host        string `json:"host,omitempty"`
 }
 
 // BrowserWaitParams describes a persistent selector wait.
@@ -145,6 +153,7 @@ type BrowserDownloadParams struct {
 	PageID      string `json:"page_id,omitempty"`
 	Selector    string `json:"selector"`
 	Path        string `json:"path"`
+	Host        string `json:"host,omitempty"`
 }
 
 // BrowserScreenshotParams describes a stateless screenshot.

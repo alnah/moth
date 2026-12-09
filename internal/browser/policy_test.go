@@ -161,3 +161,33 @@ func TestRequestPolicyDisabledDownload(t *testing.T) {
 		t.Fatalf("disabled download = %#v", decision)
 	}
 }
+
+func TestRequestPolicyRemainingBranches(t *testing.T) {
+	if decision := (RequestPolicy{}).AllowWebSocket(); decision.Allowed {
+		t.Fatalf("zero websocket = %#v", decision)
+	}
+	if decision := (RequestPolicy{}).AllowClick(ClickTarget{}); decision.Allowed {
+		t.Fatalf("zero click = %#v", decision)
+	}
+	if decision := (RequestPolicy{}).AllowAction(ActionOpen, ""); decision.Allowed {
+		t.Fatalf("zero action = %#v", decision)
+	}
+	approval := ApprovalRequestPolicy().WithCriticalActions(ActionConnect)
+	if decision := approval.AllowAction(ActionConnect, "example.test"); !decision.Allowed || !decision.ApprovalRequired {
+		t.Fatalf("critical connect = %#v", decision)
+	}
+	if decision := ApprovalRequestPolicy().AllowAction(ActionConnect, ""); decision.Allowed {
+		t.Fatalf("non-critical connect = %#v", decision)
+	}
+	disabled := ApprovalRequestPolicy()
+	disabled.AllowDownloads = false
+	if decision := disabled.AllowAction(ActionDownload, ""); decision.Allowed {
+		t.Fatalf("approval disabled download = %#v", decision)
+	}
+	if decision := ReadOnlyRequestPolicy().AllowClick(ClickTarget{Tag: "a", Href: "http://[::1"}); decision.Allowed {
+		t.Fatalf("invalid link = %#v", decision)
+	}
+	if decision := ReadOnlyRequestPolicy().AllowClick(ClickTarget{Tag: "div"}); decision.Allowed {
+		t.Fatalf("unknown click = %#v", decision)
+	}
+}

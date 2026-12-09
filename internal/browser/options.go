@@ -21,6 +21,7 @@ type poolConfig struct {
 	proxyURL                string
 	blockedResources        ResourceSet
 	egressPolicy            *egress.Policy
+	requestPolicy           RequestPolicy
 }
 
 func defaultPoolConfig() poolConfig {
@@ -83,6 +84,13 @@ func WithEgressPolicy(policy *egress.Policy) Option {
 	}
 }
 
+// WithRequestPolicy applies browser navigation policy to workers.
+func WithRequestPolicy(policy RequestPolicy) Option {
+	return func(config *poolConfig) {
+		config.requestPolicy = policy
+	}
+}
+
 // WithBlockedResources blocks browser resource classes.
 func WithBlockedResources(resources ...Resource) Option {
 	return func(config *poolConfig) {
@@ -100,6 +108,7 @@ func (config poolConfig) workerOptions() WorkerOptions {
 		Headless:         config.headless,
 		ProxyURL:         config.proxyURL,
 		BlockedResources: config.blockedResources,
+		RequestPolicy:    config.requestPolicy,
 	}
 }
 

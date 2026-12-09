@@ -36,6 +36,12 @@ var ErrBrowserIdentityUnavailable = errors.New("browser process identity unavail
 // ErrContainerLaunch reports a failed browser container launch or identity check.
 var ErrContainerLaunch = errors.New("browser container launch failed")
 
+// ErrPolicyDenied reports an action denied by the browser policy.
+var ErrPolicyDenied = errors.New("browser policy denied")
+
+// ErrApprovalRequired reports an action that requires explicit approval.
+var ErrApprovalRequired = errors.New("browser approval required")
+
 // WorkerFactory creates a browser worker for a pool slot.
 type WorkerFactory func(context.Context) (Worker, error)
 
@@ -57,6 +63,7 @@ type WorkerOptions struct {
 	Headless         bool
 	ProxyURL         string
 	BlockedResources ResourceSet
+	RequestPolicy    RequestPolicy
 }
 
 // Resource identifies a browser resource class that can be blocked.
@@ -281,6 +288,7 @@ type InteractionRequest struct {
 	SessionName string
 	PageID      string
 	Selector    string
+	Host        string
 }
 
 // InputRequest describes a selector text input action.
@@ -290,6 +298,7 @@ type InputRequest struct {
 	PageID      string
 	Selector    string
 	Text        string
+	Host        string
 }
 
 // WaitState identifies a manual wait condition.
@@ -337,6 +346,7 @@ type DownloadRequest struct {
 	PageID      string
 	Selector    string
 	Path        string
+	Host        string
 }
 
 // CapturedDownload describes a file written from browser download bytes.

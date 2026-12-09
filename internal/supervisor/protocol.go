@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/alnah/moth/internal/audit"
 	"github.com/alnah/moth/internal/browser"
 	"github.com/alnah/moth/internal/oci"
 )
@@ -121,49 +122,59 @@ type Endpoint struct {
 
 // DaemonSpec describes how to start a daemon.
 type DaemonSpec struct {
-	RuntimeDir            string `json:"runtime_dir,omitempty"`
-	Version               string `json:"version,omitempty"`
-	BrowserBin            string `json:"browser_bin,omitempty"`
-	BrowserBackend        string `json:"browser_backend,omitempty"`
-	BrowserIsolation      string `json:"browser_isolation,omitempty"`
-	BrowserImage          string `json:"browser_image,omitempty"`
-	BrowserSeccompProfile string `json:"browser_seccomp_profile,omitempty"`
+	RuntimeDir             string   `json:"runtime_dir,omitempty"`
+	Version                string   `json:"version,omitempty"`
+	BrowserBin             string   `json:"browser_bin,omitempty"`
+	BrowserBackend         string   `json:"browser_backend,omitempty"`
+	BrowserIsolation       string   `json:"browser_isolation,omitempty"`
+	BrowserMode            string   `json:"browser_mode,omitempty"`
+	BrowserApprovalHosts   []string `json:"browser_approval_hosts,omitempty"`
+	BrowserCriticalActions []string `json:"browser_critical_actions,omitempty"`
+	BrowserImage           string   `json:"browser_image,omitempty"`
+	BrowserSeccompProfile  string   `json:"browser_seccomp_profile,omitempty"`
 }
 
 // ClientOptions configures a daemon client.
 type ClientOptions struct {
-	RuntimeDir            string
-	Version               string
-	BrowserBin            string
-	BrowserBackend        string
-	BrowserIsolation      string
-	BrowserImage          string
-	BrowserSeccompProfile string
-	Executable            string
-	WorkingDir            string
-	StateDirs             browser.StateDirs
-	HTTPClient            *http.Client
-	CommandFunc           func(context.Context, DaemonSpec) error
+	RuntimeDir             string
+	Version                string
+	BrowserBin             string
+	BrowserBackend         string
+	BrowserIsolation       string
+	BrowserMode            string
+	BrowserApprovalHosts   []string
+	BrowserCriticalActions []string
+	BrowserImage           string
+	BrowserSeccompProfile  string
+	Executable             string
+	WorkingDir             string
+	StateDirs              browser.StateDirs
+	HTTPClient             *http.Client
+	CommandFunc            func(context.Context, DaemonSpec) error
 }
 
 // RunOptions configures a daemon process.
 type RunOptions struct {
-	RuntimeDir            string
-	Version               string
-	BrowserBin            string
-	BrowserBackend        string
-	BrowserIsolation      string
-	BrowserImage          string
-	BrowserSeccompProfile string
-	IdleTimeout           time.Duration
-	ReapInterval          time.Duration
-	Lifecycle             browser.LifecycleOptions
-	Logger                *slog.Logger
-	LogPath               string
-	LogMaxBytes           int64
-	Pool                  *browser.Pool
-	OCIRuntime            oci.Runtime
-	OCISelect             func(context.Context, oci.Config) (oci.Runtime, oci.Info, error)
+	RuntimeDir             string
+	Version                string
+	BrowserBin             string
+	BrowserBackend         string
+	BrowserIsolation       string
+	BrowserMode            string
+	BrowserApprovalHosts   []string
+	BrowserCriticalActions []string
+	BrowserImage           string
+	BrowserSeccompProfile  string
+	IdleTimeout            time.Duration
+	ReapInterval           time.Duration
+	Lifecycle              browser.LifecycleOptions
+	Logger                 *slog.Logger
+	LogPath                string
+	LogMaxBytes            int64
+	Pool                   *browser.Pool
+	Audit                  audit.Recorder
+	OCIRuntime             oci.Runtime
+	OCISelect              func(context.Context, oci.Config) (oci.Runtime, oci.Info, error)
 }
 
 // BrowserServiceFactory creates one persistent browser service.
@@ -181,8 +192,13 @@ type ServerOptions struct {
 	BrowserBin               string
 	BrowserBackend           string
 	BrowserIsolation         browser.Isolation
+	BrowserMode              string
+	BrowserApprovalHosts     []string
+	BrowserCriticalActions   []string
 	BrowserImage             string
 	BrowserSeccompProfile    string
+	Policy                   browser.RequestPolicy
+	Audit                    audit.Recorder
 	Runtime                  oci.Runtime
 	PersistentServiceFactory BrowserServiceFactory
 	ManagerFactory           func(browser.ManagerOptions) *browser.ProfileManager

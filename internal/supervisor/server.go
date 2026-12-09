@@ -16,6 +16,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/alnah/moth/internal/audit"
 	"github.com/alnah/moth/internal/browser"
 	"github.com/alnah/moth/internal/oci"
 )
@@ -39,6 +40,8 @@ type Server struct {
 	browserImage      string
 	browserSeccomp    string
 	browserIsolation  browser.Isolation
+	policy            browser.RequestPolicy
+	audit             audit.Recorder
 	runtime           oci.Runtime
 	newBrowserService BrowserServiceFactory
 	newProfileManager func(browser.ManagerOptions) *browser.ProfileManager
@@ -104,6 +107,8 @@ func NewServer(options ServerOptions) *Server {
 		browserImage:      options.BrowserImage,
 		browserSeccomp:    options.BrowserSeccompProfile,
 		browserIsolation:  isolation,
+		policy:            options.Policy,
+		audit:             options.Audit,
 		runtime:           options.Runtime,
 		newBrowserService: factory,
 		newProfileManager: options.ManagerFactory,
@@ -191,33 +196,53 @@ func (server *Server) handleCall(writer http.ResponseWriter, request *http.Reque
 		return
 	}
 
-	result, err := server.dispatch(ctx, requestMetadataFrom(request), call)
+	metadata := requestMetadataFrom(request)
+	if err := server.preAudit(ctx, metadata, call); err != nil {
+		errorCode = callErrorCode(err)
+		writeReply(writer, http.StatusOK, Reply{
+			Error: &CallError{Code: errorCode, Message: err.Error()},
+		})
+		return
+	}
+	result, err := server.dispatch(ctx, metadata, call)
+	server.postAudit(ctx, metadata, call, started, err)
 	if err != nil {
-		code := CodeMethodFailed
-		switch {
-		case errors.Is(err, errMethodNotFound):
-			code = CodeMethodNotFound
-		case errors.Is(err, errInvalidParams):
-			code = CodeProtocolError
-		case errors.Is(err, browser.ErrBrowserStateCorrupt):
-			code = CodeBrowserStateCorrupt
-		case errors.Is(err, browser.ErrBrowserStateUnavailable):
-			code = CodeBrowserStateUnavailable
-		case errors.Is(err, browser.ErrBrowserLifecycleCorrupt):
-			code = CodeBrowserLifecycleCorrupt
-		case errors.Is(err, browser.ErrBrowserLifecycleUnsupported):
-			code = CodeBrowserLifecycleUnsupported
-		}
-		errorCode = code
+		errorCode = callErrorCode(err)
 		writeReply(writer, http.StatusOK, Reply{
 			Error: &CallError{
-				Code:    code,
+				Code:    errorCode,
 				Message: err.Error(),
 			},
 		})
 		return
 	}
+	errorCode = ""
 	writeReply(writer, http.StatusOK, Reply{Result: result})
+}
+
+func callErrorCode(err error) string {
+	switch {
+	case errors.Is(err, errMethodNotFound):
+		return CodeMethodNotFound
+	case errors.Is(err, errInvalidParams):
+		return CodeProtocolError
+	case errors.Is(err, browser.ErrPolicyDenied):
+		return CodePolicyDenied
+	case errors.Is(err, browser.ErrApprovalRequired):
+		return CodeApprovalRequired
+	case errors.Is(err, audit.ErrUnavailable):
+		return CodeAuditUnavailable
+	case errors.Is(err, browser.ErrBrowserStateCorrupt):
+		return CodeBrowserStateCorrupt
+	case errors.Is(err, browser.ErrBrowserStateUnavailable):
+		return CodeBrowserStateUnavailable
+	case errors.Is(err, browser.ErrBrowserLifecycleCorrupt):
+		return CodeBrowserLifecycleCorrupt
+	case errors.Is(err, browser.ErrBrowserLifecycleUnsupported):
+		return CodeBrowserLifecycleUnsupported
+	default:
+		return CodeMethodFailed
+	}
 }
 
 func (server *Server) authorized(request *http.Request) bool {

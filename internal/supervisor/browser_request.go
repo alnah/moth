@@ -122,6 +122,7 @@ func (server *Server) useBrowserWithReap(
 				ServiceOptions: browser.PersistentServiceOptions{
 					BrowserBin: server.browserBin,
 					Lifecycle:  server.lifecycle,
+					Policy:     server.policy,
 					Clock:      server.clock,
 					Logger:     server.logger.With("component", "browser"),
 				},
@@ -148,6 +149,7 @@ func (server *Server) useBrowserWithReap(
 			StateDirs:  dirs,
 			BrowserBin: server.browserBin,
 			Lifecycle:  server.lifecycle,
+			Policy:     server.policy,
 			Clock:      server.clock,
 			Logger:     server.logger.With("component", "browser"),
 		})

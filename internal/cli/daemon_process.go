@@ -97,7 +97,9 @@ var daemonEnvironmentAllowlist = map[string]struct{}{
 func daemonEnvironmentWithSpec(environment []string, spec supervisor.DaemonSpec) ([]string, error) {
 	filtered := daemonEnvironment(environment)
 	if spec.BrowserBackend == "" && spec.BrowserIsolation == "" &&
-		spec.BrowserImage == "" && spec.BrowserSeccompProfile == "" {
+		spec.BrowserMode == "" && len(spec.BrowserApprovalHosts) == 0 &&
+		len(spec.BrowserCriticalActions) == 0 && spec.BrowserImage == "" &&
+		spec.BrowserSeccompProfile == "" {
 		return filtered, nil
 	}
 	data, err := json.Marshal(spec)

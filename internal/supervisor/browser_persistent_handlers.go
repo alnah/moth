@@ -224,6 +224,7 @@ func (server *Server) handleBrowserClick(
 			SessionName: params.SessionName,
 			PageID:      params.PageID,
 			Selector:    params.Selector,
+			Host:        params.Host,
 		})
 	})
 	if err != nil {
@@ -251,6 +252,7 @@ func (server *Server) handleBrowserInput(
 			PageID:      params.PageID,
 			Selector:    params.Selector,
 			Text:        params.Text,
+			Host:        params.Host,
 		})
 	})
 	if err != nil {
@@ -367,6 +369,7 @@ func (server *Server) handleBrowserDownload(
 			PageID:      params.PageID,
 			Selector:    params.Selector,
 			Path:        absolutePath,
+			Host:        params.Host,
 		})
 		return runErr
 	})

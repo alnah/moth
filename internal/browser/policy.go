@@ -183,11 +183,16 @@ func (policy RequestPolicy) AllowClick(target ClickTarget) Decision {
 }
 
 // AllowAction evaluates an action, optionally for a destination host.
+//
+//nolint:gocyclo // Explicit mode/action matrix keeps security decisions readable.
 func (policy RequestPolicy) AllowAction(action Action, host string) Decision {
 	if policy.Mode == "" {
 		return denied("policy_mode_missing")
 	}
 	if action == ActionConnect {
+		if policy.Mode == ModeApproval && (policy.criticalAction(action) || policy.approvalHost(host)) {
+			return allowedWithApproval("connect_requires_approval")
+		}
 		return denied("connect_human_only")
 	}
 	if policy.Mode == ModeReadOnly {

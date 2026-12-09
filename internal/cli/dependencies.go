@@ -120,12 +120,15 @@ type BrowserService interface {
 }
 
 type defaultDependencyOptions struct {
-	Limits                limits.Options
-	BrowserBin            string
-	BrowserBackend        string
-	BrowserIsolation      string
-	BrowserImage          string
-	BrowserSeccompProfile string
+	Limits                 limits.Options
+	BrowserBin             string
+	BrowserBackend         string
+	BrowserIsolation       string
+	BrowserMode            string
+	BrowserApprovalHosts   []string
+	BrowserCriticalActions []string
+	BrowserImage           string
+	BrowserSeccompProfile  string
 }
 
 type defaultDependencySet struct {
@@ -148,12 +151,15 @@ func (runtime *defaultDependencyRuntime) fill(deps *Dependencies) {
 	}
 
 	runtime.set = defaultDependencyFactory(defaultDependencyOptions{
-		Limits:                runtime.options.Runtime.Limits,
-		BrowserBin:            runtime.options.Runtime.BrowserBin,
-		BrowserBackend:        runtime.options.Runtime.BrowserBackend,
-		BrowserIsolation:      runtime.options.Runtime.BrowserIsolation,
-		BrowserImage:          runtime.options.Runtime.BrowserImage,
-		BrowserSeccompProfile: runtime.options.Runtime.BrowserSeccompProfile,
+		Limits:                 runtime.options.Runtime.Limits,
+		BrowserBin:             runtime.options.Runtime.BrowserBin,
+		BrowserBackend:         runtime.options.Runtime.BrowserBackend,
+		BrowserIsolation:       runtime.options.Runtime.BrowserIsolation,
+		BrowserMode:            runtime.options.Runtime.BrowserMode,
+		BrowserApprovalHosts:   runtime.options.Runtime.BrowserApprovalHosts,
+		BrowserCriticalActions: runtime.options.Runtime.BrowserCriticalActions,
+		BrowserImage:           runtime.options.Runtime.BrowserImage,
+		BrowserSeccompProfile:  runtime.options.Runtime.BrowserSeccompProfile,
 	})
 	if deps.WebSearch == nil {
 		deps.WebSearch = runtime.set.WebSearch
@@ -205,13 +211,16 @@ func defaultDependencies(options defaultDependencyOptions) defaultDependencySet 
 	retryingHTTPClient := defaultRetryingHTTPClient(options.Limits)
 	browserBin := resolvedBrowserBin(options.BrowserBin, environmentSettings.RodBrowserBin)
 	supervisorClient := supervisor.NewClient(supervisor.ClientOptions{
-		Version:               version,
-		BrowserBin:            browserBin,
-		BrowserBackend:        options.BrowserBackend,
-		BrowserIsolation:      options.BrowserIsolation,
-		BrowserImage:          options.BrowserImage,
-		BrowserSeccompProfile: options.BrowserSeccompProfile,
-		CommandFunc:           startDaemonProcess,
+		Version:                version,
+		BrowserBin:             browserBin,
+		BrowserBackend:         options.BrowserBackend,
+		BrowserIsolation:       options.BrowserIsolation,
+		BrowserMode:            options.BrowserMode,
+		BrowserApprovalHosts:   options.BrowserApprovalHosts,
+		BrowserCriticalActions: options.BrowserCriticalActions,
+		BrowserImage:           options.BrowserImage,
+		BrowserSeccompProfile:  options.BrowserSeccompProfile,
+		CommandFunc:            startDaemonProcess,
 	})
 
 	ytdlpToolPath := resolvedYTDLPPath()

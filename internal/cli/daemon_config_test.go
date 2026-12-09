@@ -10,14 +10,18 @@ import (
 	"github.com/alnah/moth/internal/supervisor"
 )
 
+//nolint:gocyclo // Test keeps args, env filtering and JSON propagation explicit.
 func TestDaemonCommandPropagatesContainerConfigThroughEnvironment(t *testing.T) {
 	spec := supervisor.DaemonSpec{
-		RuntimeDir:            "/tmp/moth-run",
-		BrowserBin:            "/opt/chrome",
-		BrowserBackend:        "podman",
-		BrowserIsolation:      "container",
-		BrowserImage:          "moth/browser:test",
-		BrowserSeccompProfile: "/etc/moth/seccomp.json",
+		RuntimeDir:             "/tmp/moth-run",
+		BrowserBin:             "/opt/chrome",
+		BrowserBackend:         "podman",
+		BrowserIsolation:       "container",
+		BrowserMode:            "approval",
+		BrowserApprovalHosts:   []string{"example.org"},
+		BrowserCriticalActions: []string{"input"},
+		BrowserImage:           "moth/browser:test",
+		BrowserSeccompProfile:  "/etc/moth/seccomp.json",
 	}
 	cmd, err := daemonCommand(context.Background(), spec)
 	if err != nil {
@@ -51,7 +55,9 @@ func TestDaemonCommandPropagatesContainerConfigThroughEnvironment(t *testing.T) 
 		t.Fatalf("decode daemon spec: %v", err)
 	}
 	if got.BrowserBackend != spec.BrowserBackend || got.BrowserIsolation != spec.BrowserIsolation ||
-		got.BrowserImage != spec.BrowserImage || got.BrowserSeccompProfile != spec.BrowserSeccompProfile {
+		got.BrowserMode != spec.BrowserMode || len(got.BrowserApprovalHosts) != 1 ||
+		len(got.BrowserCriticalActions) != 1 || got.BrowserImage != spec.BrowserImage ||
+		got.BrowserSeccompProfile != spec.BrowserSeccompProfile {
 		t.Fatalf("daemon spec = %#v, want %#v", got, spec)
 	}
 }
@@ -66,10 +72,13 @@ func TestDaemonRunPropagatesContainerConfigFromEnvironment(t *testing.T) {
 		return nil
 	}
 	encoded, err := json.Marshal(supervisor.DaemonSpec{
-		BrowserBackend:        "docker",
-		BrowserIsolation:      "container",
-		BrowserImage:          "moth/browser:test",
-		BrowserSeccompProfile: "/etc/moth/seccomp.json",
+		BrowserBackend:         "docker",
+		BrowserIsolation:       "container",
+		BrowserMode:            "approval",
+		BrowserApprovalHosts:   []string{"example.org"},
+		BrowserCriticalActions: []string{"input"},
+		BrowserImage:           "moth/browser:test",
+		BrowserSeccompProfile:  "/etc/moth/seccomp.json",
 	})
 	if err != nil {
 		t.Fatalf("marshal daemon spec: %v", err)
@@ -81,7 +90,9 @@ func TestDaemonRunPropagatesContainerConfigFromEnvironment(t *testing.T) {
 		t.Fatalf("execute daemon run: %v\nstderr: %s", err, stderr)
 	}
 	if got.BrowserBackend != "docker" || got.BrowserIsolation != "container" ||
-		got.BrowserImage != "moth/browser:test" || got.BrowserSeccompProfile != "/etc/moth/seccomp.json" {
+		got.BrowserMode != "approval" || len(got.BrowserApprovalHosts) != 1 ||
+		len(got.BrowserCriticalActions) != 1 || got.BrowserImage != "moth/browser:test" ||
+		got.BrowserSeccompProfile != "/etc/moth/seccomp.json" {
 		t.Fatalf("RunOptions = %#v", got)
 	}
 }

@@ -79,6 +79,7 @@ type PersistentServiceOptions struct {
 	InspectProcess       func(pid int) (ProcessIdentity, error)
 	Runtime              oci.Runtime
 	Isolation            Isolation
+	Policy               RequestPolicy
 	ContainerStopTimeout time.Duration
 	Logger               *slog.Logger
 }
@@ -98,6 +99,7 @@ type PersistentService struct {
 	inspectProcess       func(pid int) (ProcessIdentity, error)
 	runtime              oci.Runtime
 	isolation            Isolation
+	policy               RequestPolicy
 	containerStopTimeout time.Duration
 	logger               *slog.Logger
 	browsers             map[string]*browserRecord
@@ -125,6 +127,7 @@ func NewPersistentService(options PersistentServiceOptions) *PersistentService {
 		inspectProcess:       options.InspectProcess,
 		runtime:              options.Runtime,
 		isolation:            options.Isolation,
+		policy:               options.Policy,
 		containerStopTimeout: options.ContainerStopTimeout,
 		logger:               options.Logger,
 		browsers:             make(map[string]*browserRecord),
@@ -138,7 +141,7 @@ func NewPersistentService(options PersistentServiceOptions) *PersistentService {
 		service.launcher = rodPersistentLauncher{}
 	}
 	if service.connector == nil {
-		service.connector = rodPersistentConnector{}
+		service.connector = rodPersistentConnector{RequestPolicy: service.policy}
 	}
 	if service.httpClient == nil {
 		service.httpClient = &http.Client{Timeout: defaultVersionTimeout}
@@ -168,6 +171,9 @@ func (service *PersistentService) ResponseMetadata(
 
 // Screenshot delegates URL-scoped screenshot capture to the stateless browser service.
 func (service *PersistentService) Screenshot(ctx context.Context, request ScreenshotRequest) error {
+	if err := service.allow(ActionScreenshot, policyHostFromURL(request.URL)); err != nil {
+		return err
+	}
 	if service.stateless == nil {
 		return errors.New("browser screenshot unavailable")
 	}
@@ -176,6 +182,9 @@ func (service *PersistentService) Screenshot(ctx context.Context, request Screen
 
 // PDF delegates URL-scoped PDF capture to the stateless browser service.
 func (service *PersistentService) PDF(ctx context.Context, request PDFRequest) error {
+	if err := service.allow(ActionPDF, policyHostFromURL(request.URL)); err != nil {
+		return err
+	}
 	if service.stateless == nil {
 		return errors.New("browser pdf unavailable")
 	}

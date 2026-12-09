@@ -123,9 +123,14 @@ func startDaemon(ctx context.Context, options RunOptions) (*daemonProcess, error
 		return nil, err
 	}
 	startedAt := time.Now().UTC()
+	policy := requestPolicyForConfig(options.BrowserMode, options.BrowserApprovalHosts, options.BrowserCriticalActions)
 	pool := options.Pool
 	if pool == nil {
-		pool = browser.NewPool(browser.ResolvePoolSize(0), browser.WithBrowserBin(options.BrowserBin))
+		pool = browser.NewPool(
+			browser.ResolvePoolSize(0),
+			browser.WithBrowserBin(options.BrowserBin),
+			browser.WithRequestPolicy(policy),
+		)
 	}
 	isolation := browser.Isolation(options.BrowserIsolation)
 	if isolation == "" {
@@ -136,18 +141,23 @@ func startDaemon(ctx context.Context, options RunOptions) (*daemonProcess, error
 		return nil, err
 	}
 	server := NewServer(ServerOptions{
-		Version:               options.Version,
-		Token:                 token,
-		StartedAt:             startedAt,
-		Lifecycle:             options.Lifecycle,
-		Logger:                logger,
-		Pool:                  pool,
-		BrowserBin:            options.BrowserBin,
-		BrowserBackend:        options.BrowserBackend,
-		BrowserIsolation:      isolation,
-		BrowserImage:          options.BrowserImage,
-		BrowserSeccompProfile: options.BrowserSeccompProfile,
-		Runtime:               containerRuntime,
+		Version:                options.Version,
+		Token:                  token,
+		StartedAt:              startedAt,
+		Lifecycle:              options.Lifecycle,
+		Logger:                 logger,
+		Pool:                   pool,
+		BrowserBin:             options.BrowserBin,
+		BrowserBackend:         options.BrowserBackend,
+		BrowserIsolation:       isolation,
+		BrowserImage:           options.BrowserImage,
+		BrowserSeccompProfile:  options.BrowserSeccompProfile,
+		BrowserMode:            options.BrowserMode,
+		BrowserApprovalHosts:   options.BrowserApprovalHosts,
+		BrowserCriticalActions: options.BrowserCriticalActions,
+		Policy:                 policy,
+		Audit:                  options.Audit,
+		Runtime:                containerRuntime,
 	})
 	daemon.server = server
 	httpServer, cancelRequests := newDaemonHTTPServer(server.Handler())
