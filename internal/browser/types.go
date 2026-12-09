@@ -165,8 +165,9 @@ type MaintenanceOptions struct {
 
 // ReapOptions configures one reaper pass.
 type ReapOptions struct {
-	All    bool
-	DryRun bool
+	All     bool
+	DryRun  bool
+	Profile string
 }
 
 // ProcessIdentity identifies a launched browser process for safe reaping.
@@ -179,6 +180,7 @@ type ProcessIdentity struct {
 type ReapDecision struct {
 	Action      string
 	ContainerID string
+	Network     string
 	Reason      string
 	Scope       string
 	ProfileName string

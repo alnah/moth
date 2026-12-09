@@ -207,6 +207,8 @@ func (launcher *ContainerLauncher) resolveSeccomp(request LaunchRequest) error {
 func (launcher *ContainerLauncher) containerSpec(request LaunchRequest, proxyName string) oci.ContainerSpec {
 	labels := map[string]string{
 		"moth.managed":     "true",
+		"moth.role":        "browser",
+		"moth.network":     launcher.networkName,
 		"moth.scope":       normalizedScope(request.Scope),
 		"moth.profile":     normalizedBrowserProfile(request.Profile),
 		"moth.instance_id": request.InstanceID,

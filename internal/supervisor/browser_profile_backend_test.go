@@ -7,6 +7,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -20,8 +21,9 @@ type profileBrowserTestLauncher struct {
 }
 
 type profileTestRuntime struct {
-	stopped []string
-	removed []string
+	stopped    []string
+	removed    []string
+	listStates []oci.ContainerState
 }
 
 func (runtime *profileTestRuntime) Info(context.Context) (oci.Info, error) {
@@ -35,7 +37,7 @@ func (runtime *profileTestRuntime) EnsureNetwork(_ context.Context, spec oci.Net
 func (runtime *profileTestRuntime) RemoveNetwork(context.Context, string) error { return nil }
 
 func (runtime *profileTestRuntime) ListContainers(context.Context, oci.LabelSelector) ([]oci.ContainerState, error) {
-	return nil, nil
+	return runtime.listStates, nil
 }
 
 func (runtime *profileTestRuntime) CreateContainer(context.Context, oci.ContainerSpec) (oci.Container, error) {
@@ -308,5 +310,169 @@ func TestDaemonAuditDirOverride(t *testing.T) {
 	}
 	if err := daemon.stop(); err != nil {
 		t.Fatalf("daemon.stop() error = %v", err)
+	}
+}
+
+func TestServerReapRunsGlobalContainerReaper(t *testing.T) {
+	cwd, dirs := browserTestStateDirs(t)
+	launcher := &profileBrowserTestLauncher{}
+	runtime := &profileTestRuntime{}
+	connector := newBrowserTestConnector(map[string]*browserTestConnection{
+		"ws://research": newBrowserTestConnection(),
+	})
+	server, httpServer := newBrowserTestServer(t, supervisor.ServerOptions{
+		BrowserIsolation:         browser.IsolationContainer,
+		BrowserImage:             "moth/browser:test",
+		BrowserSeccompProfile:    "/tmp/seccomp.json",
+		Runtime:                  runtime,
+		PersistentServiceFactory: newProfileBrowserTestFactory(launcher, connector),
+	})
+	headers := browserRequestMetadata(t, cwd, dirs.Local, dirs.Global)
+	decodeBrowserResult[supervisor.BrowserStatusResult](t, callBrowserServer(
+		t, httpServer, supervisor.MethodBrowserStart,
+		supervisor.BrowserStartParams{Scope: "local", Profile: "research"}, headers,
+	))
+	if err := os.Remove(filepath.Join(dirs.Local, "profiles", browser.ProfileHash("research"), "state.json")); err != nil {
+		t.Fatalf("remove research state: %v", err)
+	}
+	runtime.listStates = []oci.ContainerState{{
+		ID: "orphan-browser", Running: false,
+		Labels: map[string]string{
+			"moth.managed": "true", "moth.role": "browser", "moth.scope": "local",
+			"moth.profile": "research", "moth.isolation": "container",
+		},
+	}}
+	report, err := server.ReapWithOptions(context.Background(), browser.ReapOptions{DryRun: true})
+	if err != nil {
+		t.Fatalf("ReapWithOptions(dry-run) error = %v", err)
+	}
+	if containsRemoved(runtime.removed, "orphan-browser") {
+		t.Fatalf("dry-run removed = %#v", runtime.removed)
+	}
+	if countReapDecision(report, "dry_run") == 0 {
+		t.Fatalf("dry-run decisions = %#v", report.Decisions)
+	}
+	report, err = server.Reap(context.Background())
+	if err != nil {
+		t.Fatalf("Reap() error = %v", err)
+	}
+	if !containsRemoved(runtime.removed, "orphan-browser") {
+		t.Fatalf("reap removed = %#v, want orphan", runtime.removed)
+	}
+	if report.ClosedBrowsers == 0 {
+		t.Fatalf("reap report = %#v, want closed browser", report)
+	}
+}
+
+func containsRemoved(values []string, want string) bool {
+	return slices.Contains(values, want)
+}
+
+func countReapDecision(report browser.ReapReport, reason string) int {
+	count := 0
+	for _, decision := range report.Decisions {
+		if decision.Reason == reason {
+			count++
+		}
+	}
+	return count
+}
+
+func TestServerContainerMaintenanceUsesGlobalReaperWithoutService(t *testing.T) {
+	cwd, dirs := browserTestStateDirs(t)
+	runtime := &profileTestRuntime{listStates: []oci.ContainerState{{
+		ID: "orphan-browser", Running: false,
+		Labels: map[string]string{
+			"moth.managed": "true", "moth.role": "browser", "moth.scope": "local",
+			"moth.profile": "research", "moth.isolation": "container",
+		},
+	}}}
+	_, httpServer := newBrowserTestServer(t, supervisor.ServerOptions{
+		BrowserIsolation:      browser.IsolationContainer,
+		BrowserImage:          "moth/browser:test",
+		BrowserSeccompProfile: "/tmp/seccomp.json",
+		Runtime:               runtime,
+	})
+	headers := browserRequestMetadata(t, cwd, dirs.Local, dirs.Global)
+
+	reply := callBrowserServer(t, httpServer, supervisor.MethodBrowserReap, map[string]any{
+		"all": true, "dry_run": false,
+	}, headers)
+	if reply.Error != nil {
+		t.Fatalf("browser.reap error = %#v", reply.Error)
+	}
+	result := decodeBrowserResult[supervisor.BrowserMaintenanceResult](t, reply)
+	if !containsRemoved(runtime.removed, "orphan-browser") {
+		t.Fatalf("removed = %#v, want orphan after restart", runtime.removed)
+	}
+	if result.Report.ClosedBrowsers == 0 {
+		t.Fatalf("report = %#v, want closed browser", result.Report)
+	}
+}
+
+func TestServerContainerPruneDoesNotStopRunningOrphan(t *testing.T) {
+	cwd, dirs := browserTestStateDirs(t)
+	now := time.Date(2026, 5, 2, 12, 0, 0, 0, time.UTC)
+	runtime := &profileTestRuntime{listStates: []oci.ContainerState{{
+		ID: "stale-browser", Running: true, StartedAt: now.Add(-time.Hour),
+		Labels: map[string]string{
+			"moth.managed": "true", "moth.role": "browser", "moth.scope": "local",
+			"moth.profile": "research", "moth.isolation": "container",
+		},
+	}}}
+	_, httpServer := newBrowserTestServer(t, supervisor.ServerOptions{
+		BrowserIsolation:      browser.IsolationContainer,
+		BrowserImage:          "moth/browser:test",
+		BrowserSeccompProfile: "/tmp/seccomp.json",
+		Runtime:               runtime,
+		Clock:                 func() time.Time { return now },
+		Lifecycle:             browser.LifecycleOptions{BrowserIdle: time.Minute},
+	})
+	reply := callBrowserServer(t, httpServer, supervisor.MethodBrowserPrune,
+		map[string]any{"profile": "research"}, browserRequestMetadata(t, cwd, dirs.Local, dirs.Global))
+	if reply.Error != nil {
+		t.Fatalf("browser.prune error = %#v", reply.Error)
+	}
+	if len(runtime.removed) != 0 || len(runtime.stopped) != 0 {
+		t.Fatalf("prune mutated running orphan: removed=%#v stopped=%#v", runtime.removed, runtime.stopped)
+	}
+}
+
+func TestServerContainerMaintenanceDryRunAndProfileFilter(t *testing.T) {
+	cwd, dirs := browserTestStateDirs(t)
+	runtime := &profileTestRuntime{listStates: []oci.ContainerState{
+		{ID: "research-browser", Running: false, Labels: map[string]string{
+			"moth.managed": "true", "moth.role": "browser", "moth.scope": "local",
+			"moth.profile": "research", "moth.isolation": "container",
+		}},
+		{ID: "other-browser", Running: false, Labels: map[string]string{
+			"moth.managed": "true", "moth.role": "browser", "moth.scope": "local",
+			"moth.profile": "other", "moth.isolation": "container",
+		}},
+	}}
+	_, httpServer := newBrowserTestServer(t, supervisor.ServerOptions{
+		BrowserIsolation:      browser.IsolationContainer,
+		BrowserImage:          "moth/browser:test",
+		BrowserSeccompProfile: "/tmp/seccomp.json",
+		Runtime:               runtime,
+	})
+	headers := browserRequestMetadata(t, cwd, dirs.Local, dirs.Global)
+	reply := callBrowserServer(t, httpServer, supervisor.MethodBrowserReap, map[string]any{
+		"all": true, "dry_run": true, "profile": "research",
+	}, headers)
+	if reply.Error != nil {
+		t.Fatalf("browser.reap(dry-run) error = %#v", reply.Error)
+	}
+	if len(runtime.removed) != 0 || len(runtime.stopped) != 0 {
+		t.Fatalf("dry-run mutated: removed=%#v stopped=%#v", runtime.removed, runtime.stopped)
+	}
+	reply = callBrowserServer(t, httpServer, supervisor.MethodBrowserReap, map[string]any{
+		"all": true, "dry_run": false, "profile": "research",
+	}, headers)
+	if reply.Error != nil {
+		t.Fatalf("browser.reap(profile) error = %#v", reply.Error)
+	}
+	if !containsRemoved(runtime.removed, "research-browser") || containsRemoved(runtime.removed, "other-browser") {
+		t.Fatalf("removed = %#v, want only research", runtime.removed)
 	}
 }

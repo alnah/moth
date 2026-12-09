@@ -187,6 +187,18 @@ func proxyPort(state oci.ContainerState) (int, string, error) {
 	return 0, "", fmt.Errorf("egress proxy port %d not published", egressProxyPort)
 }
 
+// forgetProxy drops ownership after another reaper removed the proxy.
+func (launcher *ContainerLauncher) forgetProxy(containerID string) {
+	if launcher == nil || containerID == "" {
+		return
+	}
+	launcher.proxyMu.Lock()
+	defer launcher.proxyMu.Unlock()
+	if launcher.proxy.container.ID == containerID {
+		launcher.proxy = egressProxy{}
+	}
+}
+
 // Close stops and removes the proxy owned by this launcher.
 func (launcher *ContainerLauncher) Close(ctx context.Context) error {
 	if launcher == nil {

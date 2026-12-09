@@ -299,11 +299,14 @@ func (daemon *daemonProcess) reapLoop(ctx context.Context, interval time.Duratio
 			if err != nil {
 				daemon.server.logger.Warn("reap browser lifecycle", "error", err)
 			}
-			if report.ClosedPages != 0 || report.ClosedSessions != 0 || report.ClosedBrowsers != 0 {
+			if report.ClosedPages != 0 || report.ClosedSessions != 0 || report.ClosedBrowsers != 0 ||
+				report.RemovedProxies != 0 || report.RemovedNetworks != 0 {
 				daemon.server.logger.Info("reaped browser lifecycle",
 					"pages", report.ClosedPages,
 					"sessions", report.ClosedSessions,
 					"browsers", report.ClosedBrowsers,
+					"proxies", report.RemovedProxies,
+					"networks", report.RemovedNetworks,
 				)
 			}
 			if daemon.server.Idle(idleTimeout) {

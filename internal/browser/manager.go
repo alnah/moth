@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"strings"
 	"sync"
-	"time"
 
 	"github.com/alnah/moth/internal/oci"
 )
@@ -128,22 +127,6 @@ func (manager *ProfileManager) ServiceForProfile(profile string) *PersistentServ
 		scope = "global"
 	}
 	return manager.serviceLocked(InstanceKey{Scope: scope, Profile: profile})
-}
-
-// Reap runs one maintenance pass for every tracked profile.
-func (manager *ProfileManager) Reap(ctx context.Context, now time.Time) (ReapReport, error) {
-	manager.mu.Lock()
-	defer manager.mu.Unlock()
-	report := ReapReport{}
-	var errs []error
-	for key, service := range manager.services {
-		value, err := service.Reap(ctx, now)
-		report.Add(value)
-		if err != nil {
-			errs = append(errs, fmt.Errorf("reap profile %q: %w", key.Profile, err))
-		}
-	}
-	return report, errors.Join(errs...)
 }
 
 // ActiveBrowsers returns the number of tracked profile browsers.

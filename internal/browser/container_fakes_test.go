@@ -12,28 +12,29 @@ import (
 type fakeOCIRuntime struct {
 	mu sync.Mutex
 
-	info           oci.Info
-	infoErr        error
-	ensureErr      error
-	ensureErrors   []error
-	listErr        error
-	createErr      error
-	startErr       error
-	inspectErr     error
-	stopErr        error
-	removeErr      error
-	networkSpecs   []oci.NetworkSpec
-	containerSpecs []oci.ContainerSpec
-	containers     []oci.Container
-	started        []string
-	stopped        []string
-	removed        []string
-	inspected      []string
-	networks       []string
-	containerState oci.ContainerState
-	proxyState     oci.ContainerState
-	listStates     []oci.ContainerState
-	states         map[string]oci.ContainerState
+	info             oci.Info
+	infoErr          error
+	ensureErr        error
+	ensureErrors     []error
+	listErr          error
+	createErr        error
+	startErr         error
+	inspectErr       error
+	stopErr          error
+	removeErr        error
+	networkRemoveErr error
+	networkSpecs     []oci.NetworkSpec
+	containerSpecs   []oci.ContainerSpec
+	containers       []oci.Container
+	started          []string
+	stopped          []string
+	removed          []string
+	inspected        []string
+	networks         []string
+	containerState   oci.ContainerState
+	proxyState       oci.ContainerState
+	listStates       []oci.ContainerState
+	states           map[string]oci.ContainerState
 }
 
 func (runtime *fakeOCIRuntime) Info(context.Context) (oci.Info, error) {
@@ -61,7 +62,7 @@ func (runtime *fakeOCIRuntime) RemoveNetwork(_ context.Context, name string) err
 	runtime.mu.Lock()
 	defer runtime.mu.Unlock()
 	runtime.networks = append(runtime.networks, name)
-	return nil
+	return runtime.networkRemoveErr
 }
 
 func (runtime *fakeOCIRuntime) ListContainers(context.Context, oci.LabelSelector) ([]oci.ContainerState, error) {

@@ -397,13 +397,21 @@ func (server *Server) handleBrowserPrune(
 		return nil, err
 	}
 	var report browser.ReapReport
-	err := server.useBrowserProfile(metadata, params.Profile, false, func(service *browser.PersistentService) error {
-		var runErr error
-		report, runErr = service.Prune(ctx, browser.MaintenanceOptions{
-			Profile: params.Profile, DryRun: params.DryRun,
+	var err error
+	if server.browserIsolation == browser.IsolationContainer {
+		report, err = server.reapContainerProfile(ctx, metadata, params.Profile, browser.ReapOptions{
+			DryRun:  params.DryRun,
+			Profile: params.Profile,
 		})
-		return runErr
-	})
+	} else {
+		err = server.useBrowserProfile(metadata, params.Profile, false, func(service *browser.PersistentService) error {
+			var runErr error
+			report, runErr = service.Prune(ctx, browser.MaintenanceOptions{
+				Profile: params.Profile, DryRun: params.DryRun,
+			})
+			return runErr
+		})
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -421,14 +429,23 @@ func (server *Server) handleBrowserReap(
 		return nil, err
 	}
 	var report browser.ReapReport
-	err := server.useBrowserProfile(metadata, params.Profile, false, func(service *browser.PersistentService) error {
-		var runErr error
-		report, runErr = service.ReapAll(ctx, browser.ReapOptions{
-			All:    params.All,
-			DryRun: params.DryRun,
+	var err error
+	if server.browserIsolation == browser.IsolationContainer {
+		report, err = server.reapContainerProfile(ctx, metadata, params.Profile, browser.ReapOptions{
+			All:     params.All,
+			DryRun:  params.DryRun,
+			Profile: params.Profile,
 		})
-		return runErr
-	})
+	} else {
+		err = server.useBrowserProfile(metadata, params.Profile, false, func(service *browser.PersistentService) error {
+			var runErr error
+			report, runErr = service.ReapAll(ctx, browser.ReapOptions{
+				All:    params.All,
+				DryRun: params.DryRun,
+			})
+			return runErr
+		})
+	}
 	if err != nil {
 		return nil, err
 	}

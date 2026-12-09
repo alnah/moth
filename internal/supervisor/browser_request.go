@@ -113,22 +113,7 @@ func (server *Server) useBrowserWithReap(
 	if server.browserIsolation == browser.IsolationContainer {
 		manager := server.managers[key]
 		if manager == nil {
-			manager = server.newProfileManager(browser.ManagerOptions{
-				StateDirs:      dirs,
-				Isolation:      browser.IsolationContainer,
-				Runtime:        server.runtime,
-				Image:          server.browserImage,
-				SeccompProfile: server.browserSeccomp,
-				ProxyEnv:       server.proxyEnv,
-				ServiceOptions: browser.PersistentServiceOptions{
-					BrowserBin: server.browserBin,
-					Lifecycle:  server.lifecycle,
-					Policy:     server.policy,
-					Clock:      server.clock,
-					Logger:     server.logger.With("component", "browser"),
-				},
-				ServiceFactory: server.newBrowserService,
-			})
+			manager = server.newProfileManager(server.managerOptions(dirs))
 			if manager == nil {
 				return errors.New("browser manager unavailable")
 			}
@@ -187,6 +172,25 @@ func (server *Server) reapOnFirstUse(key browserServiceKey, service *browser.Per
 	defer cancel()
 	report, err := service.ReapAll(ctx, browser.ReapOptions{})
 	server.logReapReport("first_use", report, err)
+}
+
+func (server *Server) managerOptions(dirs browser.StateDirs) browser.ManagerOptions {
+	return browser.ManagerOptions{
+		StateDirs:      dirs,
+		Isolation:      browser.IsolationContainer,
+		Runtime:        server.runtime,
+		Image:          server.browserImage,
+		SeccompProfile: server.browserSeccomp,
+		ProxyEnv:       server.proxyEnv,
+		ServiceOptions: browser.PersistentServiceOptions{
+			BrowserBin: server.browserBin,
+			Lifecycle:  server.lifecycle,
+			Policy:     server.policy,
+			Clock:      server.clock,
+			Logger:     server.logger.With("component", "browser"),
+		},
+		ServiceFactory: server.newBrowserService,
+	}
 }
 
 func sortedBrowserServiceKeys(services map[browserServiceKey]*browser.PersistentService) []browserServiceKey {

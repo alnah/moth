@@ -81,6 +81,8 @@ func newBrowserMaintenanceResult(value browser.ReapReport) BrowserMaintenanceRes
 	for _, decision := range value.Decisions {
 		decisions = append(decisions, BrowserMaintenanceDecision{
 			Action:      decision.Action,
+			ContainerID: decision.ContainerID,
+			Network:     decision.Network,
 			Reason:      decision.Reason,
 			Scope:       decision.Scope,
 			ProfileName: decision.ProfileName,
@@ -98,6 +100,8 @@ func newBrowserMaintenanceResult(value browser.ReapReport) BrowserMaintenanceRes
 			ClosedBrowsers:    value.ClosedBrowsers,
 			RemovedStates:     value.RemovedStates,
 			RemovedLifecycles: value.RemovedLifecycles,
+			RemovedProxies:    value.RemovedProxies,
+			RemovedNetworks:   value.RemovedNetworks,
 			KilledProcesses:   value.KilledProcesses,
 			Skipped:           value.Skipped,
 			Failed:            value.Failed,
@@ -114,6 +118,8 @@ func newBrowserReapReport(result BrowserMaintenanceResult) browser.ReapReport {
 		ClosedBrowsers:    result.Report.ClosedBrowsers,
 		RemovedStates:     result.Report.RemovedStates,
 		RemovedLifecycles: result.Report.RemovedLifecycles,
+		RemovedProxies:    result.Report.RemovedProxies,
+		RemovedNetworks:   result.Report.RemovedNetworks,
 		KilledProcesses:   result.Report.KilledProcesses,
 		Skipped:           result.Report.Skipped,
 		Failed:            result.Report.Failed,
@@ -122,6 +128,7 @@ func newBrowserReapReport(result BrowserMaintenanceResult) browser.ReapReport {
 		report.Decisions = append(report.Decisions, browser.ReapDecision{
 			Action:      decision.Action,
 			ContainerID: decision.ContainerID,
+			Network:     decision.Network,
 			Reason:      decision.Reason,
 			Scope:       decision.Scope,
 			ProfileName: decision.ProfileName,

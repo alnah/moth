@@ -14,6 +14,14 @@ const defaultFirstUseReapCooldown = 30 * time.Second
 
 // Reap runs one persistent browser lifecycle pass.
 func (server *Server) Reap(ctx context.Context) (browser.ReapReport, error) {
+	return server.ReapWithOptions(ctx, browser.ReapOptions{All: true})
+}
+
+// ReapWithOptions runs one lifecycle pass; dry-run suppresses mutations.
+func (server *Server) ReapWithOptions(
+	ctx context.Context,
+	options browser.ReapOptions,
+) (browser.ReapReport, error) {
 	server.browserMu.Lock()
 	defer server.browserMu.Unlock()
 
@@ -25,14 +33,20 @@ func (server *Server) Reap(ctx context.Context) (browser.ReapReport, error) {
 	now := server.clock()
 	for _, key := range sortedBrowserServiceKeys(server.browsers) {
 		service := server.browsers[key]
-		value, err := service.Reap(ctx, now)
+		var value browser.ReapReport
+		var err error
+		if options.DryRun {
+			value, err = service.ReapAll(ctx, browser.ReapOptions{DryRun: true})
+		} else {
+			value, err = service.Reap(ctx, now)
+		}
 		report.Add(value)
 		if err != nil {
 			errs = append(errs, fmt.Errorf("reap browser %s/%s: %w", key.Local, key.Global, err))
 		}
 	}
 	for _, key := range sortedManagerKeys(server.managers) {
-		value, err := server.managers[key].Reap(ctx, now)
+		value, err := server.managers[key].ReapWithOptions(ctx, now, options)
 		report.Add(value)
 		if err != nil {
 			errs = append(errs, fmt.Errorf("reap profile browser %s/%s: %w", key.Local, key.Global, err))
@@ -42,12 +56,42 @@ func (server *Server) Reap(ctx context.Context) (browser.ReapReport, error) {
 	return report, errors.Join(errs...)
 }
 
+func (server *Server) reapContainerProfile(
+	ctx context.Context,
+	metadata requestMetadata,
+	profile string,
+	options browser.ReapOptions,
+) (browser.ReapReport, error) {
+	dirs, err := resolveStateDirs(metadata)
+	if err != nil {
+		return browser.ReapReport{}, err
+	}
+	key := browserServiceKey{Local: dirs.Local, Global: dirs.Global}
+
+	server.browserMu.Lock()
+	defer server.browserMu.Unlock()
+	if server.closed.Load() {
+		return browser.ReapReport{}, nil
+	}
+	manager := server.managers[key]
+	if manager == nil {
+		manager = server.newProfileManager(server.managerOptions(dirs))
+		if manager == nil {
+			return browser.ReapReport{}, errors.New("browser manager unavailable")
+		}
+		server.managers[key] = manager
+	}
+	options.Profile = profile
+	return manager.ReapWithOptions(ctx, server.clock(), options)
+}
+
 func (server *Server) logReapReport(trigger string, report browser.ReapReport, err error) {
 	for _, decision := range report.Decisions {
 		server.logReapDecision(trigger, decision)
 	}
 	if report.ClosedPages != 0 || report.ClosedSessions != 0 || report.ClosedBrowsers != 0 ||
-		report.RemovedStates != 0 || report.RemovedLifecycles != 0 || report.KilledProcesses != 0 ||
+		report.RemovedStates != 0 || report.RemovedLifecycles != 0 || report.RemovedProxies != 0 ||
+		report.RemovedNetworks != 0 || report.KilledProcesses != 0 ||
 		report.Skipped != 0 || report.Failed != 0 {
 		server.logger.Info("browser reaper completed",
 			"trigger", trigger,
@@ -56,6 +100,8 @@ func (server *Server) logReapReport(trigger string, report browser.ReapReport, e
 			"closed_browsers", report.ClosedBrowsers,
 			"removed_states", report.RemovedStates,
 			"removed_lifecycles", report.RemovedLifecycles,
+			"removed_proxies", report.RemovedProxies,
+			"removed_networks", report.RemovedNetworks,
 			"killed_processes", report.KilledProcesses,
 			"skipped", report.Skipped,
 			"failed", report.Failed,
@@ -84,6 +130,9 @@ func (server *Server) logReapDecision(trigger string, decision browser.ReapDecis
 	}
 	if decision.ContainerID != "" {
 		attributes = append(attributes, "container_id", decision.ContainerID)
+	}
+	if decision.Network != "" {
+		attributes = append(attributes, "network", decision.Network)
 	}
 	if decision.PID > 0 {
 		attributes = append(attributes, "pid", decision.PID)

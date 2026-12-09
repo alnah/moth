@@ -193,6 +193,8 @@ type BrowserMaintenanceReport struct {
 	ClosedBrowsers    int `json:"closed_browsers"`
 	RemovedStates     int `json:"removed_states"`
 	RemovedLifecycles int `json:"removed_lifecycles"`
+	RemovedProxies    int `json:"removed_proxies"`
+	RemovedNetworks   int `json:"removed_networks"`
 	KilledProcesses   int `json:"killed_processes"`
 	Skipped           int `json:"skipped"`
 	Failed            int `json:"failed"`
@@ -202,6 +204,7 @@ type BrowserMaintenanceReport struct {
 type BrowserMaintenanceDecision struct {
 	Action      string `json:"action"`
 	ContainerID string `json:"container_id,omitempty"`
+	Network     string `json:"network,omitempty"`
 	Reason      string `json:"reason"`
 	Scope       string `json:"scope,omitempty"`
 	ProfileName string `json:"profile,omitempty"`

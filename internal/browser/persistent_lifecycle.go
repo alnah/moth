@@ -52,6 +52,8 @@ type ReapReport struct {
 	ClosedBrowsers    int
 	RemovedStates     int
 	RemovedLifecycles int
+	RemovedProxies    int
+	RemovedNetworks   int
 	KilledProcesses   int
 	Skipped           int
 	Failed            int
@@ -65,6 +67,8 @@ func (report *ReapReport) Add(other ReapReport) {
 	report.ClosedBrowsers += other.ClosedBrowsers
 	report.RemovedStates += other.RemovedStates
 	report.RemovedLifecycles += other.RemovedLifecycles
+	report.RemovedProxies += other.RemovedProxies
+	report.RemovedNetworks += other.RemovedNetworks
 	report.KilledProcesses += other.KilledProcesses
 	report.Skipped += other.Skipped
 	report.Failed += other.Failed
