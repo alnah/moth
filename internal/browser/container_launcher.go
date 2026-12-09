@@ -1,0 +1,283 @@
+package browser
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/alnah/moth/internal/oci"
+)
+
+const (
+	defaultContainerCDPTimeout  = 30 * time.Second
+	defaultContainerStopTimeout = 10 * time.Second
+	defaultContainerNetwork     = "moth-internal"
+	containerCDPPort            = 9222
+	containerShmBytes           = int64(1 << 30)
+	containerTmpBytes           = int64(64 << 20)
+)
+
+// ContainerLauncherOptions configures hardened browser container launches.
+type ContainerLauncherOptions struct {
+	Runtime        oci.Runtime
+	Image          string
+	NetworkName    string
+	SeccompProfile string
+	HTTPClient     *http.Client
+	CDPTimeout     time.Duration
+	StopTimeout    time.Duration
+}
+
+// ContainerLauncher launches one browser container per profile.
+type ContainerLauncher struct {
+	runtime        oci.Runtime
+	image          string
+	networkName    string
+	seccompProfile string
+	httpClient     *http.Client
+	cdpTimeout     time.Duration
+	stopTimeout    time.Duration
+}
+
+// NewContainerLauncher creates a container-backed persistent launcher.
+func NewContainerLauncher(options ContainerLauncherOptions) *ContainerLauncher {
+	networkName := strings.TrimSpace(options.NetworkName)
+	if networkName == "" {
+		networkName = defaultContainerNetwork
+	}
+	httpClient := options.HTTPClient
+	if httpClient == nil {
+		httpClient = &http.Client{Timeout: 2 * time.Second}
+	}
+	cdpTimeout := options.CDPTimeout
+	if cdpTimeout <= 0 {
+		cdpTimeout = defaultContainerCDPTimeout
+	}
+	stopTimeout := options.StopTimeout
+	if stopTimeout <= 0 {
+		stopTimeout = defaultContainerStopTimeout
+	}
+	return &ContainerLauncher{
+		runtime:        options.Runtime,
+		image:          options.Image,
+		networkName:    networkName,
+		seccompProfile: options.SeccompProfile,
+		httpClient:     httpClient,
+		cdpTimeout:     cdpTimeout,
+		stopTimeout:    stopTimeout,
+	}
+}
+
+// LaunchBrowser creates, starts, and waits for a browser container.
+func (launcher *ContainerLauncher) LaunchBrowser(
+	ctx context.Context,
+	request LaunchRequest,
+) (LaunchResult, error) {
+	if launcher.runtime == nil {
+		return LaunchResult{}, fmt.Errorf("%w: runtime unavailable", ErrContainerLaunch)
+	}
+	if strings.TrimSpace(launcher.image) == "" {
+		return LaunchResult{}, fmt.Errorf("%w: image is empty", ErrContainerLaunch)
+	}
+	if strings.TrimSpace(launcher.seccompProfile) == "" {
+		return LaunchResult{}, fmt.Errorf("%w: seccomp profile is required", ErrContainerLaunch)
+	}
+	if strings.TrimSpace(request.DataDir) == "" {
+		return LaunchResult{}, fmt.Errorf("%w: data directory is empty", ErrContainerLaunch)
+	}
+	if err := ctx.Err(); err != nil {
+		return LaunchResult{}, err
+	}
+
+	network, err := launcher.runtime.EnsureNetwork(ctx, oci.NetworkSpec{
+		Name:     launcher.networkName,
+		Internal: true,
+		Labels:   map[string]string{"moth.managed": "true"},
+	})
+	if err != nil {
+		return LaunchResult{}, fmt.Errorf("%w: ensure network: %w", ErrContainerLaunch, err)
+	}
+	_ = network
+
+	spec := launcher.containerSpec(request)
+	container, err := launcher.runtime.CreateContainer(ctx, spec)
+	if err != nil {
+		return LaunchResult{}, fmt.Errorf("%w: create container: %w", ErrContainerLaunch, err)
+	}
+	cleanup := func(cause error) (LaunchResult, error) {
+		cleanupCtx, cancel := context.WithTimeout(context.Background(), launcher.stopTimeout)
+		defer cancel()
+		stopErr := launcher.runtime.StopContainer(cleanupCtx, container.ID, launcher.stopTimeout)
+		removeErr := launcher.runtime.RemoveContainer(cleanupCtx, container.ID)
+		return LaunchResult{}, errors.Join(cause, stopErr, removeErr)
+	}
+	if startErr := launcher.runtime.StartContainer(ctx, container.ID); startErr != nil {
+		return cleanup(fmt.Errorf("%w: start container: %w", ErrContainerLaunch, startErr))
+	}
+	state, err := launcher.runtime.InspectContainer(ctx, container.ID)
+	if err != nil {
+		return cleanup(fmt.Errorf("%w: inspect container: %w", ErrContainerLaunch, err))
+	}
+	hostPort, hostIP, err := cdpPort(state)
+	if err != nil {
+		return cleanup(fmt.Errorf("%w: %w", ErrContainerLaunch, err))
+	}
+	debugURL, err := launcher.waitForCDP(ctx, hostIP, hostPort)
+	if err != nil {
+		return cleanup(fmt.Errorf("%w: wait for CDP: %w", ErrContainerLaunch, err))
+	}
+	info, err := launcher.runtime.Info(ctx)
+	if err != nil {
+		return cleanup(fmt.Errorf("%w: inspect runtime: %w", ErrContainerLaunch, err))
+	}
+	_ = info
+	return LaunchResult{
+		DebugURL:      debugURL,
+		ContainerID:   container.ID,
+		ContainerName: container.Name,
+		Isolation:     IsolationContainer,
+	}, nil
+}
+
+func (launcher *ContainerLauncher) containerSpec(request LaunchRequest) oci.ContainerSpec {
+	labels := map[string]string{
+		"moth.managed":     "true",
+		"moth.scope":       normalizedScope(request.Scope),
+		"moth.profile":     normalizedBrowserProfile(request.Profile),
+		"moth.instance_id": request.InstanceID,
+		"moth.isolation":   string(IsolationContainer),
+	}
+	securityOpts := []string{"no-new-privileges"}
+	if launcher.seccompProfile != "" {
+		securityOpts = append(securityOpts, "seccomp="+launcher.seccompProfile)
+	}
+	return oci.ContainerSpec{
+		Name:  containerName(request),
+		Image: launcher.image,
+		Command: []string{
+			"--headless=new",
+			"--remote-debugging-address=0.0.0.0",
+			"--remote-debugging-port=9222",
+			"--user-data-dir=/home/moth/chrome-data",
+			"--no-first-run",
+		},
+		Env:          map[string]string{"HOME": "/home/moth"},
+		Labels:       labels,
+		User:         "1000:1000",
+		UserNS:       "keep-id",
+		ReadOnly:     true,
+		PidsLimit:    512,
+		CapDrop:      []string{"ALL"},
+		SecurityOpts: securityOpts,
+		Init:         true,
+		ShmSize:      containerShmBytes,
+		Networks:     []string{launcher.networkName},
+		Publish: []oci.PortBinding{{
+			HostIP:        "127.0.0.1",
+			HostPort:      0,
+			ContainerPort: containerCDPPort,
+			Protocol:      "tcp",
+		}},
+		Mounts: []oci.Mount{{
+			Type:        "bind",
+			Source:      request.DataDir,
+			Destination: "/home/moth/chrome-data",
+		}},
+		Tmpfs: []oci.Tmpfs{
+			{Destination: "/tmp", Size: containerTmpBytes},
+			{Destination: "/dev/shm", Size: containerShmBytes},
+		},
+	}
+}
+
+func containerName(request LaunchRequest) string {
+	instance := request.InstanceID
+	if len(instance) > 8 {
+		instance = instance[:8]
+	}
+	if instance == "" {
+		instance = "unknown"
+	}
+	return "moth-browser-" + normalizedScope(request.Scope) + "-" + ProfileHash(request.Profile)[:12] + "-" + instance
+}
+
+func cdpPort(state oci.ContainerState) (int, string, error) {
+	for _, binding := range state.Ports {
+		if binding.ContainerPort != containerCDPPort || binding.HostPort <= 0 {
+			continue
+		}
+		hostIP := binding.HostIP
+		if hostIP == "" {
+			hostIP = "127.0.0.1"
+		}
+		if !isLoopbackHost(hostIP) {
+			return 0, "", fmt.Errorf("CDP published on non-loopback host %q", hostIP)
+		}
+		return binding.HostPort, hostIP, nil
+	}
+	return 0, "", fmt.Errorf("CDP port %d not published", containerCDPPort)
+}
+
+func isLoopbackHost(host string) bool {
+	parsed := net.ParseIP(host)
+	return parsed != nil && parsed.IsLoopback()
+}
+
+func (launcher *ContainerLauncher) waitForCDP(ctx context.Context, host string, port int) (string, error) {
+	deadline := time.Now().Add(launcher.cdpTimeout)
+	for {
+		debugURL, err := launcher.fetchDebugURL(ctx, host, port)
+		if err == nil {
+			return debugURL, nil
+		}
+		if time.Now().After(deadline) {
+			return "", fmt.Errorf("timeout after %s: %w", launcher.cdpTimeout, err)
+		}
+		select {
+		case <-ctx.Done():
+			return "", ctx.Err()
+		case <-time.After(100 * time.Millisecond):
+		}
+	}
+}
+
+func (launcher *ContainerLauncher) fetchDebugURL(ctx context.Context, host string, port int) (string, error) {
+	endpoint := "http://" + net.JoinHostPort(host, strconv.Itoa(port)) + "/json/version"
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
+	if err != nil {
+		return "", err
+	}
+	//nolint:gosec // G704: loopback CDP endpoint derived from inspected loopback port binding.
+	response, err := launcher.httpClient.Do(request)
+	if err != nil {
+		return "", err
+	}
+	defer func() { _ = response.Body.Close() }()
+	if response.StatusCode < 200 || response.StatusCode > 299 {
+		return "", fmt.Errorf("version status %d", response.StatusCode)
+	}
+	data, err := io.ReadAll(io.LimitReader(response.Body, maxDebuggerVersionBytes+1))
+	if err != nil {
+		return "", err
+	}
+	if len(data) > maxDebuggerVersionBytes {
+		return "", fmt.Errorf("version response exceeds %d bytes", maxDebuggerVersionBytes)
+	}
+	var payload struct {
+		WebSocketDebuggerURL string `json:"webSocketDebuggerUrl"`
+	}
+	if err := json.Unmarshal(data, &payload); err != nil {
+		return "", err
+	}
+	if strings.TrimSpace(payload.WebSocketDebuggerURL) == "" {
+		return "", errors.New("missing webSocketDebuggerUrl")
+	}
+	return payload.WebSocketDebuggerURL, nil
+}

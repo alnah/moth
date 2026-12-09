@@ -12,6 +12,8 @@ func newBrowserStatusResult(value browser.BrowserStatus) BrowserStatusResult {
 		Status:       value.Status,
 		Scope:        value.Scope,
 		Profile:      value.Profile,
+		Isolation:    string(value.Isolation),
+		ContainerID:  value.ContainerID,
 		DebugURL:     value.DebugURL,
 		ChromePID:    value.ChromePID,
 		Owned:        value.Owned,
@@ -119,6 +121,7 @@ func newBrowserReapReport(result BrowserMaintenanceResult) browser.ReapReport {
 	for _, decision := range result.Decisions {
 		report.Decisions = append(report.Decisions, browser.ReapDecision{
 			Action:      decision.Action,
+			ContainerID: decision.ContainerID,
 			Reason:      decision.Reason,
 			Scope:       decision.Scope,
 			ProfileName: decision.ProfileName,

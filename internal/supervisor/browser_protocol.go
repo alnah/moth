@@ -192,6 +192,7 @@ type BrowserMaintenanceReport struct {
 // BrowserMaintenanceDecision describes one maintenance action.
 type BrowserMaintenanceDecision struct {
 	Action      string `json:"action"`
+	ContainerID string `json:"container_id,omitempty"`
 	Reason      string `json:"reason"`
 	Scope       string `json:"scope,omitempty"`
 	ProfileName string `json:"profile,omitempty"`
@@ -214,6 +215,8 @@ type BrowserStatusResult struct {
 	Status       string `json:"status"`
 	Scope        string `json:"scope"`
 	Profile      string `json:"profile,omitempty"`
+	Isolation    string `json:"isolation,omitempty"`
+	ContainerID  string `json:"container_id,omitempty"`
 	DebugURL     string `json:"debug_url,omitempty"`
 	ChromePID    int    `json:"chrome_pid,omitempty"`
 	Owned        bool   `json:"owned"`

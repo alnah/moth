@@ -101,21 +101,16 @@ func (service *PersistentService) reapScope(
 		return report, errors.Join(sessionErr, closeErr)
 	}
 	if state.Owned {
-		if closeErr := connection.Connection.Close(ctx); closeErr != nil {
+		if closeErr := service.closeIdleBrowser(ctx, state, connection.Connection); closeErr != nil {
 			return report, errors.Join(sessionErr, closeErr)
 		}
-		if removeErr := service.removeState(scope); removeErr != nil {
-			return report, errors.Join(sessionErr, removeErr)
-		}
-		if removeErr := service.removeLifecycle(scope); removeErr != nil {
-			return report, errors.Join(sessionErr, removeErr)
-		}
 		report.Decisions = append(report.Decisions, ReapDecision{
-			Action: "close_browser",
-			Reason: "browser_idle",
-			Scope:  scope,
-			PID:    state.ChromePID,
-			Owned:  true,
+			Action:      "close_browser",
+			Reason:      "browser_idle",
+			Scope:       scope,
+			ContainerID: state.ContainerID,
+			PID:         state.ChromePID,
+			Owned:       true,
 		})
 	} else if disconnectErr := disconnectConnection(ctx, connection.Connection); disconnectErr != nil {
 		return report, errors.Join(sessionErr, disconnectErr)
@@ -132,6 +127,28 @@ func (service *PersistentService) reapScope(
 	service.deleteBrowser(scope)
 	report.ClosedBrowsers++
 	return report, sessionErr
+}
+
+func (service *PersistentService) closeIdleBrowser(
+	ctx context.Context,
+	state persistentBrowserState,
+	connection BrowserConnection,
+) error {
+	scope := state.Scope
+	if isContainerState(state) {
+		if disconnectErr := disconnectConnection(ctx, connection); disconnectErr != nil {
+			return disconnectErr
+		}
+		if closeErr := service.stopContainerBrowser(ctx, state); closeErr != nil {
+			return closeErr
+		}
+	} else if closeErr := connection.Close(ctx); closeErr != nil {
+		return closeErr
+	}
+	if removeErr := service.removeState(scope); removeErr != nil {
+		return removeErr
+	}
+	return service.removeLifecycle(scope)
 }
 
 func (service *PersistentService) reapSessions(

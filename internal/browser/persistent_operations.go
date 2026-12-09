@@ -24,7 +24,7 @@ func (service *PersistentService) Start(ctx context.Context, request StartReques
 	default:
 		service.invalidateConnection(scope)
 	}
-	status, err := service.launchBrowser(ctx, scope, request.Show)
+	status, err := service.launchBrowser(ctx, scope, profile, request.Show)
 	status.Profile = profile
 	return status, err
 }
@@ -53,7 +53,11 @@ func (service *PersistentService) resumeBrowser(
 	}
 	service.invalidateConnection(scope)
 	if state.Owned {
-		if err := service.terminateOwned(ctx, state.ChromePID); err != nil {
+		if isContainerState(state) {
+			if err := service.stopContainerBrowser(ctx, state); err != nil {
+				return BrowserStatus{}, true, err
+			}
+		} else if err := service.terminateOwned(ctx, state.ChromePID); err != nil {
 			return BrowserStatus{}, true, err
 		}
 	}
@@ -63,6 +67,7 @@ func (service *PersistentService) resumeBrowser(
 func (service *PersistentService) launchBrowser(
 	ctx context.Context,
 	scope string,
+	profile string,
 	show bool,
 ) (BrowserStatus, error) {
 	instanceID, err := newBrowserInstanceID()
@@ -71,6 +76,9 @@ func (service *PersistentService) launchBrowser(
 	}
 	dataDir := filepath.Join(service.stateDir(scope), persistentChromeDirName)
 	result, err := service.launcher.LaunchBrowser(ctx, LaunchRequest{
+		Scope:      scope,
+		Profile:    profile,
+		InstanceID: instanceID,
 		DataDir:    dataDir,
 		Show:       show,
 		BrowserBin: service.browserBin,
@@ -79,13 +87,20 @@ func (service *PersistentService) launchBrowser(
 	if err != nil {
 		return BrowserStatus{}, fmt.Errorf("launch persistent browser: %w", err)
 	}
+	isolation := result.Isolation
+	if isolation == "" {
+		isolation = service.isolation
+	}
 	state := persistentBrowserState{
-		Scope:      scope,
-		DebugURL:   result.DebugURL,
-		ChromePID:  result.ChromePID,
-		Owned:      true,
-		DataDir:    dataDir,
-		InstanceID: instanceID,
+		Scope:       scope,
+		Profile:     profile,
+		Isolation:   isolation,
+		ContainerID: result.ContainerID,
+		DebugURL:    result.DebugURL,
+		ChromePID:   result.ChromePID,
+		Owned:       true,
+		DataDir:     dataDir,
+		InstanceID:  instanceID,
 	}
 	if identity, identityErr := service.inspectProcess(result.ChromePID); identityErr == nil {
 		state.ProcessStartedAt = identity.StartedAt.UTC()
@@ -114,10 +129,16 @@ func (service *PersistentService) abortNewBrowser(
 ) error {
 	service.invalidateConnection(scope)
 	service.deleteBrowser(scope)
-	if connectErr == nil {
-		return connection.Close(ctx)
+	var errs []error
+	if connectErr == nil && connection != nil {
+		errs = append(errs, connection.Close(ctx))
 	}
-	return service.terminateOwned(ctx, state.ChromePID)
+	if isContainerState(state) {
+		errs = append(errs, service.stopContainerBrowser(ctx, state))
+	} else if connectErr != nil {
+		errs = append(errs, service.terminateOwned(ctx, state.ChromePID))
+	}
+	return errors.Join(errs...)
 }
 
 // Stop clears state and closes only owned browsers.
@@ -159,6 +180,9 @@ func (service *PersistentService) closeStoppedBrowser(
 	scope string,
 	state persistentBrowserState,
 ) error {
+	if isContainerState(state) && state.Owned {
+		return service.closeContainerBrowser(ctx, state)
+	}
 	connection, connected := service.cachedConnection(scope)
 	if !connected || connection.DebugURL != state.DebugURL {
 		if cached, err := service.connectionFor(ctx, scope, state.DebugURL); err == nil {

@@ -74,6 +74,9 @@ func (server *Server) logReapDecision(trigger string, decision browser.ReapDecis
 	if decision.PageID != "" {
 		attributes = append(attributes, "page_id", decision.PageID)
 	}
+	if decision.ContainerID != "" {
+		attributes = append(attributes, "container_id", decision.ContainerID)
+	}
 	if decision.PID > 0 {
 		attributes = append(attributes, "pid", decision.PID)
 	}

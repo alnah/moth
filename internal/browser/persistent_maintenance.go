@@ -77,103 +77,63 @@ func (service *PersistentService) maintainState(
 	dryRun bool,
 	allowKill bool,
 ) (ReapReport, error) {
-	var report ReapReport
 	scope := state.Scope
+	if isContainerState(state) {
+		return service.maintainContainerState(ctx, state, dryRun, allowKill)
+	}
 	status := service.processState(state)
-
 	if !status.Alive {
 		return service.removeDeadState(scope, state, dryRun)
 	}
 	if !state.Owned {
 		return service.maintainExternalState(ctx, state, dryRun)
 	}
+	return service.maintainOwnedHostState(ctx, state, status, dryRun, allowKill)
+}
+
+func (service *PersistentService) maintainOwnedHostState(
+	ctx context.Context,
+	state persistentBrowserState,
+	status processStatus,
+	dryRun bool,
+	allowKill bool,
+) (ReapReport, error) {
+	var report ReapReport
+	scope := state.Scope
 	if dryRun {
 		report.Decisions = append(report.Decisions, ReapDecision{
-			Action: "skip",
-			Reason: "dry_run",
-			Scope:  scope,
-			PID:    state.ChromePID,
-			Owned:  true,
+			Action: "skip", Reason: "dry_run", Scope: scope, PID: state.ChromePID, Owned: true,
 		})
 		return report, nil
 	}
-
 	connection, connectErr := service.connectionFor(ctx, scope, state.DebugURL)
 	if connectErr == nil {
-		if err := service.ensureInstanceState(&state); err != nil {
-			return report, err
-		}
-		if err := service.restoreLifecycle(ctx, state, connection); err != nil {
-			return report, err
-		}
-		scopeReport, reapErr := service.reapScope(ctx, scope, service.clock())
-		report.Add(scopeReport)
-		if persistErr := service.persistLifecycle(scope); persistErr != nil {
-			report.Failed++
-			report.Decisions = append(report.Decisions, ReapDecision{
-				Action: "fail",
-				Reason: "lifecycle_persist",
-				Scope:  scope,
-				PID:    state.ChromePID,
-				Owned:  true,
-			})
-			if reapErr == nil {
-				reapErr = persistErr
-			}
-		}
-		return report, reapErr
+		return service.reapConnectedHostState(ctx, state, connection)
 	}
-
 	if !allowKill {
 		report.Skipped++
 		report.Decisions = append(report.Decisions, ReapDecision{
-			Action: "skip",
-			Reason: "cdp_unavailable",
-			Scope:  scope,
-			PID:    state.ChromePID,
-			Owned:  true,
+			Action: "skip", Reason: "cdp_unavailable", Scope: scope, PID: state.ChromePID, Owned: true,
 		})
 		return report, nil
 	}
 	if !status.Verified {
 		report.Skipped++
 		report.Decisions = append(report.Decisions, ReapDecision{
-			Action: "skip",
-			Reason: "identity_mismatch",
-			Scope:  scope,
-			PID:    state.ChromePID,
-			Owned:  true,
-		})
-		return report, nil
-	}
-	if dryRun {
-		report.Decisions = append(report.Decisions, ReapDecision{
-			Action: "kill_process",
-			Reason: "dry_run",
-			Scope:  scope,
-			PID:    state.ChromePID,
-			Owned:  true,
+			Action: "skip", Reason: "identity_mismatch", Scope: scope, PID: state.ChromePID, Owned: true,
 		})
 		return report, nil
 	}
 	if err := service.terminateOwned(ctx, state.ChromePID); err != nil {
 		report.Failed++
 		report.Decisions = append(report.Decisions, ReapDecision{
-			Action: "fail",
-			Reason: "terminate_failed",
-			Scope:  scope,
-			PID:    state.ChromePID,
-			Owned:  true,
+			Action: "fail", Reason: "terminate_failed", Scope: scope, PID: state.ChromePID, Owned: true,
 		})
 		return report, nil //nolint:nilerr // Per-resource failure is reported in the maintenance result.
 	}
 	report.KilledProcesses++
 	report.Decisions = append(report.Decisions, ReapDecision{
-		Action: "kill_process",
-		Reason: "cdp_unavailable",
-		Scope:  scope,
-		PID:    state.ChromePID,
-		Owned:  true,
+		Action: "kill_process", Reason: "cdp_unavailable", Scope: scope, PID: state.ChromePID, Owned: true,
 	})
 	if err := service.removeState(scope); err != nil {
 		report.Failed++
@@ -188,6 +148,33 @@ func (service *PersistentService) maintainState(
 	service.invalidateConnection(scope)
 	service.deleteBrowser(scope)
 	return report, nil
+}
+
+func (service *PersistentService) reapConnectedHostState(
+	ctx context.Context,
+	state persistentBrowserState,
+	connection BrowserConnection,
+) (ReapReport, error) {
+	var report ReapReport
+	scope := state.Scope
+	if err := service.ensureInstanceState(&state); err != nil {
+		return report, err
+	}
+	if err := service.restoreLifecycle(ctx, state, connection); err != nil {
+		return report, err
+	}
+	scopeReport, reapErr := service.reapScope(ctx, scope, service.clock())
+	report.Add(scopeReport)
+	if persistErr := service.persistLifecycle(scope); persistErr != nil {
+		report.Failed++
+		report.Decisions = append(report.Decisions, ReapDecision{
+			Action: "fail", Reason: "lifecycle_persist", Scope: scope, PID: state.ChromePID, Owned: true,
+		})
+		if reapErr == nil {
+			reapErr = persistErr
+		}
+	}
+	return report, reapErr
 }
 
 func (service *PersistentService) maintainExternalState(

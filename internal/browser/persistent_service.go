@@ -14,6 +14,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/alnah/moth/internal/oci"
 )
 
 const (
@@ -64,37 +66,43 @@ type StatelessBrowserService interface {
 
 // PersistentServiceOptions configures the persistent browser service.
 type PersistentServiceOptions struct {
-	StateDirs        StateDirs
-	Launcher         PersistentLauncher
-	Connector        PersistentConnector
-	HTTPClient       *http.Client
-	Clock            func() time.Time
-	Stateless        StatelessBrowserService
-	BrowserBin       string
-	NoSandbox        bool
-	Lifecycle        LifecycleOptions
-	TerminateProcess func(int) error
-	InspectProcess   func(pid int) (ProcessIdentity, error)
-	Logger           *slog.Logger
+	StateDirs            StateDirs
+	Launcher             PersistentLauncher
+	Connector            PersistentConnector
+	HTTPClient           *http.Client
+	Clock                func() time.Time
+	Stateless            StatelessBrowserService
+	BrowserBin           string
+	NoSandbox            bool
+	Lifecycle            LifecycleOptions
+	TerminateProcess     func(int) error
+	InspectProcess       func(pid int) (ProcessIdentity, error)
+	Runtime              oci.Runtime
+	Isolation            Isolation
+	ContainerStopTimeout time.Duration
+	Logger               *slog.Logger
 }
 
 // PersistentService stores short-lived CLI browser state and reconnects per command.
 type PersistentService struct {
-	stateDirs        StateDirs
-	launcher         PersistentLauncher
-	connector        PersistentConnector
-	httpClient       *http.Client
-	clock            func() time.Time
-	stateless        StatelessBrowserService
-	browserBin       string
-	noSandbox        bool
-	lifecycle        LifecycleOptions
-	terminateProcess func(int) error
-	inspectProcess   func(pid int) (ProcessIdentity, error)
-	logger           *slog.Logger
-	browsers         map[string]*browserRecord
-	connections      map[string]cachedBrowserConnection
-	restored         map[string]string
+	stateDirs            StateDirs
+	launcher             PersistentLauncher
+	connector            PersistentConnector
+	httpClient           *http.Client
+	clock                func() time.Time
+	stateless            StatelessBrowserService
+	browserBin           string
+	noSandbox            bool
+	lifecycle            LifecycleOptions
+	terminateProcess     func(int) error
+	inspectProcess       func(pid int) (ProcessIdentity, error)
+	runtime              oci.Runtime
+	isolation            Isolation
+	containerStopTimeout time.Duration
+	logger               *slog.Logger
+	browsers             map[string]*browserRecord
+	connections          map[string]cachedBrowserConnection
+	restored             map[string]string
 }
 
 // NewPersistentService creates a service for cross-process browser commands.
@@ -104,21 +112,24 @@ func NewPersistentService(options PersistentServiceOptions) *PersistentService {
 		stateDirs = defaultStateDirs()
 	}
 	service := &PersistentService{
-		stateDirs:        stateDirs,
-		launcher:         options.Launcher,
-		connector:        options.Connector,
-		httpClient:       options.HTTPClient,
-		clock:            options.Clock,
-		stateless:        options.Stateless,
-		browserBin:       options.BrowserBin,
-		noSandbox:        options.NoSandbox,
-		lifecycle:        options.Lifecycle.withDefaults(),
-		terminateProcess: options.TerminateProcess,
-		inspectProcess:   options.InspectProcess,
-		logger:           options.Logger,
-		browsers:         make(map[string]*browserRecord),
-		connections:      make(map[string]cachedBrowserConnection),
-		restored:         make(map[string]string),
+		stateDirs:            stateDirs,
+		launcher:             options.Launcher,
+		connector:            options.Connector,
+		httpClient:           options.HTTPClient,
+		clock:                options.Clock,
+		stateless:            options.Stateless,
+		browserBin:           options.BrowserBin,
+		noSandbox:            options.NoSandbox,
+		lifecycle:            options.Lifecycle.withDefaults(),
+		terminateProcess:     options.TerminateProcess,
+		inspectProcess:       options.InspectProcess,
+		runtime:              options.Runtime,
+		isolation:            options.Isolation,
+		containerStopTimeout: options.ContainerStopTimeout,
+		logger:               options.Logger,
+		browsers:             make(map[string]*browserRecord),
+		connections:          make(map[string]cachedBrowserConnection),
+		restored:             make(map[string]string),
 	}
 	if service.inspectProcess == nil {
 		service.inspectProcess = defaultInspectProcess
@@ -134,6 +145,12 @@ func NewPersistentService(options PersistentServiceOptions) *PersistentService {
 	}
 	if service.clock == nil {
 		service.clock = time.Now
+	}
+	if service.isolation == "" {
+		service.isolation = IsolationHost
+	}
+	if service.containerStopTimeout <= 0 {
+		service.containerStopTimeout = 10 * time.Second
 	}
 	return service
 }
@@ -280,6 +297,10 @@ func (service *PersistentService) loadState(scope string) (persistentBrowserStat
 		return persistentBrowserState{}, fmt.Errorf("%w: missing debug URL", ErrBrowserStateCorrupt)
 	}
 	state.Scope = scope
+	state.Profile = normalizedBrowserProfile(state.Profile)
+	if state.Isolation == "" {
+		state.Isolation = IsolationHost
+	}
 	return state, nil
 }
 
@@ -307,6 +328,9 @@ func (service *PersistentService) removeState(scope string) error {
 
 type persistentBrowserState struct {
 	Scope            string    `json:"-"`
+	Profile          string    `json:"profile,omitempty"`
+	Isolation        Isolation `json:"isolation,omitempty"`
+	ContainerID      string    `json:"container_id,omitempty"`
 	DebugURL         string    `json:"debug_url"`
 	ChromePID        int       `json:"chrome_pid,omitempty"`
 	Owned            bool      `json:"owned"`
@@ -322,6 +346,9 @@ func (state persistentBrowserState) status(status string) BrowserStatus {
 	return BrowserStatus{
 		Status:       status,
 		Scope:        state.Scope,
+		Profile:      state.Profile,
+		Isolation:    state.Isolation,
+		ContainerID:  state.ContainerID,
 		DebugURL:     state.DebugURL,
 		ChromePID:    state.ChromePID,
 		Owned:        state.Owned,

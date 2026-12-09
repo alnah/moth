@@ -53,6 +53,7 @@ type browserMaintenanceReport struct {
 
 type browserMaintenanceDecision struct {
 	Action      string `json:"action"`
+	ContainerID string `json:"container_id,omitempty"`
 	Reason      string `json:"reason"`
 	Scope       string `json:"scope,omitempty"`
 	ProfileName string `json:"profile,omitempty"`
@@ -256,6 +257,7 @@ func browserMaintenanceDecisions(decisions []browser.ReapDecision) []browserMain
 	for _, decision := range decisions {
 		result = append(result, browserMaintenanceDecision{
 			Action:      decision.Action,
+			ContainerID: decision.ContainerID,
 			Reason:      decision.Reason,
 			Scope:       decision.Scope,
 			ProfileName: decision.ProfileName,

@@ -388,6 +388,8 @@ func (value BrowserStatusResult) browserStatus() browser.BrowserStatus {
 		Status:       value.Status,
 		Scope:        value.Scope,
 		Profile:      value.Profile,
+		Isolation:    browser.Isolation(value.Isolation),
+		ContainerID:  value.ContainerID,
 		DebugURL:     value.DebugURL,
 		ChromePID:    value.ChromePID,
 		Owned:        value.Owned,

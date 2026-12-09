@@ -44,6 +44,9 @@ func (service *PersistentService) closeStateBrowser(
 	ctx context.Context,
 	state persistentBrowserState,
 ) error {
+	if isContainerState(state) && state.Owned {
+		return service.closeContainerBrowser(ctx, state)
+	}
 	connection, ok := service.cachedConnection(state.Scope)
 	if !ok || connection.DebugURL != state.DebugURL {
 		connected, connectErr := service.connectionFor(ctx, state.Scope, state.DebugURL)
