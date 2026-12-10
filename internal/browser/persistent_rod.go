@@ -93,6 +93,34 @@ func (connection *rodBrowserConnection) OpenPage(ctx context.Context, request Op
 	return connection.worker.OpenPersistentPage(ctx, request)
 }
 
+func (connection *rodBrowserConnection) OpenStatelessPage(
+	ctx context.Context,
+	request PageRequest,
+) (LoadedPage, error) {
+	return connection.worker.OpenPage(ctx, request)
+}
+
+func (connection *rodBrowserConnection) CaptureScreenshot(
+	ctx context.Context,
+	request ScreenshotRequest,
+) ([]byte, error) {
+	return connection.worker.CaptureScreenshot(ctx, request)
+}
+
+func (connection *rodBrowserConnection) CapturePDF(
+	ctx context.Context,
+	request PDFRequest,
+) ([]byte, error) {
+	return connection.worker.CapturePDF(ctx, request)
+}
+
+func (connection *rodBrowserConnection) ResponseMetadata(
+	ctx context.Context,
+	request ResponseMetadataRequest,
+) (ResponseMetadata, error) {
+	return connection.worker.ResponseMetadata(ctx, request)
+}
+
 func (connection *rodBrowserConnection) ListPages(ctx context.Context, request SessionRequest) ([]PageInfo, error) {
 	if err := connection.hydrateSession(ctx, request, ""); err != nil {
 		return nil, err

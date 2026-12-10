@@ -1,10 +1,13 @@
 package browser
 
 import (
+	"context"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 
 	"github.com/alnah/moth/internal/egress"
+	"github.com/alnah/moth/internal/oci"
 )
 
 // Option changes browser pool and worker creation behavior.
@@ -22,6 +25,24 @@ type poolConfig struct {
 	blockedResources        ResourceSet
 	egressPolicy            *egress.Policy
 	requestPolicy           RequestPolicy
+	containerPool           *ContainerPoolOptions
+	containerSequence       *atomic.Int64
+}
+
+// ContainerPoolOptions configures containerized stateless pool workers.
+type ContainerPoolOptions struct {
+	Runtime             oci.Runtime
+	Image               string
+	NetworkName         string
+	SeccompProfile      string
+	ProxyImage          string
+	ProxyNetworkName    string
+	ProxySeccompProfile string
+	ProxyEnv            map[string]string
+	ProxyProbe          func(context.Context, string, int) error
+	DataRoot            string
+	ProfilePrefix       string
+	Connector           PersistentConnector
 }
 
 func defaultPoolConfig() poolConfig {
@@ -81,6 +102,13 @@ func WithProxy(proxyURL string) Option {
 func WithEgressPolicy(policy *egress.Policy) Option {
 	return func(config *poolConfig) {
 		config.egressPolicy = policy
+	}
+}
+
+// WithContainerPool selects the hardened container worker factory.
+func WithContainerPool(options ContainerPoolOptions) Option {
+	return func(config *poolConfig) {
+		config.containerPool = &options
 	}
 }
 

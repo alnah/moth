@@ -199,6 +199,22 @@ func (launcher *ContainerLauncher) forgetProxy(containerID string) {
 	}
 }
 
+// CloseBrowser stops and removes one browser container owned by this launcher.
+func (launcher *ContainerLauncher) CloseBrowser(ctx context.Context, containerID string) error {
+	if launcher == nil {
+		return nil
+	}
+	if strings.TrimSpace(containerID) == "" {
+		return fmt.Errorf("%w: container ID is empty", ErrContainerLaunch)
+	}
+	if launcher.runtime == nil {
+		return fmt.Errorf("%w: runtime unavailable", ErrContainerLaunch)
+	}
+	stopErr := launcher.runtime.StopContainer(ctx, containerID, launcher.stopTimeout)
+	removeErr := launcher.runtime.RemoveContainer(ctx, containerID)
+	return errors.Join(stopErr, removeErr)
+}
+
 // Close stops and removes the proxy owned by this launcher.
 func (launcher *ContainerLauncher) Close(ctx context.Context) error {
 	if launcher == nil {

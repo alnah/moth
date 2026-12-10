@@ -139,14 +139,6 @@ func startDaemon(ctx context.Context, options RunOptions) (*daemonProcess, error
 		}
 		auditRecorder = recorder
 	}
-	pool := options.Pool
-	if pool == nil {
-		pool = browser.NewPool(
-			browser.ResolvePoolSize(0),
-			browser.WithBrowserBin(options.BrowserBin),
-			browser.WithRequestPolicy(policy),
-		)
-	}
 	isolation := browser.Isolation(options.BrowserIsolation)
 	if isolation == "" {
 		isolation = browser.IsolationHost
@@ -158,6 +150,28 @@ func startDaemon(ctx context.Context, options RunOptions) (*daemonProcess, error
 	browserImage := strings.TrimSpace(options.BrowserImage)
 	if isolation == browser.IsolationContainer && browserImage == "" {
 		browserImage = browser.DefaultBrowserImage
+	}
+	pool := options.Pool
+	if pool == nil {
+		if isolation == browser.IsolationContainer {
+			pool = browser.NewPool(
+				browser.ResolvePoolSize(0),
+				browser.WithRequestPolicy(policy),
+				browser.WithContainerPool(browser.ContainerPoolOptions{
+					Runtime:             containerRuntime,
+					Image:               browserImage,
+					SeccompProfile:      options.BrowserSeccompProfile,
+					ProxyEnv:            proxyEnv,
+					ProxySeccompProfile: options.BrowserSeccompProfile,
+				}),
+			)
+		} else {
+			pool = browser.NewPool(
+				browser.ResolvePoolSize(0),
+				browser.WithBrowserBin(options.BrowserBin),
+				browser.WithRequestPolicy(policy),
+			)
+		}
 	}
 	server := NewServer(ServerOptions{
 		Version:                options.Version,
