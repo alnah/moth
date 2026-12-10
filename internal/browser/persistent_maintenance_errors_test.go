@@ -1,3 +1,5 @@
+//go:build !windows
+
 //nolint:gosec // Tests intentionally exercise read-only state directories.
 package browser
 
