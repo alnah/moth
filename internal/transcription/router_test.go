@@ -75,10 +75,6 @@ func TestRouterRoutesRequestToConfiguredProvider(t *testing.T) {
 			)
 			request := transcription.Request{
 				Provider: tt.provider,
-				Features: transcription.Features{
-					Diarization:  true,
-					SpeakerNames: []string{"Alexis"},
-				},
 			}
 
 			result, err := router.Transcribe(context.Background(), request)
