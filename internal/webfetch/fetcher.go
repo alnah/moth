@@ -8,9 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"golang.org/x/net/html"
-
 	"github.com/alnah/moth/internal/content"
+	"github.com/alnah/moth/internal/extract"
 	"github.com/alnah/moth/internal/httpdownload"
 )
 
@@ -95,7 +94,12 @@ func (fetcher *Fetcher) fetchHTTP(ctx context.Context, request Request) (content
 		return content.Pack{}, fmt.Errorf("fetch %s: %w", request.URL, err)
 	}
 
-	return packWithItem(normalizeHTTPResponse(request, response)), nil
+	item, err := normalizeHTTPItem(ctx, request, response)
+	if err != nil {
+		return content.Pack{}, fmt.Errorf("fetch %s: %w", request.URL, err)
+	}
+
+	return packWithItem(item), nil
 }
 
 func (fetcher *Fetcher) fetchBrowser(ctx context.Context, request Request) (content.Pack, error) {
@@ -112,10 +116,19 @@ func (fetcher *Fetcher) fetchBrowser(ctx context.Context, request Request) (cont
 		return content.Pack{}, fmt.Errorf("fetch %s: %w", request.URL, err)
 	}
 
-	return packWithItem(normalizeBrowserResponse(request, response)), nil
+	item, err := normalizeBrowserItem(ctx, request, response)
+	if err != nil {
+		return content.Pack{}, fmt.Errorf("fetch %s: %w", request.URL, err)
+	}
+
+	return packWithItem(item), nil
 }
 
-func normalizeHTTPResponse(request Request, response httpdownload.Response) content.Item {
+func normalizeHTTPItem(
+	ctx context.Context,
+	request Request,
+	response httpdownload.Response,
+) (content.Item, error) {
 	resolvedURL := finalURL(request.URL, response.URL)
 	metadata := map[string]any{
 		"source":       "http",
@@ -125,8 +138,7 @@ func normalizeHTTPResponse(request Request, response httpdownload.Response) cont
 	}
 
 	if isHTML(response.ContentType) {
-		document, _ := html.Parse(strings.NewReader(string(response.Bytes)))
-		return pageItem(document, resolvedURL, request.IncludeText, metadata)
+		return pageItem(ctx, response.Bytes, resolvedURL, request.IncludeText, metadata)
 	}
 
 	return content.Item{
@@ -134,10 +146,10 @@ func normalizeHTTPResponse(request Request, response httpdownload.Response) cont
 		URL:      resolvedURL,
 		Metadata: metadata,
 		Warnings: []content.Warning{},
-	}
+	}, nil
 }
 
-func normalizeBrowserResponse(request Request, response BrowserResponse) content.Item {
+func normalizeBrowserItem(ctx context.Context, request Request, response BrowserResponse) (content.Item, error) {
 	resolvedURL := finalURL(request.URL, response.URL)
 	contentType := response.ContentType
 	if contentType == "" {
@@ -150,22 +162,32 @@ func normalizeBrowserResponse(request Request, response BrowserResponse) content
 		"bytes":        int64(len(response.HTML)),
 	}
 
-	document, _ := html.Parse(strings.NewReader(response.HTML))
-	return pageItem(document, resolvedURL, request.IncludeText, metadata)
+	return pageItem(ctx, []byte(response.HTML), resolvedURL, request.IncludeText, metadata)
 }
 
-func pageItem(document *html.Node, url string, includeText bool, metadata map[string]any) content.Item {
+func pageItem(
+	ctx context.Context,
+	htmlBody []byte,
+	url string,
+	includeText bool,
+	metadata map[string]any,
+) (content.Item, error) {
+	result, err := extract.Visible{}.Extract(ctx, extract.Request{HTML: htmlBody})
+	if err != nil {
+		return content.Item{}, fmt.Errorf("extract visible text: %w", err)
+	}
+
 	item := content.Item{
 		Kind:     content.KindPage,
 		URL:      url,
-		Title:    firstTitle(document),
+		Title:    result.Title,
 		Metadata: metadata,
 		Warnings: []content.Warning{},
 	}
 	if includeText {
-		item.Text = visibleText(document)
+		item.Text = result.Text
 	}
-	return item
+	return item, nil
 }
 
 func packWithItem(item content.Item) content.Pack {
@@ -185,63 +207,4 @@ func finalURL(requestURL string, responseURL string) string {
 
 func isHTML(contentType string) bool {
 	return strings.EqualFold(strings.TrimSpace(contentType), "text/html")
-}
-
-func firstTitle(node *html.Node) string {
-	if node.Type == html.ElementNode && node.Data == "title" {
-		return normalizedText(node)
-	}
-	for child := node.FirstChild; child != nil; child = child.NextSibling {
-		if title := firstTitle(child); title != "" {
-			return title
-		}
-	}
-	return ""
-}
-
-func visibleText(node *html.Node) string {
-	return strings.Join(visibleTextFields(node, nil), " ")
-}
-
-func visibleTextFields(node *html.Node, fields []string) []string {
-	if ignoredTextNode(node) {
-		return fields
-	}
-	if node.Type == html.TextNode {
-		return append(fields, strings.Fields(node.Data)...)
-	}
-	for child := node.FirstChild; child != nil; child = child.NextSibling {
-		fields = visibleTextFields(child, fields)
-	}
-	return fields
-}
-
-func ignoredTextNode(node *html.Node) bool {
-	if node.Type != html.ElementNode {
-		return false
-	}
-
-	switch node.Data {
-	case "head", "script", "style", "noscript", "template", "svg":
-		return true
-	default:
-		return false
-	}
-}
-
-func normalizedText(node *html.Node) string {
-	return strings.Join(textFields(node, nil), " ")
-}
-
-func textFields(node *html.Node, fields []string) []string {
-	if ignoredTextNode(node) {
-		return fields
-	}
-	if node.Type == html.TextNode {
-		return append(fields, strings.Fields(node.Data)...)
-	}
-	for child := node.FirstChild; child != nil; child = child.NextSibling {
-		fields = textFields(child, fields)
-	}
-	return fields
 }

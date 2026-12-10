@@ -98,7 +98,7 @@ func TestFetchHTTPPreservesVisibleFragmentOrder(t *testing.T) {
 func readFixture(t *testing.T, name string) []byte {
 	t.Helper()
 
-	data, err := os.ReadFile(filepath.Join("testdata", name))
+	data, err := os.ReadFile(filepath.Join("testdata", name)) //nolint:gosec // Fixed testdata paths only.
 	if err != nil {
 		t.Fatalf("read fixture %q: %v", name, err)
 	}
