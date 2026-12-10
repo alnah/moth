@@ -62,19 +62,6 @@ func (router *Router) Transcribe(ctx context.Context, request Request) (Result, 
 	return transcriber.Transcribe(ctx, request)
 }
 
-// validateFeatures reports a requested feature the provider capabilities do not cover.
-// The zero Capabilities rejects diarization and speaker names.
-func validateFeatures(provider Provider, features Features, capabilities Capabilities) error {
-	if features.Diarization && !capabilities.Diarization {
-		return fmt.Errorf("%w: provider %q does not support diarization", ErrUnsupportedFeatures, provider)
-	}
-	if len(features.SpeakerNames) > 0 && !capabilities.SpeakerIdentification {
-		return fmt.Errorf("%w: provider %q does not support speaker identification", ErrUnsupportedFeatures, provider)
-	}
-
-	return nil
-}
-
 // Capabilities reports the capabilities of the registered transcriber.
 // An empty provider selects AssemblyAI and an absent provider yields zero Capabilities.
 func (router *Router) Capabilities(requested Provider) Capabilities {
@@ -84,24 +71,4 @@ func (router *Router) Capabilities(requested Provider) Capabilities {
 	}
 
 	return transcriber.Capabilities()
-}
-
-// transcriberFor resolves the provider and its transcriber, applying the default provider.
-// A nil router, a nil provider table or a nil registration resolves nothing.
-func (router *Router) transcriberFor(requested Provider) (Provider, Transcriber, bool) {
-	if router == nil || router.transcribers == nil {
-		return "", nil, false
-	}
-
-	provider := requested
-	if provider == "" {
-		provider = defaultProvider
-	}
-
-	transcriber, found := router.transcribers[provider]
-	if !found || transcriber == nil {
-		return "", nil, false
-	}
-
-	return provider, transcriber, true
 }
