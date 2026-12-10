@@ -81,8 +81,7 @@ func (LocalRunner) Run(ctx context.Context, command Command) (Result, error) {
 	if isMissingExecutableError(err) {
 		return result, fmt.Errorf("run %s %s: %w", toolName, commandText, ErrToolMissing)
 	}
-	var exitErr *exec.ExitError
-	if errors.As(err, &exitErr) {
+	if _, ok := errors.AsType[*exec.ExitError](err); ok {
 		return result, fmt.Errorf("run %s %s exited %d: %w", toolName, commandText, result.ExitCode, ErrToolFailed)
 	}
 

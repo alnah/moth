@@ -28,10 +28,7 @@ func TestTrafilaturaBenchmarkCorpus(t *testing.T) {
 	benchmarkDir := filepath.Join(root, "testdata", "benchmark", "trafilatura")
 	manifestPath := filepath.Join(benchmarkDir, "manifest.json")
 
-	rawManifest, err := os.ReadFile(manifestPath)
-	if err != nil {
-		t.Fatalf("read benchmark manifest: %v", err)
-	}
+	rawManifest := readBenchmarkFile(t, "benchmark manifest", manifestPath)
 
 	var manifest benchmarkManifest
 	if err := json.Unmarshal(rawManifest, &manifest); err != nil {
@@ -43,47 +40,53 @@ func TestTrafilaturaBenchmarkCorpus(t *testing.T) {
 
 	ids := make(map[string]struct{}, len(manifest.Pages))
 	for index, page := range manifest.Pages {
-		if page.ID == "" {
-			t.Fatalf("page %d id is empty", index)
-		}
-		if _, exists := ids[page.ID]; exists {
-			t.Fatalf("page id %q is duplicated", page.ID)
-		}
-		ids[page.ID] = struct{}{}
+		validateBenchmarkPage(t, benchmarkDir, index, page, ids)
+	}
+}
 
-		if strings.TrimSpace(page.URL) == "" {
-			t.Fatalf("page %q url is empty", page.ID)
-		}
-		if strings.TrimSpace(page.Language) == "" {
-			t.Fatalf("page %q language is empty", page.ID)
-		}
-		if strings.TrimSpace(page.License) == "" {
-			t.Fatalf("page %q license is empty", page.ID)
-		}
-		if page.Notes == nil {
-			t.Fatalf("page %q notes field is missing", page.ID)
-		}
+func validateBenchmarkPage(
+	t *testing.T,
+	benchmarkDir string,
+	index int,
+	page benchmarkPage,
+	ids map[string]struct{},
+) {
+	t.Helper()
 
-		snapshotPath := benchmarkRelativePath(t, benchmarkDir, page.ID, "snapshot", page.Snapshot)
-		snapshot, err := os.ReadFile(snapshotPath)
-		if err != nil {
-			t.Fatalf("read page %q snapshot: %v", page.ID, err)
-		}
-		if len(strings.TrimSpace(string(snapshot))) == 0 {
-			t.Fatalf("page %q snapshot is empty", page.ID)
-		}
-		if !strings.Contains(string(snapshot), "<") || !strings.Contains(string(snapshot), ">") {
-			t.Fatalf("page %q snapshot does not contain HTML markup", page.ID)
-		}
+	if page.ID == "" {
+		t.Fatalf("page %d id is empty", index)
+	}
+	if _, exists := ids[page.ID]; exists {
+		t.Fatalf("page id %q is duplicated", page.ID)
+	}
+	ids[page.ID] = struct{}{}
 
-		referencePath := benchmarkRelativePath(t, benchmarkDir, page.ID, "reference", page.Reference)
-		reference, err := os.ReadFile(referencePath)
-		if err != nil {
-			t.Fatalf("read page %q reference: %v", page.ID, err)
-		}
-		if len(strings.TrimSpace(string(reference))) == 0 {
-			t.Fatalf("page %q reference is empty", page.ID)
-		}
+	if strings.TrimSpace(page.URL) == "" {
+		t.Fatalf("page %q url is empty", page.ID)
+	}
+	if strings.TrimSpace(page.Language) == "" {
+		t.Fatalf("page %q language is empty", page.ID)
+	}
+	if strings.TrimSpace(page.License) == "" {
+		t.Fatalf("page %q license is empty", page.ID)
+	}
+	if page.Notes == nil {
+		t.Fatalf("page %q notes field is missing", page.ID)
+	}
+
+	snapshotPath := benchmarkRelativePath(t, benchmarkDir, page.ID, "snapshot", page.Snapshot)
+	snapshot := readBenchmarkFile(t, "page "+page.ID+" snapshot", snapshotPath)
+	if len(strings.TrimSpace(string(snapshot))) == 0 {
+		t.Fatalf("page %q snapshot is empty", page.ID)
+	}
+	if !strings.Contains(string(snapshot), "<") || !strings.Contains(string(snapshot), ">") {
+		t.Fatalf("page %q snapshot does not contain HTML markup", page.ID)
+	}
+
+	referencePath := benchmarkRelativePath(t, benchmarkDir, page.ID, "reference", page.Reference)
+	reference := readBenchmarkFile(t, "page "+page.ID+" reference", referencePath)
+	if len(strings.TrimSpace(string(reference))) == 0 {
+		t.Fatalf("page %q reference is empty", page.ID)
 	}
 }
 
@@ -91,10 +94,7 @@ func TestTrafilaturaBenchmarkScript(t *testing.T) {
 	root := repositoryRoot(t)
 	scriptPath := filepath.Join(root, "scripts", "benchmark_trafilatura.py")
 
-	rawScript, err := os.ReadFile(scriptPath)
-	if err != nil {
-		t.Fatalf("read benchmark script: %v", err)
-	}
+	rawScript := readBenchmarkFile(t, "benchmark script", scriptPath)
 	script := strings.ToLower(string(rawScript))
 	if strings.TrimSpace(script) == "" {
 		t.Fatal("benchmark script is empty")
@@ -128,6 +128,16 @@ func repositoryRoot(t *testing.T) string {
 		t.Fatal("resolve benchmark test file path")
 	}
 	return filepath.Clean(filepath.Join(filepath.Dir(file), "..", ".."))
+}
+
+func readBenchmarkFile(t *testing.T, description string, path string) []byte {
+	t.Helper()
+
+	contents, err := os.ReadFile(path) //nolint:gosec // Local benchmark files from the test repository.
+	if err != nil {
+		t.Fatalf("read %s: %v", description, err)
+	}
+	return contents
 }
 
 func benchmarkRelativePath(t *testing.T, benchmarkDir string, id string, kind string, relativePath string) string {
