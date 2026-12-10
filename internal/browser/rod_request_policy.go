@@ -53,6 +53,9 @@ func (worker *rodWorker) configureRequestPolicy(page *rod.Page) error {
 			return fmt.Errorf("enable browser downloads: %w", err)
 		}
 	}
+	if policy.Mode != ModeReadOnly {
+		return nil
+	}
 	return worker.startFetchPolicy(page)
 }
 
