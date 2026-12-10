@@ -297,8 +297,18 @@ func main() {
 		fmt.Fprintln(os.Stdout, "null")
 	case strings.HasSuffix(request.URL, "/invalid"):
 		fmt.Fprintln(os.Stdout, "{not-json")
+	case strings.HasSuffix(request.URL, "/empty-stdout"):
+		return
+	case strings.HasSuffix(request.URL, "/text-non-string"):
+		write(map[string]any{"title": "Invalid text", "text": 42})
+	case strings.HasSuffix(request.URL, "/text-missing"):
+		write(map[string]any{"title": "Missing text"})
+	case strings.HasSuffix(request.URL, "/text-empty"):
+		write(map[string]any{"title": "Empty text", "text": "   "})
 	case strings.HasSuffix(request.URL, "/oversized"):
 		fmt.Fprint(os.Stdout, strings.Repeat("X", 16*1024))
+	case strings.HasSuffix(request.URL, "/fail-empty"):
+		os.Exit(7)
 	case strings.HasSuffix(request.URL, "/fail"):
 		fmt.Fprint(os.Stderr, "stderr-start")
 		fmt.Fprint(os.Stderr, strings.Repeat("E", 32*1024))
