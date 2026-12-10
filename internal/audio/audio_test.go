@@ -38,7 +38,12 @@ type fakeRunner struct {
 	probeError  error
 	ffmpegError error
 
+	probeStdout  string
 	ffmpegOutput []byte
+
+	// deleteFFmpegOutput makes the fake drop its output, which forces the
+	// chmod step that follows ffmpeg to fail.
+	deleteFFmpegOutput bool
 
 	commands []recordedCommand
 }
@@ -82,6 +87,9 @@ func (runner *fakeRunner) runFFprobe() (tools.Result, error) {
 	if runner.probeError != nil {
 		return tools.Result{ExitCode: 1, Stderr: []byte("ffprobe failed")}, runner.probeError
 	}
+	if runner.probeStdout != "" {
+		return tools.Result{Stdout: []byte(runner.probeStdout)}, nil
+	}
 	body := fmt.Sprintf(
 		`{"streams":[{"channels":%d}],"format":{"duration":%q}}`,
 		runner.channels,
@@ -104,6 +112,11 @@ func (runner *fakeRunner) runFFmpeg(args []string) (tools.Result, error) {
 	//nolint:gosec // The fake reproduces ffmpeg output permissions, wider than 0600.
 	if err := os.WriteFile(outputPath, runner.ffmpegOutput, 0o644); err != nil {
 		return tools.Result{ExitCode: 1}, err
+	}
+	if runner.deleteFFmpegOutput {
+		if err := os.Remove(outputPath); err != nil {
+			return tools.Result{ExitCode: 1}, err
+		}
 	}
 
 	return tools.Result{}, nil
@@ -350,6 +363,160 @@ func TestPreparerPrepareRejectsInvalidChannelCount(t *testing.T) {
 			assertDirectoryEmpty(t, tempDir)
 			assertFileContent(t, sourcePath, sourceBytes)
 		})
+	}
+}
+
+func TestNewPreparerResolvesToolsFromPath(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("executable lookup extension differs on windows")
+	}
+
+	binDir := t.TempDir()
+	ffprobePath := filepath.Join(binDir, string(tools.ToolFFprobe))
+	ffmpegPath := filepath.Join(binDir, string(tools.ToolFFmpeg))
+	for _, path := range []string{ffprobePath, ffmpegPath} {
+		//nolint:gosec // The fake tool must be executable; it lives under t.TempDir.
+		if err := os.WriteFile(path, []byte("#!/bin/sh\n"), 0o700); err != nil {
+			t.Fatalf("write fake tool %q: %v", path, err)
+		}
+	}
+	t.Setenv("PATH", binDir)
+
+	preparer := audio.NewPreparer(audio.PreparerOptions{})
+	if preparer.FFprobePath != ffprobePath {
+		t.Fatalf("FFprobePath = %q, want %q", preparer.FFprobePath, ffprobePath)
+	}
+	if preparer.FFmpegPath != ffmpegPath {
+		t.Fatalf("FFmpegPath = %q, want %q", preparer.FFmpegPath, ffmpegPath)
+	}
+	if preparer.TempDir != "" {
+		t.Fatalf("TempDir = %q, want empty for os.TempDir default", preparer.TempDir)
+	}
+	if _, ok := preparer.Runner.(tools.LocalRunner); !ok {
+		t.Fatalf("Runner = %T, want tools.LocalRunner", preparer.Runner)
+	}
+}
+
+func TestNewPreparerKeepsBareToolNamesWhenMissingFromPath(t *testing.T) {
+	t.Setenv("PATH", "")
+
+	preparer := audio.NewPreparer(audio.PreparerOptions{})
+	if preparer.FFprobePath != string(tools.ToolFFprobe) {
+		t.Fatalf("FFprobePath = %q, want bare name %q", preparer.FFprobePath, tools.ToolFFprobe)
+	}
+	if preparer.FFmpegPath != string(tools.ToolFFmpeg) {
+		t.Fatalf("FFmpegPath = %q, want bare name %q", preparer.FFmpegPath, tools.ToolFFmpeg)
+	}
+}
+
+func TestPreparerProbeRejectsMalformedFFprobeOutput(t *testing.T) {
+	cases := []struct {
+		name        string
+		stdout      string
+		wantMessage string
+	}{
+		{
+			name:        "invalid_json",
+			stdout:      `{"streams":`,
+			wantMessage: "decode",
+		},
+		{
+			name:        "no_audio_stream",
+			stdout:      `{"streams":[],"format":{"duration":"12.5"}}`,
+			wantMessage: "no audio stream",
+		},
+		{
+			name:        "invalid_duration",
+			stdout:      `{"streams":[{"channels":2}],"format":{"duration":"soon"}}`,
+			wantMessage: "duration",
+		},
+		{
+			name:        "missing_duration",
+			stdout:      `{"streams":[{"channels":2}]}`,
+			wantMessage: "duration",
+		},
+	}
+
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			sourcePath := writeAudioFile(t, "source.mp3", []byte("source-audio"))
+			runner := newFakeRunner(t, 2, "12.5")
+			runner.probeStdout = testCase.stdout
+			preparer := newTestPreparer(t, runner, t.TempDir())
+
+			_, err := preparer.Probe(context.Background(), sourcePath)
+			if err == nil {
+				t.Fatal("Probe error = nil, want malformed output error")
+			}
+			if !strings.Contains(err.Error(), testCase.wantMessage) {
+				t.Fatalf("Probe error = %v, want substring %q", err, testCase.wantMessage)
+			}
+		})
+	}
+}
+
+func TestPreparerPrepareFailsWhenTempDirIsMissing(t *testing.T) {
+	sourceBytes := []byte("multichannel-audio")
+	sourcePath := writeAudioFile(t, "source.mp3", sourceBytes)
+	missingDir := filepath.Join(t.TempDir(), "missing")
+	preparer := newTestPreparer(t, newFakeRunner(t, 2, "60"), missingDir)
+
+	_, err := preparer.Prepare(context.Background(), sourcePath)
+	if err == nil {
+		t.Fatal("Prepare error = nil, want temp file creation error")
+	}
+	if !strings.Contains(err.Error(), "create temp") {
+		t.Fatalf("Prepare error = %v, want substring %q", err, "create temp")
+	}
+	assertFileContent(t, sourcePath, sourceBytes)
+}
+
+func TestPreparerPrepareFailsWhenChmodFails(t *testing.T) {
+	sourceBytes := []byte("multichannel-audio")
+	sourcePath := writeAudioFile(t, "source.mp3", sourceBytes)
+	tempDir := t.TempDir()
+	runner := newFakeRunner(t, 2, "60")
+	runner.deleteFFmpegOutput = true
+	preparer := newTestPreparer(t, runner, tempDir)
+
+	_, err := preparer.Prepare(context.Background(), sourcePath)
+	if err == nil {
+		t.Fatal("Prepare error = nil, want chmod error")
+	}
+	if !strings.Contains(err.Error(), "chmod") {
+		t.Fatalf("Prepare error = %v, want substring %q", err, "chmod")
+	}
+	assertDirectoryEmpty(t, tempDir)
+	assertFileContent(t, sourcePath, sourceBytes)
+}
+
+func TestPreparerCleanupReportsRemoveFailure(t *testing.T) {
+	sourcePath := writeAudioFile(t, "source.mp3", []byte("multichannel-audio"))
+	preparer := newTestPreparer(t, newFakeRunner(t, 2, "60"), t.TempDir())
+
+	prepared, err := preparer.Prepare(context.Background(), sourcePath)
+	if err != nil {
+		t.Fatalf("Prepare error = %v, want nil", err)
+	}
+
+	// A non-empty directory at the generated path makes removal fail.
+	if removeErr := os.Remove(prepared.Path); removeErr != nil {
+		t.Fatalf("remove generated file %q: %v", prepared.Path, removeErr)
+	}
+	if mkdirErr := os.Mkdir(prepared.Path, 0o700); mkdirErr != nil {
+		t.Fatalf("create directory at %q: %v", prepared.Path, mkdirErr)
+	}
+	childPath := filepath.Join(prepared.Path, "child")
+	if writeErr := os.WriteFile(childPath, []byte("child"), 0o600); writeErr != nil {
+		t.Fatalf("write child file %q: %v", childPath, writeErr)
+	}
+
+	cleanupErr := prepared.Cleanup()
+	if cleanupErr == nil {
+		t.Fatal("cleanup error = nil, want remove failure")
+	}
+	if !strings.Contains(cleanupErr.Error(), "remove") {
+		t.Fatalf("cleanup error = %v, want substring %q", cleanupErr, "remove")
 	}
 }
 
