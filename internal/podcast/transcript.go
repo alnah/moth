@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/url"
+	"strconv"
 	"strings"
 
 	"github.com/alnah/moth/internal/content"
@@ -86,6 +87,10 @@ func (client *Client) lookupTranscriptEpisode(
 ) (podcastEpisode, error) {
 	query := url.Values{}
 	query.Set("guid", request.EpisodeGUID)
+	// Podcast Index rejects URL GUIDs unless feedid accompanies them.
+	if request.FeedID > 0 {
+		query.Set("feedid", strconv.Itoa(request.FeedID))
+	}
 
 	var response podcastEpisodeResponse
 	if err := client.get(ctx, "/episodes/byguid", query, &response); err != nil {

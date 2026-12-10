@@ -38,16 +38,17 @@ func newTranscriptFetcher(cfg Config) *transcriptFetcher {
 	}
 }
 
-// download fetches one transcript, restricting the response to its declared
-// media type when available.
+// srtTranscriptMediaTypes lists the interchangeable media types used to serve
+// the same SubRip cue syntax.
+var srtTranscriptMediaTypes = []string{"application/srt", "application/x-subrip", "text/srt"}
+
+// download fetches one transcript, restricting the response to the media types
+// accepted for its declared type when available.
 func (fetcher *transcriptFetcher) download(
 	ctx context.Context,
 	transcript Transcript,
 ) (httpdownload.Response, error) {
-	var allowedContentTypes []string
-	if mediaType := normalizedMediaType(transcript.Type); mediaType != "" {
-		allowedContentTypes = []string{mediaType}
-	}
+	allowedContentTypes := transcriptAllowedContentTypes(transcript.Type)
 
 	response, err := fetcher.downloader.Download(ctx, httpdownload.Request{
 		URL:                 transcript.URL,
@@ -60,4 +61,21 @@ func (fetcher *transcriptFetcher) download(
 	}
 
 	return response, nil
+}
+
+// transcriptAllowedContentTypes expands one declared transcript type into the
+// response types accepted for it. SRT bodies are served under three media
+// types, so the SRT aliases are interchangeable; other types stay strict.
+func transcriptAllowedContentTypes(transcriptType string) []string {
+	declared := normalizedMediaType(transcriptType)
+	if declared == "" {
+		return nil
+	}
+	for _, mediaType := range srtTranscriptMediaTypes {
+		if mediaType == declared {
+			return srtTranscriptMediaTypes
+		}
+	}
+
+	return []string{declared}
 }
