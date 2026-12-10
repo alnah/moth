@@ -237,8 +237,10 @@ func defaultDependencies(options defaultDependencyOptions) defaultDependencySet 
 			}),
 			WebFetch: webfetch.New(webfetch.Options{
 				BrowserFetcher: supervisorBrowserFetcher{client: supervisorClient},
-				Extractor:      extract.NewTrafilatura(extract.TrafilaturaOptions{}),
-				Fallback:       extract.Visible{},
+				Extractor: extract.NewTrafilatura(extract.TrafilaturaOptions{
+					PythonPath: environmentSettings.TrafilaturaPython,
+				}),
+				Fallback: extract.Visible{},
 			}),
 			YouTube: youtube.NewClient(youtube.Config{
 				Credentials: credentials,

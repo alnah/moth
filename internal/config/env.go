@@ -12,6 +12,7 @@ const (
 	podcastIndexAPISecretEnv = "PODCASTINDEX_API_SECRET" //nolint:gosec // Environment variable name, not credential value.
 	openAIAPIKeyEnv          = "OPENAI_API_KEY"          //nolint:gosec // Environment variable name, not credential value.
 	rodBrowserBinEnv         = "ROD_BROWSER_BIN"
+	trafilaturaPythonEnv     = "MOTH_TRAFILATURA_PYTHON"
 )
 
 // LoadFromEnv reads environment variables and logs only presence flags.
@@ -24,7 +25,8 @@ func LoadFromEnv(logger *slog.Logger) (Credentials, EnvironmentSettings, error) 
 		OpenAIAPIKey:          os.Getenv(openAIAPIKeyEnv),
 	}
 	settings := EnvironmentSettings{
-		RodBrowserBin: os.Getenv(rodBrowserBinEnv),
+		RodBrowserBin:     os.Getenv(rodBrowserBinEnv),
+		TrafilaturaPython: os.Getenv(trafilaturaPythonEnv),
 	}
 
 	logEnvironmentPresence(logger, credentials, settings)
@@ -41,6 +43,7 @@ func logEnvironmentPresence(logger *slog.Logger, credentials Credentials, settin
 			"podcastindex_api_secret_set", credentials.PodcastIndexAPISecret != "",
 			"openai_api_key_set", credentials.OpenAIAPIKey != "",
 			"rod_browser_bin_set", settings.RodBrowserBin != "",
+			"trafilatura_python_set", settings.TrafilaturaPython != "",
 		)
 	}
 }

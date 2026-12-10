@@ -55,7 +55,7 @@ func Doctor(ctx context.Context, options DoctorOptions) (DoctorReport, error) {
 	}
 	report := DoctorReport{
 		Type:     typeToolDoctor,
-		Tools:    make([]ToolStatus, 0, len(requiredToolSpecs())+1),
+		Tools:    make([]ToolStatus, 0, len(requiredToolSpecs())+2),
 		Warnings: []content.Warning{},
 	}
 	for _, spec := range requiredToolSpecs() {
@@ -68,6 +68,11 @@ func Doctor(ctx context.Context, options DoctorOptions) (DoctorReport, error) {
 		}
 		report.Tools = append(report.Tools, status)
 	}
+
+	if err := ctx.Err(); err != nil {
+		return report, fmt.Errorf("run tools doctor: %w", err)
+	}
+	report.Tools = append(report.Tools, checkTrafilatura(ctx, runner, platform))
 
 	browserStatus := checkBrowser(ctx, options.Browser, browserDiscoveryPlatform, platform, runner)
 	report.Tools = append(report.Tools, browserStatus)

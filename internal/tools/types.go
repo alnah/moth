@@ -7,13 +7,14 @@ type ToolName string
 
 // External tool names checked by doctor.
 const (
-	ToolYTDLP     ToolName = "yt-dlp"
-	ToolFFmpeg    ToolName = "ffmpeg"
-	ToolFFprobe   ToolName = "ffprobe"
-	ToolPDFToText ToolName = "pdftotext"
-	ToolOCRMyPDF  ToolName = "ocrmypdf"
-	ToolTesseract ToolName = "tesseract"
-	ToolChromium  ToolName = "chromium"
+	ToolYTDLP       ToolName = "yt-dlp"
+	ToolFFmpeg      ToolName = "ffmpeg"
+	ToolFFprobe     ToolName = "ffprobe"
+	ToolPDFToText   ToolName = "pdftotext"
+	ToolOCRMyPDF    ToolName = "ocrmypdf"
+	ToolTesseract   ToolName = "tesseract"
+	ToolChromium    ToolName = "chromium"
+	ToolTrafilatura ToolName = "trafilatura"
 )
 
 // ToolSource describes where a tool path was found.
@@ -27,6 +28,7 @@ const (
 	SourcePATH              ToolSource = "path"
 	SourceRodManagedCache   ToolSource = "rod_managed_cache"
 	SourceCommonInstallPath ToolSource = "common_install_path"
+	SourceMothVenv          ToolSource = "moth_venv"
 )
 
 // ToolState is the doctor status for one external dependency.

@@ -17,6 +17,8 @@ func installHints(name ToolName, platform Platform, missingLanguages []string) [
 		return tesseractHints(osName, missingLanguages)
 	case ToolChromium:
 		return chromiumHints(osName)
+	case ToolTrafilatura:
+		return trafilaturaHints()
 	}
 	return []string{"install the missing tool with apt, dnf, snap, nix, brew, winget, scoop, choco, or --tools-dir"}
 }
@@ -90,4 +92,10 @@ func chromiumHints(osName string) []string {
 		return []string{"install Chromium, Chrome, or Edge with winget, scoop, or choco, or set ROD_BROWSER_BIN"}
 	}
 	return []string{"install chromium, google-chrome, or edge with apt, dnf, snap, or nix, or set ROD_BROWSER_BIN"}
+}
+
+func trafilaturaHints() []string {
+	return []string{
+		"install Python 3 and Trafilatura with uv, a venv, or pip, or set MOTH_TRAFILATURA_PYTHON",
+	}
 }
