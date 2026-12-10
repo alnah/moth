@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	goruntime "runtime"
 	"slices"
 	"testing"
 
@@ -25,7 +26,7 @@ func TestDefaultSeccompProfileWritesStableOwnerOnlyFile(t *testing.T) {
 	if err != nil {
 		t.Fatalf("stat seccomp profile: %v", err)
 	}
-	if info.Mode().Perm() != 0o600 {
+	if goruntime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
 		t.Fatalf("seccomp mode = %o, want 600", info.Mode().Perm())
 	}
 	data, err := os.ReadFile(path) //nolint:gosec // Test path is under t.TempDir.
@@ -74,7 +75,8 @@ func TestContainerLauncherUsesDefaultSeccompProfile(t *testing.T) {
 			t.Fatalf("security opts = %#v, want %q", spec.SecurityOpts, "seccomp="+seccompPath)
 		}
 	}
-	if info, err := os.Stat(seccompPath); err != nil || info.Mode().Perm() != 0o600 {
+	if info, err := os.Stat(seccompPath); err != nil ||
+		(goruntime.GOOS != "windows" && info.Mode().Perm() != 0o600) {
 		t.Fatalf("default seccomp stat = %#v, %v", info, err)
 	}
 }
