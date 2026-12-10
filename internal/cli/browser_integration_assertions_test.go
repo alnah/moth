@@ -27,7 +27,7 @@ func requireCommandSuccess(t *testing.T, action string, result commandResult) {
 func startRealBrowser(t *testing.T, env *browserIntegrationEnv) realBrowser {
 	t.Helper()
 
-	started := env.run(t, "browser", "start", "--local", "--pretty")
+	started := env.run(t, "browser", "session", "start", "--scope", "local", "--pretty")
 	requireCommandSuccess(t, "browser start", started)
 	status := decodeJSON[browserStatusEnvelope](t, started.Stdout)
 	if status.Type != "browser_status" || status.Status.Status != "running" {

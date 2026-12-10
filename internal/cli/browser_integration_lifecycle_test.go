@@ -17,7 +17,7 @@ func TestBrowserCLIRealLifecycle(t *testing.T) {
 	server := newIntegrationPageServer(t)
 	browser := startRealBrowser(t, env)
 
-	current := env.run(t, "browser", "status", "--local", "--pretty")
+	current := env.run(t, "browser", "session", "status", "--scope", "local", "--pretty")
 	requireCommandSuccess(t, "browser status", current)
 	currentStatus := decodeJSON[browserStatusEnvelope](t, current.Stdout)
 	if currentStatus.Status.Status != "running" || currentStatus.Status.ChromePID != browser.State.ChromePID {
@@ -32,14 +32,14 @@ func TestBrowserCLIRealLifecycle(t *testing.T) {
 	}
 
 	pageURL := server.URL + "/page"
-	opened := env.run(t, "browser", "open", pageURL, "--pretty")
+	opened := env.run(t, "browser", "page", "open", pageURL, "--pretty")
 	requireCommandSuccess(t, "browser open", opened)
 	page := decodeJSON[browserPageEnvelope](t, opened.Stdout)
 	if page.Page.Title != "Moth integration page" || !page.Page.Active {
 		t.Fatalf("browser open page = %#v, want active integration page", page.Page)
 	}
 
-	pages := env.run(t, "browser", "pages", "--pretty")
+	pages := env.run(t, "browser", "page", "list", "--pretty")
 	requireCommandSuccess(t, "browser pages", pages)
 	pagesDocument := decodeJSON[browserPagesEnvelope](t, pages.Stdout)
 	if len(pagesDocument.Pages) != 1 || !pagesDocument.Pages[0].Active {
@@ -47,12 +47,12 @@ func TestBrowserCLIRealLifecycle(t *testing.T) {
 	}
 
 	screenshotPath := filepath.Join(env.Work, "page.png")
-	screenshot := env.run(t, "browser", "screenshot", pageURL, screenshotPath, "--pretty")
+	screenshot := env.run(t, "browser", "capture", "screenshot", pageURL, "--output-file", screenshotPath, "--pretty")
 	requireCommandSuccess(t, "browser screenshot", screenshot)
 	assertNonEmptyFile(t, screenshotPath)
 
 	pdfPath := filepath.Join(env.Work, "page.pdf")
-	pdf := env.run(t, "browser", "pdf", pageURL, pdfPath, "--pretty")
+	pdf := env.run(t, "browser", "capture", "pdf", pageURL, "--output-file", pdfPath, "--pretty")
 	requireCommandSuccess(t, "browser pdf", pdf)
 	assertFilePrefix(t, pdfPath, "%PDF")
 
@@ -77,7 +77,7 @@ func TestBrowserStopClosesOwnedChrome(t *testing.T) {
 	env.requireBrowser(t)
 	browser := startRealBrowser(t, env)
 
-	stopped := env.run(t, "browser", "stop", "--local", "--pretty")
+	stopped := env.run(t, "browser", "session", "stop", "--scope", "local", "--pretty")
 	requireCommandSuccess(t, "browser stop", stopped)
 	stopDocument := decodeJSON[browserStatusEnvelope](t, stopped.Stdout)
 	if stopDocument.Status.Status != "stopped" || !stopDocument.Status.Owned {
@@ -93,7 +93,7 @@ func TestBrowserStopClosesOwnedChrome(t *testing.T) {
 	if current.PID != browser.Runtime.PID {
 		t.Fatalf("daemon pid after browser stop = %d, want %d", current.PID, browser.Runtime.PID)
 	}
-	status := env.run(t, "browser", "status", "--local", "--pretty")
+	status := env.run(t, "browser", "session", "status", "--scope", "local", "--pretty")
 	requireCommandSuccess(t, "browser status after stop", status)
 	statusDocument := decodeJSON[browserStatusEnvelope](t, status.Stdout)
 	if statusDocument.Status.Status != "missing" {

@@ -126,7 +126,11 @@ func TestConfigMaxBytesAppliesToBoundedAcquisitionCommands(t *testing.T) {
 		},
 		{
 			name: "browser screenshot",
-			args: []string{"--config", configPath, "browser", "screenshot", "https://example.test", "shot.png"},
+			args: []string{
+				"--config", configPath,
+				"browser", "capture", "screenshot", "https://example.test",
+				"--output-file", "shot.png",
+			},
 			assert: func(t *testing.T, harness *commandHarness) {
 				t.Helper()
 				want := browser.ScreenshotRequest{URL: "https://example.test", Path: "shot.png", MaxBytes: 8192}
@@ -137,7 +141,11 @@ func TestConfigMaxBytesAppliesToBoundedAcquisitionCommands(t *testing.T) {
 		},
 		{
 			name: "browser pdf",
-			args: []string{"--config", configPath, "browser", "pdf", "https://example.test", "page.pdf"},
+			args: []string{
+				"--config", configPath,
+				"browser", "capture", "pdf", "https://example.test",
+				"--output-file", "page.pdf",
+			},
 			assert: func(t *testing.T, harness *commandHarness) {
 				t.Helper()
 				want := browser.PDFRequest{URL: "https://example.test", Path: "page.pdf", MaxBytes: 8192}

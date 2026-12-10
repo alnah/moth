@@ -17,7 +17,7 @@ func TestPersistentBrowserServiceCommandsRouteRequestsAndRenderStatusJSON(t *tes
 	}{
 		{
 			name:       "start local visible browser",
-			args:       []string{"browser", "start", "--show", "--local"},
+			args:       []string{"browser", "session", "start", "--show", "--scope", "local"},
 			wantStatus: "running",
 			assert: func(t *testing.T, fake *fakeBrowser) {
 				t.Helper()
@@ -28,7 +28,7 @@ func TestPersistentBrowserServiceCommandsRouteRequestsAndRenderStatusJSON(t *tes
 		},
 		{
 			name:       "status global browser",
-			args:       []string{"browser", "status", "--global"},
+			args:       []string{"browser", "session", "status", "--scope", "global"},
 			wantStatus: "running",
 			assert: func(t *testing.T, fake *fakeBrowser) {
 				t.Helper()
@@ -39,7 +39,7 @@ func TestPersistentBrowserServiceCommandsRouteRequestsAndRenderStatusJSON(t *tes
 		},
 		{
 			name:       "stop auto browser",
-			args:       []string{"browser", "stop"},
+			args:       []string{"browser", "session", "stop"},
 			wantStatus: "stopped",
 			assert: func(t *testing.T, fake *fakeBrowser) {
 				t.Helper()
@@ -50,7 +50,7 @@ func TestPersistentBrowserServiceCommandsRouteRequestsAndRenderStatusJSON(t *tes
 		},
 		{
 			name:       "connect external browser",
-			args:       []string{"browser", "connect", "127.0.0.1:9222", "--local"},
+			args:       []string{"browser", "session", "connect", "127.0.0.1:9222", "--scope", "local"},
 			wantStatus: "running",
 			assert: func(t *testing.T, fake *fakeBrowser) {
 				t.Helper()
@@ -80,7 +80,7 @@ func TestBrowserStatusRendersMissingAndStaleStateAsSuccessfulJSON(t *testing.T) 
 			harness := newCommandHarness()
 			harness.browser.statusResponse = browser.BrowserStatus{Status: status, Scope: "local"}
 
-			stdout, stderr, err := harness.execute("browser", "status", "--local")
+			stdout, stderr, err := harness.execute("browser", "session", "status", "--scope", "local")
 			if err != nil {
 				t.Fatalf("execute browser status with %s state: %v\nstderr: %s", status, err, stderr)
 			}
@@ -94,15 +94,15 @@ func TestPersistentBrowserPageCommandsRenderStateErrorAsOneStableJSONDocument(t 
 		name string
 		args []string
 	}{
-		{name: "open", args: []string{"browser", "open", "https://example.test"}},
-		{name: "pages", args: []string{"browser", "pages"}},
-		{name: "page", args: []string{"browser", "page", "page-1"}},
-		{name: "close-page", args: []string{"browser", "close-page", "page-1"}},
-		{name: "click", args: []string{"browser", "click", "button"}},
-		{name: "input", args: []string{"browser", "input", "textarea", "hello"}},
-		{name: "wait", args: []string{"browser", "wait", "main.ready"}},
-		{name: "ax-tree", args: []string{"browser", "ax-tree"}},
-		{name: "challenge", args: []string{"browser", "challenge"}},
+		{name: "open", args: []string{"browser", "page", "open", "https://example.test"}},
+		{name: "pages", args: []string{"browser", "page", "list"}},
+		{name: "page", args: []string{"browser", "page", "select", "page-1"}},
+		{name: "close-page", args: []string{"browser", "page", "close", "page-1"}},
+		{name: "click", args: []string{"browser", "interact", "click", "button"}},
+		{name: "input", args: []string{"browser", "interact", "type", "textarea", "hello"}},
+		{name: "wait", args: []string{"browser", "interact", "wait", "main.ready"}},
+		{name: "ax-tree", args: []string{"browser", "inspect", "accessibility"}},
+		{name: "challenge", args: []string{"browser", "inspect", "challenge"}},
 	}
 
 	for _, tt := range tests {

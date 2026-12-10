@@ -11,9 +11,9 @@ import (
 func TestBrowserStartAcceptsProfileFlag(t *testing.T) {
 	harness := newCommandHarness()
 
-	stdout, stderr, err := harness.execute("browser", "start", "--profile", "research", "--local")
+	stdout, stderr, err := harness.execute("browser", "session", "start", "--profile", "research", "--scope", "local")
 	if err != nil {
-		t.Fatalf("browser start --profile error = %v\nstderr: %s", err, stderr)
+		t.Fatalf("browser session start --profile error = %v\nstderr: %s", err, stderr)
 	}
 	if stdout == "" {
 		t.Fatal("browser start --profile stdout = empty, want status JSON")
@@ -29,9 +29,9 @@ func TestBrowserStartAcceptsProfileFlag(t *testing.T) {
 func TestBrowserOpenRoutesProfileFlag(t *testing.T) {
 	harness := newCommandHarness()
 
-	stdout, stderr, err := harness.execute("browser", "open", "https://example.test", "--profile", "research")
+	stdout, stderr, err := harness.execute("browser", "page", "open", "https://example.test", "--profile", "research")
 	if err != nil {
-		t.Fatalf("browser open --profile error = %v\nstderr: %s", err, stderr)
+		t.Fatalf("browser page open --profile error = %v\nstderr: %s", err, stderr)
 	}
 	if stdout == "" {
 		t.Fatal("browser open --profile stdout = empty, want page JSON")
@@ -49,7 +49,7 @@ func TestBrowserProfileFlagAcceptedByLifecycleCommands(t *testing.T) {
 	}{
 		{
 			name: "stop",
-			args: []string{"browser", "stop", "--profile", "research", "--local"},
+			args: []string{"browser", "session", "stop", "--profile", "research", "--scope", "local"},
 			expect: func(t *testing.T, fake *fakeBrowser) {
 				t.Helper()
 				if fake.stop.Profile != "research" {
@@ -59,7 +59,7 @@ func TestBrowserProfileFlagAcceptedByLifecycleCommands(t *testing.T) {
 		},
 		{
 			name: "status",
-			args: []string{"browser", "status", "--profile", "research", "--local"},
+			args: []string{"browser", "session", "status", "--profile", "research", "--scope", "local"},
 			expect: func(t *testing.T, fake *fakeBrowser) {
 				t.Helper()
 				if fake.status.Profile != "research" {
@@ -69,7 +69,7 @@ func TestBrowserProfileFlagAcceptedByLifecycleCommands(t *testing.T) {
 		},
 		{
 			name: "prune",
-			args: []string{"browser", "prune", "--profile", "research", "--dry-run"},
+			args: []string{"browser", "maintenance", "prune", "--profile", "research", "--dry-run"},
 			expect: func(t *testing.T, fake *fakeBrowser) {
 				t.Helper()
 				if fake.pruneOptions.Profile != "research" {
@@ -104,8 +104,18 @@ func TestPhase3HostIsolationIsConfigOnly(t *testing.T) {
 
 	t.Run("commands expose no security override flags", func(t *testing.T) {
 		root := NewRootCommand(defaultTestDependencies())
-		browser := findChildCommand(t, root, "browser")
-		commands := []*cobra.Command{root, browser, findChildCommand(t, browser, "start")}
+		commands := []*cobra.Command{root}
+		for _, path := range [][]string{
+			{"browser"},
+			{"browser", "session"},
+			{"browser", "session", "start"},
+		} {
+			command, _, err := root.Find(path)
+			if err != nil {
+				t.Fatalf("find command %v: %v", path, err)
+			}
+			commands = append(commands, command)
+		}
 
 		for _, command := range commands {
 			for _, flag := range []string{"isolation", "approve", "no-sandbox"} {
@@ -122,17 +132,21 @@ func TestBrowserCommandsDoNotExposeForbiddenSecurityFlags(t *testing.T) {
 	browser := findChildCommand(t, root, "browser")
 
 	commands := []*cobra.Command{root, browser}
-	for _, name := range []string{
-		"start",
-		"stop",
-		"status",
-		"connect",
-		"open",
-		"click",
-		"input",
-		"download",
+	for _, path := range [][]string{
+		{"session", "start"},
+		{"session", "stop"},
+		{"session", "status"},
+		{"session", "connect"},
+		{"page", "open"},
+		{"interact", "click"},
+		{"interact", "type"},
+		{"capture", "download"},
 	} {
-		commands = append(commands, findChildCommand(t, browser, name))
+		parent := browser
+		for _, name := range path {
+			parent = findChildCommand(t, parent, name)
+		}
+		commands = append(commands, parent)
 	}
 
 	for _, command := range commands {

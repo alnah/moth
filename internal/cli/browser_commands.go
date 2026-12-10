@@ -9,146 +9,196 @@ import (
 	"github.com/alnah/moth/internal/browser"
 )
 
+const (
+	browserScopeAuto   = "auto"
+	browserScopeLocal  = "local"
+	browserScopeGlobal = "global"
+)
+
 type browserSessionFlags struct {
 	Profile string
 	Session string
 	PageID  string
 }
 
-type browserScopeFlags struct {
-	Scope   string
-	Profile string
-}
+func addBrowserCommand(root *cobra.Command, rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) {
+	browserCmd := newCommandGroup("browser", "Run browser operations")
 
-func addBrowserCommand(root *cobra.Command, rootOptions *rootFlags, deps *Dependencies) {
-	browserCmd := &cobra.Command{Use: "browser", Short: "Run browser operations"}
-	browserCmd.AddCommand(
-		newBrowserStartCommand(rootOptions, deps),
-		newBrowserStopCommand(rootOptions, deps),
-		newBrowserStatusCommand(rootOptions, deps),
-		newBrowserConnectCommand(rootOptions, deps),
-		newBrowserOpenCommand(rootOptions, deps),
-		newBrowserPagesCommand(rootOptions, deps),
-		newBrowserPageCommand(rootOptions, deps),
-		newBrowserClosePageCommand(rootOptions, deps),
-		newBrowserClickCommand(rootOptions, deps),
-		newBrowserInputCommand(rootOptions, deps),
-		newBrowserWaitCommand(rootOptions, deps),
-		newBrowserScreenshotCommand(rootOptions, deps),
-		newBrowserPDFCommand(rootOptions, deps),
-		newBrowserDownloadCommand(rootOptions, deps),
-		newBrowserMetadataCommand(rootOptions, deps),
-		newBrowserAXTreeCommand(rootOptions, deps),
-		newBrowserChallengeCommand(rootOptions, deps),
-		newBrowserPruneCommand(rootOptions, deps),
-		newBrowserReapCommand(rootOptions, deps),
+	sessionCmd := newCommandGroup("session", "Manage the persistent browser session")
+	sessionCmd.AddCommand(
+		newBrowserSessionStartCommand(rootOptions, deps, catalog),
+		newBrowserSessionStopCommand(rootOptions, deps, catalog),
+		newBrowserSessionStatusCommand(rootOptions, deps, catalog),
+		newBrowserSessionConnectCommand(rootOptions, deps, catalog),
 	)
+
+	pageCmd := newCommandGroup("page", "Manage browser pages")
+	pageCmd.AddCommand(
+		newBrowserPageOpenCommand(rootOptions, deps, catalog),
+		newBrowserPageListCommand(rootOptions, deps, catalog),
+		newBrowserPageSelectCommand(rootOptions, deps, catalog),
+		newBrowserPageCloseCommand(rootOptions, deps, catalog),
+	)
+
+	interactCmd := newCommandGroup("interact", "Interact with browser elements")
+	interactCmd.AddCommand(
+		newBrowserInteractClickCommand(rootOptions, deps, catalog),
+		newBrowserInteractTypeCommand(rootOptions, deps, catalog),
+		newBrowserInteractWaitCommand(rootOptions, deps, catalog),
+	)
+
+	captureCmd := newCommandGroup("capture", "Capture browser artifacts")
+	captureCmd.AddCommand(
+		newBrowserCaptureScreenshotCommand(rootOptions, deps, catalog),
+		newBrowserCapturePDFCommand(rootOptions, deps, catalog),
+		newBrowserCaptureDownloadCommand(rootOptions, deps, catalog),
+	)
+
+	inspectCmd := newCommandGroup("inspect", "Inspect browser state")
+	inspectCmd.AddCommand(
+		newBrowserInspectAccessibilityCommand(rootOptions, deps, catalog),
+		newBrowserInspectChallengeCommand(rootOptions, deps, catalog),
+		newBrowserInspectMetadataCommand(rootOptions, deps, catalog),
+	)
+
+	maintenanceCmd := newCommandGroup("maintenance", "Maintain browser state")
+	maintenanceCmd.AddCommand(
+		newBrowserMaintenancePruneCommand(rootOptions, deps, catalog),
+		newBrowserMaintenanceReapCommand(rootOptions, deps, catalog),
+	)
+
+	browserCmd.AddCommand(sessionCmd, pageCmd, interactCmd, captureCmd, inspectCmd, maintenanceCmd)
 	root.AddCommand(browserCmd)
 }
 
-func newBrowserStartCommand(rootOptions *rootFlags, deps *Dependencies) *cobra.Command {
-	flags := browserScopeFlags{Scope: "auto"}
+func newBrowserSessionStartCommand(rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) *cobra.Command {
+	var profile string
+	scope := browserScopeAuto
 	show := false
 	cmd := &cobra.Command{
 		Use:   "start",
 		Short: "Start a persistent browser",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) != 0 {
-				return newInvalidArgumentsError(errors.New("browser start accepts no positional arguments"))
+				return newInvalidArgumentsError(errors.New("browser session start accepts no positional arguments"))
+			}
+			if err := validateBrowserScope(scope); err != nil {
+				return err
 			}
 			ctx, cancel := commandContext(cmd, rootOptions)
 			defer cancel()
 			status, err := deps.Browser.Start(ctx, browser.StartRequest{
-				Scope: flags.Scope, Profile: flags.Profile, Show: show,
+				Scope: scope, Profile: profile, Show: show,
 			})
 			if err != nil {
-				return fmt.Errorf("browser start: %w", err)
+				return fmt.Errorf("browser session start: %w", err)
 			}
 			return renderResult(cmd, rootOptions.Output, browserStatusResult(status))
 		},
 	}
+	addBrowserScopeFlag(cmd, &scope)
+	cmd.Flags().StringVar(&profile, "profile", "", "browser profile")
 	cmd.Flags().BoolVar(&show, "show", false, "show browser window")
-	addBrowserScopeFlags(cmd, &flags)
-	addBrowserProfileFlag(cmd, &flags)
+	attachCommandSpec(catalog, cmd, newBrowserCommandSpec("browser.session.start"))
 	return cmd
 }
 
-func newBrowserStopCommand(rootOptions *rootFlags, deps *Dependencies) *cobra.Command {
-	flags := browserScopeFlags{Scope: "auto"}
+func newBrowserSessionStopCommand(rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) *cobra.Command {
+	var profile string
+	var dryRun bool
+	scope := browserScopeAuto
 	cmd := &cobra.Command{
 		Use:   "stop",
 		Short: "Stop a persistent browser",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) != 0 {
-				return newInvalidArgumentsError(errors.New("browser stop accepts no positional arguments"))
+				return newInvalidArgumentsError(errors.New("browser session stop accepts no positional arguments"))
+			}
+			if err := validateBrowserScope(scope); err != nil {
+				return err
 			}
 			ctx, cancel := commandContext(cmd, rootOptions)
 			defer cancel()
-			status, err := deps.Browser.Stop(ctx, browser.StopRequest{Scope: flags.Scope, Profile: flags.Profile})
+			status, err := deps.Browser.Stop(ctx, browser.StopRequest{Scope: scope, Profile: profile})
 			if err != nil {
-				return fmt.Errorf("browser stop: %w", err)
+				return fmt.Errorf("browser session stop: %w", err)
 			}
 			return renderResult(cmd, rootOptions.Output, browserStatusResult(status))
 		},
 	}
-	addBrowserScopeFlags(cmd, &flags)
-	addBrowserProfileFlag(cmd, &flags)
+	addBrowserScopeFlag(cmd, &scope)
+	cmd.Flags().StringVar(&profile, "profile", "", "browser profile")
+	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "report decisions without changing state")
+	attachCommandSpec(catalog, cmd, newBrowserCommandSpec("browser.session.stop"))
 	return cmd
 }
 
-func newBrowserStatusCommand(rootOptions *rootFlags, deps *Dependencies) *cobra.Command {
-	flags := browserScopeFlags{Scope: "auto"}
+func newBrowserSessionStatusCommand(rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) *cobra.Command {
+	var profile string
+	scope := browserScopeAuto
 	cmd := &cobra.Command{
 		Use:   "status",
 		Short: "Show persistent browser status",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) != 0 {
-				return newInvalidArgumentsError(errors.New("browser status accepts no positional arguments"))
+				return newInvalidArgumentsError(errors.New("browser session status accepts no positional arguments"))
+			}
+			if err := validateBrowserScope(scope); err != nil {
+				return err
 			}
 			ctx, cancel := commandContext(cmd, rootOptions)
 			defer cancel()
-			status, err := deps.Browser.Status(ctx, browser.StatusRequest{Scope: flags.Scope, Profile: flags.Profile})
+			status, err := deps.Browser.Status(ctx, browser.StatusRequest{Scope: scope, Profile: profile})
 			if err != nil {
-				return fmt.Errorf("browser status: %w", err)
+				return fmt.Errorf("browser session status: %w", err)
 			}
 			return renderResult(cmd, rootOptions.Output, browserStatusResult(status))
 		},
 	}
-	addBrowserScopeFlags(cmd, &flags)
-	addBrowserProfileFlag(cmd, &flags)
+	addBrowserScopeFlag(cmd, &scope)
+	cmd.Flags().StringVar(&profile, "profile", "", "browser profile")
+	attachCommandSpec(catalog, cmd, newBrowserCommandSpec("browser.session.status"))
 	return cmd
 }
 
-func newBrowserConnectCommand(rootOptions *rootFlags, deps *Dependencies) *cobra.Command {
-	flags := browserScopeFlags{Scope: "auto"}
+func newBrowserSessionConnectCommand(rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) *cobra.Command {
+	scope := browserScopeAuto
 	cmd := &cobra.Command{
 		Use:   "connect <host:port>",
 		Short: "Connect to an external browser",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) != 1 {
-				return newInvalidArgumentsError(errors.New("browser connect accepts exactly one host:port"))
+				return newInvalidArgumentsError(errors.New("browser session connect accepts exactly one host:port"))
+			}
+			if err := validateBrowserScope(scope); err != nil {
+				return err
 			}
 			ctx, cancel := commandContext(cmd, rootOptions)
 			defer cancel()
-			status, err := deps.Browser.Connect(ctx, browser.ConnectRequest{Scope: flags.Scope, HostPort: args[0]})
+			status, err := deps.Browser.Connect(ctx, browser.ConnectRequest{Scope: scope, HostPort: args[0]})
 			if err != nil {
-				return fmt.Errorf("browser connect: %w", err)
+				return fmt.Errorf("browser session connect: %w", err)
 			}
 			return renderResult(cmd, rootOptions.Output, browserStatusResult(status))
 		},
 	}
-	addBrowserScopeFlags(cmd, &flags)
+	addBrowserScopeFlag(cmd, &scope)
+	attachCommandSpec(catalog, cmd, newBrowserCommandSpec("browser.session.connect"))
 	return cmd
 }
 
-func newBrowserOpenCommand(rootOptions *rootFlags, deps *Dependencies) *cobra.Command {
+func newBrowserPageOpenCommand(rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) *cobra.Command {
 	flags := browserSessionFlags{}
+	scope := browserScopeAuto
 	cmd := &cobra.Command{
 		Use:   "open <url>",
 		Short: "Open a persistent browser page",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) != 1 {
-				return newInvalidArgumentsError(errors.New("browser open accepts exactly one URL"))
+				return newInvalidArgumentsError(errors.New("browser page open accepts exactly one URL"))
+			}
+			if err := validateBrowserScope(scope); err != nil {
+				return err
 			}
 			ctx, cancel := commandContext(cmd, rootOptions)
 			defer cancel()
@@ -158,23 +208,29 @@ func newBrowserOpenCommand(rootOptions *rootFlags, deps *Dependencies) *cobra.Co
 				SessionName: flags.Session,
 			})
 			if err != nil {
-				return fmt.Errorf("browser open: %w", err)
+				return fmt.Errorf("browser page open: %w", err)
 			}
 			return renderResult(cmd, rootOptions.Output, browserPageResult(page))
 		},
 	}
+	addBrowserScopeFlag(cmd, &scope)
 	addBrowserSessionFlags(cmd, &flags)
+	attachCommandSpec(catalog, cmd, newBrowserCommandSpec("browser.page.open"))
 	return cmd
 }
 
-func newBrowserPagesCommand(rootOptions *rootFlags, deps *Dependencies) *cobra.Command {
+func newBrowserPageListCommand(rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) *cobra.Command {
 	flags := browserSessionFlags{}
+	scope := browserScopeAuto
 	cmd := &cobra.Command{
-		Use:   "pages",
+		Use:   "list",
 		Short: "List browser pages",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) != 0 {
-				return newInvalidArgumentsError(errors.New("browser pages accepts no positional arguments"))
+				return newInvalidArgumentsError(errors.New("browser page list accepts no positional arguments"))
+			}
+			if err := validateBrowserScope(scope); err != nil {
+				return err
 			}
 			ctx, cancel := commandContext(cmd, rootOptions)
 			defer cancel()
@@ -183,124 +239,140 @@ func newBrowserPagesCommand(rootOptions *rootFlags, deps *Dependencies) *cobra.C
 				SessionName: flags.Session,
 			})
 			if err != nil {
-				return fmt.Errorf("browser pages: %w", err)
+				return fmt.Errorf("browser page list: %w", err)
 			}
 			return renderResult(cmd, rootOptions.Output, browserPagesResult(pages))
 		},
 	}
+	addBrowserScopeFlag(cmd, &scope)
 	addBrowserSessionFlags(cmd, &flags)
+	attachCommandSpec(catalog, cmd, newBrowserCommandSpec("browser.page.list"))
 	return cmd
 }
 
-func newBrowserPageCommand(rootOptions *rootFlags, deps *Dependencies) *cobra.Command {
+func newBrowserPageSelectCommand(rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) *cobra.Command {
 	flags := browserSessionFlags{}
+	scope := browserScopeAuto
 	cmd := &cobra.Command{
-		Use:   "page <page-id>",
-		Short: "Select a browser page",
+		Use:   "select <page-id>",
+		Short: "Select the active browser page",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) != 1 {
-				return newInvalidArgumentsError(errors.New("browser page accepts exactly one page ID"))
+				return newInvalidArgumentsError(errors.New("browser page select accepts exactly one page ID"))
+			}
+			if err := validateBrowserScope(scope); err != nil {
+				return err
 			}
 			ctx, cancel := commandContext(cmd, rootOptions)
 			defer cancel()
 			page, err := deps.Browser.SwitchPage(ctx, pageSelection(flags, args[0]))
 			if err != nil {
-				return fmt.Errorf("browser page: %w", err)
+				return fmt.Errorf("browser page select: %w", err)
 			}
 			return renderResult(cmd, rootOptions.Output, browserPageResult(page))
 		},
 	}
+	addBrowserScopeFlag(cmd, &scope)
 	addBrowserSessionFlags(cmd, &flags)
+	attachCommandSpec(catalog, cmd, newBrowserCommandSpec("browser.page.select"))
 	return cmd
 }
 
-func newBrowserClosePageCommand(rootOptions *rootFlags, deps *Dependencies) *cobra.Command {
+func newBrowserPageCloseCommand(rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) *cobra.Command {
 	flags := browserSessionFlags{}
+	var dryRun bool
+	scope := browserScopeAuto
 	cmd := &cobra.Command{
-		Use:   "close-page [page-id]",
+		Use:   "close <page-id>",
 		Short: "Close a browser page",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if len(args) > 1 {
-				return newInvalidArgumentsError(errors.New("browser close-page accepts at most one page ID"))
+			if len(args) != 1 {
+				return newInvalidArgumentsError(errors.New("browser page close accepts exactly one page ID"))
 			}
-			pageID := flags.PageID
-			if len(args) == 1 {
-				pageID = args[0]
+			if err := validateBrowserScope(scope); err != nil {
+				return err
 			}
 			ctx, cancel := commandContext(cmd, rootOptions)
 			defer cancel()
-			if err := deps.Browser.ClosePage(ctx, pageSelection(flags, pageID)); err != nil {
-				return fmt.Errorf("browser close-page: %w", err)
+			if err := deps.Browser.ClosePage(ctx, pageSelection(flags, args[0])); err != nil {
+				return fmt.Errorf("browser page close: %w", err)
 			}
 			return renderResult(cmd, rootOptions.Output, browserOperationResult())
 		},
 	}
-	addBrowserPageFlags(cmd, &flags)
+	addBrowserScopeFlag(cmd, &scope)
+	addBrowserSessionFlags(cmd, &flags)
+	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "report decisions without changing state")
+	attachCommandSpec(catalog, cmd, newBrowserCommandSpec("browser.page.close"))
 	return cmd
 }
 
-func newBrowserClickCommand(rootOptions *rootFlags, deps *Dependencies) *cobra.Command {
-	flags := browserSessionFlags{}
+func newBrowserInteractClickCommand(rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) *cobra.Command {
+	var pageID string
+	var host string
 	cmd := &cobra.Command{
 		Use:   "click <selector>",
 		Short: "Click a browser element",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) != 1 {
-				return newInvalidArgumentsError(errors.New("browser click accepts exactly one selector"))
+				return newInvalidArgumentsError(errors.New("browser interact click accepts exactly one selector"))
 			}
 			ctx, cancel := commandContext(cmd, rootOptions)
 			defer cancel()
 			if err := deps.Browser.Click(ctx, browser.InteractionRequest{
-				ProfileName: flags.Profile,
-				SessionName: flags.Session,
-				PageID:      flags.PageID,
-				Selector:    args[0],
+				PageID:   pageID,
+				Selector: args[0],
+				Host:     host,
 			}); err != nil {
-				return fmt.Errorf("browser click: %w", err)
+				return fmt.Errorf("browser interact click: %w", err)
 			}
 			return renderResult(cmd, rootOptions.Output, browserOperationResult())
 		},
 	}
-	addBrowserPageFlags(cmd, &flags)
+	addBrowserPageIDFlag(cmd, &pageID)
+	addBrowserHostFlag(cmd, &host)
+	attachCommandSpec(catalog, cmd, newBrowserCommandSpec("browser.interact.click"))
 	return cmd
 }
 
-func newBrowserInputCommand(rootOptions *rootFlags, deps *Dependencies) *cobra.Command {
-	flags := browserSessionFlags{}
+func newBrowserInteractTypeCommand(rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) *cobra.Command {
+	var pageID string
+	var host string
 	cmd := &cobra.Command{
-		Use:   "input <selector> <text>",
+		Use:   "type <selector> <text>",
 		Short: "Type text into a browser element",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) != 2 {
-				return newInvalidArgumentsError(errors.New("browser input accepts selector and text"))
+				return newInvalidArgumentsError(errors.New("browser interact type accepts selector and text"))
 			}
 			ctx, cancel := commandContext(cmd, rootOptions)
 			defer cancel()
 			if err := deps.Browser.Input(ctx, browser.InputRequest{
-				ProfileName: flags.Profile,
-				SessionName: flags.Session,
-				PageID:      flags.PageID,
-				Selector:    args[0],
-				Text:        args[1],
+				PageID:   pageID,
+				Selector: args[0],
+				Text:     args[1],
+				Host:     host,
 			}); err != nil {
-				return fmt.Errorf("browser input: %w", err)
+				return fmt.Errorf("browser interact type: %w", err)
 			}
 			return renderResult(cmd, rootOptions.Output, browserOperationResult())
 		},
 	}
-	addBrowserPageFlags(cmd, &flags)
+	addBrowserPageIDFlag(cmd, &pageID)
+	addBrowserHostFlag(cmd, &host)
+	attachCommandSpec(catalog, cmd, newBrowserCommandSpec("browser.interact.type"))
 	return cmd
 }
 
-func newBrowserWaitCommand(rootOptions *rootFlags, deps *Dependencies) *cobra.Command {
-	flags := browserSessionFlags{}
+func newBrowserInteractWaitCommand(rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) *cobra.Command {
+	var pageID string
 	state := string(browser.WaitAttached)
 	cmd := &cobra.Command{
 		Use:   "wait <selector>",
 		Short: "Wait for a browser selector",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) != 1 {
-				return newInvalidArgumentsError(errors.New("browser wait accepts exactly one selector"))
+				return newInvalidArgumentsError(errors.New("browser interact wait accepts exactly one selector"))
 			}
 			waitState := browser.WaitState(state)
 			if waitState != browser.WaitAttached && waitState != browser.WaitVisible {
@@ -309,190 +381,23 @@ func newBrowserWaitCommand(rootOptions *rootFlags, deps *Dependencies) *cobra.Co
 			ctx, cancel := commandContext(cmd, rootOptions)
 			defer cancel()
 			if err := deps.Browser.Wait(ctx, browser.WaitRequest{
-				ProfileName: flags.Profile,
-				SessionName: flags.Session,
-				PageID:      flags.PageID,
-				Selector:    args[0],
-				State:       waitState,
+				PageID:   pageID,
+				Selector: args[0],
+				State:    waitState,
 			}); err != nil {
-				return fmt.Errorf("browser wait: %w", err)
+				return fmt.Errorf("browser interact wait: %w", err)
 			}
 			return renderResult(cmd, rootOptions.Output, browserOperationResult())
 		},
 	}
 	cmd.Flags().StringVar(&state, "state", state, "wait state")
-	addBrowserPageFlags(cmd, &flags)
+	addBrowserPageIDFlag(cmd, &pageID)
+	attachCommandSpec(catalog, cmd, newBrowserCommandSpec("browser.interact.wait"))
 	return cmd
 }
 
-func newBrowserMetadataCommand(rootOptions *rootFlags, deps *Dependencies) *cobra.Command {
-	maxHeaderBytes := 0
-	cmd := &cobra.Command{
-		Use:   "metadata <url>",
-		Short: "Capture response metadata",
-		RunE: func(cmd *cobra.Command, args []string) error {
-			if len(args) != 1 {
-				return newInvalidArgumentsError(errors.New("browser metadata accepts exactly one URL"))
-			}
-			ctx, cancel := commandContext(cmd, rootOptions)
-			defer cancel()
-			metadata, err := deps.Browser.ResponseMetadata(ctx, browser.ResponseMetadataRequest{
-				URL:            args[0],
-				MaxHeaderBytes: maxHeaderBytes,
-			})
-			if err != nil {
-				return fmt.Errorf("browser metadata: %w", err)
-			}
-			return renderResult(cmd, rootOptions.Output, browserMetadataResult(metadata))
-		},
-	}
-	cmd.Flags().IntVar(&maxHeaderBytes, "max-header-bytes", 0, "maximum header bytes")
-	return cmd
-}
-
-func newBrowserAXTreeCommand(rootOptions *rootFlags, deps *Dependencies) *cobra.Command {
-	flags := browserSessionFlags{}
-	maxDepth := 0
-	cmd := &cobra.Command{
-		Use:   "ax-tree",
-		Short: "Extract accessibility tree",
-		RunE: func(cmd *cobra.Command, args []string) error {
-			if len(args) != 0 {
-				return newInvalidArgumentsError(errors.New("browser ax-tree accepts no positional arguments"))
-			}
-			ctx, cancel := commandContext(cmd, rootOptions)
-			defer cancel()
-			tree, err := deps.Browser.AccessibilityTree(ctx, browser.AccessibilityRequest{
-				ProfileName: flags.Profile,
-				SessionName: flags.Session,
-				PageID:      flags.PageID,
-				MaxDepth:    maxDepth,
-			})
-			if err != nil {
-				return fmt.Errorf("browser ax-tree: %w", err)
-			}
-			return renderResult(cmd, rootOptions.Output, browserAccessibilityResult(tree))
-		},
-	}
-	cmd.Flags().IntVar(&maxDepth, "max-depth", 0, "maximum tree depth")
-	addBrowserPageFlags(cmd, &flags)
-	return cmd
-}
-
-func newBrowserChallengeCommand(rootOptions *rootFlags, deps *Dependencies) *cobra.Command {
-	flags := browserSessionFlags{}
-	cmd := &cobra.Command{
-		Use:   "challenge",
-		Short: "Detect manual challenge state",
-		RunE: func(cmd *cobra.Command, args []string) error {
-			if len(args) != 0 {
-				return newInvalidArgumentsError(errors.New("browser challenge accepts no positional arguments"))
-			}
-			ctx, cancel := commandContext(cmd, rootOptions)
-			defer cancel()
-			challenge, err := deps.Browser.DetectManualChallenge(ctx, browser.ManualChallengeRequest{
-				ProfileName: flags.Profile,
-				SessionName: flags.Session,
-				PageID:      flags.PageID,
-			})
-			if err != nil {
-				return fmt.Errorf("browser challenge: %w", err)
-			}
-			return renderResult(cmd, rootOptions.Output, browserChallengeResult(challenge))
-		},
-	}
-	addBrowserPageFlags(cmd, &flags)
-	return cmd
-}
-
-func newBrowserScreenshotCommand(rootOptions *rootFlags, deps *Dependencies) *cobra.Command {
-	fullPage := false
-	cmd := &cobra.Command{
-		Use:   "screenshot <url> <path>",
-		Short: "Capture a page screenshot",
-		RunE: func(cmd *cobra.Command, args []string) error {
-			if len(args) != 2 {
-				return newInvalidArgumentsError(errors.New("browser screenshot accepts URL and path"))
-			}
-			ctx, cancel := commandContext(cmd, rootOptions)
-			defer cancel()
-			request := browser.ScreenshotRequest{
-				URL:      args[0],
-				Path:     args[1],
-				FullPage: fullPage,
-				MaxBytes: rootOptions.Runtime.Limits.MaxBytes,
-			}
-			if err := deps.Browser.Screenshot(ctx, request); err != nil {
-				return fmt.Errorf("browser screenshot: %w", err)
-			}
-			return renderResult(cmd, rootOptions.Output, screenshotPack(request))
-		},
-	}
-	cmd.Flags().BoolVar(&fullPage, "full-page", false, "capture full page")
-	return cmd
-}
-
-func newBrowserPDFCommand(rootOptions *rootFlags, deps *Dependencies) *cobra.Command {
-	cmd := &cobra.Command{
-		Use:   "pdf <url> <path>",
-		Short: "Capture a page PDF",
-		RunE: func(cmd *cobra.Command, args []string) error {
-			if len(args) != 2 {
-				return newInvalidArgumentsError(errors.New("browser pdf accepts URL and path"))
-			}
-			ctx, cancel := commandContext(cmd, rootOptions)
-			defer cancel()
-			request := browser.PDFRequest{URL: args[0], Path: args[1], MaxBytes: rootOptions.Runtime.Limits.MaxBytes}
-			if err := deps.Browser.PDF(ctx, request); err != nil {
-				return fmt.Errorf("browser pdf: %w", err)
-			}
-			return renderResult(cmd, rootOptions.Output, browserPDFPack(request))
-		},
-	}
-	return cmd
-}
-
-func newBrowserDownloadCommand(rootOptions *rootFlags, deps *Dependencies) *cobra.Command {
-	flags := browserSessionFlags{}
-	cmd := &cobra.Command{
-		Use:   "download <selector> <path>",
-		Short: "Capture a browser download",
-		RunE: func(cmd *cobra.Command, args []string) error {
-			if len(args) != 2 {
-				return newInvalidArgumentsError(errors.New("browser download accepts selector and path"))
-			}
-			ctx, cancel := commandContext(cmd, rootOptions)
-			defer cancel()
-			result, err := deps.Browser.Download(ctx, browser.DownloadRequest{
-				ProfileName: flags.Profile,
-				SessionName: flags.Session,
-				PageID:      flags.PageID,
-				Selector:    args[0],
-				Path:        args[1],
-			})
-			if err != nil {
-				return fmt.Errorf("browser download: %w", err)
-			}
-			return renderResult(cmd, rootOptions.Output, downloadPack(result))
-		},
-	}
-	addBrowserPageFlags(cmd, &flags)
-	return cmd
-}
-
-func addBrowserProfileFlag(cmd *cobra.Command, flags *browserScopeFlags) {
-	cmd.Flags().StringVar(&flags.Profile, "profile", "", "browser profile")
-}
-
-func addBrowserScopeFlags(cmd *cobra.Command, flags *browserScopeFlags) {
-	cmd.Flags().BoolFunc("local", "use local browser state", func(_ string) error {
-		flags.Scope = "local"
-		return nil
-	})
-	cmd.Flags().BoolFunc("global", "use global browser state", func(_ string) error {
-		flags.Scope = "global"
-		return nil
-	})
+func addBrowserScopeFlag(cmd *cobra.Command, scope *string) {
+	cmd.Flags().StringVar(scope, "scope", browserScopeAuto, "state scope: auto, local, global")
 }
 
 func addBrowserSessionFlags(cmd *cobra.Command, flags *browserSessionFlags) {
@@ -503,6 +408,23 @@ func addBrowserSessionFlags(cmd *cobra.Command, flags *browserSessionFlags) {
 func addBrowserPageFlags(cmd *cobra.Command, flags *browserSessionFlags) {
 	addBrowserSessionFlags(cmd, flags)
 	cmd.Flags().StringVar(&flags.PageID, "page", "", "browser page ID")
+}
+
+func addBrowserPageIDFlag(cmd *cobra.Command, pageID *string) {
+	cmd.Flags().StringVar(pageID, "page", "", "browser page ID")
+}
+
+func addBrowserHostFlag(cmd *cobra.Command, host *string) {
+	cmd.Flags().StringVar(host, "host", "", "browser host:port")
+}
+
+func validateBrowserScope(scope string) error {
+	switch scope {
+	case browserScopeAuto, browserScopeLocal, browserScopeGlobal:
+		return nil
+	default:
+		return newInvalidArgumentsError(fmt.Errorf("invalid browser scope %q", scope))
+	}
 }
 
 func pageSelection(flags browserSessionFlags, pageID string) browser.PageSelection {

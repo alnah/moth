@@ -23,7 +23,7 @@ func TestBrowserPruneRoutesOptionsAndRendersDecisions(t *testing.T) {
 		}},
 	}
 
-	stdout, stderr, err := harness.execute("browser", "prune", "--dry-run")
+	stdout, stderr, err := harness.execute("browser", "maintenance", "prune", "--dry-run")
 	if err != nil {
 		t.Fatalf("execute browser prune: %v\nstderr: %s", err, stderr)
 	}
@@ -69,7 +69,7 @@ func TestBrowserReapRoutesAllAndRendersReport(t *testing.T) {
 		}},
 	}
 
-	stdout, stderr, err := harness.execute("browser", "reap", "--all", "--dry-run")
+	stdout, stderr, err := harness.execute("browser", "maintenance", "reap", "--all", "--dry-run")
 	if err != nil {
 		t.Fatalf("execute browser reap: %v\nstderr: %s", err, stderr)
 	}
@@ -104,7 +104,7 @@ func TestBrowserMaintenanceMapsLifecycleCorruption(t *testing.T) {
 	harness := newCommandHarness()
 	harness.browser.maintenanceErr = browser.ErrBrowserLifecycleCorrupt
 
-	_, stderr, err := harness.execute("browser", "prune")
+	_, stderr, err := harness.execute("browser", "maintenance", "prune")
 	if err == nil {
 		t.Fatal("browser prune error = nil, want lifecycle corruption error")
 	}
@@ -119,8 +119,8 @@ func TestBrowserMaintenanceMapsLifecycleCorruption(t *testing.T) {
 
 func TestBrowserMaintenanceRejectsPositionalArguments(t *testing.T) {
 	for _, args := range [][]string{
-		{"browser", "prune", "extra"},
-		{"browser", "reap", "extra"},
+		{"browser", "maintenance", "prune", "extra"},
+		{"browser", "maintenance", "reap", "extra"},
 	} {
 		harness := newCommandHarness()
 		_, stderr, err := harness.execute(args...)
@@ -153,7 +153,7 @@ func (fake *fakeBrowser) ReapAll(
 func TestBrowserReapWithoutAllDoesNotRequestStaleKill(t *testing.T) {
 	harness := newCommandHarness()
 
-	if _, stderr, err := harness.execute("browser", "reap"); err != nil {
+	if _, stderr, err := harness.execute("browser", "maintenance", "reap"); err != nil {
 		t.Fatalf("execute browser reap: %v\nstderr: %s", err, stderr)
 	}
 	if harness.browser.reapOptions.All {

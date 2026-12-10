@@ -338,8 +338,12 @@ func TestBrowserCommandsRouteRequestsAndRenderExpectedJSON(t *testing.T) {
 		assert   func(*testing.T, *commandHarness)
 	}{
 		{
-			name:     "open",
-			args:     []string{"browser", "open", "https://example.test", "--profile", "alexis", "--session", "research"},
+			name: "open",
+			args: []string{
+				"browser", "page", "open", "https://example.test",
+				"--profile", "alexis",
+				"--session", "research",
+			},
 			wantType: "browser_page",
 			assert: func(t *testing.T, harness *commandHarness) {
 				t.Helper()
@@ -351,7 +355,7 @@ func TestBrowserCommandsRouteRequestsAndRenderExpectedJSON(t *testing.T) {
 		},
 		{
 			name:     "pages",
-			args:     []string{"browser", "pages", "--profile", "alexis", "--session", "research"},
+			args:     []string{"browser", "page", "list", "--profile", "alexis", "--session", "research"},
 			wantType: "browser_pages",
 			assert: func(t *testing.T, harness *commandHarness) {
 				t.Helper()
@@ -363,7 +367,7 @@ func TestBrowserCommandsRouteRequestsAndRenderExpectedJSON(t *testing.T) {
 		},
 		{
 			name:     "page",
-			args:     []string{"browser", "page", "page-2", "--profile", "alexis", "--session", "research"},
+			args:     []string{"browser", "page", "select", "page-2", "--profile", "alexis", "--session", "research"},
 			wantType: "browser_page",
 			assert: func(t *testing.T, harness *commandHarness) {
 				t.Helper()
@@ -372,7 +376,7 @@ func TestBrowserCommandsRouteRequestsAndRenderExpectedJSON(t *testing.T) {
 		},
 		{
 			name:     "close page",
-			args:     []string{"browser", "close-page", "page-2", "--profile", "alexis", "--session", "research"},
+			args:     []string{"browser", "page", "close", "page-2", "--profile", "alexis", "--session", "research"},
 			wantType: "browser_operation",
 			assert: func(t *testing.T, harness *commandHarness) {
 				t.Helper()
@@ -382,19 +386,17 @@ func TestBrowserCommandsRouteRequestsAndRenderExpectedJSON(t *testing.T) {
 		{
 			name: "click",
 			args: []string{
-				"browser", "click", "#accept",
-				"--profile", "alexis",
-				"--session", "research",
+				"browser", "interact", "click", "#accept",
 				"--page", "page-2",
+				"--host", "127.0.0.1:9222",
 			},
 			wantType: "browser_operation",
 			assert: func(t *testing.T, harness *commandHarness) {
 				t.Helper()
 				want := browser.InteractionRequest{
-					ProfileName: "alexis",
-					SessionName: "research",
-					PageID:      "page-2",
-					Selector:    "#accept",
+					PageID:   "page-2",
+					Selector: "#accept",
+					Host:     "127.0.0.1:9222",
 				}
 				if !reflect.DeepEqual(harness.browser.click, want) {
 					t.Fatalf("click request = %#v, want %#v", harness.browser.click, want)
@@ -404,20 +406,18 @@ func TestBrowserCommandsRouteRequestsAndRenderExpectedJSON(t *testing.T) {
 		{
 			name: "input",
 			args: []string{
-				"browser", "input", "textarea", "hello",
-				"--profile", "alexis",
-				"--session", "research",
+				"browser", "interact", "type", "textarea", "hello",
 				"--page", "page-2",
+				"--host", "127.0.0.1:9222",
 			},
 			wantType: "browser_operation",
 			assert: func(t *testing.T, harness *commandHarness) {
 				t.Helper()
 				want := browser.InputRequest{
-					ProfileName: "alexis",
-					SessionName: "research",
-					PageID:      "page-2",
-					Selector:    "textarea",
-					Text:        "hello",
+					PageID:   "page-2",
+					Selector: "textarea",
+					Text:     "hello",
+					Host:     "127.0.0.1:9222",
 				}
 				if !reflect.DeepEqual(harness.browser.input, want) {
 					t.Fatalf("input request = %#v, want %#v", harness.browser.input, want)
@@ -427,21 +427,17 @@ func TestBrowserCommandsRouteRequestsAndRenderExpectedJSON(t *testing.T) {
 		{
 			name: "wait",
 			args: []string{
-				"browser", "wait", ".ready",
+				"browser", "interact", "wait", ".ready",
 				"--state", "visible",
-				"--profile", "alexis",
-				"--session", "research",
 				"--page", "page-2",
 			},
 			wantType: "browser_operation",
 			assert: func(t *testing.T, harness *commandHarness) {
 				t.Helper()
 				want := browser.WaitRequest{
-					ProfileName: "alexis",
-					SessionName: "research",
-					PageID:      "page-2",
-					Selector:    ".ready",
-					State:       browser.WaitVisible,
+					PageID:   "page-2",
+					Selector: ".ready",
+					State:    browser.WaitVisible,
 				}
 				if !reflect.DeepEqual(harness.browser.wait, want) {
 					t.Fatalf("wait request = %#v, want %#v", harness.browser.wait, want)
@@ -450,7 +446,7 @@ func TestBrowserCommandsRouteRequestsAndRenderExpectedJSON(t *testing.T) {
 		},
 		{
 			name:     "metadata",
-			args:     []string{"browser", "metadata", "https://example.test", "--max-header-bytes", "1024"},
+			args:     []string{"browser", "inspect", "metadata", "https://example.test", "--max-header-bytes", "1024"},
 			wantType: "browser_response_metadata",
 			assert: func(t *testing.T, harness *commandHarness) {
 				t.Helper()
@@ -463,7 +459,7 @@ func TestBrowserCommandsRouteRequestsAndRenderExpectedJSON(t *testing.T) {
 		{
 			name: "accessibility tree",
 			args: []string{
-				"browser", "ax-tree",
+				"browser", "inspect", "accessibility",
 				"--max-depth", "3",
 				"--profile", "alexis",
 				"--session", "research",
@@ -484,8 +480,13 @@ func TestBrowserCommandsRouteRequestsAndRenderExpectedJSON(t *testing.T) {
 			},
 		},
 		{
-			name:     "challenge",
-			args:     []string{"browser", "challenge", "--profile", "alexis", "--session", "research", "--page", "page-2"},
+			name: "challenge",
+			args: []string{
+				"browser", "inspect", "challenge",
+				"--profile", "alexis",
+				"--session", "research",
+				"--page", "page-2",
+			},
 			wantType: "browser_challenge",
 			assert: func(t *testing.T, harness *commandHarness) {
 				t.Helper()
@@ -499,7 +500,8 @@ func TestBrowserCommandsRouteRequestsAndRenderExpectedJSON(t *testing.T) {
 			name: "screenshot",
 			args: []string{
 				"--max-bytes", "1000",
-				"browser", "screenshot", "https://example.test", "shot.png",
+				"browser", "capture", "screenshot", "https://example.test",
+				"--output-file", "shot.png",
 				"--full-page",
 			},
 			wantType: content.TypeContentPack,
@@ -517,8 +519,12 @@ func TestBrowserCommandsRouteRequestsAndRenderExpectedJSON(t *testing.T) {
 			},
 		},
 		{
-			name:     "pdf",
-			args:     []string{"--max-bytes", "2000", "browser", "pdf", "https://example.test", "page.pdf"},
+			name: "pdf",
+			args: []string{
+				"--max-bytes", "2000",
+				"browser", "capture", "pdf", "https://example.test",
+				"--output-file", "page.pdf",
+			},
 			wantType: content.TypeContentPack,
 			assert: func(t *testing.T, harness *commandHarness) {
 				t.Helper()
@@ -531,20 +537,19 @@ func TestBrowserCommandsRouteRequestsAndRenderExpectedJSON(t *testing.T) {
 		{
 			name: "download",
 			args: []string{
-				"browser", "download", "a.save", "file.bin",
-				"--profile", "alexis",
-				"--session", "research",
+				"browser", "capture", "download", "a.save",
+				"--output-file", "file.bin",
 				"--page", "page-2",
+				"--host", "127.0.0.1:9222",
 			},
 			wantType: content.TypeContentPack,
 			assert: func(t *testing.T, harness *commandHarness) {
 				t.Helper()
 				want := browser.DownloadRequest{
-					ProfileName: "alexis",
-					SessionName: "research",
-					PageID:      "page-2",
-					Selector:    "a.save",
-					Path:        "file.bin",
+					PageID:   "page-2",
+					Selector: "a.save",
+					Path:     "file.bin",
+					Host:     "127.0.0.1:9222",
 				}
 				if !reflect.DeepEqual(harness.browser.download, want) {
 					t.Fatalf("download request = %#v, want %#v", harness.browser.download, want)
@@ -1103,6 +1108,7 @@ func assertJSONType(t *testing.T, payload string, want string) {
 	}
 }
 
+//nolint:unparam // Page IDs stay explicit at call sites even when fixtures reuse one.
 func assertPageSelection(t *testing.T, got browser.PageSelection, wantPageID string) {
 	t.Helper()
 	want := browser.PageSelection{ProfileName: "alexis", SessionName: "research", PageID: wantPageID}

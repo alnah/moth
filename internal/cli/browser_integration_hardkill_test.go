@@ -60,7 +60,7 @@ func TestDaemonHardKillGuardKillsOwnedChrome(t *testing.T) {
 		t.Fatalf("state after daemon hard kill error = %v, want preserved", err)
 	}
 
-	status := env.run(t, "browser", "status", "--local", "--pretty")
+	status := env.run(t, "browser", "session", "status", "--scope", "local", "--pretty")
 	requireCommandSuccess(t, "browser status after hard kill", status)
 	statusDocument := decodeJSON[browserStatusEnvelope](t, status.Stdout)
 	if statusDocument.Status.Status != "stale" {

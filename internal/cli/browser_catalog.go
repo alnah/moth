@@ -1,0 +1,351 @@
+package cli
+
+import (
+	"encoding/json"
+	"fmt"
+	"strings"
+)
+
+// browserSpecData holds the catalog fields that vary between browser commands.
+// Identity, output kind, and exit codes are derived from the command ID.
+type browserSpecData struct {
+	Summary      string
+	Description  string
+	Usage        string
+	Examples     []string
+	Effects      []Effect
+	Idempotent   bool
+	OutputSchema string
+	InputSchema  json.RawMessage
+	Flags        []FlagSpec
+}
+
+var (
+	browserScopeFlag = FlagSpec{
+		Name:        "scope",
+		Type:        "string",
+		Description: "state scope: auto, local, global",
+	}
+	browserProfileFlag = FlagSpec{Name: "profile", Type: "string", Description: "browser profile"}
+	browserSessionFlag = FlagSpec{Name: "session", Type: "string", Description: "browser session"}
+	browserPageFlag    = FlagSpec{Name: "page", Type: "string", Description: "browser page ID"}
+	browserHostFlag    = FlagSpec{Name: "host", Type: "string", Description: "browser host:port"}
+	browserDryRunFlag  = FlagSpec{
+		Name:        "dry-run",
+		Type:        "bool",
+		Description: "report decisions without changing state",
+	}
+	browserStrictFlag = FlagSpec{
+		Name:        "strict",
+		Type:        "bool",
+		Description: "fail when a resource cannot be maintained",
+	}
+	browserOutputFileFlag = FlagSpec{
+		Name:        "output-file",
+		Type:        "string",
+		Required:    true,
+		Description: "write the artifact to a file",
+	}
+)
+
+var browserSpecsByID = map[CommandID]browserSpecData{
+	"browser.session.start": {
+		Summary:     "Start a persistent browser",
+		Description: "Launch or reuse the persistent browser for one profile and state scope.",
+		Usage:       "moth browser session start [flags]",
+		Examples: []string{
+			"moth browser session start --scope local --profile research",
+			"moth browser session start --show",
+		},
+		Effects:      []Effect{EffectLocalState, EffectLocalWrite},
+		OutputSchema: "browser_status",
+		InputSchema:  json.RawMessage(`{"type":"object"}`),
+		Flags: []FlagSpec{
+			browserScopeFlag,
+			browserProfileFlag,
+			{Name: "show", Type: "bool", Description: "show browser window"},
+		},
+	},
+	"browser.session.stop": {
+		Summary:     "Stop a persistent browser",
+		Description: "Stop the persistent browser and release its owned process.",
+		Usage:       "moth browser session stop [flags]",
+		Examples: []string{
+			"moth browser session stop --scope local --profile research",
+			"moth browser session stop --dry-run",
+		},
+		Effects:      []Effect{EffectLocalState, EffectDestructive},
+		Idempotent:   true,
+		OutputSchema: "browser_status",
+		InputSchema:  json.RawMessage(`{"type":"object"}`),
+		Flags:        []FlagSpec{browserScopeFlag, browserProfileFlag, browserDryRunFlag},
+	},
+	"browser.session.status": {
+		Summary:     "Show persistent browser status",
+		Description: "Report the persistent browser state for one profile and scope.",
+		Usage:       "moth browser session status [flags]",
+		Examples: []string{
+			"moth browser session status --scope local --pretty",
+			"moth browser session status --scope global",
+		},
+		Effects:      []Effect{EffectReadOnly, EffectLocalState},
+		Idempotent:   true,
+		OutputSchema: "browser_status",
+		InputSchema:  json.RawMessage(`{"type":"object"}`),
+		Flags:        []FlagSpec{browserScopeFlag, browserProfileFlag},
+	},
+	"browser.session.connect": {
+		Summary:      "Connect to an external browser",
+		Description:  "Connect Moth to an external browser debugger endpoint.",
+		Usage:        "moth browser session connect <host:port> [flags]",
+		Examples:     []string{"moth browser session connect 127.0.0.1:9222 --scope local"},
+		Effects:      []Effect{EffectLocalState, EffectRemoteRead},
+		OutputSchema: "browser_status",
+		InputSchema: json.RawMessage(
+			`{"type":"object","properties":{"host_port":{"type":"string"}},"required":["host_port"]}`,
+		),
+		Flags: []FlagSpec{browserScopeFlag},
+	},
+	"browser.page.open": {
+		Summary:      "Open a persistent browser page",
+		Description:  "Open one URL in the persistent browser session.",
+		Usage:        "moth browser page open <url> [flags]",
+		Examples:     []string{"moth browser page open https://example.com --profile research"},
+		Effects:      []Effect{EffectLocalState, EffectRemoteRead},
+		OutputSchema: "browser_page",
+		InputSchema: json.RawMessage(
+			`{"type":"object","properties":{"url":{"type":"string"}},"required":["url"]}`,
+		),
+		Flags: []FlagSpec{browserScopeFlag, browserProfileFlag, browserSessionFlag},
+	},
+	"browser.page.list": {
+		Summary:      "List browser pages",
+		Description:  "List the pages tracked by the current browser session.",
+		Usage:        "moth browser page list [flags]",
+		Examples:     []string{"moth browser page list --profile research --pretty"},
+		Effects:      []Effect{EffectReadOnly, EffectLocalState},
+		Idempotent:   true,
+		OutputSchema: "browser_pages",
+		InputSchema:  json.RawMessage(`{"type":"object"}`),
+		Flags:        []FlagSpec{browserScopeFlag, browserProfileFlag, browserSessionFlag},
+	},
+	"browser.page.select": {
+		Summary:      "Select the active browser page",
+		Description:  "Choose the page targeted by later browser commands.",
+		Usage:        "moth browser page select <page-id> [flags]",
+		Examples:     []string{"moth browser page select 02FA --scope local"},
+		Effects:      []Effect{EffectLocalState},
+		Idempotent:   true,
+		OutputSchema: "browser_page",
+		InputSchema: json.RawMessage(
+			`{"type":"object","properties":{"page_id":{"type":"string"}},"required":["page_id"]}`,
+		),
+		Flags: []FlagSpec{browserScopeFlag, browserProfileFlag, browserSessionFlag},
+	},
+	"browser.page.close": {
+		Summary:      "Close a browser page",
+		Description:  "Close one page tracked by the current browser session.",
+		Usage:        "moth browser page close <page-id> [flags]",
+		Examples:     []string{"moth browser page close 02FA --dry-run"},
+		Effects:      []Effect{EffectLocalState, EffectDestructive},
+		Idempotent:   true,
+		OutputSchema: "browser_operation",
+		InputSchema: json.RawMessage(
+			`{"type":"object","properties":{"page_id":{"type":"string"}},"required":["page_id"]}`,
+		),
+		Flags: []FlagSpec{
+			browserScopeFlag,
+			browserProfileFlag,
+			browserSessionFlag,
+			browserDryRunFlag,
+		},
+	},
+	"browser.interact.click": {
+		Summary:      "Click a browser element",
+		Description:  "Click one selector in the selected browser page.",
+		Usage:        "moth browser interact click <selector> [flags]",
+		Examples:     []string{"moth browser interact click '#accept' --page 02FA"},
+		Effects:      []Effect{EffectLocalState, EffectRemoteWrite},
+		OutputSchema: "browser_operation",
+		InputSchema: json.RawMessage(
+			`{"type":"object","properties":{"selector":{"type":"string"}},"required":["selector"]}`,
+		),
+		Flags: []FlagSpec{browserPageFlag, browserHostFlag},
+	},
+	"browser.interact.type": {
+		Summary:      "Type text into a browser element",
+		Description:  "Type text into one selector in the selected browser page.",
+		Usage:        "moth browser interact type <selector> <text> [flags]",
+		Examples:     []string{"moth browser interact type textarea 'hello world' --page 02FA"},
+		Effects:      []Effect{EffectLocalState, EffectRemoteWrite},
+		OutputSchema: "browser_operation",
+		InputSchema: json.RawMessage(
+			`{"type":"object","properties":{"selector":{"type":"string"},"text":{"type":"string"}},` +
+				`"required":["selector","text"]}`,
+		),
+		Flags: []FlagSpec{browserPageFlag, browserHostFlag},
+	},
+	"browser.interact.wait": {
+		Summary:      "Wait for a browser selector",
+		Description:  "Wait until one selector is attached or visible in the selected page.",
+		Usage:        "moth browser interact wait <selector> [flags]",
+		Examples:     []string{"moth browser interact wait '.ready' --state visible --page 02FA"},
+		Effects:      []Effect{EffectLocalState, EffectRemoteRead},
+		Idempotent:   true,
+		OutputSchema: "browser_operation",
+		InputSchema: json.RawMessage(
+			`{"type":"object","properties":{"selector":{"type":"string"}},"required":["selector"]}`,
+		),
+		Flags: []FlagSpec{
+			browserPageFlag,
+			{Name: "state", Type: "string", Description: "wait state: attached, visible"},
+		},
+	},
+	"browser.capture.screenshot": {
+		Summary:     "Capture a page screenshot",
+		Description: "Render one URL and write a PNG screenshot artifact.",
+		Usage:       "moth browser capture screenshot <url> --output-file <path> [flags]",
+		Examples: []string{
+			"moth browser capture screenshot https://example.com --output-file shot.png",
+			"moth browser capture screenshot https://example.com --output-file full.png --full-page",
+		},
+		Effects:      []Effect{EffectLocalState, EffectLocalWrite},
+		OutputSchema: "content_pack",
+		InputSchema: json.RawMessage(
+			`{"type":"object","properties":{"url":{"type":"string"}},"required":["url"]}`,
+		),
+		Flags: []FlagSpec{
+			browserOutputFileFlag,
+			{Name: "full-page", Type: "bool", Description: "capture full page"},
+		},
+	},
+	"browser.capture.pdf": {
+		Summary:      "Capture a page PDF",
+		Description:  "Render one URL and write a PDF artifact.",
+		Usage:        "moth browser capture pdf <url> --output-file <path>",
+		Examples:     []string{"moth browser capture pdf https://example.com --output-file page.pdf"},
+		Effects:      []Effect{EffectLocalState, EffectLocalWrite},
+		OutputSchema: "content_pack",
+		InputSchema: json.RawMessage(
+			`{"type":"object","properties":{"url":{"type":"string"}},"required":["url"]}`,
+		),
+		Flags: []FlagSpec{browserOutputFileFlag},
+	},
+	"browser.capture.download": {
+		Summary:      "Capture a browser download",
+		Description:  "Click one selector and write the downloaded artifact.",
+		Usage:        "moth browser capture download <selector> --output-file <path> [flags]",
+		Examples:     []string{"moth browser capture download 'a.save' --output-file file.bin --page 02FA"},
+		Effects:      []Effect{EffectLocalState, EffectLocalWrite},
+		OutputSchema: "content_pack",
+		InputSchema: json.RawMessage(
+			`{"type":"object","properties":{"selector":{"type":"string"}},"required":["selector"]}`,
+		),
+		Flags: []FlagSpec{browserOutputFileFlag, browserPageFlag, browserHostFlag},
+	},
+	"browser.inspect.accessibility": {
+		Summary:      "Extract the accessibility tree",
+		Description:  "Extract a bounded accessibility tree from the selected page.",
+		Usage:        "moth browser inspect accessibility [flags]",
+		Examples:     []string{"moth browser inspect accessibility --page 02FA --max-depth 3"},
+		Effects:      []Effect{EffectReadOnly, EffectLocalState, EffectRemoteRead},
+		Idempotent:   true,
+		OutputSchema: "browser_accessibility_tree",
+		InputSchema:  json.RawMessage(`{"type":"object"}`),
+		Flags: []FlagSpec{
+			browserProfileFlag,
+			browserSessionFlag,
+			browserPageFlag,
+			{Name: "max-depth", Type: "int", Description: "maximum tree depth"},
+		},
+	},
+	"browser.inspect.challenge": {
+		Summary:      "Detect manual challenge state",
+		Description:  "Report whether the selected page requires manual challenge solving.",
+		Usage:        "moth browser inspect challenge [flags]",
+		Examples:     []string{"moth browser inspect challenge --page 02FA"},
+		Effects:      []Effect{EffectReadOnly, EffectLocalState, EffectRemoteRead},
+		Idempotent:   true,
+		OutputSchema: "browser_challenge",
+		InputSchema:  json.RawMessage(`{"type":"object"}`),
+		Flags:        []FlagSpec{browserProfileFlag, browserSessionFlag, browserPageFlag},
+	},
+	"browser.inspect.metadata": {
+		Summary:      "Capture response metadata",
+		Description:  "Capture bounded network response metadata for one URL.",
+		Usage:        "moth browser inspect metadata <url> [flags]",
+		Examples:     []string{"moth browser inspect metadata https://example.com --max-header-bytes 2048"},
+		Effects:      []Effect{EffectRemoteRead},
+		Idempotent:   true,
+		OutputSchema: "browser_response_metadata",
+		InputSchema: json.RawMessage(
+			`{"type":"object","properties":{"url":{"type":"string"}},"required":["url"]}`,
+		),
+		Flags: []FlagSpec{
+			{Name: "max-header-bytes", Type: "int", Description: "maximum header bytes"},
+		},
+	},
+	"browser.maintenance.prune": {
+		Summary:     "Remove dead browser state and expired pages",
+		Description: "Prune dead browser state, expired pages, and stale resources.",
+		Usage:       "moth browser maintenance prune [flags]",
+		Examples: []string{
+			"moth browser maintenance prune --scope local --dry-run",
+			"moth browser maintenance prune --profile research --strict",
+		},
+		Effects:      []Effect{EffectLocalState, EffectDestructive},
+		Idempotent:   true,
+		OutputSchema: "browser_prune",
+		InputSchema:  json.RawMessage(`{"type":"object"}`),
+		Flags: []FlagSpec{
+			browserScopeFlag,
+			browserProfileFlag,
+			browserDryRunFlag,
+			browserStrictFlag,
+		},
+	},
+	"browser.maintenance.reap": {
+		Summary:     "Close expired browser resources",
+		Description: "Reap expired browser resources and verified stale owned browsers.",
+		Usage:       "moth browser maintenance reap [flags]",
+		Examples: []string{
+			"moth browser maintenance reap --all --dry-run",
+			"moth browser maintenance reap --scope local --strict",
+		},
+		Effects:      []Effect{EffectLocalState, EffectDestructive},
+		Idempotent:   true,
+		OutputSchema: "browser_reap",
+		InputSchema:  json.RawMessage(`{"type":"object"}`),
+		Flags: []FlagSpec{
+			browserScopeFlag,
+			browserProfileFlag,
+			{Name: "all", Type: "bool", Description: "reap all scopes and kill verified stale owned browsers"},
+			browserDryRunFlag,
+			browserStrictFlag,
+		},
+	},
+}
+
+// newBrowserCommandSpec builds the catalog spec for one browser command ID.
+// It panics on an unknown ID because every spec is static command wiring.
+func newBrowserCommandSpec(id CommandID) CommandSpec {
+	data, found := browserSpecsByID[id]
+	if !found {
+		panic(fmt.Sprintf("missing browser command spec %q", id))
+	}
+	return CommandSpec{
+		ID:           id,
+		Path:         strings.Split(string(id), "."),
+		Summary:      data.Summary,
+		Description:  data.Description,
+		Usage:        data.Usage,
+		Examples:     data.Examples,
+		Effects:      data.Effects,
+		Idempotent:   data.Idempotent,
+		OutputKind:   OutputJSON,
+		OutputSchema: data.OutputSchema,
+		InputSchema:  data.InputSchema,
+		Flags:        data.Flags,
+		ExitCodes:    standardExitCodes(),
+	}
+}
