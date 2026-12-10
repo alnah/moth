@@ -2,6 +2,7 @@ package extract
 
 import (
 	"context"
+	"errors"
 	"os"
 	"os/exec"
 )
@@ -33,4 +34,11 @@ func pythonEnvironment() []string {
 		"PYTHONIOENCODING=utf-8",
 		"PYTHONWARNINGS=ignore",
 	)
+}
+
+func isMissingPythonError(err error) bool {
+	if err == nil {
+		return false
+	}
+	return errors.Is(err, exec.ErrNotFound) || errors.Is(err, os.ErrNotExist)
 }
