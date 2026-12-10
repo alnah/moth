@@ -1,0 +1,37 @@
+{
+  "episodes": [
+    {
+      "id": "fais-01",
+      "feed_url": "https://api.octopus.saooti.com/rss/emission/15275.rss?slug=itunes.apple.com",
+      "guid": "60972268672",
+      "rss_guid": "https://octopus.saooti.com/main/pub/podcast/2782268?productor=a5a22690-bbaa-417d-8b90-a04ea85b164d",
+      "transcript_url": "https://speech2text.octopus.saooti.com/transcription/2782268",
+      "transcript_type": "application/srt",
+      "language": "fr",
+      "speakers_expected": 2,
+      "notes": "guid est l'episode_id Podcast Index fourni; rss_guid est le <guid> RSS utilisé par podcast transcribe pour retrouver l'enclosure. SRT probablement généré automatiquement par speech2text.octopus.saooti.com, pas une référence humaine certifiée. Le WER mesure la proximité avec la transcription du créateur."
+    },
+    {
+      "id": "fais-02",
+      "feed_url": "https://api.octopus.saooti.com/rss/emission/15275.rss?slug=itunes.apple.com",
+      "guid": "60702525766",
+      "rss_guid": "https://octopus.saooti.com/main/pub/podcast/2765952?productor=a5a22690-bbaa-417d-8b90-a04ea85b164d",
+      "transcript_url": "https://speech2text.octopus.saooti.com/transcription/2765952",
+      "transcript_type": "application/srt",
+      "language": "fr",
+      "speakers_expected": 2,
+      "notes": "guid est l'episode_id Podcast Index fourni; rss_guid est le <guid> RSS utilisé par podcast transcribe pour retrouver l'enclosure. SRT probablement généré automatiquement par speech2text.octopus.saooti.com, pas une référence humaine certifiée. Le WER mesure la proximité avec la transcription du créateur."
+    },
+    {
+      "id": "fais-03",
+      "feed_url": "https://api.octopus.saooti.com/rss/emission/15275.rss?slug=itunes.apple.com",
+      "guid": "60556241156",
+      "rss_guid": "https://octopus.saooti.com/main/pub/podcast/2760632?productor=a5a22690-bbaa-417d-8b90-a04ea85b164d",
+      "transcript_url": "https://speech2text.octopus.saooti.com/transcription/2760632",
+      "transcript_type": "application/srt",
+      "language": "fr",
+      "speakers_expected": 2,
+      "notes": "guid est l'episode_id Podcast Index fourni; rss_guid est le <guid> RSS utilisé par podcast transcribe pour retrouver l'enclosure. SRT probablement généré automatiquement par speech2text.octopus.saooti.com, pas une référence humaine certifiée. Le WER mesure la proximité avec la transcription du créateur."
+    }
+  ]
+}
