@@ -765,18 +765,60 @@ func (fake *fakePodcast) EpisodesByFeedID(
 	return samplePack(content.KindAudio), nil
 }
 
-type fakePodcastAudio struct{ request podcast.AudioDownloadOptions }
+type fakePodcastAudio struct {
+	request       podcast.AudioDownloadOptions
+	calls         int
+	toFileRequest podcast.AudioDownloadOptions
+	toFilePath    string
+	toFileCalls   int
+	toFileErr     error
+	sequence      *[]string
+	pathInfo      os.FileInfo
+	pathStatErr   error
+}
 
 func (fake *fakePodcastAudio) DownloadEpisodeAudio(
 	_ context.Context,
 	options podcast.AudioDownloadOptions,
 ) (podcast.AudioFile, error) {
+	fake.calls++
 	fake.request = options
 	return podcast.AudioFile{
 		URL:         "https://cdn.test/episode.mp3",
 		ContentType: "audio/mpeg",
 		Bytes:       []byte("audio"),
 	}, nil
+}
+
+// DownloadEpisodeAudioToFile records the destination and writes a tiny payload,
+// standing in for a bounded streaming download that never holds audio in memory.
+func (fake *fakePodcastAudio) DownloadEpisodeAudioToFile(
+	_ context.Context,
+	options podcast.AudioDownloadOptions,
+	path string,
+) (podcast.AudioFile, error) {
+	fake.toFileCalls++
+	fake.toFileRequest = options
+	fake.toFilePath = path
+	fake.pathInfo, fake.pathStatErr = os.Stat(path)
+	fake.record("download")
+	if fake.toFileErr != nil {
+		return podcast.AudioFile{}, fake.toFileErr
+	}
+	if err := os.WriteFile(path, []byte("audio"), 0o600); err != nil {
+		return podcast.AudioFile{}, err
+	}
+	return podcast.AudioFile{
+		URL:         "https://cdn.test/episode.mp3",
+		ContentType: "audio/mpeg",
+	}, nil
+}
+
+func (fake *fakePodcastAudio) record(event string) {
+	if fake.sequence == nil {
+		return
+	}
+	*fake.sequence = append(*fake.sequence, event)
 }
 
 type fakePDF2Text struct {
