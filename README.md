@@ -397,7 +397,7 @@ enabled.
 | `moth podcast audio <feed-url> <episode-guid> --output-file <path>` | Download one podcast episode enclosure. |
 | `moth podcast transcribe <feed-url> <episode-guid>` | Download and transcribe one podcast episode. |
 | `moth podcast transcript <feed-id> <episode-guid>` | Read one published episode transcript as plain text. |
-| `moth pdf2txt <file-or-url>` | Extract text from a PDF. |
+| `moth pdf extract-text <file-or-url>` | Extract text from a PDF. |
 | `moth transcribe <file>` | Transcribe one local audio file through AssemblyAI or OpenAI. |
 | `moth browser start`, `open`, `pages`, `stop` | Run persistent browser operations. |
 | `moth browser prune`, `reap` | Remove dead browser state and stale owned browsers. |

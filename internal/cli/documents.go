@@ -160,9 +160,14 @@ func subtitlePack(files ytdlp.SubtitleFiles) content.Pack {
 	})
 }
 
+// audioArtifactPack wraps one audio artifact item in a content pack.
+func audioArtifactPack(item content.Item) content.Pack {
+	item.Kind = content.KindAudio
+	return contentPack(item)
+}
+
 func audioPack(file ytdlp.AudioFile) content.Pack {
-	return contentPack(content.Item{
-		Kind: content.KindAudio,
+	return audioArtifactPack(content.Item{
 		Metadata: map[string]any{
 			"path": file.Path,
 		},
@@ -170,9 +175,8 @@ func audioPack(file ytdlp.AudioFile) content.Pack {
 }
 
 func podcastAudioPack(file podcast.AudioFile, path string) content.Pack {
-	return contentPack(content.Item{
-		Kind: content.KindAudio,
-		URL:  file.URL,
+	return audioArtifactPack(content.Item{
+		URL: file.URL,
 		Metadata: map[string]any{
 			"path":         path,
 			"content_type": file.ContentType,
