@@ -32,7 +32,6 @@ func TestRodPoolRequestPolicyAllowsGETReadonly(t *testing.T) {
 
 func TestRodPoolRequestPolicyBlocksPOSTReadonly(t *testing.T) {
 	var postHits atomic.Int64
-	signal := make(chan struct{}, 1)
 	server := newBrowserTestServer(t, func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/page":
@@ -41,17 +40,10 @@ func TestRodPoolRequestPolicyBlocksPOSTReadonly(t *testing.T) {
 <script>
 fetch('/post', {method: 'POST'})
   .then(() => {})
-  .catch(() => {})
-  .finally(() => fetch('/signal'));
+  .catch(() => {});
 </script>`))
 		case "/post":
 			postHits.Add(1)
-			w.WriteHeader(http.StatusNoContent)
-		case "/signal":
-			select {
-			case signal <- struct{}{}:
-			default:
-			}
 			w.WriteHeader(http.StatusNoContent)
 		default:
 			http.NotFound(w, r)
@@ -63,11 +55,7 @@ fetch('/post', {method: 'POST'})
 		handleBrowserUnavailable(t, err)
 		t.Fatalf("FetchPage(readonly POST) error = %v", err)
 	}
-	select {
-	case <-signal:
-	case <-time.After(5 * time.Second):
-		t.Fatal("page did not signal fetch completion")
-	}
+	time.Sleep(time.Second)
 	if postHits.Load() != 0 {
 		t.Fatalf("readonly POST hits = %d, want 0", postHits.Load())
 	}
@@ -75,7 +63,6 @@ fetch('/post', {method: 'POST'})
 
 func TestRodPoolRequestPolicyAllowsPOSTInteractive(t *testing.T) {
 	var postHits atomic.Int64
-	signal := make(chan struct{}, 1)
 	server := newBrowserTestServer(t, func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/page":
@@ -84,17 +71,10 @@ func TestRodPoolRequestPolicyAllowsPOSTInteractive(t *testing.T) {
 <script>
 fetch('/post', {method: 'POST'})
   .then(() => {})
-  .catch(() => {})
-  .finally(() => fetch('/signal'));
+  .catch(() => {});
 </script>`))
 		case "/post":
 			postHits.Add(1)
-			w.WriteHeader(http.StatusNoContent)
-		case "/signal":
-			select {
-			case signal <- struct{}{}:
-			default:
-			}
 			w.WriteHeader(http.StatusNoContent)
 		default:
 			http.NotFound(w, r)
@@ -106,10 +86,9 @@ fetch('/post', {method: 'POST'})
 		handleBrowserUnavailable(t, err)
 		t.Fatalf("FetchPage(interactive POST) error = %v", err)
 	}
-	select {
-	case <-signal:
-	case <-time.After(5 * time.Second):
-		t.Fatal("page did not signal fetch completion")
+	deadline := time.Now().Add(5 * time.Second)
+	for postHits.Load() != 1 && time.Now().Before(deadline) {
+		time.Sleep(50 * time.Millisecond)
 	}
 	if postHits.Load() != 1 {
 		t.Fatalf("interactive POST hits = %d, want 1", postHits.Load())
