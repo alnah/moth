@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
+	"github.com/alnah/moth/internal/egress"
 )
 
 func TestRodWorkerResponseMetadataUsesBoundedHTTPProbe(t *testing.T) {
@@ -20,7 +22,7 @@ func TestRodWorkerResponseMetadataUsesBoundedHTTPProbe(t *testing.T) {
 	}))
 	defer server.Close()
 
-	worker := &rodWorker{}
+	worker := &rodWorker{egressPolicy: egress.TestPolicy()}
 	got, err := worker.ResponseMetadata(context.Background(), ResponseMetadataRequest{URL: server.URL + "/probe"})
 	if err != nil {
 		t.Fatalf("ResponseMetadata() error = %v, want nil", err)

@@ -57,7 +57,9 @@ func (worker *rodWorker) newLoadedPage(
 		return nil, err
 	}
 
-	page, err := worker.browser.Context(ctx).Page(proto.TargetCreateTarget{URL: "about:blank"})
+	// Create the cached page with the long-lived worker browser. Request
+	// contexts are applied to the page clone used for navigation below.
+	page, err := worker.browser.Page(proto.TargetCreateTarget{URL: "about:blank"})
 	if err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return nil, ctxErr
@@ -67,6 +69,10 @@ func (worker *rodWorker) newLoadedPage(
 	page = page.Context(ctx)
 
 	if err := worker.configurePage(page, headers, userAgent); err != nil {
+		_ = page.Close()
+		return nil, err
+	}
+	if err := worker.configureRequestPolicy(page); err != nil {
 		_ = page.Close()
 		return nil, err
 	}
@@ -83,6 +89,10 @@ func (worker *rodWorker) newLoadedPage(
 			return nil, ctxErr
 		}
 		return nil, fmt.Errorf("wait %s load: %w", label, err)
+	}
+	if err := worker.configurePageDownloadPolicy(page); err != nil {
+		_ = page.Close()
+		return nil, err
 	}
 	return page, nil
 }

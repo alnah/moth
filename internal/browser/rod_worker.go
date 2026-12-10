@@ -12,14 +12,18 @@ import (
 	"github.com/go-rod/rod/lib/launcher"
 	"github.com/go-rod/rod/lib/launcher/flags"
 	"github.com/go-rod/rod/lib/proto"
+
+	"github.com/alnah/moth/internal/egress"
 )
 
 const browserCloseTimeout = 5 * time.Second
 
 type rodWorker struct {
-	browser  *rod.Browser
-	launcher *launcher.Launcher
-	options  WorkerOptions
+	browser       *rod.Browser
+	launcher      *launcher.Launcher
+	options       WorkerOptions
+	egressPolicy  *egress.Policy
+	requestPolicy RequestPolicy
 
 	mu       sync.Mutex
 	sessions map[string]*rodSession
@@ -40,24 +44,7 @@ func newRodWorker(ctx context.Context, config poolConfig) (*rodWorker, error) {
 	}
 
 	workerOptions := config.workerOptions()
-	browserLauncher := launcher.New().
-		Context(ctx).
-		Headless(config.headless).
-		Leakless(false).
-		Set(flags.Flag("disable-gpu"))
-	if browserBin != "" {
-		browserLauncher = browserLauncher.Bin(browserBin)
-	}
-	if config.noSandbox || os.Getenv("ROD_NO_SANDBOX") == "1" {
-		browserLauncher = browserLauncher.NoSandbox(true)
-	}
-	if config.proxyURL != "" {
-		browserLauncher = browserLauncher.Proxy(config.proxyURL)
-	}
-	if userDataDir != "" {
-		browserLauncher = browserLauncher.UserDataDir(userDataDir)
-	}
-
+	browserLauncher := newRodChromeLauncher(ctx, config, browserBin)
 	controlURL, err := browserLauncher.Launch()
 	if err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
@@ -76,11 +63,26 @@ func newRodWorker(ctx context.Context, config poolConfig) (*rodWorker, error) {
 	}
 
 	return &rodWorker{
-		browser:  rodBrowser.Context(context.Background()),
-		launcher: browserLauncher,
-		options:  workerOptions,
-		sessions: make(map[string]*rodSession),
+		browser:       rodBrowser.Context(context.Background()),
+		launcher:      browserLauncher,
+		options:       workerOptions,
+		egressPolicy:  config.egressPolicy,
+		requestPolicy: config.requestPolicy,
+		sessions:      make(map[string]*rodSession),
 	}, nil
+}
+
+func newRodChromeLauncher(ctx context.Context, config poolConfig, browserBin string) *launcher.Launcher {
+	browserLauncher := newLeaklessChromeLauncher(ctx, config.headless).
+		Set(flags.Flag("disable-gpu"))
+	applyChromeLauncherOptions(browserLauncher, browserBin, config.noSandbox)
+	if config.proxyURL != "" {
+		browserLauncher = browserLauncher.Proxy(config.proxyURL)
+	}
+	if userDataDir := config.userDataDir(); userDataDir != "" {
+		browserLauncher = browserLauncher.UserDataDir(userDataDir)
+	}
+	return browserLauncher
 }
 
 func resolvedBrowserBin(path string) string {

@@ -1,0 +1,133 @@
+package audit
+
+import (
+	"bufio"
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"strings"
+)
+
+// Approval errors are stable for fail-closed policy.
+var (
+	ErrApprovalDenied = errors.New("approval denied")
+	ErrApprovalNotTTY = errors.New("approval requires a terminal")
+)
+
+// ApprovalRequest describes one human approval prompt.
+type ApprovalRequest struct {
+	Action  string
+	Method  string
+	Scope   string
+	Profile string
+	Host    string
+	Reason  string
+}
+
+// Approver decides whether an action may proceed.
+type Approver interface {
+	Approve(context.Context, ApprovalRequest) error
+}
+
+// TTYApproverOptions configures terminal approval.
+type TTYApproverOptions struct {
+	In         io.Reader
+	Out        io.Writer
+	IsTerminal func() bool
+}
+
+// TTYApprover prompts only on an explicit terminal.
+type TTYApprover struct {
+	in         io.Reader
+	out        io.Writer
+	isTerminal func() bool
+}
+
+// NewTTYApprover creates a terminal approver.
+func NewTTYApprover(options TTYApproverOptions) *TTYApprover {
+	in := options.In
+	if in == nil {
+		in = os.Stdin
+	}
+	out := options.Out
+	if out == nil {
+		out = os.Stdout
+	}
+	isTerminal := options.IsTerminal
+	if isTerminal == nil {
+		isTerminal = func() bool { return isFileTerminal(in) }
+	}
+	return &TTYApprover{in: in, out: out, isTerminal: isTerminal}
+}
+
+// Approve prints the action context and accepts only y or yes.
+func (approver *TTYApprover) Approve(ctx context.Context, request ApprovalRequest) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if approver == nil || approver.isTerminal == nil || !approver.isTerminal() {
+		return ErrApprovalNotTTY
+	}
+	_, err := fmt.Fprintf(
+		approver.out,
+		"Approve action=%q method=%q scope=%q profile=%q host=%q? [y/N] ",
+		request.Action,
+		request.Method,
+		request.Scope,
+		request.Profile,
+		request.Host,
+	)
+	if err != nil {
+		return fmt.Errorf("write approval prompt: %w", err)
+	}
+	line, err := readApprovalLine(ctx, approver.in)
+	if err != nil {
+		return err
+	}
+	switch strings.ToLower(strings.TrimSpace(line)) {
+	case "y", "yes":
+		return nil
+	default:
+		return ErrApprovalDenied
+	}
+}
+
+// readApprovalLine returns promptly on context cancellation.
+//
+// A generic io.Reader cannot be interrupted portably. The read goroutine may
+// remain blocked until the underlying reader returns, so this helper makes no
+// claim that the goroutine disappears; it only guarantees the caller returns.
+func readApprovalLine(ctx context.Context, reader io.Reader) (string, error) {
+	lines := make(chan string, 1)
+	errorsCh := make(chan error, 1)
+	go func() {
+		line, err := bufio.NewReader(reader).ReadString('\n')
+		if err != nil && !errors.Is(err, io.EOF) {
+			errorsCh <- err
+			return
+		}
+		lines <- line
+	}()
+	select {
+	case <-ctx.Done():
+		return "", ctx.Err()
+	case err := <-errorsCh:
+		return "", fmt.Errorf("read approval: %w", err)
+	case line := <-lines:
+		return line, nil
+	}
+}
+
+func isFileTerminal(reader io.Reader) bool {
+	file, ok := reader.(*os.File)
+	if !ok {
+		return false
+	}
+	info, err := file.Stat()
+	if err != nil {
+		return false
+	}
+	return info.Mode()&os.ModeCharDevice != 0
+}

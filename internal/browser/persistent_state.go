@@ -6,6 +6,11 @@ import (
 	"strings"
 )
 
+// DefaultStateDirs returns the default local and global browser state roots.
+func DefaultStateDirs() StateDirs {
+	return defaultStateDirs()
+}
+
 func defaultStateDirs() StateDirs {
 	local := filepath.Join(".moth", "browser")
 	home, err := os.UserHomeDir()
@@ -29,6 +34,14 @@ func normalizedScope(scope string) string {
 func stateFileExists(dir string) bool {
 	_, err := os.Stat(filepath.Join(dir, persistentStateFileName))
 	return err == nil
+}
+
+func normalizedBrowserProfile(profile string) string {
+	profile = strings.TrimSpace(profile)
+	if profile == "" {
+		return "default"
+	}
+	return profile
 }
 
 func selectedPageID(explicit string, active string) string {

@@ -8,9 +8,12 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/alnah/moth/internal/tools"
 )
 
 const browserRequiredEnv = "MOTH_BROWSER_REQUIRED"
@@ -31,6 +34,18 @@ func newBrowserTestServer(t *testing.T, handler http.HandlerFunc) *httptest.Serv
 
 func newBrowserPool(t *testing.T, options ...Option) *Pool {
 	t.Helper()
+	browserBin := os.Getenv("ROD_BROWSER_BIN")
+	if browserBin == "" {
+		resolved, err := tools.ResolveBrowser(t.Context(), tools.BrowserDoctorOptions{
+			SearchCommonInstallPaths: true,
+		}, tools.Platform{OS: runtime.GOOS})
+		if err != nil {
+			handleBrowserUnavailable(t, err)
+			t.Fatalf("resolve browser: %v", err)
+		}
+		browserBin = resolved.Path
+	}
+	options = append([]Option{WithBrowserBin(browserBin)}, options...)
 	pool := NewPool(1, options...)
 	t.Cleanup(func() { _ = pool.Close() })
 	return pool

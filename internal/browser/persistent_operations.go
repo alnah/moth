@@ -1,0 +1,311 @@
+package browser
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+)
+
+// Start launches an owned browser unless current state is still running.
+func (service *PersistentService) Start(ctx context.Context, request StartRequest) (BrowserStatus, error) {
+	scope := service.writeScope(request.Scope)
+	profile := normalizedBrowserProfile(request.Profile)
+	state, readErr := service.loadState(scope)
+	switch {
+	case readErr == nil:
+		if status, done, err := service.resumeBrowser(ctx, scope, state); done {
+			status.Profile = profile
+			return status, err
+		}
+	case !errors.Is(readErr, os.ErrNotExist) && !errors.Is(readErr, ErrBrowserStateCorrupt):
+		return BrowserStatus{}, readErr
+	default:
+		service.invalidateConnection(scope)
+	}
+	status, err := service.launchBrowser(ctx, scope, profile, request.Show)
+	status.Profile = profile
+	return status, err
+}
+
+func (service *PersistentService) resumeBrowser(
+	ctx context.Context,
+	scope string,
+	state persistentBrowserState,
+) (BrowserStatus, bool, error) {
+	connection, connectErr := service.connectAndCache(ctx, scope, state.DebugURL)
+	if connectErr == nil {
+		if err := service.ensureInstanceState(&state); err != nil {
+			return BrowserStatus{}, true, err
+		}
+		if err := service.restoreLifecycle(ctx, state, connection); err != nil {
+			return BrowserStatus{}, true, err
+		}
+		service.touchBrowser(scope, service.clock(), state.Owned)
+		if err := service.persistLifecycle(scope); err != nil {
+			return BrowserStatus{}, true, err
+		}
+		return state.status("running"), true, nil
+	}
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return BrowserStatus{}, true, ctxErr
+	}
+	service.invalidateConnection(scope)
+	if state.Owned {
+		if isContainerState(state) {
+			if err := service.stopContainerBrowser(ctx, state); err != nil {
+				return BrowserStatus{}, true, err
+			}
+		} else if err := service.terminateOwned(ctx, state.ChromePID); err != nil {
+			return BrowserStatus{}, true, err
+		}
+	}
+	return BrowserStatus{}, false, nil
+}
+
+func (service *PersistentService) launchBrowser(
+	ctx context.Context,
+	scope string,
+	profile string,
+	show bool,
+) (BrowserStatus, error) {
+	instanceID, err := newBrowserInstanceID()
+	if err != nil {
+		return BrowserStatus{}, fmt.Errorf("create browser instance: %w", err)
+	}
+	dataDir := filepath.Join(service.stateDir(scope), persistentChromeDirName)
+	result, err := service.launcher.LaunchBrowser(ctx, LaunchRequest{
+		Scope:      scope,
+		Profile:    profile,
+		InstanceID: instanceID,
+		DataDir:    dataDir,
+		Show:       show,
+		BrowserBin: service.browserBin,
+		NoSandbox:  service.noSandbox,
+	})
+	if err != nil {
+		return BrowserStatus{}, fmt.Errorf("launch persistent browser: %w", err)
+	}
+	isolation := result.Isolation
+	if isolation == "" {
+		isolation = service.isolation
+	}
+	state := persistentBrowserState{
+		Scope:       scope,
+		Profile:     profile,
+		Isolation:   isolation,
+		ContainerID: result.ContainerID,
+		DebugURL:    result.DebugURL,
+		ChromePID:   result.ChromePID,
+		Owned:       true,
+		DataDir:     dataDir,
+		InstanceID:  instanceID,
+	}
+	if identity, identityErr := service.inspectProcess(result.ChromePID); identityErr == nil {
+		state.ProcessStartedAt = identity.StartedAt.UTC()
+		state.Executable = identity.Executable
+	}
+	connection, connectErr := service.connectAndCache(ctx, scope, state.DebugURL)
+	if saveErr := service.saveState(state); saveErr != nil {
+		return BrowserStatus{}, errors.Join(saveErr, service.abortNewBrowser(ctx, scope, state, connection, connectErr))
+	}
+	service.resetBrowser(scope, service.clock(), true)
+	service.browsers[scope].InstanceID = instanceID
+	if err := service.persistLifecycle(scope); err != nil {
+		_ = service.abortNewBrowser(ctx, scope, state, connection, connectErr)
+		return BrowserStatus{}, err
+	}
+	// A saved state is usable even when the eager cache fill failed.
+	return state.status("running"), nil
+}
+
+func (service *PersistentService) abortNewBrowser(
+	ctx context.Context,
+	scope string,
+	state persistentBrowserState,
+	connection BrowserConnection,
+	connectErr error,
+) error {
+	service.invalidateConnection(scope)
+	service.deleteBrowser(scope)
+	var errs []error
+	if connectErr == nil && connection != nil {
+		errs = append(errs, connection.Close(ctx))
+	}
+	if isContainerState(state) {
+		errs = append(errs, service.stopContainerBrowser(ctx, state))
+	} else if connectErr != nil {
+		errs = append(errs, service.terminateOwned(ctx, state.ChromePID))
+	}
+	return errors.Join(errs...)
+}
+
+// Stop clears state and closes only owned browsers.
+func (service *PersistentService) Stop(ctx context.Context, request StopRequest) (BrowserStatus, error) {
+	scope := service.readScope(request.Scope)
+	profile := normalizedBrowserProfile(request.Profile)
+	state, err := service.loadState(scope)
+	if errors.Is(err, os.ErrNotExist) {
+		status, stopErr := service.stopMissingBrowser(scope)
+		status.Profile = profile
+		if closeErr := service.closeLauncher(ctx); closeErr != nil {
+			return status, errors.Join(stopErr, closeErr)
+		}
+		return status, stopErr
+	}
+	if err != nil {
+		return BrowserStatus{}, err
+	}
+	if err := service.closeStoppedBrowser(ctx, scope, state); err != nil {
+		return BrowserStatus{}, err
+	}
+	if err := service.removeStoppedState(scope); err != nil {
+		return BrowserStatus{}, err
+	}
+	status := state.status("stopped")
+	status.Scope = scope
+	status.Profile = profile
+	if closeErr := service.closeLauncher(ctx); closeErr != nil {
+		return status, closeErr
+	}
+	return status, nil
+}
+
+func (service *PersistentService) stopMissingBrowser(scope string) (BrowserStatus, error) {
+	service.invalidateConnection(scope)
+	service.deleteBrowser(scope)
+	if err := service.removeLifecycle(scope); err != nil {
+		return BrowserStatus{}, err
+	}
+	return BrowserStatus{Status: "stopped", Scope: scope}, nil
+}
+
+func (service *PersistentService) closeStoppedBrowser(
+	ctx context.Context,
+	scope string,
+	state persistentBrowserState,
+) error {
+	if isContainerState(state) && state.Owned {
+		return service.closeContainerBrowser(ctx, state)
+	}
+	connection, connected := service.cachedConnection(scope)
+	if !connected || connection.DebugURL != state.DebugURL {
+		if cached, err := service.connectionFor(ctx, scope, state.DebugURL); err == nil {
+			connection = cachedBrowserConnection{DebugURL: state.DebugURL, Connection: cached}
+			connected = true
+		}
+	}
+	if !state.Owned {
+		if !connected {
+			return nil
+		}
+		if err := disconnectConnection(ctx, connection.Connection); err != nil {
+			return fmt.Errorf("disconnect external browser: %w", err)
+		}
+		return nil
+	}
+	if !connected {
+		return service.terminateOwned(ctx, state.ChromePID)
+	}
+	closeErr := connection.Connection.Close(ctx)
+	if closeErr == nil {
+		return nil
+	}
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return fmt.Errorf("close owned browser: %w", ctxErr)
+	}
+	termErr := service.terminateOwned(ctx, state.ChromePID)
+	if termErr != nil {
+		return errors.Join(fmt.Errorf("close owned browser: %w", closeErr), termErr)
+	}
+	return nil
+}
+
+func (service *PersistentService) removeStoppedState(scope string) error {
+	if err := service.removeState(scope); err != nil {
+		return err
+	}
+	if err := service.removeLifecycle(scope); err != nil {
+		return err
+	}
+	service.invalidateConnection(scope)
+	service.deleteBrowser(scope)
+	return nil
+}
+
+// Status reports missing, running, or stale state without failing for missing or stale state.
+func (service *PersistentService) Status(ctx context.Context, request StatusRequest) (BrowserStatus, error) {
+	scope := service.readScope(request.Scope)
+	profile := normalizedBrowserProfile(request.Profile)
+	state, err := service.loadState(scope)
+	if errors.Is(err, os.ErrNotExist) {
+		return BrowserStatus{Status: "missing", Scope: scope, Profile: profile}, nil
+	}
+	if err != nil {
+		return BrowserStatus{}, err
+	}
+	connection, connectErr := service.connectionFor(ctx, scope, state.DebugURL)
+	if connectErr != nil {
+		service.invalidateConnection(scope)
+		status := state.status("stale")
+		status.Profile = profile
+		return status, nil //nolint:nilerr // stale state is a valid status.
+	}
+	if pingErr := connection.Ping(ctx); pingErr != nil {
+		_ = disconnectConnection(ctx, connection)
+		service.invalidateConnection(scope)
+		status := state.status("stale")
+		status.Profile = profile
+		return status, nil //nolint:nilerr // stale state is a valid status.
+	}
+	status := state.status("running")
+	status.Profile = profile
+	return status, nil
+}
+
+// Connect validates and stores an external browser debugger endpoint.
+func (service *PersistentService) Connect(ctx context.Context, request ConnectRequest) (BrowserStatus, error) {
+	if err := service.allow(ctx, ActionConnect, policyHostFromHostPort(request.HostPort)); err != nil {
+		return BrowserStatus{}, err
+	}
+	scope := service.writeScope(request.Scope)
+	debugURL, err := service.lookupDebuggerURL(ctx, request.HostPort)
+	if err != nil {
+		return BrowserStatus{}, err
+	}
+	connection, err := service.connector.ConnectBrowser(ctx, debugURL)
+	if err != nil {
+		return BrowserStatus{}, fmt.Errorf("connect external browser: %w", err)
+	}
+	if oldState, readErr := service.loadState(scope); readErr == nil {
+		if closeErr := service.closeStateBrowser(ctx, oldState); closeErr != nil {
+			_ = disconnectConnection(ctx, connection)
+			return BrowserStatus{}, closeErr
+		}
+	}
+	instanceID, err := newBrowserInstanceID()
+	if err != nil {
+		_ = disconnectConnection(ctx, connection)
+		return BrowserStatus{}, fmt.Errorf("create browser instance: %w", err)
+	}
+	state := persistentBrowserState{
+		Scope:      scope,
+		DebugURL:   debugURL,
+		Owned:      false,
+		InstanceID: instanceID,
+		UpdatedAt:  service.clock().UTC(),
+	}
+	if err := service.saveState(state); err != nil {
+		_ = disconnectConnection(ctx, connection)
+		service.invalidateConnection(scope)
+		return BrowserStatus{}, err
+	}
+	service.cacheConnection(scope, debugURL, connection)
+	service.resetBrowser(scope, service.clock(), false)
+	service.browsers[scope].InstanceID = instanceID
+	if err := service.removeLifecycle(scope); err != nil {
+		return BrowserStatus{}, err
+	}
+	return state.status("running"), nil
+}

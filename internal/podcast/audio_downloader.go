@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/alnah/moth/internal/egress"
 	"github.com/alnah/moth/internal/httpdownload"
 	"github.com/alnah/moth/internal/rssfeed"
 )
@@ -16,6 +17,7 @@ const defaultFeedDownloadMaxBytes = 10 * 1024 * 1024
 // AudioDownloaderConfig contains dependencies for podcast audio downloads.
 type AudioDownloaderConfig struct {
 	HTTPClient *http.Client
+	Policy     *egress.Policy
 }
 
 // AudioDownloadOptions identifies one RSS episode enclosure download.
@@ -36,6 +38,7 @@ type AudioFile struct {
 // AudioDownloader resolves RSS enclosures and downloads bounded audio files.
 type AudioDownloader struct {
 	httpClient *http.Client
+	policy     *egress.Policy
 	parser     rssfeed.Parser
 }
 
@@ -46,7 +49,11 @@ func NewAudioDownloader(cfg AudioDownloaderConfig) *AudioDownloader {
 		httpClient = http.DefaultClient
 	}
 
-	return &AudioDownloader{httpClient: httpClient, parser: rssfeed.NewParser()}
+	return &AudioDownloader{
+		httpClient: httpClient,
+		policy:     cfg.Policy,
+		parser:     rssfeed.NewParser(),
+	}
 }
 
 // DownloadEpisodeAudio downloads the matching RSS enclosure after checking declared size limits.
@@ -75,12 +82,18 @@ func (downloader *AudioDownloader) DownloadEpisodeAudio(
 }
 
 func (downloader *AudioDownloader) fetchFeed(ctx context.Context, feedURL string) (rssfeed.Feed, error) {
+	policy := egress.PolicyOrDefault(downloader.policy)
+	if _, err := policy.ValidateURL(ctx, feedURL); err != nil {
+		return rssfeed.Feed{}, fmt.Errorf("podcast feed destination: %w", err)
+	}
+
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, feedURL, nil)
 	if err != nil {
 		return rssfeed.Feed{}, fmt.Errorf("podcast feed request: %w", err)
 	}
-	//nolint:gosec // Podcast feed downloads intentionally fetch caller-selected URLs with byte limits.
-	resp, err := downloader.httpClient.Do(req)
+	client := egress.GuardedClient(downloader.httpClient, policy)
+	//nolint:gosec // G704: feed URL is validated by the egress policy before transport use.
+	resp, err := client.Do(req)
 	if err != nil {
 		return rssfeed.Feed{}, fmt.Errorf("podcast feed download: %w", err)
 	}
@@ -101,7 +114,10 @@ func (downloader *AudioDownloader) downloadEnclosure(
 	enclosureURL string,
 	options AudioDownloadOptions,
 ) (AudioFile, error) {
-	response, err := httpdownload.New(httpdownload.Options{HTTPClient: downloader.httpClient}).Download(
+	response, err := httpdownload.New(httpdownload.Options{
+		HTTPClient: downloader.httpClient,
+		Policy:     downloader.policy,
+	}).Download(
 		ctx,
 		httpdownload.Request{
 			URL:                 enclosureURL,

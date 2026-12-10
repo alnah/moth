@@ -83,7 +83,9 @@ func NewRootCommand(deps Dependencies) *cobra.Command {
 			if err := loadConfigBeforeExecution(cmd, options); err != nil {
 				return renderCommandError(cmd, options.Output, err)
 			}
-			dependencyRuntime.fill(&deps)
+			if !commandSkipsDependencies(cmd) {
+				dependencyRuntime.fill(&deps)
+			}
 			return nil
 		},
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -122,21 +124,27 @@ func NewRootCommand(deps Dependencies) *cobra.Command {
 	addSearchCommand(cmd, options, &deps)
 	addFetchCommand(cmd, options, &deps)
 	addBrowserCommand(cmd, options, &deps)
+	addDaemonCommand(cmd, options)
 	addYouTubeCommand(cmd, options, &deps)
 	addPodcastCommand(cmd, options, &deps)
 	addXCommand(cmd, options, &deps)
 	addPDF2TextCommand(cmd, options, &deps)
 	addTranscribeCommand(cmd, options, &deps)
 	addToolsCommand(cmd, options, &deps)
+	addEgressProxyCommand(cmd)
 	addVersionCommand(cmd, options)
-	renderCommandErrors(cmd, &options.Output, dependencyRuntime.closeBrowserPool)
+	renderCommandErrors(cmd, &options.Output, dependencyRuntime.closeDependencies)
 
 	return cmd
 }
 
 func newRootFlags() *rootFlags {
 	return &rootFlags{
-		Runtime: config.RuntimeConfig{Limits: limits.DefaultOptions()},
+		Runtime: config.RuntimeConfig{
+			BrowserIsolation: string(browser.IsolationContainer),
+			BrowserImage:     browser.DefaultBrowserImage,
+			Limits:           limits.DefaultOptions(),
+		},
 	}
 }
 
@@ -197,6 +205,10 @@ func persistentFlagChanged(root *cobra.Command, name string) bool {
 	return flag != nil && flag.Changed
 }
 
+func commandSkipsDependencies(cmd *cobra.Command) bool {
+	return cmd.Annotations["moth.no_dependencies"] == "true"
+}
+
 func newCommandError(code string, message string, cause error, writeContext string) error {
 	return &commandError{
 		cause:        cause,
@@ -225,8 +237,7 @@ func renderCommandErrors(command *cobra.Command, output *outputFlags, cleanup fu
 }
 
 func renderCommandError(cmd *cobra.Command, output outputFlags, err error) error {
-	var renderedErr renderedCommandError
-	if errors.As(err, &renderedErr) {
+	if _, ok := errors.AsType[renderedCommandError](err); ok {
 		return err
 	}
 
@@ -247,15 +258,23 @@ func renderCommandError(cmd *cobra.Command, output outputFlags, err error) error
 }
 
 func commandErrorFields(err error) (string, string, string) {
-	var commandErr *commandError
-	if errors.As(err, &commandErr) {
+	if commandErr, ok := errors.AsType[*commandError](err); ok {
 		return commandErr.code, commandErr.message, commandErr.writeContext
+	}
+	if code, ok := daemonErrorCode(err); ok {
+		return code, err.Error(), "write daemon error"
 	}
 	if errors.Is(err, browser.ErrBrowserStateUnavailable) {
 		return "browser_state_unavailable", err.Error(), "write browser state error"
 	}
 	if errors.Is(err, browser.ErrBrowserStateCorrupt) {
 		return "browser_state_corrupt", err.Error(), "write browser state error"
+	}
+	if errors.Is(err, browser.ErrBrowserLifecycleCorrupt) {
+		return "browser_lifecycle_corrupt", err.Error(), "write browser lifecycle error"
+	}
+	if errors.Is(err, browser.ErrBrowserLifecycleUnsupported) {
+		return "browser_lifecycle_unsupported", err.Error(), "write browser lifecycle error"
 	}
 
 	return "command_failed", err.Error(), "write command error"

@@ -9,6 +9,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/alnah/moth/internal/egress"
 )
 
 func TestRodPoolCapturesPDFAndResponseMetadata(t *testing.T) {
@@ -27,8 +29,8 @@ func TestRodPoolCapturesPDFAndResponseMetadata(t *testing.T) {
 		}
 	})
 
-	pool := newBrowserPool(t)
-	ctx := newBrowserTestContext(t, 20*time.Second)
+	pool := newBrowserPool(t, WithEgressPolicy(egress.TestPolicy()))
+	ctx := newBrowserTestContext(t, 60*time.Second)
 
 	pdfPath := filepath.Join(t.TempDir(), "page.pdf")
 	err := pool.PDF(ctx, PDFRequest{URL: server.URL + "/print", Path: pdfPath})

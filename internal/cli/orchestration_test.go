@@ -993,6 +993,10 @@ type fakeBrowser struct {
 	screenshot     browser.ScreenshotRequest
 	pdf            browser.PDFRequest
 	download       browser.DownloadRequest
+	pruneOptions   browser.MaintenanceOptions
+	reapOptions    browser.ReapOptions
+	maintenance    browser.ReapReport
+	maintenanceErr error
 	statusResponse browser.BrowserStatus
 	err            error
 }

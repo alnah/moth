@@ -2,8 +2,12 @@ package cli
 
 import (
 	"context"
+	"errors"
+	"os"
 	"runtime"
+	"strings"
 
+	"github.com/alnah/moth/internal/audit"
 	"github.com/alnah/moth/internal/browser"
 	"github.com/alnah/moth/internal/config"
 	"github.com/alnah/moth/internal/content"
@@ -11,6 +15,7 @@ import (
 	"github.com/alnah/moth/internal/limits"
 	"github.com/alnah/moth/internal/pdf2txt"
 	"github.com/alnah/moth/internal/podcast"
+	"github.com/alnah/moth/internal/supervisor"
 	"github.com/alnah/moth/internal/tools"
 	"github.com/alnah/moth/internal/transcription"
 	"github.com/alnah/moth/internal/webfetch"
@@ -100,6 +105,8 @@ type BrowserService interface {
 	Stop(context.Context, browser.StopRequest) (browser.BrowserStatus, error)
 	Status(context.Context, browser.StatusRequest) (browser.BrowserStatus, error)
 	Connect(context.Context, browser.ConnectRequest) (browser.BrowserStatus, error)
+	Prune(context.Context, browser.MaintenanceOptions) (browser.ReapReport, error)
+	ReapAll(context.Context, browser.ReapOptions) (browser.ReapReport, error)
 	OpenPage(context.Context, browser.OpenPageRequest) (browser.PageInfo, error)
 	ListPages(context.Context, browser.SessionRequest) ([]browser.PageInfo, error)
 	SwitchPage(context.Context, browser.PageSelection) (browser.PageInfo, error)
@@ -116,13 +123,22 @@ type BrowserService interface {
 }
 
 type defaultDependencyOptions struct {
-	Limits     limits.Options
-	BrowserBin string
+	Limits                 limits.Options
+	BrowserBin             string
+	BrowserBackend         string
+	BrowserIsolation       string
+	BrowserMode            string
+	BrowserApprovalHosts   []string
+	BrowserCriticalActions []string
+	BrowserAllowHosts      []string
+	BrowserAllowPorts      []int
+	BrowserImage           string
+	BrowserSeccompProfile  string
 }
 
 type defaultDependencySet struct {
 	Dependencies
-	browserPool *browser.Pool
+	supervisorClient *supervisor.Client
 }
 
 type defaultDependencyRuntime struct {
@@ -140,8 +156,17 @@ func (runtime *defaultDependencyRuntime) fill(deps *Dependencies) {
 	}
 
 	runtime.set = defaultDependencyFactory(defaultDependencyOptions{
-		Limits:     runtime.options.Runtime.Limits,
-		BrowserBin: runtime.options.Runtime.BrowserBin,
+		Limits:                 runtime.options.Runtime.Limits,
+		BrowserBin:             runtime.options.Runtime.BrowserBin,
+		BrowserBackend:         runtime.options.Runtime.BrowserBackend,
+		BrowserIsolation:       runtime.options.Runtime.BrowserIsolation,
+		BrowserMode:            runtime.options.Runtime.BrowserMode,
+		BrowserApprovalHosts:   runtime.options.Runtime.BrowserApprovalHosts,
+		BrowserCriticalActions: runtime.options.Runtime.BrowserCriticalActions,
+		BrowserAllowHosts:      runtime.options.Runtime.BrowserAllowHosts,
+		BrowserAllowPorts:      runtime.options.Runtime.BrowserAllowPorts,
+		BrowserImage:           runtime.options.Runtime.BrowserImage,
+		BrowserSeccompProfile:  runtime.options.Runtime.BrowserSeccompProfile,
 	})
 	if deps.WebSearch == nil {
 		deps.WebSearch = runtime.set.WebSearch
@@ -178,11 +203,12 @@ func (runtime *defaultDependencyRuntime) fill(deps *Dependencies) {
 	}
 }
 
-func (runtime *defaultDependencyRuntime) closeBrowserPool() error {
-	if runtime.set.browserPool == nil {
-		return nil
+func (runtime *defaultDependencyRuntime) closeDependencies() error {
+	var errs []error
+	if runtime.set.supervisorClient != nil {
+		errs = append(errs, runtime.set.supervisorClient.Close())
 	}
-	return runtime.set.browserPool.Close()
+	return errors.Join(errs...)
 }
 
 var defaultDependencyFactory = defaultDependencies
@@ -190,11 +216,27 @@ var defaultDependencyFactory = defaultDependencies
 func defaultDependencies(options defaultDependencyOptions) defaultDependencySet {
 	credentials, environmentSettings, _ := config.LoadFromEnv(nil)
 	retryingHTTPClient := defaultRetryingHTTPClient(options.Limits)
-	browserBin := resolvedBrowserBin(options.BrowserBin, environmentSettings.RodBrowserBin)
-	browserPool := browser.NewPool(browser.ResolvePoolSize(0), browser.WithBrowserBin(browserBin))
-	browserService := browser.NewPersistentService(browser.PersistentServiceOptions{
-		BrowserBin: browserBin,
-		Stateless:  browserPool,
+	browserBin := ""
+	if !isContainerIsolation(options.BrowserIsolation) {
+		browserBin = resolvedBrowserBin(options.BrowserBin, environmentSettings.RodBrowserBin)
+	}
+	supervisorClient := supervisor.NewClient(supervisor.ClientOptions{
+		Version:                version,
+		BrowserBin:             browserBin,
+		BrowserBackend:         options.BrowserBackend,
+		BrowserIsolation:       options.BrowserIsolation,
+		BrowserMode:            options.BrowserMode,
+		BrowserApprovalHosts:   options.BrowserApprovalHosts,
+		BrowserCriticalActions: options.BrowserCriticalActions,
+		BrowserAllowHosts:      options.BrowserAllowHosts,
+		BrowserAllowPorts:      options.BrowserAllowPorts,
+		BrowserImage:           options.BrowserImage,
+		BrowserSeccompProfile:  options.BrowserSeccompProfile,
+		Approver: audit.NewTTYApprover(audit.TTYApproverOptions{
+			In:  os.Stdin,
+			Out: os.Stderr,
+		}),
+		CommandFunc: startDaemonProcess,
 	})
 
 	ytdlpToolPath := resolvedYTDLPPath()
@@ -205,7 +247,9 @@ func defaultDependencies(options defaultDependencyOptions) defaultDependencySet 
 				Credentials: credentials,
 				HTTPClient:  retryingHTTPClient,
 			}),
-			WebFetch: webfetch.New(webfetch.Options{BrowserFetcher: poolBrowserFetcher{pool: browserPool}}),
+			WebFetch: webfetch.New(webfetch.Options{
+				BrowserFetcher: supervisorBrowserFetcher{client: supervisorClient},
+			}),
 			YouTube: youtube.NewClient(youtube.Config{
 				Credentials: credentials,
 				HTTPClient:  retryingHTTPClient,
@@ -226,11 +270,13 @@ func defaultDependencies(options defaultDependencyOptions) defaultDependencySet 
 				HTTPClient:  retryingHTTPClient,
 			}),
 			Tools:   toolsAdapter{},
-			Browser: browserService,
+			Browser: supervisorClient,
 		},
-		browserPool: browserPool,
+		supervisorClient: supervisorClient,
 	}
 }
+
+var resolveHostBrowser = tools.ResolveBrowser
 
 func resolvedBrowserBin(configuredPath string, environmentPath string) string {
 	if configuredPath != "" {
@@ -240,13 +286,17 @@ func resolvedBrowserBin(configuredPath string, environmentPath string) string {
 		return environmentPath
 	}
 
-	resolved, err := tools.ResolveBrowser(context.Background(), tools.BrowserDoctorOptions{
+	resolved, err := resolveHostBrowser(context.Background(), tools.BrowserDoctorOptions{
 		SearchCommonInstallPaths: true,
 	}, tools.Platform{OS: runtime.GOOS})
 	if err != nil {
 		return ""
 	}
 	return resolved.Path
+}
+
+func isContainerIsolation(isolation string) bool {
+	return strings.EqualFold(strings.TrimSpace(isolation), string(browser.IsolationContainer))
 }
 
 func resolvedYTDLPPath() string {
@@ -283,30 +333,6 @@ func dependenciesComplete(deps Dependencies) bool {
 		deps.Transcription != nil &&
 		deps.Tools != nil &&
 		deps.Browser != nil
-}
-
-type poolBrowserFetcher struct {
-	pool *browser.Pool
-}
-
-func (fetcher poolBrowserFetcher) FetchRenderedPage(
-	ctx context.Context,
-	request webfetch.BrowserRequest,
-) (webfetch.BrowserResponse, error) {
-	if request.Timeout > 0 {
-		var cancel context.CancelFunc
-		ctx, cancel = context.WithTimeout(ctx, request.Timeout)
-		defer cancel()
-	}
-
-	loadedPage, err := fetcher.pool.FetchRenderedPage(ctx, browser.PageRequest{
-		URL:      request.URL,
-		MaxBytes: request.MaxBytes,
-	})
-	if err != nil {
-		return webfetch.BrowserResponse{}, err
-	}
-	return webfetch.BrowserResponse{URL: loadedPage.URL, ContentType: "text/html", HTML: loadedPage.HTML}, nil
 }
 
 type pdf2TextAdapter struct{}

@@ -4,9 +4,17 @@ import (
 	"github.com/alnah/moth/internal/browser"
 	"github.com/alnah/moth/internal/content"
 	"github.com/alnah/moth/internal/podcast"
+	"github.com/alnah/moth/internal/supervisor"
 	"github.com/alnah/moth/internal/transcription"
 	"github.com/alnah/moth/internal/ytdlp"
 )
+
+type daemonStatusDocument struct {
+	Type     string             `json:"type"`
+	Status   string             `json:"status"`
+	Health   *supervisor.Health `json:"health,omitempty"`
+	Warnings []content.Warning  `json:"warnings"`
+}
 
 type browserStatusDocument struct {
 	Type     string                `json:"type"`
@@ -32,6 +40,41 @@ type browserOperationDocument struct {
 	Warnings []content.Warning `json:"warnings"`
 }
 
+type browserMaintenanceReport struct {
+	ClosedPages       int `json:"closed_pages"`
+	ClosedSessions    int `json:"closed_sessions"`
+	ClosedBrowsers    int `json:"closed_browsers"`
+	RemovedStates     int `json:"removed_states"`
+	RemovedLifecycles int `json:"removed_lifecycles"`
+	RemovedProxies    int `json:"removed_proxies"`
+	RemovedNetworks   int `json:"removed_networks"`
+	KilledProcesses   int `json:"killed_processes"`
+	Skipped           int `json:"skipped"`
+	Failed            int `json:"failed"`
+}
+
+type browserMaintenanceDecision struct {
+	Action      string `json:"action"`
+	ContainerID string `json:"container_id,omitempty"`
+	Network     string `json:"network,omitempty"`
+	Reason      string `json:"reason"`
+	Scope       string `json:"scope,omitempty"`
+	ProfileName string `json:"profile,omitempty"`
+	SessionName string `json:"session,omitempty"`
+	PageID      string `json:"page_id,omitempty"`
+	PID         int    `json:"pid,omitempty"`
+	Owned       bool   `json:"owned,omitempty"`
+	AgeMS       int64  `json:"age_ms,omitempty"`
+}
+
+type browserMaintenanceDocument struct {
+	Type      string                       `json:"type"`
+	DryRun    bool                         `json:"dry_run"`
+	Report    browserMaintenanceReport     `json:"report"`
+	Decisions []browserMaintenanceDecision `json:"decisions"`
+	Warnings  []content.Warning            `json:"warnings"`
+}
+
 type browserResponseMetadataDocument struct {
 	Type     string                   `json:"type"`
 	Response browser.ResponseMetadata `json:"response"`
@@ -48,6 +91,15 @@ type browserChallengeDocument struct {
 	Type      string                        `json:"type"`
 	Challenge browser.ManualChallengeResult `json:"challenge"`
 	Warnings  []content.Warning             `json:"warnings"`
+}
+
+func daemonStatusResult(status string, health *supervisor.Health) daemonStatusDocument {
+	return daemonStatusDocument{
+		Type:     "daemon_status",
+		Status:   status,
+		Health:   health,
+		Warnings: []content.Warning{},
+	}
 }
 
 func browserStatusResult(status browser.BrowserStatus) browserStatusDocument {
@@ -168,4 +220,59 @@ func downloadPack(result browser.CapturedDownload) content.Pack {
 			"content_type": result.ContentType,
 		},
 	})
+}
+
+func browserPruneResult(report browser.ReapReport, dryRun bool) browserMaintenanceDocument {
+	return browserMaintenanceDocument{
+		Type:      "browser_prune",
+		DryRun:    dryRun,
+		Report:    browserMaintenanceReportFrom(report),
+		Decisions: browserMaintenanceDecisions(report.Decisions),
+		Warnings:  []content.Warning{},
+	}
+}
+
+func browserReapResult(report browser.ReapReport, dryRun bool) browserMaintenanceDocument {
+	return browserMaintenanceDocument{
+		Type:      "browser_reap",
+		DryRun:    dryRun,
+		Report:    browserMaintenanceReportFrom(report),
+		Decisions: browserMaintenanceDecisions(report.Decisions),
+		Warnings:  []content.Warning{},
+	}
+}
+
+func browserMaintenanceReportFrom(report browser.ReapReport) browserMaintenanceReport {
+	return browserMaintenanceReport{
+		ClosedPages:       report.ClosedPages,
+		ClosedSessions:    report.ClosedSessions,
+		ClosedBrowsers:    report.ClosedBrowsers,
+		RemovedStates:     report.RemovedStates,
+		RemovedLifecycles: report.RemovedLifecycles,
+		RemovedProxies:    report.RemovedProxies,
+		RemovedNetworks:   report.RemovedNetworks,
+		KilledProcesses:   report.KilledProcesses,
+		Skipped:           report.Skipped,
+		Failed:            report.Failed,
+	}
+}
+
+func browserMaintenanceDecisions(decisions []browser.ReapDecision) []browserMaintenanceDecision {
+	result := make([]browserMaintenanceDecision, 0, len(decisions))
+	for _, decision := range decisions {
+		result = append(result, browserMaintenanceDecision{
+			Action:      decision.Action,
+			ContainerID: decision.ContainerID,
+			Network:     decision.Network,
+			Reason:      decision.Reason,
+			Scope:       decision.Scope,
+			ProfileName: decision.ProfileName,
+			SessionName: decision.SessionName,
+			PageID:      decision.PageID,
+			PID:         decision.PID,
+			Owned:       decision.Owned,
+			AgeMS:       decision.Age.Milliseconds(),
+		})
+	}
+	return result
 }

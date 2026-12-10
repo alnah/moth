@@ -4,7 +4,10 @@ import (
 	"context"
 	"errors"
 	"runtime"
+	"strconv"
 	"sync"
+	"sync/atomic"
+	"time"
 
 	"github.com/alnah/moth/internal/content"
 )
@@ -49,10 +52,23 @@ func NewPool(size int, opts ...Option) *Pool {
 	for _, opt := range opts {
 		opt(&config)
 	}
+	if config.containerPool != nil {
+		if config.containerPool.ProfilePrefix == "" {
+			id, err := newBrowserInstanceID()
+			if err != nil {
+				id = strconv.FormatInt(time.Now().UnixNano(), 10)
+			}
+			config.containerPool.ProfilePrefix = "pool-" + id[:12]
+		}
+		config.containerSequence = new(atomic.Int64)
+	}
 	if config.workerFactory == nil {
 		config.workerFactory = func(ctx context.Context) (Worker, error) {
 			if config.configuredWorkerFactory != nil {
 				return config.configuredWorkerFactory(ctx, config.workerOptions())
+			}
+			if config.containerPool != nil {
+				return newContainerPoolWorker(ctx, config)
 			}
 			return newRodWorker(ctx, config)
 		}
@@ -293,11 +309,11 @@ func (pool *Pool) Download(ctx context.Context, request DownloadRequest) (Captur
 func (pool *Pool) ResponseMetadata(ctx context.Context, request ResponseMetadataRequest) (ResponseMetadata, error) {
 	var metadata ResponseMetadata
 	err := pool.withDomainWorker(ctx, request.URL, func(worker Worker) error {
-		metadataWorker, err := requireMetadataWorker(worker)
+		metadataConn, err := requireMetadataWorker(worker)
 		if err != nil {
 			return err
 		}
-		metadata, err = metadataWorker.ResponseMetadata(ctx, request)
+		metadata, err = metadataConn.ResponseMetadata(ctx, request)
 		if err != nil {
 			return err
 		}
@@ -310,11 +326,11 @@ func (pool *Pool) ResponseMetadata(ctx context.Context, request ResponseMetadata
 // PDF captures a rendered page as PDF bytes to caller path.
 func (pool *Pool) PDF(ctx context.Context, request PDFRequest) error {
 	return pool.withDomainWorker(ctx, request.URL, func(worker Worker) error {
-		pdfWorker, err := requirePDFWorker(worker)
+		pdfConn, err := requirePDFWorker(worker)
 		if err != nil {
 			return err
 		}
-		pdf, err := pdfWorker.CapturePDF(ctx, request)
+		pdf, err := pdfConn.CapturePDF(ctx, request)
 		if err != nil {
 			return err
 		}

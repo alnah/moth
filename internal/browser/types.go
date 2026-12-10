@@ -3,8 +3,10 @@ package browser
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/alnah/moth/internal/content"
+	"github.com/alnah/moth/internal/oci"
 )
 
 // ErrBrowserMissing reports that no usable Chromium-compatible browser could be launched.
@@ -18,6 +20,27 @@ var ErrBrowserStateUnavailable = errors.New("browser state unavailable")
 
 // ErrBrowserStateCorrupt reports unreadable persistent browser state.
 var ErrBrowserStateCorrupt = errors.New("browser state corrupt")
+
+// ErrBrowserLifecycleCorrupt reports unreadable persistent lifecycle state.
+var ErrBrowserLifecycleCorrupt = errors.New("browser lifecycle corrupt")
+
+// ErrBrowserLifecycleUnsupported reports an unsupported lifecycle schema.
+var ErrBrowserLifecycleUnsupported = errors.New("browser lifecycle unsupported")
+
+// ErrBrowserLifecyclePersist reports a failed lifecycle state write.
+var ErrBrowserLifecyclePersist = errors.New("browser lifecycle persist")
+
+// ErrBrowserIdentityUnavailable reports a process identity that cannot be verified.
+var ErrBrowserIdentityUnavailable = errors.New("browser process identity unavailable")
+
+// ErrContainerLaunch reports a failed browser container launch or identity check.
+var ErrContainerLaunch = errors.New("browser container launch failed")
+
+// ErrPolicyDenied reports an action denied by the browser policy.
+var ErrPolicyDenied = errors.New("browser policy denied")
+
+// ErrApprovalRequired reports an action that requires explicit approval.
+var ErrApprovalRequired = errors.New("browser approval required")
 
 // WorkerFactory creates a browser worker for a pool slot.
 type WorkerFactory func(context.Context) (Worker, error)
@@ -40,6 +63,7 @@ type WorkerOptions struct {
 	Headless         bool
 	ProxyURL         string
 	BlockedResources ResourceSet
+	RequestPolicy    RequestPolicy
 }
 
 // Resource identifies a browser resource class that can be blocked.
@@ -60,6 +84,47 @@ type ResourceSet uint8
 // Has reports whether resource is enabled in the set.
 func (set ResourceSet) Has(resource Resource) bool {
 	return set&ResourceSet(resource) != 0
+}
+
+// Isolation identifies how a persistent browser runs.
+type Isolation string
+
+const (
+	// IsolationContainer runs the browser in an OCI container.
+	IsolationContainer Isolation = "container"
+	// IsolationHost runs the browser directly on the host.
+	IsolationHost Isolation = "host"
+)
+
+// InstanceKey identifies one persistent browser instance.
+type InstanceKey struct {
+	Scope   string
+	Profile string
+}
+
+// Instance describes one running persistent browser instance.
+type Instance struct {
+	Key         InstanceKey
+	ContainerID string
+	DebugURL    string
+	ProxyURL    string
+	Runtime     oci.Info
+	Isolation   Isolation
+	DownloadDir DownloadDir
+}
+
+// DownloadDir describes host and container download paths.
+type DownloadDir struct {
+	Host      string
+	Container string
+}
+
+// Manager owns one persistent browser instance per profile.
+type Manager interface {
+	Ensure(context.Context, InstanceKey) (Instance, error)
+	Stop(context.Context, InstanceKey) error
+	List(context.Context, string) ([]Instance, error)
+	Shutdown(context.Context) error
 }
 
 // PageRequest describes a rendered page fetch operation.
@@ -92,20 +157,57 @@ type StateDirs struct {
 	Global string
 }
 
+// MaintenanceOptions configures a non-destructive browser maintenance pass.
+type MaintenanceOptions struct {
+	Profile string
+	DryRun  bool
+}
+
+// ReapOptions configures one reaper pass.
+type ReapOptions struct {
+	All     bool
+	DryRun  bool
+	Profile string
+}
+
+// ProcessIdentity identifies a launched browser process for safe reaping.
+type ProcessIdentity struct {
+	StartedAt  time.Time
+	Executable string
+}
+
+// ReapDecision describes one reaper or pruning decision.
+type ReapDecision struct {
+	Action      string
+	ContainerID string
+	Network     string
+	Reason      string
+	Scope       string
+	ProfileName string
+	SessionName string
+	PageID      string
+	PID         int
+	Owned       bool
+	Age         time.Duration
+}
+
 // StartRequest describes a persistent browser launch request.
 type StartRequest struct {
-	Scope string
-	Show  bool
+	Scope   string
+	Profile string
+	Show    bool
 }
 
 // StopRequest describes a persistent browser stop request.
 type StopRequest struct {
-	Scope string
+	Scope   string
+	Profile string
 }
 
 // StatusRequest describes a persistent browser status request.
 type StatusRequest struct {
-	Scope string
+	Scope   string
+	Profile string
 }
 
 // ConnectRequest describes an external browser debugger connection request.
@@ -118,17 +220,23 @@ type ConnectRequest struct {
 //
 //nolint:revive // BrowserStatus is the explicit CLI JSON contract name.
 type BrowserStatus struct {
-	Status       string `json:"status"`
-	Scope        string `json:"scope"`
-	DebugURL     string `json:"debug_url,omitempty"`
-	ChromePID    int    `json:"chrome_pid,omitempty"`
-	Owned        bool   `json:"owned"`
-	DataDir      string `json:"data_dir,omitempty"`
-	ActivePageID string `json:"active_page_id,omitempty"`
+	Status       string    `json:"status"`
+	Scope        string    `json:"scope"`
+	Profile      string    `json:"profile,omitempty"`
+	Isolation    Isolation `json:"isolation,omitempty"`
+	ContainerID  string    `json:"container_id,omitempty"`
+	DebugURL     string    `json:"debug_url,omitempty"`
+	ChromePID    int       `json:"chrome_pid,omitempty"`
+	Owned        bool      `json:"owned"`
+	DataDir      string    `json:"data_dir,omitempty"`
+	ActivePageID string    `json:"active_page_id,omitempty"`
 }
 
 // LaunchRequest describes an owned persistent Chrome launch.
 type LaunchRequest struct {
+	Scope      string
+	Profile    string
+	InstanceID string
 	DataDir    string
 	Show       bool
 	BrowserBin string
@@ -137,8 +245,11 @@ type LaunchRequest struct {
 
 // LaunchResult describes an owned persistent Chrome launch result.
 type LaunchResult struct {
-	DebugURL  string
-	ChromePID int
+	DebugURL      string
+	ChromePID     int
+	ContainerID   string
+	ContainerName string
+	Isolation     Isolation
 }
 
 // OpenPageRequest describes a persistent session page open operation.
@@ -179,6 +290,7 @@ type InteractionRequest struct {
 	SessionName string
 	PageID      string
 	Selector    string
+	Host        string
 }
 
 // InputRequest describes a selector text input action.
@@ -188,6 +300,7 @@ type InputRequest struct {
 	PageID      string
 	Selector    string
 	Text        string
+	Host        string
 }
 
 // WaitState identifies a manual wait condition.
@@ -235,6 +348,7 @@ type DownloadRequest struct {
 	PageID      string
 	Selector    string
 	Path        string
+	Host        string
 }
 
 // CapturedDownload describes a file written from browser download bytes.

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/url"
@@ -13,6 +14,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/alnah/moth/internal/oci"
 )
 
 const (
@@ -25,6 +28,11 @@ const (
 // PersistentLauncher launches an owned persistent browser process.
 type PersistentLauncher interface {
 	LaunchBrowser(context.Context, LaunchRequest) (LaunchResult, error)
+}
+
+// PersistentLauncherCloser releases launcher-owned resources such as a proxy sidecar.
+type PersistentLauncherCloser interface {
+	Close(context.Context) error
 }
 
 // PersistentConnector reconnects to a browser debug WebSocket URL.
@@ -45,7 +53,9 @@ type BrowserConnection interface {
 	Wait(context.Context, WaitRequest) error
 	AccessibilityTree(context.Context, AccessibilityRequest) (AccessibilityTree, error)
 	DetectManualChallenge(context.Context, ManualChallengeRequest) (ManualChallengeResult, error)
+	Ping(context.Context) error
 	Close(context.Context) error
+	Disconnect(context.Context) error
 }
 
 type persistentDownloadConnection interface {
@@ -61,26 +71,45 @@ type StatelessBrowserService interface {
 
 // PersistentServiceOptions configures the persistent browser service.
 type PersistentServiceOptions struct {
-	StateDirs  StateDirs
-	Launcher   PersistentLauncher
-	Connector  PersistentConnector
-	HTTPClient *http.Client
-	Clock      func() time.Time
-	Stateless  StatelessBrowserService
-	BrowserBin string
-	NoSandbox  bool
+	StateDirs            StateDirs
+	Launcher             PersistentLauncher
+	Connector            PersistentConnector
+	HTTPClient           *http.Client
+	Clock                func() time.Time
+	Stateless            StatelessBrowserService
+	BrowserBin           string
+	NoSandbox            bool
+	Lifecycle            LifecycleOptions
+	TerminateProcess     func(int) error
+	InspectProcess       func(pid int) (ProcessIdentity, error)
+	Runtime              oci.Runtime
+	Isolation            Isolation
+	Policy               RequestPolicy
+	ContainerStopTimeout time.Duration
+	Logger               *slog.Logger
 }
 
 // PersistentService stores short-lived CLI browser state and reconnects per command.
 type PersistentService struct {
-	stateDirs  StateDirs
-	launcher   PersistentLauncher
-	connector  PersistentConnector
-	httpClient *http.Client
-	clock      func() time.Time
-	stateless  StatelessBrowserService
-	browserBin string
-	noSandbox  bool
+	stateDirs            StateDirs
+	launcher             PersistentLauncher
+	connector            PersistentConnector
+	httpClient           *http.Client
+	clock                func() time.Time
+	stateless            StatelessBrowserService
+	browserBin           string
+	noSandbox            bool
+	lifecycle            LifecycleOptions
+	terminateProcess     func(int) error
+	inspectProcess       func(pid int) (ProcessIdentity, error)
+	runtime              oci.Runtime
+	isolation            Isolation
+	policy               RequestPolicy
+	containerStopTimeout time.Duration
+	logger               *slog.Logger
+	browsers             map[string]*browserRecord
+	connections          map[string]cachedBrowserConnection
+	restored             map[string]string
 }
 
 // NewPersistentService creates a service for cross-process browser commands.
@@ -90,20 +119,34 @@ func NewPersistentService(options PersistentServiceOptions) *PersistentService {
 		stateDirs = defaultStateDirs()
 	}
 	service := &PersistentService{
-		stateDirs:  stateDirs,
-		launcher:   options.Launcher,
-		connector:  options.Connector,
-		httpClient: options.HTTPClient,
-		clock:      options.Clock,
-		stateless:  options.Stateless,
-		browserBin: options.BrowserBin,
-		noSandbox:  options.NoSandbox,
+		stateDirs:            stateDirs,
+		launcher:             options.Launcher,
+		connector:            options.Connector,
+		httpClient:           options.HTTPClient,
+		clock:                options.Clock,
+		stateless:            options.Stateless,
+		browserBin:           options.BrowserBin,
+		noSandbox:            options.NoSandbox,
+		lifecycle:            options.Lifecycle.withDefaults(),
+		terminateProcess:     options.TerminateProcess,
+		inspectProcess:       options.InspectProcess,
+		runtime:              options.Runtime,
+		isolation:            options.Isolation,
+		policy:               options.Policy,
+		containerStopTimeout: options.ContainerStopTimeout,
+		logger:               options.Logger,
+		browsers:             make(map[string]*browserRecord),
+		connections:          make(map[string]cachedBrowserConnection),
+		restored:             make(map[string]string),
+	}
+	if service.inspectProcess == nil {
+		service.inspectProcess = defaultInspectProcess
 	}
 	if service.launcher == nil {
 		service.launcher = rodPersistentLauncher{}
 	}
 	if service.connector == nil {
-		service.connector = rodPersistentConnector{}
+		service.connector = rodPersistentConnector{RequestPolicy: service.policy}
 	}
 	if service.httpClient == nil {
 		service.httpClient = &http.Client{Timeout: defaultVersionTimeout}
@@ -111,264 +154,13 @@ func NewPersistentService(options PersistentServiceOptions) *PersistentService {
 	if service.clock == nil {
 		service.clock = time.Now
 	}
+	if service.isolation == "" {
+		service.isolation = IsolationHost
+	}
+	if service.containerStopTimeout <= 0 {
+		service.containerStopTimeout = 10 * time.Second
+	}
 	return service
-}
-
-// Start launches an owned browser unless current state is still running.
-func (service *PersistentService) Start(ctx context.Context, request StartRequest) (BrowserStatus, error) {
-	scope := service.writeScope(request.Scope)
-	state, readErr := service.loadState(scope)
-	if readErr == nil {
-		if _, err := service.connector.ConnectBrowser(ctx, state.DebugURL); err == nil {
-			return state.status("running"), nil
-		}
-	} else if !errors.Is(readErr, os.ErrNotExist) && !errors.Is(readErr, ErrBrowserStateCorrupt) {
-		return BrowserStatus{}, readErr
-	}
-
-	stateDir := service.stateDir(scope)
-	dataDir := filepath.Join(stateDir, persistentChromeDirName)
-	result, err := service.launcher.LaunchBrowser(ctx, LaunchRequest{
-		DataDir:    dataDir,
-		Show:       request.Show,
-		BrowserBin: service.browserBin,
-		NoSandbox:  service.noSandbox,
-	})
-	if err != nil {
-		return BrowserStatus{}, fmt.Errorf("launch persistent browser: %w", err)
-	}
-	state = persistentBrowserState{
-		Scope:     scope,
-		DebugURL:  result.DebugURL,
-		ChromePID: result.ChromePID,
-		Owned:     true,
-		DataDir:   dataDir,
-		UpdatedAt: service.clock().UTC(),
-	}
-	if err := service.saveState(state); err != nil {
-		return BrowserStatus{}, err
-	}
-	return state.status("running"), nil
-}
-
-// Stop clears state and closes only owned browsers.
-func (service *PersistentService) Stop(ctx context.Context, request StopRequest) (BrowserStatus, error) {
-	scope := service.readScope(request.Scope)
-	state, err := service.loadState(scope)
-	if errors.Is(err, os.ErrNotExist) {
-		return BrowserStatus{Status: "stopped", Scope: scope}, nil
-	}
-	if err != nil {
-		return BrowserStatus{}, err
-	}
-
-	if state.Owned {
-		if connection, connectErr := service.connector.ConnectBrowser(ctx, state.DebugURL); connectErr == nil {
-			if closeErr := connection.Close(ctx); closeErr != nil {
-				return BrowserStatus{}, fmt.Errorf("close owned browser: %w", closeErr)
-			}
-		}
-	}
-	if err := service.removeState(scope); err != nil {
-		return BrowserStatus{}, err
-	}
-	status := state.status("stopped")
-	status.Scope = scope
-	return status, nil
-}
-
-// Status reports missing, running, or stale state without failing for missing or stale state.
-func (service *PersistentService) Status(ctx context.Context, request StatusRequest) (BrowserStatus, error) {
-	scope := service.readScope(request.Scope)
-	state, err := service.loadState(scope)
-	if errors.Is(err, os.ErrNotExist) {
-		return BrowserStatus{Status: "missing", Scope: scope}, nil
-	}
-	if err != nil {
-		return BrowserStatus{}, err
-	}
-	if _, connectErr := service.connector.ConnectBrowser(ctx, state.DebugURL); connectErr == nil {
-		return state.status("running"), nil
-	}
-	return state.status("stale"), nil
-}
-
-// Connect validates and stores an external browser debugger endpoint.
-func (service *PersistentService) Connect(ctx context.Context, request ConnectRequest) (BrowserStatus, error) {
-	scope := service.writeScope(request.Scope)
-	debugURL, err := service.lookupDebuggerURL(ctx, request.HostPort)
-	if err != nil {
-		return BrowserStatus{}, err
-	}
-	if _, err := service.connector.ConnectBrowser(ctx, debugURL); err != nil {
-		return BrowserStatus{}, fmt.Errorf("connect external browser: %w", err)
-	}
-	state := persistentBrowserState{
-		Scope:     scope,
-		DebugURL:  debugURL,
-		Owned:     false,
-		UpdatedAt: service.clock().UTC(),
-	}
-	if err := service.saveState(state); err != nil {
-		return BrowserStatus{}, err
-	}
-	return state.status("running"), nil
-}
-
-// OpenPage opens a page in the stored persistent browser and records it active.
-func (service *PersistentService) OpenPage(ctx context.Context, request OpenPageRequest) (PageInfo, error) {
-	state, connection, err := service.connectFromState(ctx)
-	if err != nil {
-		return PageInfo{}, err
-	}
-	page, err := connection.OpenPage(ctx, request)
-	if err != nil {
-		return PageInfo{}, err
-	}
-	state.ActivePageID = page.ID
-	if err := service.saveState(state); err != nil {
-		return PageInfo{}, err
-	}
-	return page, nil
-}
-
-// ListPages lists pages from the stored persistent browser.
-func (service *PersistentService) ListPages(ctx context.Context, request SessionRequest) ([]PageInfo, error) {
-	state, connection, err := service.connectFromState(ctx)
-	if err != nil {
-		return nil, err
-	}
-	pages, err := connection.ListPages(ctx, request)
-	if err != nil {
-		return nil, err
-	}
-	service.markActivePage(pages, state.ActivePageID)
-	if active := activePageID(pages); active != "" && active != state.ActivePageID {
-		state.ActivePageID = active
-		if err := service.saveState(state); err != nil {
-			return nil, err
-		}
-	}
-	return pages, nil
-}
-
-// SwitchPage records a stored persistent browser page as active.
-func (service *PersistentService) SwitchPage(ctx context.Context, request PageSelection) (PageInfo, error) {
-	state, connection, err := service.connectFromState(ctx)
-	if err != nil {
-		return PageInfo{}, err
-	}
-	page, err := connection.SwitchPage(ctx, request)
-	if err != nil {
-		return PageInfo{}, err
-	}
-	state.ActivePageID = page.ID
-	if err := service.saveState(state); err != nil {
-		return PageInfo{}, err
-	}
-	return page, nil
-}
-
-// ClosePage closes a stored persistent browser page and updates active state.
-func (service *PersistentService) ClosePage(ctx context.Context, request PageSelection) error {
-	state, connection, err := service.connectFromState(ctx)
-	if err != nil {
-		return err
-	}
-	request.PageID = selectedPageID(request.PageID, state.ActivePageID)
-	if closeErr := connection.ClosePage(ctx, request); closeErr != nil {
-		return closeErr
-	}
-	pages, err := connection.ListPages(ctx, selectionSession(request))
-	if err != nil {
-		return err
-	}
-	state.ActivePageID = activePageID(pages)
-	return service.saveState(state)
-}
-
-// Click clicks a selector on the active or selected persistent page.
-func (service *PersistentService) Click(ctx context.Context, request InteractionRequest) error {
-	state, connection, err := service.connectFromState(ctx)
-	if err != nil {
-		return err
-	}
-	request.PageID = selectedPageID(request.PageID, state.ActivePageID)
-	return connection.Click(ctx, request)
-}
-
-// Input types text into a selector on the active or selected persistent page.
-func (service *PersistentService) Input(ctx context.Context, request InputRequest) error {
-	state, connection, err := service.connectFromState(ctx)
-	if err != nil {
-		return err
-	}
-	request.PageID = selectedPageID(request.PageID, state.ActivePageID)
-	return connection.Input(ctx, request)
-}
-
-// Wait waits for a selector on the active or selected persistent page.
-func (service *PersistentService) Wait(ctx context.Context, request WaitRequest) error {
-	state, connection, err := service.connectFromState(ctx)
-	if err != nil {
-		return err
-	}
-	request.PageID = selectedPageID(request.PageID, state.ActivePageID)
-	return connection.Wait(ctx, request)
-}
-
-// AccessibilityTree extracts accessibility data from the active or selected persistent page.
-func (service *PersistentService) AccessibilityTree(
-	ctx context.Context,
-	request AccessibilityRequest,
-) (AccessibilityTree, error) {
-	state, connection, err := service.connectFromState(ctx)
-	if err != nil {
-		return AccessibilityTree{}, err
-	}
-	request.PageID = selectedPageID(request.PageID, state.ActivePageID)
-	return connection.AccessibilityTree(ctx, request)
-}
-
-// DetectManualChallenge reports manual challenge state for the active or selected persistent page.
-func (service *PersistentService) DetectManualChallenge(
-	ctx context.Context,
-	request ManualChallengeRequest,
-) (ManualChallengeResult, error) {
-	state, connection, err := service.connectFromState(ctx)
-	if err != nil {
-		return ManualChallengeResult{}, err
-	}
-	request.PageID = selectedPageID(request.PageID, state.ActivePageID)
-	return connection.DetectManualChallenge(ctx, request)
-}
-
-// Download captures a download from the active or selected persistent page.
-func (service *PersistentService) Download(ctx context.Context, request DownloadRequest) (CapturedDownload, error) {
-	state, connection, err := service.connectFromState(ctx)
-	if err != nil {
-		return CapturedDownload{}, err
-	}
-	downloader, ok := connection.(persistentDownloadConnection)
-	if !ok {
-		return CapturedDownload{}, errors.New("persistent browser does not support downloads")
-	}
-	request.PageID = selectedPageID(request.PageID, state.ActivePageID)
-	captured, err := downloader.Download(ctx, request)
-	if err != nil {
-		return CapturedDownload{}, err
-	}
-	if captured.Path == request.Path {
-		return captured, nil
-	}
-	data, err := downloadBytes(captured.Bytes)
-	if err != nil {
-		return CapturedDownload{}, err
-	}
-	if err := writeBrowserFile(request.Path, data, "download"); err != nil {
-		return CapturedDownload{}, err
-	}
-	return CapturedDownload{Path: request.Path, Bytes: int64(len(data)), ContentType: captured.ContentType}, nil
 }
 
 // ResponseMetadata delegates URL-scoped metadata capture to the stateless browser service.
@@ -384,6 +176,9 @@ func (service *PersistentService) ResponseMetadata(
 
 // Screenshot delegates URL-scoped screenshot capture to the stateless browser service.
 func (service *PersistentService) Screenshot(ctx context.Context, request ScreenshotRequest) error {
+	if err := service.allow(ctx, ActionScreenshot, policyHostFromURL(request.URL)); err != nil {
+		return err
+	}
 	if service.stateless == nil {
 		return errors.New("browser screenshot unavailable")
 	}
@@ -392,6 +187,9 @@ func (service *PersistentService) Screenshot(ctx context.Context, request Screen
 
 // PDF delegates URL-scoped PDF capture to the stateless browser service.
 func (service *PersistentService) PDF(ctx context.Context, request PDFRequest) error {
+	if err := service.allow(ctx, ActionPDF, policyHostFromURL(request.URL)); err != nil {
+		return err
+	}
 	if service.stateless == nil {
 		return errors.New("browser pdf unavailable")
 	}
@@ -409,9 +207,15 @@ func (service *PersistentService) connectFromState(
 	if err != nil {
 		return persistentBrowserState{}, nil, fmt.Errorf("%w: %w", ErrBrowserStateUnavailable, err)
 	}
-	connection, err := service.connector.ConnectBrowser(ctx, state.DebugURL)
+	connection, err := service.connectionFor(ctx, state.Scope, state.DebugURL)
 	if err != nil {
 		return persistentBrowserState{}, nil, fmt.Errorf("%w: %w", ErrBrowserStateUnavailable, err)
+	}
+	if err := service.ensureInstanceState(&state); err != nil {
+		return persistentBrowserState{}, nil, err
+	}
+	if err := service.restoreLifecycle(ctx, state, connection); err != nil {
+		return persistentBrowserState{}, nil, err
 	}
 	return state, connection, nil
 }
@@ -507,6 +311,10 @@ func (service *PersistentService) loadState(scope string) (persistentBrowserStat
 		return persistentBrowserState{}, fmt.Errorf("%w: missing debug URL", ErrBrowserStateCorrupt)
 	}
 	state.Scope = scope
+	state.Profile = normalizedBrowserProfile(state.Profile)
+	if state.Isolation == "" {
+		state.Isolation = IsolationHost
+	}
 	return state, nil
 }
 
@@ -517,12 +325,9 @@ func (service *PersistentService) saveState(state persistentBrowserState) error 
 	if err != nil {
 		return fmt.Errorf("encode browser state: %w", err)
 	}
-	dir := service.stateDir(state.Scope)
-	if err := os.MkdirAll(dir, 0o750); err != nil {
-		return fmt.Errorf("create browser state directory: %w", err)
-	}
-	if err := os.WriteFile(filepath.Join(dir, persistentStateFileName), data, 0o600); err != nil {
-		return fmt.Errorf("write browser state: %w", err)
+	path := filepath.Join(service.stateDir(state.Scope), persistentStateFileName)
+	if err := writeFileAtomic(path, data, 0o600); err != nil {
+		return fmt.Errorf("replace browser state: %w", err)
 	}
 	return nil
 }
@@ -536,23 +341,46 @@ func (service *PersistentService) removeState(scope string) error {
 }
 
 type persistentBrowserState struct {
-	Scope        string    `json:"-"`
-	DebugURL     string    `json:"debug_url"`
-	ChromePID    int       `json:"chrome_pid,omitempty"`
-	Owned        bool      `json:"owned"`
-	DataDir      string    `json:"data_dir,omitempty"`
-	ActivePageID string    `json:"active_page_id,omitempty"`
-	UpdatedAt    time.Time `json:"updated_at"`
+	Scope            string    `json:"-"`
+	Profile          string    `json:"profile,omitempty"`
+	Isolation        Isolation `json:"isolation,omitempty"`
+	ContainerID      string    `json:"container_id,omitempty"`
+	DebugURL         string    `json:"debug_url"`
+	ChromePID        int       `json:"chrome_pid,omitempty"`
+	Owned            bool      `json:"owned"`
+	DataDir          string    `json:"data_dir,omitempty"`
+	ActivePageID     string    `json:"active_page_id,omitempty"`
+	InstanceID       string    `json:"instance_id,omitempty"`
+	ProcessStartedAt time.Time `json:"process_started_at"`
+	Executable       string    `json:"executable,omitempty"`
+	UpdatedAt        time.Time `json:"updated_at"`
 }
 
 func (state persistentBrowserState) status(status string) BrowserStatus {
 	return BrowserStatus{
 		Status:       status,
 		Scope:        state.Scope,
+		Profile:      state.Profile,
+		Isolation:    state.Isolation,
+		ContainerID:  state.ContainerID,
 		DebugURL:     state.DebugURL,
 		ChromePID:    state.ChromePID,
 		Owned:        state.Owned,
 		DataDir:      state.DataDir,
 		ActivePageID: state.ActivePageID,
+	}
+}
+
+func (service *PersistentService) closeLauncher(ctx context.Context) error {
+	closer, ok := service.launcher.(PersistentLauncherCloser)
+	if !ok {
+		return nil
+	}
+	return closer.Close(ctx)
+}
+
+func (service *PersistentService) persistAction(scope string) {
+	if err := service.persistLifecycle(scope); err != nil {
+		service.logger.Warn("browser lifecycle persist failed after action", "scope", scope)
 	}
 }

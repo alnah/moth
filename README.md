@@ -103,6 +103,8 @@ moth browser start --local
 moth browser open https://example.com --local --pretty
 moth browser pages --local --pretty
 moth browser stop --local
+moth browser prune --pretty
+moth browser reap --all --pretty
 ```
 
 ## Output
@@ -168,6 +170,8 @@ Example:
 ```json
 {
   "browser": {
+    "isolation": "container",
+    "image": "localhost/moth/browser:latest",
     "bin": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
   },
   "limits": {
@@ -204,11 +208,43 @@ available.
 | `ocrmypdf` | PDF OCR fallback |
 | `tesseract` | OCR engine used by `ocrmypdf` |
 
-You can point Moth at a browser with `browser.bin` in the config file or with
-`ROD_BROWSER_BIN`.
+Container isolation is the default for browser commands. Build the browser and
+egress proxy images first:
 
-`ROD_NO_SANDBOX=1` disables the Chromium sandbox. Use it only in trusted CI or
-container environments where Chrome cannot start with its sandbox enabled.
+```sh
+podman build -f docker/browser.Containerfile -t localhost/moth/browser:latest .
+podman build -f docker/egress.Containerfile -t localhost/moth/egress:latest .
+# Or with Docker:
+docker build -f docker/browser.Containerfile -t localhost/moth/browser:latest .
+docker build -f docker/egress.Containerfile -t localhost/moth/egress:latest .
+```
+
+On Linux, use rootless Podman with cgroups v2. On macOS and Windows, Docker
+Desktop is the supported runtime. Browser containers have no host browser
+fallback.
+
+Host mode is explicit. Configure it in the JSON config file:
+
+```json
+{
+  "browser": {
+    "isolation": "host",
+    "bin": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+  }
+}
+```
+
+Host mode requires `browser.bin` or `ROD_BROWSER_BIN`. The internal
+`moth daemon run` command also accepts `--browser-bin`. Moth does not search
+common install paths or fall back to a host browser when container isolation
+fails.
+
+The embedded seccomp profile is written owner-only into each browser profile
+state directory. Set `browser.seccomp_profile` to override it.
+
+`ROD_NO_SANDBOX=1` disables the Chromium sandbox in host mode. Use it only in
+trusted CI or container environments where Chrome cannot start with its sandbox
+enabled.
 
 ## Commands
 
@@ -232,6 +268,7 @@ container environments where Chrome cannot start with its sandbox enabled.
 | `moth pdf2txt <file-or-url>` | Extract text from a PDF. |
 | `moth transcribe <file>` | Transcribe one local audio file. |
 | `moth browser start`, `open`, `pages`, `stop` | Run persistent browser operations. |
+| `moth browser prune`, `reap` | Remove dead browser state and stale owned browsers. |
 | `moth tools doctor` | Inspect external tools. |
 | `moth version` | Print the Moth version. |
 
@@ -242,6 +279,12 @@ moth --help
 moth fetch --help
 moth browser --help
 ```
+
+## Third-party notices
+
+The browser seccomp profile is based on the Playwright Docker seccomp profile
+(Apache License 2.0). Attribution and the source revision are in
+`docker/THIRD_PARTY_NOTICES.md`.
 
 ## Browser state
 
@@ -257,6 +300,13 @@ or users.
 Moth fetches untrusted URLs, starts browsers, executes explicit local tools, and
 writes files requested by CLI arguments. Use it locally or in trusted job
 runners. Validate inputs before exposing Moth through another service.
+
+Approval tokens are short-lived HMAC grants signed with the local daemon bearer
+token. They are bound to the daemon method, exact params, and expiration. This
+protects an agent that can only call the Moth CLI and has no shell or TTY. It
+does not protect against an arbitrary shell: such a process can read the daemon
+token, sign its own grants, or bypass Moth entirely. Tokens are replayable
+within their short lifetime.
 
 Security boundaries:
 

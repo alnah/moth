@@ -17,18 +17,36 @@ var ErrUnsupportedConfigField = errors.New("unsupported config field")
 type FileConfig struct {
 	Browser  BrowserConfig      `json:"browser"`
 	Limits   limits.Options     `json:"limits"`
+	Audit    AuditConfig        `json:"audit"`
 	Presence FileConfigPresence `json:"-"`
 }
 
 // BrowserConfig contains browser settings from the config file.
 type BrowserConfig struct {
-	Bin string `json:"bin"`
+	Bin             string        `json:"bin"`
+	Backend         string        `json:"backend,omitempty"`
+	Isolation       string        `json:"isolation,omitempty"`
+	Mode            string        `json:"mode,omitempty"`
+	ApprovalHosts   []string      `json:"approval_hosts,omitempty"`
+	CriticalActions []string      `json:"critical_actions,omitempty"`
+	Image           string        `json:"image,omitempty"`
+	SeccompProfile  string        `json:"seccomp_profile,omitempty"`
+	Network         NetworkConfig `json:"network"`
 }
 
 // FileConfigPresence reports fields explicitly present in the config file.
 type FileConfigPresence struct {
-	BrowserBin bool
-	Limits     LimitsConfigPresence
+	BrowserBin             bool
+	BrowserBackend         bool
+	BrowserIsolation       bool
+	BrowserMode            bool
+	BrowserApprovalHosts   bool
+	BrowserCriticalActions bool
+	BrowserImage           bool
+	BrowserSeccompProfile  bool
+	BrowserAllowHosts      bool
+	BrowserAllowPorts      bool
+	Limits                 LimitsConfigPresence
 }
 
 // LimitsConfigPresence reports limit fields explicitly present in the config file.
@@ -56,7 +74,8 @@ func LoadFile(path string) (FileConfig, error) {
 		return FileConfig{}, fmt.Errorf("parse JSON config: root must be an object")
 	}
 
-	if err := rejectUnsupportedConfigFields(raw, map[string]struct{}{"browser": {}, "limits": {}}, ""); err != nil {
+	topLevelFields := map[string]struct{}{"browser": {}, "limits": {}, "audit": {}}
+	if err := rejectUnsupportedConfigFields(raw, topLevelFields, ""); err != nil {
 		return FileConfig{}, err
 	}
 
@@ -68,6 +87,15 @@ func LoadFile(path string) (FileConfig, error) {
 		}
 		fileConfig.Browser = browser
 		fileConfig.Presence.BrowserBin = present.BrowserBin
+		fileConfig.Presence.BrowserBackend = present.BrowserBackend
+		fileConfig.Presence.BrowserIsolation = present.BrowserIsolation
+		fileConfig.Presence.BrowserImage = present.BrowserImage
+		fileConfig.Presence.BrowserSeccompProfile = present.BrowserSeccompProfile
+		fileConfig.Presence.BrowserMode = present.BrowserMode
+		fileConfig.Presence.BrowserApprovalHosts = present.BrowserApprovalHosts
+		fileConfig.Presence.BrowserCriticalActions = present.BrowserCriticalActions
+		fileConfig.Presence.BrowserAllowHosts = present.BrowserAllowHosts
+		fileConfig.Presence.BrowserAllowPorts = present.BrowserAllowPorts
 	}
 	if data, ok := raw["limits"]; ok {
 		limitOptions, present, err := parseFileLimits(data)
@@ -76,6 +104,13 @@ func LoadFile(path string) (FileConfig, error) {
 		}
 		fileConfig.Limits = limitOptions
 		fileConfig.Presence.Limits = present
+	}
+	if data, ok := raw["audit"]; ok {
+		auditConfig, err := parseFileAuditOptions(data)
+		if err != nil {
+			return FileConfig{}, err
+		}
+		fileConfig.Audit = auditConfig
 	}
 
 	return fileConfig, nil
@@ -89,7 +124,18 @@ func parseFileBrowserOptions(data json.RawMessage) (BrowserConfig, FileConfigPre
 	if raw == nil {
 		return BrowserConfig{}, FileConfigPresence{}, fmt.Errorf("parse JSON config browser: must be an object")
 	}
-	if err := rejectUnsupportedConfigFields(raw, map[string]struct{}{"bin": {}}, "browser"); err != nil {
+	allowed := map[string]struct{}{
+		"bin":              {},
+		"backend":          {},
+		"isolation":        {},
+		"mode":             {},
+		"approval_hosts":   {},
+		"critical_actions": {},
+		"image":            {},
+		"seccomp_profile":  {},
+		"network":          {},
+	}
+	if err := rejectUnsupportedConfigFields(raw, allowed, "browser"); err != nil {
 		return BrowserConfig{}, FileConfigPresence{}, err
 	}
 
@@ -102,6 +148,23 @@ func parseFileBrowserOptions(data json.RawMessage) (BrowserConfig, FileConfigPre
 		}
 		if browser.Bin == "" {
 			return BrowserConfig{}, FileConfigPresence{}, fmt.Errorf("validate config browser.bin: must not be empty")
+		}
+	}
+	if err := parseBrowserSecurityOptions(raw, &browser); err != nil {
+		return BrowserConfig{}, FileConfigPresence{}, err
+	}
+	present.BrowserBackend = rawHas(raw, "backend")
+	present.BrowserIsolation = rawHas(raw, "isolation")
+	present.BrowserImage = rawHas(raw, "image")
+	present.BrowserSeccompProfile = rawHas(raw, "seccomp_profile")
+	present.BrowserMode = rawHas(raw, "mode")
+	present.BrowserApprovalHosts = rawHas(raw, "approval_hosts")
+	present.BrowserCriticalActions = rawHas(raw, "critical_actions")
+	if network, ok := raw["network"]; ok {
+		var rawNetwork map[string]json.RawMessage
+		if err := json.Unmarshal(network, &rawNetwork); err == nil {
+			present.BrowserAllowHosts = rawHas(rawNetwork, "allow_hosts")
+			present.BrowserAllowPorts = rawHas(rawNetwork, "allow_ports")
 		}
 	}
 
