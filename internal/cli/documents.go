@@ -245,35 +245,9 @@ func transcriptionPack(result transcription.Result) content.Pack {
 	})
 }
 
-func screenshotPack(request browser.ScreenshotRequest) content.Pack {
-	return contentPack(content.Item{
-		Kind: content.KindImage,
-		URL:  request.URL,
-		Metadata: map[string]any{
-			"path": request.Path,
-		},
-	})
-}
-
-func browserPDFPack(request browser.PDFRequest) content.Pack {
-	return contentPack(content.Item{
-		Kind: content.KindPDF,
-		URL:  request.URL,
-		Metadata: map[string]any{
-			"path": request.Path,
-		},
-	})
-}
-
-func downloadPack(result browser.CapturedDownload) content.Pack {
-	return contentPack(content.Item{
-		Kind: content.KindFile,
-		Metadata: map[string]any{
-			"path":         result.Path,
-			"bytes":        result.Bytes,
-			"content_type": result.ContentType,
-		},
-	})
+// browserArtifactPack builds the content pack for one captured browser artifact.
+func browserArtifactPack(kind content.Kind, url string, metadata map[string]any) content.Pack {
+	return contentPack(content.Item{Kind: kind, URL: url, Metadata: metadata})
 }
 
 func browserPruneResult(report browser.ReapReport, dryRun bool) browserMaintenanceDocument {

@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"errors"
 	"fmt"
 
@@ -8,6 +9,25 @@ import (
 
 	"github.com/alnah/moth/internal/browser"
 )
+
+const (
+	browserMaintenancePruneID CommandID = "browser.maintenance.prune"
+	browserMaintenanceReapID  CommandID = "browser.maintenance.reap"
+)
+
+// newBrowserMaintenanceGroup builds the browser maintenance command group.
+func newBrowserMaintenanceGroup(
+	rootOptions *rootFlags,
+	deps *Dependencies,
+	catalog *Catalog,
+) *cobra.Command {
+	group := newCommandGroup("maintenance", "Maintain browser state")
+	group.AddCommand(
+		newBrowserMaintenancePruneCommand(rootOptions, deps, catalog),
+		newBrowserMaintenanceReapCommand(rootOptions, deps, catalog),
+	)
+	return group
+}
 
 func newBrowserMaintenancePruneCommand(
 	rootOptions *rootFlags,
@@ -18,39 +38,31 @@ func newBrowserMaintenancePruneCommand(
 	var dryRun bool
 	var strict bool
 	scope := browserScopeAuto
-	cmd := &cobra.Command{
-		Use:   "prune",
-		Short: "Remove dead browser state and expired pages",
-		RunE: func(cmd *cobra.Command, args []string) error {
-			if len(args) != 0 {
-				return newInvalidArgumentsError(errors.New("browser maintenance prune accepts no positional arguments"))
-			}
-			if err := validateBrowserScope(scope); err != nil {
-				return err
-			}
-			ctx, cancel := commandContext(cmd, rootOptions)
-			defer cancel()
-			report, err := deps.Browser.Prune(ctx, browser.MaintenanceOptions{Profile: profile, DryRun: dryRun})
+	return newBrowserCommand(rootOptions, catalog, browserCommand{
+		id:    browserMaintenancePruneID,
+		use:   "prune",
+		short: "Remove dead browser state and expired pages",
+		scope: func() string { return scope },
+		flags: func(cmd *cobra.Command) {
+			addBrowserScopeFlag(cmd, &scope)
+			cmd.Flags().StringVar(&profile, "profile", "", "browser profile")
+			cmd.Flags().BoolVar(&dryRun, "dry-run", false, "report decisions without changing state")
+			cmd.Flags().BoolVar(&strict, "strict", false, "fail when a resource cannot be maintained")
+		},
+		run: func(ctx context.Context, _ []string) (any, error) {
+			report, err := deps.Browser.Prune(ctx, browser.MaintenanceOptions{
+				Profile: profile,
+				DryRun:  dryRun,
+			})
 			if err != nil {
-				return fmt.Errorf("browser maintenance prune: %w", err)
+				return nil, err
 			}
 			if strict && report.Failed > 0 {
-				return newCommandError(
-					"maintenance_failed",
-					fmt.Sprintf("browser maintenance prune failed for %d resource(s)", report.Failed),
-					errors.New("browser maintenance prune failed"),
-					"write command error",
-				)
+				return nil, newBrowserMaintenanceError(browserMaintenancePruneID, report.Failed)
 			}
-			return renderResult(cmd, rootOptions.Output, browserPruneResult(report, dryRun))
+			return browserPruneResult(report, dryRun), nil
 		},
-	}
-	addBrowserScopeFlag(cmd, &scope)
-	cmd.Flags().StringVar(&profile, "profile", "", "browser profile")
-	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "report decisions without changing state")
-	cmd.Flags().BoolVar(&strict, "strict", false, "fail when a resource cannot be maintained")
-	attachCommandSpec(catalog, cmd, newBrowserCommandSpec("browser.maintenance.prune"))
-	return cmd
+	})
 }
 
 func newBrowserMaintenanceReapCommand(
@@ -63,40 +75,42 @@ func newBrowserMaintenanceReapCommand(
 	var strict bool
 	var profile string
 	scope := browserScopeAuto
-	cmd := &cobra.Command{
-		Use:   "reap",
-		Short: "Close expired browser resources",
-		RunE: func(cmd *cobra.Command, args []string) error {
-			if len(args) != 0 {
-				return newInvalidArgumentsError(errors.New("browser maintenance reap accepts no positional arguments"))
-			}
-			if err := validateBrowserScope(scope); err != nil {
-				return err
-			}
-			ctx, cancel := commandContext(cmd, rootOptions)
-			defer cancel()
+	return newBrowserCommand(rootOptions, catalog, browserCommand{
+		id:    browserMaintenanceReapID,
+		use:   "reap",
+		short: "Close expired browser resources",
+		scope: func() string { return scope },
+		flags: func(cmd *cobra.Command) {
+			addBrowserScopeFlag(cmd, &scope)
+			cmd.Flags().StringVar(&profile, "profile", "", "browser profile")
+			cmd.Flags().BoolVar(&all, "all", false, "reap all scopes and kill verified stale owned browsers")
+			cmd.Flags().BoolVar(&dryRun, "dry-run", false, "report decisions without changing state")
+			cmd.Flags().BoolVar(&strict, "strict", false, "fail when a resource cannot be maintained")
+		},
+		run: func(ctx context.Context, _ []string) (any, error) {
 			report, err := deps.Browser.ReapAll(ctx, browser.ReapOptions{
-				All: all, DryRun: dryRun, Profile: profile,
+				All:     all,
+				DryRun:  dryRun,
+				Profile: profile,
 			})
 			if err != nil {
-				return fmt.Errorf("browser maintenance reap: %w", err)
+				return nil, err
 			}
 			if strict && report.Failed > 0 {
-				return newCommandError(
-					"maintenance_failed",
-					fmt.Sprintf("browser maintenance reap failed for %d resource(s)", report.Failed),
-					errors.New("browser maintenance reap failed"),
-					"write command error",
-				)
+				return nil, newBrowserMaintenanceError(browserMaintenanceReapID, report.Failed)
 			}
-			return renderResult(cmd, rootOptions.Output, browserReapResult(report, dryRun))
+			return browserReapResult(report, dryRun), nil
 		},
-	}
-	addBrowserScopeFlag(cmd, &scope)
-	cmd.Flags().StringVar(&profile, "profile", "", "browser profile")
-	cmd.Flags().BoolVar(&all, "all", false, "reap all scopes and kill verified stale owned browsers")
-	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "report decisions without changing state")
-	cmd.Flags().BoolVar(&strict, "strict", false, "fail when a resource cannot be maintained")
-	attachCommandSpec(catalog, cmd, newBrowserCommandSpec("browser.maintenance.reap"))
-	return cmd
+	})
+}
+
+// newBrowserMaintenanceError reports failed resources from a strict maintenance run.
+func newBrowserMaintenanceError(id CommandID, failed int) error {
+	label := browserCommandLabel(id)
+	return newCommandError(
+		"maintenance_failed",
+		fmt.Sprintf("%s failed for %d resource(s)", label, failed),
+		errors.New(label+" failed"),
+		"write command error",
+	)
 }

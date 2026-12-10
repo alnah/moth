@@ -48,6 +48,23 @@ var (
 	}
 )
 
+// browserScopedSessionFlags lists the flags shared by scoped session and page commands.
+var browserScopedSessionFlags = []FlagSpec{
+	browserScopeFlag,
+	browserProfileFlag,
+	browserSessionFlag,
+}
+
+// browserPageSelectionFlags lists the flags shared by commands on a selected page.
+var browserPageSelectionFlags = []FlagSpec{
+	browserProfileFlag,
+	browserSessionFlag,
+	browserPageFlag,
+}
+
+// browserPageHostFlags lists the flags shared by commands targeting one page element.
+var browserPageHostFlags = []FlagSpec{browserPageFlag, browserHostFlag}
+
 var browserSpecsByID = map[CommandID]browserSpecData{
 	"browser.session.start": {
 		Summary:     "Start a persistent browser",
@@ -59,7 +76,7 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		},
 		Effects:      []Effect{EffectLocalState, EffectLocalWrite},
 		OutputSchema: "browser_status",
-		InputSchema:  json.RawMessage(`{"type":"object"}`),
+		InputSchema:  browserInputSchema(),
 		Flags: []FlagSpec{
 			browserScopeFlag,
 			browserProfileFlag,
@@ -77,7 +94,7 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Effects:      []Effect{EffectLocalState, EffectDestructive},
 		Idempotent:   true,
 		OutputSchema: "browser_status",
-		InputSchema:  json.RawMessage(`{"type":"object"}`),
+		InputSchema:  browserInputSchema(),
 		Flags:        []FlagSpec{browserScopeFlag, browserProfileFlag, browserDryRunFlag},
 	},
 	"browser.session.status": {
@@ -91,7 +108,7 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Effects:      []Effect{EffectReadOnly, EffectLocalState},
 		Idempotent:   true,
 		OutputSchema: "browser_status",
-		InputSchema:  json.RawMessage(`{"type":"object"}`),
+		InputSchema:  browserInputSchema(),
 		Flags:        []FlagSpec{browserScopeFlag, browserProfileFlag},
 	},
 	"browser.session.connect": {
@@ -101,10 +118,8 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Examples:     []string{"moth browser session connect 127.0.0.1:9222 --scope local"},
 		Effects:      []Effect{EffectLocalState, EffectRemoteRead},
 		OutputSchema: "browser_status",
-		InputSchema: json.RawMessage(
-			`{"type":"object","properties":{"host_port":{"type":"string"}},"required":["host_port"]}`,
-		),
-		Flags: []FlagSpec{browserScopeFlag},
+		InputSchema:  browserInputSchema("host_port"),
+		Flags:        []FlagSpec{browserScopeFlag},
 	},
 	"browser.page.open": {
 		Summary:      "Open a persistent browser page",
@@ -113,10 +128,8 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Examples:     []string{"moth browser page open https://example.com --profile research"},
 		Effects:      []Effect{EffectLocalState, EffectRemoteRead},
 		OutputSchema: "browser_page",
-		InputSchema: json.RawMessage(
-			`{"type":"object","properties":{"url":{"type":"string"}},"required":["url"]}`,
-		),
-		Flags: []FlagSpec{browserScopeFlag, browserProfileFlag, browserSessionFlag},
+		InputSchema:  browserInputSchema("url"),
+		Flags:        browserScopedSessionFlags,
 	},
 	"browser.page.list": {
 		Summary:      "List browser pages",
@@ -126,8 +139,8 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Effects:      []Effect{EffectReadOnly, EffectLocalState},
 		Idempotent:   true,
 		OutputSchema: "browser_pages",
-		InputSchema:  json.RawMessage(`{"type":"object"}`),
-		Flags:        []FlagSpec{browserScopeFlag, browserProfileFlag, browserSessionFlag},
+		InputSchema:  browserInputSchema(),
+		Flags:        browserScopedSessionFlags,
 	},
 	"browser.page.select": {
 		Summary:      "Select the active browser page",
@@ -137,10 +150,8 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Effects:      []Effect{EffectLocalState},
 		Idempotent:   true,
 		OutputSchema: "browser_page",
-		InputSchema: json.RawMessage(
-			`{"type":"object","properties":{"page_id":{"type":"string"}},"required":["page_id"]}`,
-		),
-		Flags: []FlagSpec{browserScopeFlag, browserProfileFlag, browserSessionFlag},
+		InputSchema:  browserInputSchema("page_id"),
+		Flags:        browserScopedSessionFlags,
 	},
 	"browser.page.close": {
 		Summary:      "Close a browser page",
@@ -150,9 +161,7 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Effects:      []Effect{EffectLocalState, EffectDestructive},
 		Idempotent:   true,
 		OutputSchema: "browser_operation",
-		InputSchema: json.RawMessage(
-			`{"type":"object","properties":{"page_id":{"type":"string"}},"required":["page_id"]}`,
-		),
+		InputSchema:  browserInputSchema("page_id"),
 		Flags: []FlagSpec{
 			browserScopeFlag,
 			browserProfileFlag,
@@ -167,10 +176,8 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Examples:     []string{"moth browser interact click '#accept' --page 02FA"},
 		Effects:      []Effect{EffectLocalState, EffectRemoteWrite},
 		OutputSchema: "browser_operation",
-		InputSchema: json.RawMessage(
-			`{"type":"object","properties":{"selector":{"type":"string"}},"required":["selector"]}`,
-		),
-		Flags: []FlagSpec{browserPageFlag, browserHostFlag},
+		InputSchema:  browserInputSchema("selector"),
+		Flags:        browserPageHostFlags,
 	},
 	"browser.interact.type": {
 		Summary:      "Type text into a browser element",
@@ -179,11 +186,8 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Examples:     []string{"moth browser interact type textarea 'hello world' --page 02FA"},
 		Effects:      []Effect{EffectLocalState, EffectRemoteWrite},
 		OutputSchema: "browser_operation",
-		InputSchema: json.RawMessage(
-			`{"type":"object","properties":{"selector":{"type":"string"},"text":{"type":"string"}},` +
-				`"required":["selector","text"]}`,
-		),
-		Flags: []FlagSpec{browserPageFlag, browserHostFlag},
+		InputSchema:  browserInputSchema("selector", "text"),
+		Flags:        browserPageHostFlags,
 	},
 	"browser.interact.wait": {
 		Summary:      "Wait for a browser selector",
@@ -193,9 +197,7 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Effects:      []Effect{EffectLocalState, EffectRemoteRead},
 		Idempotent:   true,
 		OutputSchema: "browser_operation",
-		InputSchema: json.RawMessage(
-			`{"type":"object","properties":{"selector":{"type":"string"}},"required":["selector"]}`,
-		),
+		InputSchema:  browserInputSchema("selector"),
 		Flags: []FlagSpec{
 			browserPageFlag,
 			{Name: "state", Type: "string", Description: "wait state: attached, visible"},
@@ -211,9 +213,7 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		},
 		Effects:      []Effect{EffectLocalState, EffectLocalWrite},
 		OutputSchema: "content_pack",
-		InputSchema: json.RawMessage(
-			`{"type":"object","properties":{"url":{"type":"string"}},"required":["url"]}`,
-		),
+		InputSchema:  browserInputSchema("url"),
 		Flags: []FlagSpec{
 			browserOutputFileFlag,
 			{Name: "full-page", Type: "bool", Description: "capture full page"},
@@ -226,10 +226,8 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Examples:     []string{"moth browser capture pdf https://example.com --output-file page.pdf"},
 		Effects:      []Effect{EffectLocalState, EffectLocalWrite},
 		OutputSchema: "content_pack",
-		InputSchema: json.RawMessage(
-			`{"type":"object","properties":{"url":{"type":"string"}},"required":["url"]}`,
-		),
-		Flags: []FlagSpec{browserOutputFileFlag},
+		InputSchema:  browserInputSchema("url"),
+		Flags:        []FlagSpec{browserOutputFileFlag},
 	},
 	"browser.capture.download": {
 		Summary:      "Capture a browser download",
@@ -238,10 +236,8 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Examples:     []string{"moth browser capture download 'a.save' --output-file file.bin --page 02FA"},
 		Effects:      []Effect{EffectLocalState, EffectLocalWrite},
 		OutputSchema: "content_pack",
-		InputSchema: json.RawMessage(
-			`{"type":"object","properties":{"selector":{"type":"string"}},"required":["selector"]}`,
-		),
-		Flags: []FlagSpec{browserOutputFileFlag, browserPageFlag, browserHostFlag},
+		InputSchema:  browserInputSchema("selector"),
+		Flags:        []FlagSpec{browserOutputFileFlag, browserPageFlag, browserHostFlag},
 	},
 	"browser.inspect.accessibility": {
 		Summary:      "Extract the accessibility tree",
@@ -251,7 +247,7 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Effects:      []Effect{EffectReadOnly, EffectLocalState, EffectRemoteRead},
 		Idempotent:   true,
 		OutputSchema: "browser_accessibility_tree",
-		InputSchema:  json.RawMessage(`{"type":"object"}`),
+		InputSchema:  browserInputSchema(),
 		Flags: []FlagSpec{
 			browserProfileFlag,
 			browserSessionFlag,
@@ -267,8 +263,8 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Effects:      []Effect{EffectReadOnly, EffectLocalState, EffectRemoteRead},
 		Idempotent:   true,
 		OutputSchema: "browser_challenge",
-		InputSchema:  json.RawMessage(`{"type":"object"}`),
-		Flags:        []FlagSpec{browserProfileFlag, browserSessionFlag, browserPageFlag},
+		InputSchema:  browserInputSchema(),
+		Flags:        browserPageSelectionFlags,
 	},
 	"browser.inspect.metadata": {
 		Summary:      "Capture response metadata",
@@ -278,9 +274,7 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Effects:      []Effect{EffectRemoteRead},
 		Idempotent:   true,
 		OutputSchema: "browser_response_metadata",
-		InputSchema: json.RawMessage(
-			`{"type":"object","properties":{"url":{"type":"string"}},"required":["url"]}`,
-		),
+		InputSchema:  browserInputSchema("url"),
 		Flags: []FlagSpec{
 			{Name: "max-header-bytes", Type: "int", Description: "maximum header bytes"},
 		},
@@ -296,7 +290,7 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Effects:      []Effect{EffectLocalState, EffectDestructive},
 		Idempotent:   true,
 		OutputSchema: "browser_prune",
-		InputSchema:  json.RawMessage(`{"type":"object"}`),
+		InputSchema:  browserInputSchema(),
 		Flags: []FlagSpec{
 			browserScopeFlag,
 			browserProfileFlag,
@@ -315,7 +309,7 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Effects:      []Effect{EffectLocalState, EffectDestructive},
 		Idempotent:   true,
 		OutputSchema: "browser_reap",
-		InputSchema:  json.RawMessage(`{"type":"object"}`),
+		InputSchema:  browserInputSchema(),
 		Flags: []FlagSpec{
 			browserScopeFlag,
 			browserProfileFlag,
@@ -324,6 +318,38 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 			browserStrictFlag,
 		},
 	},
+}
+
+// browserInputSchema builds a browser input schema requiring the given string fields.
+func browserInputSchema(fields ...string) json.RawMessage {
+	properties := make(map[string]browserInputProperty, len(fields))
+	required := make([]string, 0, len(fields))
+	for _, field := range fields {
+		properties[field] = browserInputProperty{Type: "string"}
+		required = append(required, field)
+	}
+
+	data, err := json.Marshal(browserInputSchemaDocument{
+		Type:       "object",
+		Properties: properties,
+		Required:   required,
+	})
+	if err != nil {
+		panic(fmt.Sprintf("marshal browser input schema: %v", err))
+	}
+	return data
+}
+
+// browserInputSchemaDocument is the JSON shape of a browser input schema.
+type browserInputSchemaDocument struct {
+	Type       string                          `json:"type"`
+	Properties map[string]browserInputProperty `json:"properties,omitempty"`
+	Required   []string                        `json:"required,omitempty"`
+}
+
+// browserInputProperty describes one required string input field.
+type browserInputProperty struct {
+	Type string `json:"type"`
 }
 
 // newBrowserCommandSpec builds the catalog spec for one browser command ID.
