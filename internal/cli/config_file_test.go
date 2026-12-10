@@ -64,26 +64,6 @@ func TestConfigMaxResultsAppliesToSearchCommands(t *testing.T) {
 				}
 			},
 		},
-		{
-			name: "x search",
-			args: []string{"--config", configPath, "x", "search", "moth"},
-			assert: func(t *testing.T, harness *commandHarness) {
-				t.Helper()
-				if harness.x.search.MaxResults != 13 {
-					t.Fatalf("x search max results = %d, want config max_results", harness.x.search.MaxResults)
-				}
-			},
-		},
-		{
-			name: "x user",
-			args: []string{"--config", configPath, "x", "user", "2244994945"},
-			assert: func(t *testing.T, harness *commandHarness) {
-				t.Helper()
-				if harness.x.user.MaxResults != 13 {
-					t.Fatalf("x user max results = %d, want config max_results", harness.x.user.MaxResults)
-				}
-			},
-		},
 	}
 
 	for _, tt := range tests {

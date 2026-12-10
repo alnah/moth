@@ -127,7 +127,6 @@ func NewRootCommand(deps Dependencies) *cobra.Command {
 	addDaemonCommand(cmd, options)
 	addYouTubeCommand(cmd, options, &deps)
 	addPodcastCommand(cmd, options, &deps)
-	addXCommand(cmd, options, &deps)
 	addPDF2TextCommand(cmd, options, &deps)
 	addTranscribeCommand(cmd, options, &deps)
 	addToolsCommand(cmd, options, &deps)

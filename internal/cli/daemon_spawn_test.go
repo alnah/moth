@@ -65,7 +65,6 @@ func TestDaemonEnvironmentFiltersSecrets(t *testing.T) {
 		"DOCKER_CONFIG=/Users/alnah/.docker",
 		"BRAVE_API_KEY=secret",
 		"OPENAI_API_KEY=secret",
-		"X_BEARER_TOKEN=secret",
 		"PODCAST_INDEX_API_SECRET=secret",
 		"GITHUB_TOKEN=secret",
 	})
@@ -88,7 +87,6 @@ func TestDaemonEnvironmentFiltersSecrets(t *testing.T) {
 	for _, value := range []string{
 		"BRAVE_API_KEY=secret",
 		"OPENAI_API_KEY=secret",
-		"X_BEARER_TOKEN=secret",
 		"PODCAST_INDEX_API_SECRET=secret",
 		"GITHUB_TOKEN=secret",
 	} {

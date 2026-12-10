@@ -11,6 +11,5 @@ type Credentials struct {
 	YouTubeAPIKey         string
 	PodcastIndexAPIKey    string
 	PodcastIndexAPISecret string
-	XBearerToken          string
 	OpenAIAPIKey          string
 }

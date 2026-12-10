@@ -11,7 +11,6 @@ import (
 	"github.com/alnah/moth/internal/pdf2txt"
 	"github.com/alnah/moth/internal/podcast"
 	"github.com/alnah/moth/internal/transcription"
-	"github.com/alnah/moth/internal/x"
 	"github.com/alnah/moth/internal/youtube"
 	"github.com/alnah/moth/internal/ytdlp"
 )
@@ -218,103 +217,6 @@ func addPodcastCommand(root *cobra.Command, rootOptions *rootFlags, deps *Depend
 
 	podcastCmd.AddCommand(searchCmd, episodesCmd, audioCmd)
 	root.AddCommand(podcastCmd)
-}
-
-func addXCommand(root *cobra.Command, rootOptions *rootFlags, deps *Dependencies) {
-	xCmd := &cobra.Command{Use: "x", Short: "Search and fetch X posts"}
-
-	var searchOptions struct {
-		NextToken   string
-		MaxRequests int
-	}
-	searchCmd := &cobra.Command{
-		Use:   "search <query>",
-		Short: "Search recent X posts",
-		RunE: func(cmd *cobra.Command, args []string) error {
-			if len(args) != 1 {
-				return newInvalidArgumentsError(errors.New("x search accepts exactly one query"))
-			}
-			ctx, cancel := commandContext(cmd, rootOptions)
-			defer cancel()
-			pack, err := deps.X.SearchRecent(ctx, x.SearchOptions{
-				Query:       args[0],
-				MaxResults:  changedMaxResults(cmd, rootOptions),
-				MaxRequests: searchOptions.MaxRequests,
-				NextToken:   searchOptions.NextToken,
-			})
-			if err != nil {
-				return fmt.Errorf("x search: %w", err)
-			}
-			return renderResult(cmd, rootOptions.Output, pack)
-		},
-	}
-	searchCmd.Flags().StringVar(&searchOptions.NextToken, "next-token", "", "X pagination token")
-	searchCmd.Flags().IntVar(&searchOptions.MaxRequests, "max-requests", 0, "maximum X requests")
-
-	postCmd := &cobra.Command{
-		Use:   "post <post-id>",
-		Short: "Fetch one X post",
-		RunE: func(cmd *cobra.Command, args []string) error {
-			if len(args) != 1 {
-				return newInvalidArgumentsError(errors.New("x post accepts exactly one post ID"))
-			}
-			ctx, cancel := commandContext(cmd, rootOptions)
-			defer cancel()
-			pack, err := deps.X.LookupPost(ctx, x.LookupPostOptions{ID: args[0]})
-			if err != nil {
-				return fmt.Errorf("x post: %w", err)
-			}
-			return renderResult(cmd, rootOptions.Output, pack)
-		},
-	}
-
-	var userOptions struct {
-		NextToken   string
-		MaxRequests int
-	}
-	userCmd := &cobra.Command{
-		Use:   "user <user-id>",
-		Short: "Fetch X user posts by user ID",
-		RunE: func(cmd *cobra.Command, args []string) error {
-			if len(args) != 1 {
-				return newInvalidArgumentsError(errors.New("x user accepts exactly one user ID"))
-			}
-			ctx, cancel := commandContext(cmd, rootOptions)
-			defer cancel()
-			pack, err := deps.X.UserPosts(ctx, x.UserPostsOptions{
-				UserID:      args[0],
-				MaxResults:  changedMaxResults(cmd, rootOptions),
-				MaxRequests: userOptions.MaxRequests,
-				NextToken:   userOptions.NextToken,
-			})
-			if err != nil {
-				return fmt.Errorf("x user: %w", err)
-			}
-			return renderResult(cmd, rootOptions.Output, pack)
-		},
-	}
-	userCmd.Flags().StringVar(&userOptions.NextToken, "next-token", "", "X pagination token")
-	userCmd.Flags().IntVar(&userOptions.MaxRequests, "max-requests", 0, "maximum X requests")
-
-	userLookupCmd := &cobra.Command{
-		Use:   "user-lookup <username>",
-		Short: "Fetch one X user profile by username",
-		RunE: func(cmd *cobra.Command, args []string) error {
-			if len(args) != 1 {
-				return newInvalidArgumentsError(errors.New("x user-lookup accepts exactly one username"))
-			}
-			ctx, cancel := commandContext(cmd, rootOptions)
-			defer cancel()
-			pack, err := deps.X.LookupUserByUsername(ctx, x.UsernameLookupOptions{Username: args[0]})
-			if err != nil {
-				return fmt.Errorf("x user-lookup: %w", err)
-			}
-			return renderResult(cmd, rootOptions.Output, pack)
-		},
-	}
-
-	xCmd.AddCommand(searchCmd, postCmd, userCmd, userLookupCmd)
-	root.AddCommand(xCmd)
 }
 
 func addPDF2TextCommand(root *cobra.Command, rootOptions *rootFlags, deps *Dependencies) {

@@ -20,7 +20,6 @@ import (
 	"github.com/alnah/moth/internal/transcription"
 	"github.com/alnah/moth/internal/webfetch"
 	"github.com/alnah/moth/internal/websearch"
-	xclient "github.com/alnah/moth/internal/x"
 	"github.com/alnah/moth/internal/youtube"
 	"github.com/alnah/moth/internal/ytdlp"
 )
@@ -33,7 +32,6 @@ type Dependencies struct {
 	YTDLP         YTDLPService
 	Podcast       PodcastService
 	PodcastAudio  PodcastAudioService
-	X             XService
 	PDF2Text      PDF2TextService
 	Transcription TranscriptionService
 	Tools         ToolsService
@@ -74,14 +72,6 @@ type PodcastService interface {
 // PodcastAudioService downloads podcast episode audio from feeds.
 type PodcastAudioService interface {
 	DownloadEpisodeAudio(context.Context, podcast.AudioDownloadOptions) (podcast.AudioFile, error)
-}
-
-// XService exposes bounded X API commands.
-type XService interface {
-	SearchRecent(context.Context, xclient.SearchOptions) (content.Pack, error)
-	LookupPost(context.Context, xclient.LookupPostOptions) (content.Pack, error)
-	UserPosts(context.Context, xclient.UserPostsOptions) (content.Pack, error)
-	LookupUserByUsername(context.Context, xclient.UsernameLookupOptions) (content.Pack, error)
 }
 
 // PDF2TextService extracts text from PDFs.
@@ -186,9 +176,6 @@ func (runtime *defaultDependencyRuntime) fill(deps *Dependencies) {
 	if deps.PodcastAudio == nil {
 		deps.PodcastAudio = runtime.set.PodcastAudio
 	}
-	if deps.X == nil {
-		deps.X = runtime.set.X
-	}
 	if deps.PDF2Text == nil {
 		deps.PDF2Text = runtime.set.PDF2Text
 	}
@@ -260,11 +247,7 @@ func defaultDependencies(options defaultDependencyOptions) defaultDependencySet 
 				HTTPClient:  retryingHTTPClient,
 			}),
 			PodcastAudio: podcast.NewAudioDownloader(podcast.AudioDownloaderConfig{}),
-			X: xclient.NewClient(xclient.Config{
-				Credentials: credentials,
-				HTTPClient:  retryingHTTPClient,
-			}),
-			PDF2Text: pdf2TextAdapter{},
+			PDF2Text:     pdf2TextAdapter{},
 			Transcription: transcription.NewClient(transcription.Config{
 				Credentials: credentials,
 				HTTPClient:  retryingHTTPClient,
@@ -328,7 +311,6 @@ func dependenciesComplete(deps Dependencies) bool {
 		deps.YTDLP != nil &&
 		deps.Podcast != nil &&
 		deps.PodcastAudio != nil &&
-		deps.X != nil &&
 		deps.PDF2Text != nil &&
 		deps.Transcription != nil &&
 		deps.Tools != nil &&

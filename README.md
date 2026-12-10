@@ -20,7 +20,7 @@ based on authentic documents.
 Moth is v0 software. Commands and JSON structures may change before a stable
 release.
 
-Moth is not affiliated with Brave, YouTube, Google, Podcast Index, OpenAI, X,
+Moth is not affiliated with Brave, YouTube, Google, Podcast Index, OpenAI,
 Chrome, Chromium, yt-dlp, FFmpeg, Poppler, OCRmyPDF, Tesseract, or any content
 provider. Provider APIs, websites, and downloaded content keep their own terms
 and rights.
@@ -34,7 +34,6 @@ and rights.
   audio through `yt-dlp`.
 - Searches podcasts through Podcast Index, lists episodes, and downloads episode
   audio from RSS/Atom/JSON feeds.
-- Searches and fetches X posts, user posts, and username profile lookups.
 - Extracts PDF text with optional OCR fallback.
 - Transcribes local audio files through OpenAI transcription.
 - Starts and controls a persistent Chrome/Chromium browser.
@@ -88,12 +87,6 @@ Fetch YouTube metadata:
 
 ```sh
 YOUTUBE_API_KEY=... moth youtube metadata VIDEO_ID --pretty
-```
-
-Look up an X user profile by username:
-
-```sh
-X_BEARER_TOKEN=... moth x user-lookup alnah --pretty
 ```
 
 Start a persistent browser and open a page:
@@ -157,7 +150,6 @@ config file.
 | `YOUTUBE_API_KEY` | `moth youtube search`, `moth youtube metadata` |
 | `PODCASTINDEX_API_KEY` | `moth podcast search`, `moth podcast episodes` |
 | `PODCASTINDEX_API_SECRET` | `moth podcast search`, `moth podcast episodes` |
-| `X_BEARER_TOKEN` | `moth x ...` |
 | `OPENAI_API_KEY` | `moth transcribe` |
 
 ## Config
@@ -261,10 +253,6 @@ enabled.
 | `moth podcast search <query>` | Search Podcast Index. |
 | `moth podcast episodes <feed-id>` | List Podcast Index episodes. |
 | `moth podcast audio <feed-url> <episode-guid>` | Download one podcast episode enclosure. |
-| `moth x search <query>` | Search recent X posts. |
-| `moth x post <post-id>` | Fetch one X post. |
-| `moth x user <user-id>` | Fetch posts by X user ID. |
-| `moth x user-lookup <username>` | Fetch one X profile by username. |
 | `moth pdf2txt <file-or-url>` | Extract text from a PDF. |
 | `moth transcribe <file>` | Transcribe one local audio file. |
 | `moth browser start`, `open`, `pages`, `stop` | Run persistent browser operations. |

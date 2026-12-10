@@ -10,7 +10,6 @@ const (
 	youTubeAPIKeyEnv         = "YOUTUBE_API_KEY"         //nolint:gosec // Environment variable name, not credential value.
 	podcastIndexAPIKeyEnv    = "PODCASTINDEX_API_KEY"    //nolint:gosec // Environment variable name, not credential value.
 	podcastIndexAPISecretEnv = "PODCASTINDEX_API_SECRET" //nolint:gosec // Environment variable name, not credential value.
-	xBearerTokenEnv          = "X_BEARER_TOKEN"          //nolint:gosec // Environment variable name, not credential value.
 	openAIAPIKeyEnv          = "OPENAI_API_KEY"          //nolint:gosec // Environment variable name, not credential value.
 	rodBrowserBinEnv         = "ROD_BROWSER_BIN"
 )
@@ -22,7 +21,6 @@ func LoadFromEnv(logger *slog.Logger) (Credentials, EnvironmentSettings, error) 
 		YouTubeAPIKey:         os.Getenv(youTubeAPIKeyEnv),
 		PodcastIndexAPIKey:    os.Getenv(podcastIndexAPIKeyEnv),
 		PodcastIndexAPISecret: os.Getenv(podcastIndexAPISecretEnv),
-		XBearerToken:          os.Getenv(xBearerTokenEnv),
 		OpenAIAPIKey:          os.Getenv(openAIAPIKeyEnv),
 	}
 	settings := EnvironmentSettings{
@@ -41,7 +39,6 @@ func logEnvironmentPresence(logger *slog.Logger, credentials Credentials, settin
 			"youtube_api_key_set", credentials.YouTubeAPIKey != "",
 			"podcastindex_api_key_set", credentials.PodcastIndexAPIKey != "",
 			"podcastindex_api_secret_set", credentials.PodcastIndexAPISecret != "",
-			"x_bearer_token_set", credentials.XBearerToken != "",
 			"openai_api_key_set", credentials.OpenAIAPIKey != "",
 			"rod_browser_bin_set", settings.RodBrowserBin != "",
 		)

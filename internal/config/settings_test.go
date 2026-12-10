@@ -13,7 +13,6 @@ func TestLoadFromEnvReadsProviderSecretsWithoutLoggingValues(t *testing.T) {
 		"YOUTUBE_API_KEY":         "youtube-secret",
 		"PODCASTINDEX_API_KEY":    "podcast-key-secret",
 		"PODCASTINDEX_API_SECRET": "podcast-secret-secret",
-		"X_BEARER_TOKEN":          "x-token-secret",
 		"OPENAI_API_KEY":          "openai-secret",
 		"ROD_BROWSER_BIN":         "/tmp/test-chromium",
 	}
@@ -34,7 +33,6 @@ func TestLoadFromEnvReadsProviderSecretsWithoutLoggingValues(t *testing.T) {
 		"YOUTUBE_API_KEY":         credentials.YouTubeAPIKey,
 		"PODCASTINDEX_API_KEY":    credentials.PodcastIndexAPIKey,
 		"PODCASTINDEX_API_SECRET": credentials.PodcastIndexAPISecret,
-		"X_BEARER_TOKEN":          credentials.XBearerToken,
 		"OPENAI_API_KEY":          credentials.OpenAIAPIKey,
 		"ROD_BROWSER_BIN":         settings.RodBrowserBin,
 	}

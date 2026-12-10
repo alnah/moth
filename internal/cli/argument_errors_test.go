@@ -62,21 +62,6 @@ func TestCommandArgumentErrorsRenderStableJSON(t *testing.T) {
 			wantMessagePart: "podcast audio accepts feed URL and episode GUID",
 		},
 		{
-			name:            "x search missing query",
-			args:            []string{"x", "search"},
-			wantMessagePart: "x search accepts exactly one query",
-		},
-		{
-			name:            "x post missing ID",
-			args:            []string{"x", "post"},
-			wantMessagePart: "x post accepts exactly one post ID",
-		},
-		{
-			name:            "x user extra ID",
-			args:            []string{"x", "user", "one", "two"},
-			wantMessagePart: "x user accepts exactly one user ID",
-		},
-		{
 			name:            "pdf2txt missing input",
 			args:            []string{"pdf2txt"},
 			wantMessagePart: "pdf2txt accepts exactly one file or URL",
