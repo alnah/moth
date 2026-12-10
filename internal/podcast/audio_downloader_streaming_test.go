@@ -63,7 +63,7 @@ func TestAudioDownloaderDownloadEpisodeAudioToFileWritesPrivateFile(t *testing.T
 		t.Fatalf("audio bytes = %d, want no in-memory body for streaming download", len(file.Bytes))
 	}
 
-	content, err := os.ReadFile(path)
+	content, err := os.ReadFile(path) //nolint:gosec // Test path is a temporary destination.
 	if err != nil {
 		t.Fatalf("read downloaded audio: %v", err)
 	}
@@ -145,7 +145,7 @@ func TestAudioDownloaderDownloadEpisodeAudioToFileRemovesDestinationOnError(t *t
 					}
 					if tt.flush {
 						w.WriteHeader(http.StatusOK)
-						w.(http.Flusher).Flush()
+						w.(http.Flusher).Flush() //nolint:errcheck // Flush forces a chunked response.
 					}
 					_, _ = io.WriteString(w, tt.body)
 				default:
@@ -290,7 +290,7 @@ func TestDownloadToWriterStopsStreamingAtMaxBytes(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "audio/mpeg")
 		w.WriteHeader(http.StatusOK)
-		w.(http.Flusher).Flush()
+		w.(http.Flusher).Flush() //nolint:errcheck // Flush forces a chunked response.
 		_, _ = io.WriteString(w, body)
 	}))
 	defer server.Close()

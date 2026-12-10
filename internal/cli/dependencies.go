@@ -75,6 +75,7 @@ type PodcastService interface {
 // PodcastAudioService downloads podcast episode audio from feeds.
 type PodcastAudioService interface {
 	DownloadEpisodeAudio(context.Context, podcast.AudioDownloadOptions) (podcast.AudioFile, error)
+	DownloadEpisodeAudioToFile(context.Context, podcast.AudioDownloadOptions, string) (podcast.AudioFile, error)
 }
 
 // PDF2TextService extracts text from PDFs.

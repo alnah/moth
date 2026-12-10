@@ -2,9 +2,11 @@
 package httpdownload
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"time"
 
@@ -34,7 +36,8 @@ type Request struct {
 	Timeout             time.Duration
 }
 
-// Response contains a completed HTTP download.
+// Response describes one accepted HTTP download.
+// Bytes holds the body for Download and stays nil for DownloadToWriter.
 type Response struct {
 	URL         string
 	ContentType string
@@ -56,8 +59,27 @@ func New(options Options) *Downloader {
 	}
 }
 
-// Download fetches a URL and rejects disallowed content types, statuses, timeouts, and oversized bodies.
+// Download fetches a URL into memory and rejects disallowed content types,
+// statuses, timeouts, and oversized bodies.
 func (downloader *Downloader) Download(ctx context.Context, request Request) (Response, error) {
+	var body bytes.Buffer
+	response, err := downloader.DownloadToWriter(ctx, request, &body)
+	if err != nil {
+		return Response{}, err
+	}
+	response.Bytes = body.Bytes()
+
+	return response, nil
+}
+
+// DownloadToWriter streams a bounded response body into writer.
+// Status, content type, and declared length are rejected before any write.
+// Response.Bytes stays nil, and writer errors stop the download.
+func (downloader *Downloader) DownloadToWriter(
+	ctx context.Context,
+	request Request,
+	writer io.Writer,
+) (Response, error) {
 	ctx, cancel := contextWithOptionalTimeout(ctx, request.Timeout)
 	defer cancel()
 
@@ -95,12 +117,12 @@ func (downloader *Downloader) Download(ctx context.Context, request Request) (Re
 		return Response{}, fmt.Errorf("download content length %d over %d: %w", resp.ContentLength, maxBytes, ErrFileTooLarge)
 	}
 
-	body, err := readBounded(resp.Body, maxBytes)
+	err = copyBounded(writer, resp.Body, maxBytes)
 	if err != nil {
-		return Response{}, wrapTimeout("read download body", err)
+		return Response{}, wrapTimeout("stream download body", err)
 	}
 
-	return Response{URL: request.URL, ContentType: contentType, Bytes: body}, nil
+	return Response{URL: request.URL, ContentType: contentType}, nil
 }
 
 func closeResponseBody(resp *http.Response) {

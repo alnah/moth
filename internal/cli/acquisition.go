@@ -215,6 +215,7 @@ func addPodcastCommand(root *cobra.Command, rootOptions *rootFlags, deps *Depend
 	audioCmd.Flags().StringArrayVar(&audioOptions.ContentTypes, "content-type", nil, "allowed audio content type")
 
 	podcastCmd.AddCommand(searchCmd, episodesCmd, audioCmd)
+	addPodcastTranscribeCommand(podcastCmd, rootOptions, deps)
 	root.AddCommand(podcastCmd)
 }
 

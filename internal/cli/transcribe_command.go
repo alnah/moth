@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 
 	"github.com/alnah/moth/internal/transcription"
 )
@@ -32,6 +33,14 @@ func addTranscribeCommand(root *cobra.Command, rootOptions *rootFlags, deps *Dep
 	}
 
 	flags := cmd.Flags()
+	addTranscribeFlags(flags, options)
+
+	root.AddCommand(cmd)
+}
+
+// addTranscribeFlags registers the shared provider and feature flags of every
+// transcribe command so local files and podcast episodes stay aligned.
+func addTranscribeFlags(flags *pflag.FlagSet, options *transcribeOptions) {
 	flags.StringVar(&options.Provider, "provider", string(transcription.ProviderAssemblyAI), "transcription provider")
 	flags.StringVar(&options.Language, "language", "", "transcription language")
 	flags.StringVar(&options.Model, "model", "", "transcription model")
@@ -40,8 +49,6 @@ func addTranscribeCommand(root *cobra.Command, rootOptions *rootFlags, deps *Dep
 	flags.BoolVar(&options.Capabilities, "capabilities", false, "print provider capabilities")
 	flags.StringVar(&options.ResponseFormat, "response-format", "", "OpenAI response format")
 	flags.StringArrayVar(&options.TimestampGranularities, "timestamp-granularity", nil, "OpenAI timestamp granularity")
-
-	root.AddCommand(cmd)
 }
 
 // runTranscribe validates provider options before any audio or network work,

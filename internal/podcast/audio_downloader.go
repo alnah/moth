@@ -2,9 +2,11 @@ package podcast
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"strings"
 
 	"github.com/alnah/moth/internal/egress"
@@ -13,6 +15,9 @@ import (
 )
 
 const defaultFeedDownloadMaxBytes = 10 * 1024 * 1024
+
+// audioFileMode keeps downloaded audio readable by its owner only.
+const audioFileMode os.FileMode = 0o600
 
 // AudioDownloaderConfig contains dependencies for podcast audio downloads.
 type AudioDownloaderConfig struct {
@@ -29,15 +34,18 @@ type AudioDownloadOptions struct {
 }
 
 // AudioFile is a downloaded podcast enclosure.
+// Path names the destination file for streaming downloads; Bytes stays nil then.
 type AudioFile struct {
 	URL         string
 	ContentType string
+	Path        string
 	Bytes       []byte
 }
 
 // AudioDownloader resolves RSS enclosures and downloads bounded audio files.
 type AudioDownloader struct {
 	httpClient *http.Client
+	downloader *httpdownload.Downloader
 	policy     *egress.Policy
 	parser     rssfeed.Parser
 }
@@ -51,8 +59,12 @@ func NewAudioDownloader(cfg AudioDownloaderConfig) *AudioDownloader {
 
 	return &AudioDownloader{
 		httpClient: httpClient,
-		policy:     cfg.Policy,
-		parser:     rssfeed.NewParser(),
+		downloader: httpdownload.New(httpdownload.Options{
+			HTTPClient: cfg.HTTPClient,
+			Policy:     cfg.Policy,
+		}),
+		policy: cfg.Policy,
+		parser: rssfeed.NewParser(),
 	}
 }
 
@@ -61,16 +73,82 @@ func (downloader *AudioDownloader) DownloadEpisodeAudio(
 	ctx context.Context,
 	options AudioDownloadOptions,
 ) (AudioFile, error) {
-	feed, err := downloader.fetchFeed(ctx, options.FeedURL)
+	enclosure, err := downloader.resolveEnclosure(ctx, options)
 	if err != nil {
 		return AudioFile{}, err
+	}
+
+	response, err := downloader.downloader.Download(ctx, httpdownload.Request{
+		URL:                 enclosure.URL,
+		AllowedContentTypes: options.AllowedContentTypes,
+		MaxBytes:            options.MaxBytes,
+	})
+	if err != nil {
+		return AudioFile{}, err
+	}
+
+	return AudioFile{
+		URL:         response.URL,
+		ContentType: response.ContentType,
+		Bytes:       response.Bytes,
+	}, nil
+}
+
+// DownloadEpisodeAudioToFile streams the matching RSS enclosure into path with
+// owner-only permissions and no in-memory body. Failures after the destination
+// opens remove path.
+func (downloader *AudioDownloader) DownloadEpisodeAudioToFile(
+	ctx context.Context,
+	options AudioDownloadOptions,
+	path string,
+) (AudioFile, error) {
+	enclosure, err := downloader.resolveEnclosure(ctx, options)
+	if err != nil {
+		return AudioFile{}, err
+	}
+
+	//nolint:gosec // Path is the caller-provided streaming destination, not untrusted user input assembled here.
+	destination, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, audioFileMode)
+	if err != nil {
+		return AudioFile{}, fmt.Errorf("podcast audio create %q: %w", path, err)
+	}
+
+	response, writeErr := downloader.downloader.DownloadToWriter(ctx, httpdownload.Request{
+		URL:                 enclosure.URL,
+		AllowedContentTypes: options.AllowedContentTypes,
+		MaxBytes:            options.MaxBytes,
+	}, destination)
+	if writeErr == nil {
+		writeErr = destination.Chmod(audioFileMode)
+	}
+	writeErr = errors.Join(writeErr, destination.Close())
+	if writeErr != nil {
+		_ = os.Remove(path)
+		return AudioFile{}, fmt.Errorf("podcast audio download %q: %w", path, writeErr)
+	}
+
+	return AudioFile{
+		URL:         response.URL,
+		ContentType: response.ContentType,
+		Path:        path,
+	}, nil
+}
+
+// resolveEnclosure fetches the feed and returns the allowed enclosure of one episode.
+func (downloader *AudioDownloader) resolveEnclosure(
+	ctx context.Context,
+	options AudioDownloadOptions,
+) (rssfeed.Enclosure, error) {
+	feed, err := downloader.fetchFeed(ctx, options.FeedURL)
+	if err != nil {
+		return rssfeed.Enclosure{}, err
 	}
 	enclosure, err := findEpisodeEnclosure(feed, options)
 	if err != nil {
-		return AudioFile{}, err
+		return rssfeed.Enclosure{}, err
 	}
 	if options.MaxBytes > 0 && enclosure.Length > options.MaxBytes {
-		return AudioFile{}, fmt.Errorf(
+		return rssfeed.Enclosure{}, fmt.Errorf(
 			"podcast enclosure length %d over %d: %w",
 			enclosure.Length,
 			options.MaxBytes,
@@ -78,7 +156,7 @@ func (downloader *AudioDownloader) DownloadEpisodeAudio(
 		)
 	}
 
-	return downloader.downloadEnclosure(ctx, enclosure.URL, options)
+	return enclosure, nil
 }
 
 func (downloader *AudioDownloader) fetchFeed(ctx context.Context, feedURL string) (rssfeed.Feed, error) {
@@ -107,33 +185,6 @@ func (downloader *AudioDownloader) fetchFeed(ctx context.Context, feedURL string
 		io.LimitReader(resp.Body, defaultFeedDownloadMaxBytes),
 		rssfeed.ParseOptions{FeedURL: feedURL},
 	)
-}
-
-func (downloader *AudioDownloader) downloadEnclosure(
-	ctx context.Context,
-	enclosureURL string,
-	options AudioDownloadOptions,
-) (AudioFile, error) {
-	response, err := httpdownload.New(httpdownload.Options{
-		HTTPClient: downloader.httpClient,
-		Policy:     downloader.policy,
-	}).Download(
-		ctx,
-		httpdownload.Request{
-			URL:                 enclosureURL,
-			AllowedContentTypes: options.AllowedContentTypes,
-			MaxBytes:            options.MaxBytes,
-		},
-	)
-	if err != nil {
-		return AudioFile{}, err
-	}
-
-	return AudioFile{
-		URL:         response.URL,
-		ContentType: response.ContentType,
-		Bytes:       response.Bytes,
-	}, nil
 }
 
 func findEpisodeEnclosure(feed rssfeed.Feed, options AudioDownloadOptions) (rssfeed.Enclosure, error) {
