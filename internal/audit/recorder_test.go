@@ -235,11 +235,13 @@ func TestFileRecorderOpenAndPruneErrors(t *testing.T) {
 		t.Fatalf("pruneLocked(single oversized file) error = %v, want ErrLimit", err)
 	}
 
-	blocker := filepath.Join(t.TempDir(), "blocker")
-	if err := os.WriteFile(blocker, []byte("x"), 0o600); err != nil {
-		t.Fatalf("write stat blocker: %v", err)
-	}
-	if _, err := fileSize(filepath.Join(blocker, "child")); !errors.Is(err, ErrUnavailable) {
-		t.Fatalf("fileSize(not-dir child) error = %v, want ErrUnavailable", err)
+	if runtime.GOOS != "windows" {
+		blocker := filepath.Join(t.TempDir(), "blocker")
+		if err := os.WriteFile(blocker, []byte("x"), 0o600); err != nil {
+			t.Fatalf("write stat blocker: %v", err)
+		}
+		if _, err := fileSize(filepath.Join(blocker, "child")); !errors.Is(err, ErrUnavailable) {
+			t.Fatalf("fileSize(not-dir child) error = %v, want ErrUnavailable", err)
+		}
 	}
 }

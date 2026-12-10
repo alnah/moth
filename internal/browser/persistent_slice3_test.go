@@ -5,10 +5,8 @@ package browser
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"net/http"
-	"net/http/httptest"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -358,19 +356,6 @@ func TestDefaultStateDirsExposesUsableRoots(t *testing.T) {
 	if dirs.Local == "" || dirs.Global == "" {
 		t.Fatalf("DefaultStateDirs() = %#v, want local and global roots", dirs)
 	}
-}
-
-func newBrowserVersionServer(t *testing.T, debugURL string) *httptest.Server {
-	t.Helper()
-	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
-		if request.URL.Path != "/json/version" {
-			t.Errorf("version path = %q, want /json/version", request.URL.Path)
-		}
-		writer.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(writer).Encode(map[string]string{"webSocketDebuggerUrl": debugURL})
-	}))
-	t.Cleanup(server.Close)
-	return server
 }
 
 func hostPort(t *testing.T, rawURL string) string {
