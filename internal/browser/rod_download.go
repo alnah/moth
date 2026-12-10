@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/go-rod/rod/lib/proto"
 )
@@ -18,36 +19,84 @@ func (worker *rodWorker) CaptureDownload(ctx context.Context, request DownloadRe
 	}
 	downloadDir := worker.downloadHostDir
 	if downloadDir == "" {
-		var tempErr error
-		downloadDir, tempErr = os.MkdirTemp("", "moth-browser-download-*")
-		if tempErr != nil {
-			return CapturedDownload{}, fmt.Errorf("create download directory: %w", tempErr)
+		tmpErr := error(nil)
+		downloadDir, tmpErr = os.MkdirTemp("", "moth-browser-download-*")
+		if tmpErr != nil {
+			return CapturedDownload{}, fmt.Errorf("create download directory: %w", tmpErr)
 		}
 		defer func() { _ = os.RemoveAll(downloadDir) }()
-	} else if mkdirErr := os.MkdirAll(downloadDir, 0o700); mkdirErr != nil {
-		return CapturedDownload{}, fmt.Errorf("create download directory: %w", mkdirErr)
+	} else {
+		if mkdirErr := os.MkdirAll(downloadDir, 0o700); mkdirErr != nil {
+			return CapturedDownload{}, fmt.Errorf("create download directory: %w", mkdirErr)
+		}
+		if clearErr := removeDownloadFiles(downloadDir); clearErr != nil {
+			return CapturedDownload{}, clearErr
+		}
 	}
-
-	waitDownload := worker.browser.Context(ctx).WaitDownload(downloadDir)
 	element, err := page.Element(request.Selector)
 	if err != nil {
 		return CapturedDownload{}, fmt.Errorf("find download target: %w", err)
 	}
-	clickErr := element.Context(ctx).Click(proto.InputMouseButtonLeft, 1)
-	if clickErr != nil {
+	if worker.downloadHostDir == "" {
+		waitDownload := worker.browser.Context(ctx).WaitDownload(downloadDir)
+		if clickErr := element.Context(ctx).Click(proto.InputMouseButtonLeft, 1); clickErr != nil {
+			return CapturedDownload{}, fmt.Errorf("click download target: %w", clickErr)
+		}
+		info := waitDownload()
+		if info == nil {
+			if ctxErr := ctx.Err(); ctxErr != nil {
+				return CapturedDownload{}, ctxErr
+			}
+			return CapturedDownload{}, errors.New("download did not start")
+		}
+		return readDownloadFile(filepath.Join(downloadDir, info.GUID))
+	}
+	if clickErr := element.Context(ctx).Click(proto.InputMouseButtonLeft, 1); clickErr != nil {
 		return CapturedDownload{}, fmt.Errorf("click download target: %w", clickErr)
 	}
-	info := waitDownload()
-	if info == nil {
-		if ctxErr := ctx.Err(); ctxErr != nil {
-			return CapturedDownload{}, ctxErr
-		}
-		return CapturedDownload{}, errors.New("download did not start")
-	}
-	path := filepath.Join(downloadDir, info.GUID)
-	data, err := os.ReadFile(path) //nolint:gosec // Browser download path is Rod's generated GUID under tmpDir.
+	return waitForDownloadFile(ctx, downloadDir)
+}
+
+func readDownloadFile(path string) (CapturedDownload, error) {
+	data, err := os.ReadFile(path) //nolint:gosec // Browser download path is under a private download directory.
 	if err != nil {
 		return CapturedDownload{}, fmt.Errorf("read download: %w", err)
 	}
 	return CapturedDownload{Bytes: data, ContentType: http.DetectContentType(data)}, nil
+}
+
+func removeDownloadFiles(dir string) error {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return fmt.Errorf("list download directory: %w", err)
+	}
+	for _, entry := range entries {
+		if entry.IsDir() {
+			continue
+		}
+		if removeErr := os.Remove(filepath.Join(dir, entry.Name())); removeErr != nil {
+			return fmt.Errorf("clear download directory: %w", removeErr)
+		}
+	}
+	return nil
+}
+
+func waitForDownloadFile(ctx context.Context, dir string) (CapturedDownload, error) {
+	for {
+		entries, err := os.ReadDir(dir)
+		if err != nil {
+			return CapturedDownload{}, fmt.Errorf("list download directory: %w", err)
+		}
+		for _, entry := range entries {
+			if entry.IsDir() {
+				continue
+			}
+			return readDownloadFile(filepath.Join(dir, entry.Name()))
+		}
+		select {
+		case <-ctx.Done():
+			return CapturedDownload{}, ctx.Err()
+		case <-time.After(50 * time.Millisecond):
+		}
+	}
 }
