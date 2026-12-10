@@ -2,10 +2,10 @@ package transcription
 
 import (
 	"context"
-	"fmt"
 	"strings"
 	"time"
 
+	"github.com/alnah/moth/internal/config"
 	"github.com/alnah/moth/internal/httpclient"
 )
 
@@ -41,7 +41,7 @@ type AssemblyAIClient struct {
 func (client *AssemblyAIClient) Transcribe(ctx context.Context, request Request) (Result, error) {
 	apiKey := strings.TrimSpace(client.APIKey)
 	if apiKey == "" {
-		return Result{}, fmt.Errorf("assemblyai transcription: api key is required")
+		return Result{}, missingAPIKeyError(ProviderAssemblyAI, config.AssemblyAIAPIKeyEnv)
 	}
 
 	model := request.Model

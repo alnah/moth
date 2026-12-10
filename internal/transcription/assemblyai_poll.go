@@ -56,7 +56,7 @@ func (client *AssemblyAIClient) waitForNextPoll(ctx context.Context) error {
 }
 
 func assemblyAITranscriptError(transcript assemblyAITranscript, apiKey string) error {
-	detail := strings.ReplaceAll(strings.TrimSpace(transcript.Error), apiKey, "[redacted]")
+	detail := redactAPIKey(strings.TrimSpace(transcript.Error), apiKey)
 	detail = assemblyAITruncateDetail(detail)
 	if detail == "" {
 		detail = "provider reported an error without detail"

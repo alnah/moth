@@ -175,7 +175,7 @@ func assemblyAISuccessStatus(status int) bool {
 
 func assemblyAIResponseError(resp *http.Response, apiKey string) error {
 	body, _ := io.ReadAll(io.LimitReader(resp.Body, assemblyAIErrorBodyMax))
-	detail := strings.ReplaceAll(strings.TrimSpace(string(body)), apiKey, "[redacted]")
+	detail := redactAPIKey(strings.TrimSpace(string(body)), apiKey)
 	if detail == "" {
 		detail = http.StatusText(resp.StatusCode)
 	}

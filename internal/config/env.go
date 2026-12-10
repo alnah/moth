@@ -10,10 +10,14 @@ const (
 	youTubeAPIKeyEnv         = "YOUTUBE_API_KEY"         //nolint:gosec // Environment variable name, not credential value.
 	podcastIndexAPIKeyEnv    = "PODCASTINDEX_API_KEY"    //nolint:gosec // Environment variable name, not credential value.
 	podcastIndexAPISecretEnv = "PODCASTINDEX_API_SECRET" //nolint:gosec // Environment variable name, not credential value.
-	openAIAPIKeyEnv          = "OPENAI_API_KEY"          //nolint:gosec // Environment variable name, not credential value.
-	assemblyAIAPIKeyEnv      = "ASSEMBLYAI_API_KEY"      //nolint:gosec // Environment variable name, not credential value.
 	rodBrowserBinEnv         = "ROD_BROWSER_BIN"
 	trafilaturaPythonEnv     = "MOTH_TRAFILATURA_PYTHON"
+
+	// OpenAIAPIKeyEnv names the environment variable that supplies the OpenAI key.
+	OpenAIAPIKeyEnv = "OPENAI_API_KEY" //nolint:gosec // Environment variable name, not credential value.
+
+	// AssemblyAIAPIKeyEnv names the environment variable that supplies the AssemblyAI key.
+	AssemblyAIAPIKeyEnv = "ASSEMBLYAI_API_KEY" //nolint:gosec // Environment variable name, not credential value.
 )
 
 // LoadFromEnv reads environment variables and logs only presence flags.
@@ -23,8 +27,8 @@ func LoadFromEnv(logger *slog.Logger) (Credentials, EnvironmentSettings, error) 
 		YouTubeAPIKey:         os.Getenv(youTubeAPIKeyEnv),
 		PodcastIndexAPIKey:    os.Getenv(podcastIndexAPIKeyEnv),
 		PodcastIndexAPISecret: os.Getenv(podcastIndexAPISecretEnv),
-		OpenAIAPIKey:          os.Getenv(openAIAPIKeyEnv),
-		AssemblyAIAPIKey:      os.Getenv(assemblyAIAPIKeyEnv),
+		OpenAIAPIKey:          os.Getenv(OpenAIAPIKeyEnv),
+		AssemblyAIAPIKey:      os.Getenv(AssemblyAIAPIKeyEnv),
 	}
 	settings := EnvironmentSettings{
 		RodBrowserBin:     os.Getenv(rodBrowserBinEnv),

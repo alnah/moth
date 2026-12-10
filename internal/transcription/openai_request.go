@@ -84,7 +84,7 @@ func ensureUploadFileWithinLimit(filePath string, maxUploadBytes int64) error {
 
 func openAIStatusError(resp *http.Response, apiKey string) error {
 	body, _ := io.ReadAll(io.LimitReader(resp.Body, openAIResponseBodyMax))
-	responseText := strings.ReplaceAll(strings.TrimSpace(string(body)), apiKey, "[redacted]")
+	responseText := redactAPIKey(strings.TrimSpace(string(body)), apiKey)
 
 	return fmt.Errorf("openai transcription failed: status %d: %s", resp.StatusCode, responseText)
 }

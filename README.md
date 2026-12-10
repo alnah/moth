@@ -176,9 +176,10 @@ moth podcast transcribe FEED_URL EPISODE_GUID --provider assemblyai --diarizatio
 ```
 
 There is no fallback between providers. Without ASSEMBLYAI_API_KEY, the
-AssemblyAI provider returns an explicit error before reaching the API
-(`assemblyai transcription: api key is required`). It never switches to
-OpenAI. Without OPENAI_API_KEY, `--provider openai` fails the same way.
+AssemblyAI provider returns an explicit error before reaching the API. The
+error names ASSEMBLYAI_API_KEY and states that no provider fallback is
+attempted; it never includes the key value. Without OPENAI_API_KEY,
+`--provider openai` fails the same way and names the missing variable.
 
 Provider and feature flags:
 

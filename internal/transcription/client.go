@@ -69,7 +69,7 @@ func NewClient(cfg Config) *Client {
 func (client *Client) Transcribe(ctx context.Context, request Request) (Result, error) {
 	apiKey := strings.TrimSpace(client.credentials.OpenAIAPIKey)
 	if apiKey == "" {
-		return Result{}, fmt.Errorf("openai transcription: api key is required")
+		return Result{}, missingAPIKeyError(ProviderOpenAI, config.OpenAIAPIKeyEnv)
 	}
 
 	options, err := normalizeRequest(request)
