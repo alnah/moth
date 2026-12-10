@@ -180,6 +180,36 @@ func podcastAudioPack(file podcast.AudioFile) content.Pack {
 	})
 }
 
+func podcastTranscriptPack(document podcast.TranscriptDocument) content.Pack {
+	warnings := document.Warnings
+	if warnings == nil {
+		warnings = []content.Warning{}
+	}
+	pack := content.Pack{
+		Type:     content.TypeContentPack,
+		Items:    []content.Item{},
+		Warnings: warnings,
+	}
+	if document.URL == "" {
+		return pack
+	}
+
+	pack.Items = append(pack.Items, content.Item{
+		Kind: content.KindTranscript,
+		URL:  document.URL,
+		Text: document.Text,
+		Metadata: map[string]any{
+			"episode_id":      document.EpisodeID,
+			"episode_guid":    document.EpisodeGUID,
+			"transcript_type": document.Type,
+			"language":        document.Language,
+		},
+		Warnings: []content.Warning{},
+	})
+
+	return pack
+}
+
 type transcriptionCapabilitiesDocument struct {
 	Type     string                            `json:"type"`
 	Provider transcription.Provider            `json:"provider"`

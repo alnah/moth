@@ -765,6 +765,13 @@ func (fake *fakePodcast) EpisodesByFeedID(
 	return samplePack(content.KindAudio), nil
 }
 
+func (fake *fakePodcast) EpisodeTranscript(
+	_ context.Context,
+	_ podcast.TranscriptRequest,
+) (podcast.TranscriptDocument, error) {
+	return podcast.TranscriptDocument{}, nil
+}
+
 type fakePodcastAudio struct {
 	request       podcast.AudioDownloadOptions
 	calls         int

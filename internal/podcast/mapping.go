@@ -34,21 +34,25 @@ func mapPodcastFeeds(feeds []podcastFeed) []content.Item {
 func mapPodcastEpisodes(episodes []podcastEpisode) []content.Item {
 	items := make([]content.Item, 0, len(episodes))
 	for _, episode := range episodes {
+		metadata := map[string]any{
+			"episode_id":        episode.ID,
+			"feed_id":           episode.FeedID,
+			"episode_url":       episode.Link,
+			"guid":              episode.GUID,
+			"published_at_unix": episode.DatePublished,
+			"duration_seconds":  episode.Duration,
+			"enclosure_type":    episode.EnclosureType,
+			"enclosure_length":  episode.EnclosureLength,
+		}
+		if len(episode.Transcripts) > 0 {
+			metadata["transcripts"] = episode.Transcripts
+		}
 		items = append(items, content.Item{
-			Kind:  content.KindAudio,
-			URL:   episode.EnclosureURL,
-			Title: episode.Title,
-			Text:  episode.Description,
-			Metadata: map[string]any{
-				"episode_id":        episode.ID,
-				"feed_id":           episode.FeedID,
-				"episode_url":       episode.Link,
-				"guid":              episode.GUID,
-				"published_at_unix": episode.DatePublished,
-				"duration_seconds":  episode.Duration,
-				"enclosure_type":    episode.EnclosureType,
-				"enclosure_length":  episode.EnclosureLength,
-			},
+			Kind:     content.KindAudio,
+			URL:      episode.EnclosureURL,
+			Title:    episode.Title,
+			Text:     episode.Description,
+			Metadata: metadata,
 		})
 	}
 

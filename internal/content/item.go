@@ -11,6 +11,7 @@ const (
 	KindVideo         Kind = "video"
 	KindAudio         Kind = "audio"
 	KindPodcast       Kind = "podcast"
+	KindTranscript    Kind = "transcript"
 	KindSocialPost    Kind = "social_post"
 	KindSocialThread  Kind = "social_thread"
 	KindSocialProfile Kind = "social_profile"

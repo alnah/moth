@@ -70,6 +70,7 @@ type YTDLPService interface {
 type PodcastService interface {
 	Search(context.Context, podcast.SearchOptions) (content.Pack, error)
 	EpisodesByFeedID(context.Context, podcast.EpisodesByFeedIDOptions) (content.Pack, error)
+	EpisodeTranscript(context.Context, podcast.TranscriptRequest) (podcast.TranscriptDocument, error)
 }
 
 // PodcastAudioService downloads podcast episode audio from feeds.
@@ -261,8 +262,10 @@ func defaultDependencies(options defaultDependencyOptions) defaultDependencySet 
 			}),
 			YTDLP: ytdlp.New(ytdlp.Config{ToolPath: ytdlpToolPath}),
 			Podcast: podcast.NewClient(podcast.Config{
-				Credentials: credentials,
-				HTTPClient:  retryingHTTPClient,
+				Credentials:        credentials,
+				HTTPClient:         retryingHTTPClient,
+				TranscriptMaxBytes: options.Limits.MaxBytes,
+				TranscriptTimeout:  options.Limits.Timeout,
 			}),
 			PodcastAudio:  podcast.NewAudioDownloader(podcast.AudioDownloaderConfig{}),
 			PDF2Text:      pdf2TextAdapter{},

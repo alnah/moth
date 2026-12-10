@@ -16,6 +16,7 @@ import (
 
 	"github.com/alnah/moth/internal/config"
 	"github.com/alnah/moth/internal/content"
+	"github.com/alnah/moth/internal/egress"
 	"github.com/alnah/moth/internal/httpclient"
 )
 
@@ -32,6 +33,15 @@ type Config struct {
 	HTTPClient  *httpclient.Client
 	UserAgent   string
 	Now         func() time.Time
+
+	// TranscriptHTTPClient downloads transcript bodies without Podcast Index auth.
+	TranscriptHTTPClient *http.Client
+	// TranscriptPolicy guards transcript destinations before download.
+	TranscriptPolicy *egress.Policy
+	// TranscriptMaxBytes bounds each transcript body; zero uses the root default.
+	TranscriptMaxBytes int64
+	// TranscriptTimeout bounds each transcript download; zero uses the root default.
+	TranscriptTimeout time.Duration
 }
 
 // SearchOptions contains Podcast Index /search/byterm query parameters.
@@ -52,11 +62,12 @@ type EpisodesByFeedIDOptions struct {
 
 // Client sends raw HTTP requests to Podcast Index.
 type Client struct {
-	credentials config.Credentials
-	baseURL     string
-	httpClient  *httpclient.Client
-	userAgent   string
-	now         func() time.Time
+	credentials       config.Credentials
+	baseURL           string
+	httpClient        *httpclient.Client
+	userAgent         string
+	now               func() time.Time
+	transcriptFetcher *transcriptFetcher
 }
 
 // NewClient creates a Podcast Index client with defaults for unset dependencies.
@@ -79,11 +90,12 @@ func NewClient(cfg Config) *Client {
 	}
 
 	return &Client{
-		credentials: cfg.Credentials,
-		baseURL:     baseURL,
-		httpClient:  httpClient,
-		userAgent:   userAgent,
-		now:         now,
+		credentials:       cfg.Credentials,
+		baseURL:           baseURL,
+		httpClient:        httpClient,
+		userAgent:         userAgent,
+		now:               now,
+		transcriptFetcher: newTranscriptFetcher(cfg),
 	}
 }
 

@@ -355,7 +355,7 @@ func writePodcastIndexJSON(t *testing.T, w http.ResponseWriter, body string) {
 	t.Helper()
 
 	w.Header().Set("Content-Type", "application/json")
-	if _, err := io.WriteString(w, body); err != nil {
+	if _, err := io.WriteString(w, body); err != nil { //nolint:gosec // G705: controlled fixture.
 		t.Fatalf("write JSON response: %v", err)
 	}
 }
