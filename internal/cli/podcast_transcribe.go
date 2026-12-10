@@ -73,20 +73,9 @@ func runPodcastTranscribe(
 		return fmt.Errorf("podcast transcribe download audio: %w", err)
 	}
 
-	prepared, err := deps.Audio.Prepare(ctx, audioPath)
+	result, err := runTranscriptionPipeline(ctx, "podcast transcribe", deps, audioPath, provider, options)
 	if err != nil {
-		return fmt.Errorf("podcast transcribe prepare audio: %w", err)
-	}
-	result, transcribeErr := deps.Transcription.Transcribe(
-		ctx,
-		buildTranscriptionRequest(prepared.Path, provider, options),
-	)
-	cleanupErr := prepared.Cleanup()
-	if transcribeErr != nil {
-		return fmt.Errorf("podcast transcribe: %w", errors.Join(transcribeErr, cleanupErr))
-	}
-	if cleanupErr != nil {
-		return fmt.Errorf("podcast transcribe cleanup: %w", cleanupErr)
+		return err
 	}
 
 	return renderResult(cmd, rootOptions.Output, transcriptionPack(result))

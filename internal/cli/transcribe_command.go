@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"errors"
 	"fmt"
 
@@ -77,21 +78,41 @@ func runTranscribe(
 	ctx, cancel := commandContext(cmd, rootOptions)
 	defer cancel()
 
-	prepared, err := deps.Audio.Prepare(ctx, args[0])
+	result, err := runTranscriptionPipeline(ctx, "transcribe", deps, args[0], provider, options)
 	if err != nil {
-		return fmt.Errorf("transcribe prepare audio: %w", err)
+		return err
+	}
+
+	return renderResult(cmd, rootOptions.Output, transcriptionPack(result))
+}
+
+// runTranscriptionPipeline prepares sourcePath, transcribes the prepared file,
+// and always cleans generated audio. label prefixes every error so callers keep
+// command-specific messages. A transcribe failure stays primary while a cleanup
+// failure is joined to it.
+func runTranscriptionPipeline(
+	ctx context.Context,
+	label string,
+	deps *Dependencies,
+	sourcePath string,
+	provider transcription.Provider,
+	options *transcribeOptions,
+) (transcription.Result, error) {
+	prepared, err := deps.Audio.Prepare(ctx, sourcePath)
+	if err != nil {
+		return transcription.Result{}, fmt.Errorf("%s prepare audio: %w", label, err)
 	}
 	request := buildTranscriptionRequest(prepared.Path, provider, options)
 	result, transcribeErr := deps.Transcription.Transcribe(ctx, request)
 	cleanupErr := prepared.Cleanup()
 	if transcribeErr != nil {
-		return fmt.Errorf("transcribe: %w", errors.Join(transcribeErr, cleanupErr))
+		return transcription.Result{}, fmt.Errorf("%s: %w", label, errors.Join(transcribeErr, cleanupErr))
 	}
 	if cleanupErr != nil {
-		return fmt.Errorf("transcribe cleanup: %w", cleanupErr)
+		return transcription.Result{}, fmt.Errorf("%s cleanup: %w", label, cleanupErr)
 	}
 
-	return renderResult(cmd, rootOptions.Output, transcriptionPack(result))
+	return result, nil
 }
 
 // resolveTranscriptionProvider parses the provider flag and validates its options.
