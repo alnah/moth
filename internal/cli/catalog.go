@@ -78,6 +78,7 @@ func (catalog *Catalog) Validate(root *cobra.Command) error {
 	return nil
 }
 
+// validateCommand walks command and its descendants, checking executable ones.
 func (catalog *Catalog) validateCommand(command *cobra.Command, root *cobra.Command) error {
 	for _, child := range command.Commands() {
 		if err := catalog.validateCommand(child, root); err != nil {
@@ -90,40 +91,66 @@ func (catalog *Catalog) validateCommand(command *cobra.Command, root *cobra.Comm
 	return catalog.validateExecutableCommand(command, root)
 }
 
+// validateExecutableCommand checks the catalog spec linked to command.
 func (catalog *Catalog) validateExecutableCommand(command *cobra.Command, root *cobra.Command) error {
+	spec, err := catalog.annotatedSpec(command)
+	if err != nil {
+		return err
+	}
+	if err := validateSpecPath(command, spec, root); err != nil {
+		return err
+	}
+	return validateCommandFlags(command, spec)
+}
+
+// annotatedSpec resolves the catalog spec referenced by the command ID annotation.
+func (catalog *Catalog) annotatedSpec(command *cobra.Command) (CommandSpec, error) {
 	annotation := command.Annotations[commandIDAnnotation]
 	if annotation == "" {
-		return fmt.Errorf("command %q: missing %s annotation", command.CommandPath(), commandIDAnnotation)
+		return CommandSpec{}, fmt.Errorf(
+			"command %q: missing %s annotation",
+			command.CommandPath(),
+			commandIDAnnotation,
+		)
 	}
-
 	spec, found := catalog.Lookup(CommandID(annotation))
 	if !found {
-		return fmt.Errorf(
+		return CommandSpec{}, fmt.Errorf(
 			"command %q: annotation %s=%q has no catalog spec",
 			command.CommandPath(),
 			commandIDAnnotation,
 			annotation,
 		)
 	}
-
-	path := commandPath(command, root)
-	if !slices.Equal(spec.Path, path) {
-		return fmt.Errorf(
-			"command %q: catalog spec %q path %v does not match command path %v",
-			command.CommandPath(),
-			spec.ID,
-			spec.Path,
-			path,
-		)
-	}
-
-	return validateCommandFlags(command, spec)
+	return spec, nil
 }
 
+// validateSpecPath checks that the spec path matches the command path below root.
+func validateSpecPath(command *cobra.Command, spec CommandSpec, root *cobra.Command) error {
+	path := pathBelowRoot(command, root)
+	if slices.Equal(spec.Path, path) {
+		return nil
+	}
+	return fmt.Errorf(
+		"command %q: catalog spec %q path %v does not match command path %v",
+		command.CommandPath(),
+		spec.ID,
+		spec.Path,
+		path,
+	)
+}
+
+// validateCommandFlags checks that catalog flags and Cobra flags match in both directions.
 func validateCommandFlags(command *cobra.Command, spec CommandSpec) error {
-	specFlags := make(map[string]struct{}, len(spec.Flags))
+	if err := validateCatalogFlagsExist(command, spec); err != nil {
+		return err
+	}
+	return validateCobraFlagsAreCataloged(command, spec)
+}
+
+// validateCatalogFlagsExist checks that every catalog flag is a Cobra flag.
+func validateCatalogFlagsExist(command *cobra.Command, spec CommandSpec) error {
 	for _, flag := range spec.Flags {
-		specFlags[flag.Name] = struct{}{}
 		if command.LocalFlags().Lookup(flag.Name) == nil {
 			return fmt.Errorf(
 				"command %q: catalog flag %q has no Cobra flag",
@@ -132,13 +159,22 @@ func validateCommandFlags(command *cobra.Command, spec CommandSpec) error {
 			)
 		}
 	}
+	return nil
+}
+
+// validateCobraFlagsAreCataloged checks that every Cobra flag has a catalog flag.
+func validateCobraFlagsAreCataloged(command *cobra.Command, spec CommandSpec) error {
+	cataloged := make(map[string]struct{}, len(spec.Flags))
+	for _, flag := range spec.Flags {
+		cataloged[flag.Name] = struct{}{}
+	}
 
 	var missing error
 	command.LocalFlags().VisitAll(func(flag *pflag.Flag) {
 		if missing != nil {
 			return
 		}
-		if _, found := specFlags[flag.Name]; !found {
+		if _, found := cataloged[flag.Name]; !found {
 			missing = fmt.Errorf(
 				"command %q: Cobra flag %q missing from catalog spec",
 				command.CommandPath(),
@@ -149,7 +185,8 @@ func validateCommandFlags(command *cobra.Command, spec CommandSpec) error {
 	return missing
 }
 
-func commandPath(command *cobra.Command, root *cobra.Command) []string {
+// pathBelowRoot returns command names from root downwards, excluding root itself.
+func pathBelowRoot(command *cobra.Command, root *cobra.Command) []string {
 	var segments []string
 	for current := command; current != nil && current != root; current = current.Parent() {
 		segments = append(segments, current.Name())
@@ -158,7 +195,19 @@ func commandPath(command *cobra.Command, root *cobra.Command) []string {
 	return segments
 }
 
+// validateCommandSpec checks the spec fields required before registration.
 func validateCommandSpec(spec CommandSpec) error {
+	if err := validateSpecIdentity(spec); err != nil {
+		return err
+	}
+	if err := validateSpecContract(spec); err != nil {
+		return err
+	}
+	return validateSpecFlags(spec)
+}
+
+// validateSpecIdentity checks the command ID and path agree.
+func validateSpecIdentity(spec CommandSpec) error {
 	switch {
 	case spec.ID == "":
 		return errors.New("register command spec: command ID is required")
@@ -168,6 +217,14 @@ func validateCommandSpec(spec CommandSpec) error {
 		return fmt.Errorf("register command spec %q: path contains an empty segment", spec.ID)
 	case strings.Join(spec.Path, ".") != string(spec.ID):
 		return fmt.Errorf("register command spec %q: path %v does not match command ID", spec.ID, spec.Path)
+	default:
+		return nil
+	}
+}
+
+// validateSpecContract checks usage, schemas, effects, and output kind.
+func validateSpecContract(spec CommandSpec) error {
+	switch {
 	case spec.Usage == "":
 		return fmt.Errorf("register command spec %q: usage is required", spec.ID)
 	case spec.OutputSchema == "":
@@ -184,7 +241,11 @@ func validateCommandSpec(spec CommandSpec) error {
 	if !isKnownOutputKind(spec.OutputKind) {
 		return fmt.Errorf("register command spec %q: unknown output kind %q", spec.ID, spec.OutputKind)
 	}
+	return nil
+}
 
+// validateSpecFlags checks that flag names are present and unique.
+func validateSpecFlags(spec CommandSpec) error {
 	flagNames := make(map[string]struct{}, len(spec.Flags))
 	for _, flag := range spec.Flags {
 		if flag.Name == "" {
@@ -195,10 +256,10 @@ func validateCommandSpec(spec CommandSpec) error {
 		}
 		flagNames[flag.Name] = struct{}{}
 	}
-
 	return nil
 }
 
+// isKnownEffect reports whether effect is part of the catalog vocabulary.
 func isKnownEffect(effect Effect) bool {
 	switch effect {
 	case EffectReadOnly,
@@ -213,6 +274,7 @@ func isKnownEffect(effect Effect) bool {
 	}
 }
 
+// isKnownOutputKind reports whether kind is part of the catalog vocabulary.
 func isKnownOutputKind(kind OutputKind) bool {
 	switch kind {
 	case "", OutputJSON, OutputFile, OutputDirectory:

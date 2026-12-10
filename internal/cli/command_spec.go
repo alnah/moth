@@ -35,33 +35,40 @@ const (
 // CommandID identifies a command in the catalog.
 type CommandID string
 
-// CommandSpec documents a command contract.
+// CommandSpec describes the catalog contract for a single command.
 type CommandSpec struct {
-	ID           CommandID
-	Path         []string
-	Summary      string
-	Description  string
-	Usage        string
-	Examples     []string
+	// Identity.
+	ID   CommandID
+	Path []string
+
+	// Documentation.
+	Summary     string
+	Description string
+	Usage       string
+	Examples    []string
+
+	// Behavior.
 	Effects      []Effect
 	Idempotent   bool
 	OutputKind   OutputKind
 	OutputSchema string
 	InputSchema  json.RawMessage
-	Flags        []FlagSpec
-	ExitCodes    []ExitCodeSpec
+
+	// Interface.
+	Flags     []FlagSpec
+	ExitCodes []ExitCodeSpec
 }
 
-// FlagSpec documents a command flag.
+// FlagSpec describes a command flag listed in the catalog.
 type FlagSpec struct {
-	Name        string
-	Type        string
-	Required    bool
-	Description string
+	Name        string // Name is the flag name without leading dashes.
+	Type        string // Type is the flag value type, such as "string" or "int".
+	Required    bool   // Required reports whether the flag must be set.
+	Description string // Description explains the flag purpose.
 }
 
-// ExitCodeSpec documents a command exit code.
+// ExitCodeSpec describes an exit status a command may return.
 type ExitCodeSpec struct {
-	Code    int
-	Meaning string
+	Code    int    // Code is the process exit status.
+	Meaning string // Meaning explains when the command exits with Code.
 }
