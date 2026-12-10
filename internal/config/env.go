@@ -17,7 +17,7 @@ const (
 	OpenAIAPIKeyEnv = "OPENAI_API_KEY" //nolint:gosec // Environment variable name, not credential value.
 
 	// AssemblyAIAPIKeyEnv names the environment variable that supplies the AssemblyAI key.
-	AssemblyAIAPIKeyEnv = "ASSEMBLYAI_API_KEY" //nolint:gosec // Environment variable name, not credential value.
+	AssemblyAIAPIKeyEnv = "ASSEMBLYAI_API_KEY"
 )
 
 // LoadFromEnv reads environment variables and logs only presence flags.

@@ -3,6 +3,7 @@ package podcast
 import (
 	"context"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/alnah/moth/internal/httpdownload"
@@ -71,10 +72,8 @@ func transcriptAllowedContentTypes(transcriptType string) []string {
 	if declared == "" {
 		return nil
 	}
-	for _, mediaType := range srtTranscriptMediaTypes {
-		if mediaType == declared {
-			return srtTranscriptMediaTypes
-		}
+	if slices.Contains(srtTranscriptMediaTypes, declared) {
+		return srtTranscriptMediaTypes
 	}
 
 	return []string{declared}
