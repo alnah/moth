@@ -120,9 +120,9 @@ func addFetchCommand(root *cobra.Command, rootOptions *rootFlags, deps *Dependen
 			if len(args) != 1 {
 				return newInvalidArgumentsError(errors.New("fetch accepts exactly one URL"))
 			}
-			extractorMode, err := extract.ParseMode(options.Extractor)
+			extractorMode, err := parseFetchExtractor(options.Extractor)
 			if err != nil {
-				return newInvalidArgumentsError(err)
+				return err
 			}
 			ctx, cancel := commandContext(cmd, rootOptions)
 			defer cancel()
@@ -141,6 +141,19 @@ func addFetchCommand(root *cobra.Command, rootOptions *rootFlags, deps *Dependen
 			return renderResult(cmd, rootOptions.Output, pack)
 		},
 	}
+	registerFetchFlags(cmd, &options)
+	root.AddCommand(cmd)
+}
+
+func parseFetchExtractor(raw string) (extract.Mode, error) {
+	mode, err := extract.ParseMode(raw)
+	if err != nil {
+		return "", newInvalidArgumentsError(err)
+	}
+	return mode, nil
+}
+
+func registerFetchFlags(cmd *cobra.Command, options *fetchFlags) {
 	cmd.Flags().BoolVar(&options.UseBrowser, "browser", false, "fetch with browser rendering")
 	cmd.Flags().BoolVar(&options.IncludeText, "text", false, "include extracted text")
 	cmd.Flags().StringVar(
@@ -149,5 +162,4 @@ func addFetchCommand(root *cobra.Command, rootOptions *rootFlags, deps *Dependen
 		"auto",
 		"text extractor: auto, trafilatura, visible",
 	)
-	root.AddCommand(cmd)
 }
