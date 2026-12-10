@@ -114,6 +114,24 @@ func (worker *rodWorker) selectedPage(ctx context.Context, profileName, sessionN
 	return session.pages[index].page.Context(ctx), nil
 }
 
+func (worker *rodWorker) hasPersistentPage(profileName string, sessionName string, pageID string) bool {
+	worker.mu.Lock()
+	defer worker.mu.Unlock()
+	session := worker.sessions[profileName+"\x00"+sessionName]
+	if session == nil {
+		return false
+	}
+	if pageID == "" {
+		return session.active >= 0 && session.active < len(session.pages)
+	}
+	for _, page := range session.pages {
+		if page.id == pageID {
+			return true
+		}
+	}
+	return false
+}
+
 func (worker *rodWorker) sessionLocked(profileName string, sessionName string) *rodSession {
 	key := profileName + "\x00" + sessionName
 	session := worker.sessions[key]

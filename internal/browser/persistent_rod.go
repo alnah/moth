@@ -232,6 +232,9 @@ func (connection *rodBrowserConnection) hydrateSession(
 	request SessionRequest,
 	activePageID string,
 ) error {
+	if connection.worker.hasPersistentPage(request.ProfileName, request.SessionName, activePageID) {
+		return nil
+	}
 	pages, err := connection.worker.browser.Context(ctx).Pages()
 	if err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
