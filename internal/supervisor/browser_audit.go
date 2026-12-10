@@ -53,7 +53,9 @@ func (server *Server) preAudit(
 		return ctx, fmt.Errorf("%w: %s", browser.ErrPolicyDenied, decision.Reason)
 	}
 	if decision.ApprovalRequired {
-		if !validApprovalToken(server.token, call, server.clock()) {
+		now := server.clock()
+		expiry, valid := approvalTokenExpiry(server.token, call, now)
+		if !valid || !server.consumeApproval(call.ApprovalToken, expiry, now) {
 			if server.audit != nil {
 				if recordErr := server.recordAudit(ctx, metadata, call, subject, audit.Event{
 					Result: "approval_required", Reason: decision.Reason, Decision: "approval_required",
@@ -80,6 +82,21 @@ func (server *Server) preAudit(
 	}
 	return ctx, nil
 }
+func (server *Server) consumeApproval(token string, expiry time.Time, now time.Time) bool {
+	server.approvalMu.Lock()
+	defer server.approvalMu.Unlock()
+	for value, until := range server.approvalSeen {
+		if !until.After(now) {
+			delete(server.approvalSeen, value)
+		}
+	}
+	if _, used := server.approvalSeen[token]; used {
+		return false
+	}
+	server.approvalSeen[token] = expiry
+	return true
+}
+
 func (server *Server) postAudit(
 	ctx context.Context,
 	metadata requestMetadata,

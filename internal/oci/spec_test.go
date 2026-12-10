@@ -28,7 +28,6 @@ func TestBuildCreateArgsPodmanSecurityInvariants(t *testing.T) {
 		"--userns keep-id",
 		"--init",
 		"--shm-size 1024",
-		"--user 1000:1000",
 		"--label moth.managed=true",
 		"--label moth.scope=local",
 		"--env A=1",
@@ -43,7 +42,10 @@ func TestBuildCreateArgsPodmanSecurityInvariants(t *testing.T) {
 			t.Fatalf("podman args %q missing %q", joined, want)
 		}
 	}
-	for _, forbidden := range []string{"--privileged", "--network=host", "--no-sandbox", "podman.sock", "docker.sock"} {
+	for _, forbidden := range []string{
+		"--privileged", "--network=host", "--no-sandbox",
+		"podman.sock", "docker.sock", "--user 1000:1000",
+	} {
 		if strings.Contains(joined, forbidden) {
 			t.Fatalf("podman args %q contain forbidden %q", joined, forbidden)
 		}

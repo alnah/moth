@@ -25,12 +25,23 @@ func parseNetwork(data []byte) (networkRecord, error) {
 	record := networkRecord{
 		id:     firstString(stringValue(raw["Id"]), stringValue(raw["ID"]), stringValue(raw["id"])),
 		name:   firstString(stringValue(raw["Name"]), stringValue(raw["name"])),
-		labels: labelsValue(raw["Labels"]),
+		labels: labelsValue(firstMap(raw["Labels"], raw["labels"])),
 	}
 	if internal, ok := raw["Internal"].(bool); ok {
 		record.internal = &internal
+	} else if internal, ok := raw["internal"].(bool); ok {
+		record.internal = &internal
 	}
 	return record, nil
+}
+
+func firstMap(values ...any) any {
+	for _, value := range values {
+		if value != nil {
+			return value
+		}
+	}
+	return nil
 }
 
 func parseContainerList(data []byte) ([]ContainerState, error) {

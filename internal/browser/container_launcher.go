@@ -24,7 +24,7 @@ const (
 	defaultContainerStopTimeout = 10 * time.Second
 	defaultContainerNetwork     = "moth-internal"
 	defaultEgressNetwork        = "moth-external"
-	defaultEgressProxyImage     = "moth/egress:latest"
+	defaultEgressProxyImage     = "localhost/moth/egress:latest"
 	defaultEgressProxyName      = "moth-egress-proxy"
 	egressProxyPort             = 8080
 	egressRelayPort             = 9223
@@ -139,6 +139,7 @@ func (launcher *ContainerLauncher) LaunchBrowser(
 	if err := os.MkdirAll(request.DataDir, 0o700); err != nil {
 		return LaunchResult{}, fmt.Errorf("%w: create data directory: %w", ErrContainerLaunch, err)
 	}
+	removeStaleChromeLocks(request.DataDir)
 	if err := launcher.resolveSeccomp(request); err != nil {
 		return LaunchResult{}, err
 	}
@@ -207,6 +208,12 @@ func relayDebugURL(raw string, host string, port int) (string, error) {
 		parsed.Path = "/"
 	}
 	return parsed.String(), nil
+}
+
+func removeStaleChromeLocks(dataDir string) {
+	for _, name := range []string{"SingletonLock", "SingletonCookie", "SingletonSocket"} {
+		_ = os.Remove(filepath.Join(dataDir, name))
+	}
 }
 
 func (launcher *ContainerLauncher) createContainer(ctx context.Context, spec oci.ContainerSpec) (oci.Container, error) {

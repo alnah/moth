@@ -81,10 +81,18 @@ func (runtime *cliRuntime) appendCreateSecurityArgs(args []string, spec Containe
 	if spec.ShmSize > 0 {
 		args = append(args, "--shm-size", strconv.FormatInt(spec.ShmSize, 10))
 	}
-	if spec.User != "" {
+	if runtime.shouldSetUser(spec) {
 		args = append(args, "--user", spec.User)
 	}
 	return args
+}
+
+func (runtime *cliRuntime) shouldSetUser(spec ContainerSpec) bool {
+	if spec.User == "" {
+		return false
+	}
+	keepID := runtime.backend == BackendPodman && strings.HasPrefix(spec.UserNS, "keep-id")
+	return !keepID
 }
 
 func appendCreateLabelsAndEnv(args []string, spec ContainerSpec) []string {
@@ -114,12 +122,20 @@ func (runtime *cliRuntime) appendCreateAttachments(args []string, spec Container
 			args = append(args, "-v", formatDockerVolumeMount(mount))
 			continue
 		}
-		args = append(args, "--mount", formatMount(mount))
+		args = append(args, "--mount", runtime.formatMount(mount))
 	}
 	for _, tmpfs := range spec.Tmpfs {
 		args = append(args, "--tmpfs", formatTmpfs(tmpfs))
 	}
 	return args
+}
+
+func (runtime *cliRuntime) formatMount(mount Mount) string {
+	formatted := formatMount(mount)
+	if runtime.backend == BackendPodman && mount.Type == "bind" {
+		formatted += ",relabel=private"
+	}
+	return formatted
 }
 
 func (runtime *cliRuntime) usesDockerVolumeMount(mount Mount) bool {

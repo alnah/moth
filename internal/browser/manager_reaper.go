@@ -23,6 +23,15 @@ func (manager *ProfileManager) Reap(ctx context.Context, now time.Time) (ReapRep
 	return manager.ReapWithOptions(ctx, now, ReapOptions{All: true})
 }
 
+// RemoveUnusedNetworks removes managed networks when no managed container remains.
+func (manager *ProfileManager) RemoveUnusedNetworks(ctx context.Context) error {
+	if manager == nil || manager.options.Runtime == nil || manager.options.Isolation != IsolationContainer {
+		return nil
+	}
+	_, err := manager.ReapWithOptions(ctx, time.Now(), ReapOptions{})
+	return err
+}
+
 // ReapWithOptions runs one lifecycle and global container pass.
 func (manager *ProfileManager) ReapWithOptions(
 	ctx context.Context,

@@ -18,25 +18,33 @@ func approvalTokenFor(secret string, method string, params []byte, expiry time.T
 }
 
 func validApprovalToken(secret string, call Call, now time.Time) bool {
+	_, ok := approvalTokenExpiry(secret, call, now)
+	return ok
+}
+
+func approvalTokenExpiry(secret string, call Call, now time.Time) (time.Time, bool) {
 	if strings.TrimSpace(secret) == "" || strings.TrimSpace(call.ApprovalToken) == "" {
-		return false
+		return time.Time{}, false
 	}
 	expiryText, signature, ok := strings.Cut(call.ApprovalToken, ".")
 	if !ok {
-		return false
+		return time.Time{}, false
 	}
 	expiry, err := strconv.ParseInt(expiryText, 10, 64)
 	if err != nil {
-		return false
+		return time.Time{}, false
 	}
 	nowUnix := now.Unix()
 	if expiry < nowUnix || expiry > nowUnix+int64(approvalTokenTTL/time.Second) {
-		return false
+		return time.Time{}, false
 	}
 	mac := hmac.New(sha256.New, []byte(secret))
 	writeApprovalMessage(mac, call.Method, call.Params, time.Unix(expiry, 0))
 	expected := hex.EncodeToString(mac.Sum(nil))
-	return hmac.Equal([]byte(expected), []byte(signature))
+	if !hmac.Equal([]byte(expected), []byte(signature)) {
+		return time.Time{}, false
+	}
+	return time.Unix(expiry, 0), true
 }
 
 func writeApprovalMessage(mac interface{ Write([]byte) (int, error) }, method string, params []byte, expiry time.Time) {

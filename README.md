@@ -171,7 +171,7 @@ Example:
 {
   "browser": {
     "isolation": "container",
-    "image": "moth/browser:latest",
+    "image": "localhost/moth/browser:latest",
     "bin": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
   },
   "limits": {
@@ -212,11 +212,11 @@ Container isolation is the default for browser commands. Build the browser and
 egress proxy images first:
 
 ```sh
-podman build -f docker/browser.Containerfile -t moth/browser:latest .
-podman build -f docker/egress.Containerfile -t moth/egress:latest .
+podman build -f docker/browser.Containerfile -t localhost/moth/browser:latest .
+podman build -f docker/egress.Containerfile -t localhost/moth/egress:latest .
 # Or with Docker:
-docker build -f docker/browser.Containerfile -t moth/browser:latest .
-docker build -f docker/egress.Containerfile -t moth/egress:latest .
+docker build -f docker/browser.Containerfile -t localhost/moth/browser:latest .
+docker build -f docker/egress.Containerfile -t localhost/moth/egress:latest .
 ```
 
 On Linux, use rootless Podman with cgroups v2. On macOS and Windows, Docker

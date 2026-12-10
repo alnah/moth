@@ -115,7 +115,11 @@ func containerPoolConnector(config poolConfig) PersistentConnector {
 func containerPoolStateDir(root string, profile string) (string, error) {
 	root = strings.TrimSpace(root)
 	if root == "" {
-		return os.MkdirTemp("", "moth-pool-")
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return "", fmt.Errorf("resolve container pool home: %w", err)
+		}
+		root = filepath.Join(home, ".moth", "browser", "pool")
 	}
 	if err := os.MkdirAll(root, 0o700); err != nil {
 		return "", fmt.Errorf("create container pool state root: %w", err)

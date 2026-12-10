@@ -36,6 +36,25 @@ func TestEnsureNetworkReusesMatchingNetwork(t *testing.T) {
 	}
 }
 
+func TestEnsureNetworkReusesPodmanLowercaseNetwork(t *testing.T) {
+	runner := &fakeRunner{handler: func(command tools.Command) (tools.Result, error) {
+		return tools.Result{Stdout: []byte(
+			`[{"id":"network-id","name":"moth-internal","internal":true,"labels":{"moth.managed":"true"}}]`,
+		)}, nil
+	}}
+	runtime := newTestRuntime(t, BackendPodman, runner, Info{})
+	network, err := runtime.EnsureNetwork(context.Background(), NetworkSpec{
+		Name: "moth-internal", Internal: true,
+		Labels: map[string]string{"moth.managed": "true"},
+	})
+	if err != nil {
+		t.Fatalf("EnsureNetwork(podman lowercase) error = %v", err)
+	}
+	if network.ID != "network-id" || network.Name != "moth-internal" {
+		t.Fatalf("EnsureNetwork(podman lowercase) = %#v", network)
+	}
+}
+
 func TestEnsureNetworkCreatesMissingInternalNetwork(t *testing.T) {
 	runner := &fakeRunner{}
 	runner.handler = func(command tools.Command) (tools.Result, error) {

@@ -181,8 +181,11 @@ func (server *Server) Close() error {
 			}
 		}
 		clear(server.browsers)
+		managers := make([]*browser.ProfileManager, 0, len(server.managers))
 		for _, key := range sortedManagerKeys(server.managers) {
-			if err := server.managers[key].Shutdown(ctx); err != nil {
+			manager := server.managers[key]
+			managers = append(managers, manager)
+			if err := manager.Shutdown(ctx); err != nil {
 				errs = append(errs, fmt.Errorf("close profile browser %s/%s: %w", key.Local, key.Global, err))
 			}
 		}
@@ -190,6 +193,11 @@ func (server *Server) Close() error {
 		server.browserMu.Unlock()
 		if server.pool != nil {
 			errs = append(errs, server.pool.Close())
+		}
+		for _, manager := range managers {
+			if err := manager.RemoveUnusedNetworks(ctx); err != nil {
+				errs = append(errs, fmt.Errorf("remove browser networks: %w", err))
+			}
 		}
 		server.closeErr = errors.Join(errs...)
 	})

@@ -53,6 +53,9 @@ type Server struct {
 	managers  map[browserServiceKey]*browser.ProfileManager
 	lastReap  map[browserServiceKey]time.Time
 
+	approvalMu   sync.Mutex
+	approvalSeen map[string]time.Time
+
 	activityMu   sync.Mutex
 	lastActivity time.Time
 	activeCalls  atomic.Int64
@@ -117,6 +120,7 @@ func NewServer(options ServerOptions) *Server {
 		browsers:          make(map[browserServiceKey]*browser.PersistentService),
 		managers:          make(map[browserServiceKey]*browser.ProfileManager),
 		lastReap:          make(map[browserServiceKey]time.Time),
+		approvalSeen:      make(map[string]time.Time),
 		handlers:          make(map[string]methodHandler),
 		lastActivity:      startedAt,
 		callCtx:           callCtx,

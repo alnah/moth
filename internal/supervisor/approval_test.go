@@ -216,6 +216,34 @@ func TestServerApprovalTokenGrantsAndAuditsApproved(t *testing.T) {
 	}
 }
 
+func TestServerApprovalTokenRejectsReplay(t *testing.T) {
+	now := time.Date(2026, 5, 2, 12, 0, 0, 0, time.UTC)
+	server := NewServer(ServerOptions{
+		Token: approvalTestToken, Clock: func() time.Time { return now },
+		Policy: browser.ApprovalRequestPolicy().WithCriticalActions(browser.ActionInput),
+	})
+	calls := 0
+	server.handlers[MethodBrowserInput] = func(
+		context.Context, requestMetadata, json.RawMessage,
+	) (json.RawMessage, error) {
+		calls++
+		return json.RawMessage(`{"ok":true}`), nil
+	}
+	httpServer := newApprovalHTTPServer(t, server)
+	params := rawApprovalParams(t, BrowserInputParams{Selector: "input", Host: "example.org"})
+	call := Call{
+		Method: MethodBrowserInput, Params: params,
+		ApprovalToken: approvalTokenFor(approvalTestToken, MethodBrowserInput, params, now.Add(time.Second)),
+	}
+	if reply := postApprovalCall(t, httpServer, call); reply.Error != nil || calls != 1 {
+		t.Fatalf("first approval reply=%#v calls=%d", reply, calls)
+	}
+	reply := postApprovalCall(t, httpServer, call)
+	if reply.Error == nil || reply.Error.Code != CodeApprovalRequired || calls != 1 {
+		t.Fatalf("replayed approval reply=%#v calls=%d", reply, calls)
+	}
+}
+
 func TestServerApprovalTokenRejectsInvalidOrExpired(t *testing.T) {
 	now := time.Date(2026, 5, 2, 12, 0, 0, 0, time.UTC)
 	server := NewServer(ServerOptions{

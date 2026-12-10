@@ -196,7 +196,7 @@ func TestDaemonRunDefaultsToContainerAndImage(t *testing.T) {
 	if _, stderr, err := executeRootCommand("daemon", "run"); err != nil {
 		t.Fatalf("execute daemon run: %v\nstderr: %s", err, stderr)
 	}
-	if got.BrowserIsolation != "container" || got.BrowserImage != "moth/browser:latest" {
+	if got.BrowserIsolation != "container" || got.BrowserImage != "localhost/moth/browser:latest" {
 		t.Fatalf("RunOptions = %#v, want container and default image", got)
 	}
 }
