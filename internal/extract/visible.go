@@ -27,7 +27,7 @@ func (Visible) Extract(_ context.Context, request Request) (Result, error) {
 
 func firstTitle(node *html.Node) string {
 	if node.Type == html.ElementNode && node.Data == "title" {
-		return normalizedText(node)
+		return visibleText(node)
 	}
 	for child := node.FirstChild; child != nil; child = child.NextSibling {
 		if title := firstTitle(child); title != "" {
@@ -65,21 +65,4 @@ func ignoredTextNode(node *html.Node) bool {
 	default:
 		return false
 	}
-}
-
-func normalizedText(node *html.Node) string {
-	return strings.Join(textFields(node, nil), " ")
-}
-
-func textFields(node *html.Node, fields []string) []string {
-	if ignoredTextNode(node) {
-		return fields
-	}
-	if node.Type == html.TextNode {
-		return append(fields, strings.Fields(node.Data)...)
-	}
-	for child := node.FirstChild; child != nil; child = child.NextSibling {
-		fields = textFields(child, fields)
-	}
-	return fields
 }
