@@ -53,7 +53,7 @@ func TestCommandArgumentErrorsRenderStableJSON(t *testing.T) {
 		},
 		{
 			name:            "podcast episodes invalid feed ID",
-			args:            []string{"podcast", "episodes", "not-an-id"},
+			args:            []string{"podcast", "episodes", "--feed-id", "not-an-id"},
 			wantMessagePart: "invalid feed ID",
 		},
 		{

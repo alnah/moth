@@ -145,6 +145,7 @@ func TestFetchRoutesUseCaseLimitsBrowserModeAndOutputFile(t *testing.T) {
 }
 
 func TestAcquisitionCommandsRouteFakesAndRenderContentPack(t *testing.T) {
+	podcastOutputPath := filepath.Join(t.TempDir(), "episode.mp3")
 	tests := []struct {
 		name   string
 		args   []string
@@ -231,7 +232,7 @@ func TestAcquisitionCommandsRouteFakesAndRenderContentPack(t *testing.T) {
 		},
 		{
 			name: "podcast episodes",
-			args: []string{"podcast", "episodes", "12345", "--max-results", "4", "--fulltext"},
+			args: []string{"podcast", "episodes", "--feed-id", "12345", "--max-results", "4", "--fulltext"},
 			assert: func(t *testing.T, harness *commandHarness) {
 				t.Helper()
 				want := podcast.EpisodesByFeedIDOptions{FeedID: 12345, MaxResults: 4, FullText: true}
@@ -246,18 +247,16 @@ func TestAcquisitionCommandsRouteFakesAndRenderContentPack(t *testing.T) {
 				"--max-bytes", "2048",
 				"podcast", "audio", "https://feed.test/rss.xml", "episode-guid",
 				"--content-type", "audio/mpeg",
+				"--output-file", podcastOutputPath,
 			},
 			assert: func(t *testing.T, harness *commandHarness) {
 				t.Helper()
-				want := podcast.AudioDownloadOptions{
+				assertPodcastAudioDownload(t, harness, podcast.AudioDownloadOptions{
 					FeedURL:             "https://feed.test/rss.xml",
 					EpisodeGUID:         "episode-guid",
 					AllowedContentTypes: []string{"audio/mpeg"},
 					MaxBytes:            2048,
-				}
-				if !reflect.DeepEqual(harness.podcastAudio.request, want) {
-					t.Fatalf("podcast audio request = %#v, want %#v", harness.podcastAudio.request, want)
-				}
+				}, podcastOutputPath)
 			},
 		},
 		{
@@ -1066,6 +1065,27 @@ func (fake *fakeBrowser) browserStatus(scope string) browser.BrowserStatus {
 		ChromePID:    4242,
 		Owned:        true,
 		ActivePageID: "page-1",
+	}
+}
+
+func assertPodcastAudioDownload(
+	t *testing.T,
+	harness *commandHarness,
+	want podcast.AudioDownloadOptions,
+	path string,
+) {
+	t.Helper()
+	if harness.podcastAudio.calls != 0 {
+		t.Fatalf("DownloadEpisodeAudio calls = %d, want 0 in-memory download", harness.podcastAudio.calls)
+	}
+	if harness.podcastAudio.toFileCalls != 1 {
+		t.Fatalf("DownloadEpisodeAudioToFile calls = %d, want 1", harness.podcastAudio.toFileCalls)
+	}
+	if harness.podcastAudio.toFilePath != path {
+		t.Fatalf("download destination = %q, want %q", harness.podcastAudio.toFilePath, path)
+	}
+	if !reflect.DeepEqual(harness.podcastAudio.toFileRequest, want) {
+		t.Fatalf("podcast audio request = %#v, want %#v", harness.podcastAudio.toFileRequest, want)
 	}
 }
 

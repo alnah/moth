@@ -15,6 +15,7 @@ func addPodcastTranscriptCommand(
 	podcastCmd *cobra.Command,
 	rootOptions *rootFlags,
 	deps *Dependencies,
+	catalog *Catalog,
 ) {
 	var options struct {
 		Language string
@@ -56,6 +57,7 @@ func addPodcastTranscriptCommand(
 	cmd.Flags().StringVar(&options.Language, "language", "", "transcript language filter")
 	cmd.Flags().StringVar(&options.Type, "type", "", "transcript MIME type filter")
 	cmd.Flags().StringVar(&options.Format, "format", "", "transcript format: vtt, srt, text, or json")
+	attachCommandSpec(catalog, cmd, newPodcastTranscriptCommandSpec())
 
 	podcastCmd.AddCommand(cmd)
 }

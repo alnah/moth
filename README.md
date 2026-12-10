@@ -209,7 +209,7 @@ episode into an owner-only temporary file (`0600`) and removes it afterwards.
 Podcast transcripts:
 
 ```sh
-moth podcast episodes FEED_ID --pretty
+moth podcast episodes --feed-id FEED_ID --pretty
 moth podcast transcript FEED_ID EPISODE_GUID --format srt --language fr
 ```
 
@@ -388,13 +388,13 @@ enabled.
 | `moth search images <query>` | Search images. |
 | `moth search videos <query>` | Search videos. |
 | `moth fetch <url>` | Fetch one URL. `--text` extracts text and `--extractor` selects auto, trafilatura, or visible. |
-| `moth youtube search <query>` | Search YouTube videos. |
+| `moth youtube search <query>` | Search YouTube videos. `--cursor` or `--page-token` paginates results. |
 | `moth youtube metadata <video-id>` | Fetch YouTube video metadata. |
 | `moth youtube subtitles <url-or-id>` | Download YouTube subtitles. |
 | `moth youtube audio <url-or-id>` | Extract YouTube audio. |
 | `moth podcast search <query>` | Search Podcast Index. |
-| `moth podcast episodes <feed-id>` | List Podcast Index episodes, with `metadata.transcripts` when published. |
-| `moth podcast audio <feed-url> <episode-guid>` | Download one podcast episode enclosure. |
+| `moth podcast episodes --feed-id <feed-id>` | List Podcast Index episodes, with `metadata.transcripts` when published. |
+| `moth podcast audio <feed-url> <episode-guid> --output-file <path>` | Download one podcast episode enclosure. |
 | `moth podcast transcribe <feed-url> <episode-guid>` | Download and transcribe one podcast episode. |
 | `moth podcast transcript <feed-id> <episode-guid>` | Read one published episode transcript as plain text. |
 | `moth pdf2txt <file-or-url>` | Extract text from a PDF. |

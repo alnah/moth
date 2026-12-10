@@ -17,6 +17,7 @@ func addPodcastTranscribeCommand(
 	podcastCmd *cobra.Command,
 	rootOptions *rootFlags,
 	deps *Dependencies,
+	catalog *Catalog,
 ) {
 	options := &transcribeOptions{}
 	cmd := &cobra.Command{
@@ -27,6 +28,7 @@ func addPodcastTranscribeCommand(
 		},
 	}
 	addTranscribeFlags(cmd.Flags(), options)
+	attachCommandSpec(catalog, cmd, newPodcastTranscribeCommandSpec())
 
 	podcastCmd.AddCommand(cmd)
 }

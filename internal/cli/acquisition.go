@@ -14,7 +14,12 @@ import (
 	"github.com/alnah/moth/internal/ytdlp"
 )
 
-func addYouTubeCommand(root *cobra.Command, rootOptions *rootFlags, deps *Dependencies) {
+func addYouTubeCommand(
+	root *cobra.Command,
+	rootOptions *rootFlags,
+	deps *Dependencies,
+	catalog *Catalog,
+) {
 	youtubeCmd := &cobra.Command{Use: "youtube", Short: "Search and acquire YouTube content"}
 
 	var searchOptions struct {
@@ -22,6 +27,7 @@ func addYouTubeCommand(root *cobra.Command, rootOptions *rootFlags, deps *Depend
 		Lang   string
 		Safe   string
 		Page   string
+		Cursor string
 	}
 	searchCmd := &cobra.Command{
 		Use:   "search <query>",
@@ -29,6 +35,10 @@ func addYouTubeCommand(root *cobra.Command, rootOptions *rootFlags, deps *Depend
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) != 1 {
 				return newInvalidArgumentsError(errors.New("youtube search accepts exactly one query"))
+			}
+			pageToken := searchOptions.Page
+			if searchOptions.Cursor != "" {
+				pageToken = searchOptions.Cursor
 			}
 			ctx, cancel := commandContext(cmd, rootOptions)
 			defer cancel()
@@ -38,7 +48,7 @@ func addYouTubeCommand(root *cobra.Command, rootOptions *rootFlags, deps *Depend
 				RegionCode:        searchOptions.Region,
 				RelevanceLanguage: searchOptions.Lang,
 				SafeSearch:        searchOptions.Safe,
-				PageToken:         searchOptions.Page,
+				PageToken:         pageToken,
 			})
 			if err != nil {
 				return fmt.Errorf("youtube search: %w", err)
@@ -50,6 +60,8 @@ func addYouTubeCommand(root *cobra.Command, rootOptions *rootFlags, deps *Depend
 	searchCmd.Flags().StringVar(&searchOptions.Lang, "lang", "", "YouTube relevance language")
 	searchCmd.Flags().StringVar(&searchOptions.Safe, "safe", "", "YouTube safe search")
 	searchCmd.Flags().StringVar(&searchOptions.Page, "page-token", "", "YouTube page token")
+	searchCmd.Flags().StringVar(&searchOptions.Cursor, "cursor", "", "YouTube pagination cursor")
+	attachCommandSpec(catalog, searchCmd, newYouTubeSearchCommandSpec())
 
 	metadataCmd := &cobra.Command{
 		Use:   "metadata <url-or-id>",
@@ -67,6 +79,7 @@ func addYouTubeCommand(root *cobra.Command, rootOptions *rootFlags, deps *Depend
 			return renderResult(cmd, rootOptions.Output, pack)
 		},
 	}
+	attachCommandSpec(catalog, metadataCmd, newYouTubeMetadataCommandSpec())
 
 	var subtitleOptions struct {
 		OutputDir string
@@ -100,6 +113,7 @@ func addYouTubeCommand(root *cobra.Command, rootOptions *rootFlags, deps *Depend
 	subtitleCmd.Flags().StringArrayVar(&subtitleOptions.Languages, "language", nil, "subtitle language")
 	subtitleCmd.Flags().StringVar(&subtitleOptions.Format, "format", "", "subtitle format")
 	subtitleCmd.Flags().BoolVar(&subtitleOptions.Automatic, "automatic", false, "include automatic subtitles")
+	attachCommandSpec(catalog, subtitleCmd, newYouTubeSubtitlesCommandSpec())
 
 	var audioOptions struct {
 		OutputDir string
@@ -127,12 +141,18 @@ func addYouTubeCommand(root *cobra.Command, rootOptions *rootFlags, deps *Depend
 	}
 	audioCmd.Flags().StringVar(&audioOptions.OutputDir, "output-dir", "", "audio output directory")
 	audioCmd.Flags().StringVar(&audioOptions.Format, "format", "", "audio format")
+	attachCommandSpec(catalog, audioCmd, newYouTubeAudioCommandSpec())
 
 	youtubeCmd.AddCommand(searchCmd, metadataCmd, subtitleCmd, audioCmd)
 	root.AddCommand(youtubeCmd)
 }
 
-func addPodcastCommand(root *cobra.Command, rootOptions *rootFlags, deps *Dependencies) {
+func addPodcastCommand(
+	root *cobra.Command,
+	rootOptions *rootFlags,
+	deps *Dependencies,
+	catalog *Catalog,
+) {
 	podcastCmd := &cobra.Command{Use: "podcast", Short: "Search and acquire podcast content"}
 
 	var podcastSearchOptions struct {
@@ -162,16 +182,23 @@ func addPodcastCommand(root *cobra.Command, rootOptions *rootFlags, deps *Depend
 	}
 	searchCmd.Flags().BoolVar(&podcastSearchOptions.Clean, "clean", false, "request clean podcast index results")
 	searchCmd.Flags().BoolVar(&podcastSearchOptions.FullText, "fulltext", false, "request full text podcast index search")
+	attachCommandSpec(catalog, searchCmd, newPodcastSearchCommandSpec())
 
-	var episodeOptions struct{ FullText bool }
+	var episodeOptions struct {
+		FeedID   string
+		FullText bool
+	}
 	episodesCmd := &cobra.Command{
-		Use:   "episodes <feed-id>",
+		Use:   "episodes",
 		Short: "List podcast episodes",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if len(args) != 1 {
-				return newInvalidArgumentsError(errors.New("podcast episodes accepts exactly one feed ID"))
+			if len(args) != 0 {
+				return newInvalidArgumentsError(errors.New("podcast episodes accepts no positional arguments"))
 			}
-			feedID, err := strconv.Atoi(args[0])
+			if !cmd.Flags().Changed("feed-id") {
+				return newInvalidArgumentsError(errors.New("podcast episodes requires --feed-id"))
+			}
+			feedID, err := strconv.Atoi(episodeOptions.FeedID)
 			if err != nil {
 				return newInvalidArgumentsError(fmt.Errorf("invalid feed ID: %w", err))
 			}
@@ -188,9 +215,14 @@ func addPodcastCommand(root *cobra.Command, rootOptions *rootFlags, deps *Depend
 			return renderResult(cmd, rootOptions.Output, pack)
 		},
 	}
+	episodesCmd.Flags().StringVar(&episodeOptions.FeedID, "feed-id", "", "Podcast Index feed ID")
 	episodesCmd.Flags().BoolVar(&episodeOptions.FullText, "fulltext", false, "request full episode text")
+	attachCommandSpec(catalog, episodesCmd, newPodcastEpisodesCommandSpec())
 
-	var audioOptions struct{ ContentTypes []string }
+	var audioOptions struct {
+		ContentTypes []string
+		OutputFile   string
+	}
 	audioCmd := &cobra.Command{
 		Use:   "audio <feed-url> <episode-guid>",
 		Short: "Download podcast episode audio",
@@ -198,25 +230,30 @@ func addPodcastCommand(root *cobra.Command, rootOptions *rootFlags, deps *Depend
 			if len(args) != 2 {
 				return newInvalidArgumentsError(errors.New("podcast audio accepts feed URL and episode GUID"))
 			}
+			if audioOptions.OutputFile == "" {
+				return newInvalidArgumentsError(errors.New("podcast audio requires --output-file"))
+			}
 			ctx, cancel := commandContext(cmd, rootOptions)
 			defer cancel()
-			file, err := deps.PodcastAudio.DownloadEpisodeAudio(ctx, podcast.AudioDownloadOptions{
+			file, err := deps.PodcastAudio.DownloadEpisodeAudioToFile(ctx, podcast.AudioDownloadOptions{
 				FeedURL:             args[0],
 				EpisodeGUID:         args[1],
 				AllowedContentTypes: audioOptions.ContentTypes,
 				MaxBytes:            rootOptions.Runtime.Limits.MaxBytes,
-			})
+			}, audioOptions.OutputFile)
 			if err != nil {
 				return fmt.Errorf("podcast audio: %w", err)
 			}
-			return renderResult(cmd, rootOptions.Output, podcastAudioPack(file))
+			return renderResult(cmd, rootOptions.Output, podcastAudioPack(file, audioOptions.OutputFile))
 		},
 	}
 	audioCmd.Flags().StringArrayVar(&audioOptions.ContentTypes, "content-type", nil, "allowed audio content type")
+	audioCmd.Flags().StringVar(&audioOptions.OutputFile, "output-file", "", "write the audio to a file")
+	attachCommandSpec(catalog, audioCmd, newPodcastAudioCommandSpec())
 
 	podcastCmd.AddCommand(searchCmd, episodesCmd, audioCmd)
-	addPodcastTranscriptCommand(podcastCmd, rootOptions, deps)
-	addPodcastTranscribeCommand(podcastCmd, rootOptions, deps)
+	addPodcastTranscriptCommand(podcastCmd, rootOptions, deps, catalog)
+	addPodcastTranscribeCommand(podcastCmd, rootOptions, deps, catalog)
 	root.AddCommand(podcastCmd)
 }
 

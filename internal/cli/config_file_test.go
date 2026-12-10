@@ -57,7 +57,7 @@ func TestConfigMaxResultsAppliesToSearchCommands(t *testing.T) {
 		},
 		{
 			name: "podcast episodes",
-			args: []string{"--config", configPath, "podcast", "episodes", "42"},
+			args: []string{"--config", configPath, "podcast", "episodes", "--feed-id", "42"},
 			assert: func(t *testing.T, harness *commandHarness) {
 				t.Helper()
 				if harness.podcast.episodes.MaxResults != 13 {
@@ -82,6 +82,7 @@ func TestConfigMaxResultsAppliesToSearchCommands(t *testing.T) {
 
 func TestConfigMaxBytesAppliesToBoundedAcquisitionCommands(t *testing.T) {
 	configPath := writeCLIConfigFile(t, `{"limits": {"max_bytes": 8192}}`)
+	podcastOutputPath := filepath.Join(t.TempDir(), "episode.mp3")
 
 	tests := []struct {
 		name   string
@@ -105,11 +106,18 @@ func TestConfigMaxBytesAppliesToBoundedAcquisitionCommands(t *testing.T) {
 		},
 		{
 			name: "podcast audio",
-			args: []string{"--config", configPath, "podcast", "audio", "https://feed.test/rss.xml", "episode-guid"},
+			args: []string{
+				"--config", configPath,
+				"podcast", "audio", "https://feed.test/rss.xml", "episode-guid",
+				"--output-file", podcastOutputPath,
+			},
 			assert: func(t *testing.T, harness *commandHarness) {
 				t.Helper()
-				if harness.podcastAudio.request.MaxBytes != 8192 {
-					t.Fatalf("podcast audio max bytes = %d, want config max_bytes", harness.podcastAudio.request.MaxBytes)
+				if harness.podcastAudio.toFileCalls != 1 {
+					t.Fatalf("DownloadEpisodeAudioToFile calls = %d, want 1", harness.podcastAudio.toFileCalls)
+				}
+				if harness.podcastAudio.toFileRequest.MaxBytes != 8192 {
+					t.Fatalf("podcast audio max bytes = %d, want config max_bytes", harness.podcastAudio.toFileRequest.MaxBytes)
 				}
 			},
 		},

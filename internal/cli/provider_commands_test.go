@@ -138,7 +138,7 @@ func TestPodcastAudioStreamsToOutputFile(t *testing.T) {
 		)
 	}
 
-	data, readErr := os.ReadFile(outputPath)
+	data, readErr := os.ReadFile(outputPath) //nolint:gosec // Test reads the command output path under t.TempDir().
 	if readErr != nil {
 		t.Fatalf("read output artifact %q: %v", outputPath, readErr)
 	}

@@ -169,13 +169,13 @@ func audioPack(file ytdlp.AudioFile) content.Pack {
 	})
 }
 
-func podcastAudioPack(file podcast.AudioFile) content.Pack {
+func podcastAudioPack(file podcast.AudioFile, path string) content.Pack {
 	return contentPack(content.Item{
 		Kind: content.KindAudio,
 		URL:  file.URL,
 		Metadata: map[string]any{
+			"path":         path,
 			"content_type": file.ContentType,
-			"bytes":        len(file.Bytes),
 		},
 	})
 }
