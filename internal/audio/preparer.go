@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"os/exec"
 	"time"
 
 	"github.com/alnah/moth/internal/tools"
@@ -60,16 +61,27 @@ func NewPreparer(options PreparerOptions) *Preparer {
 		TempDir:     options.TempDir,
 	}
 	if preparer.FFprobePath == "" {
-		preparer.FFprobePath = string(tools.ToolFFprobe)
+		preparer.FFprobePath = defaultToolPath(tools.ToolFFprobe)
 	}
 	if preparer.FFmpegPath == "" {
-		preparer.FFmpegPath = string(tools.ToolFFmpeg)
+		preparer.FFmpegPath = defaultToolPath(tools.ToolFFmpeg)
 	}
 	if preparer.Runner == nil {
 		preparer.Runner = tools.LocalRunner{}
 	}
 
 	return preparer
+}
+
+// defaultToolPath resolves an audio tool from PATH so the runner receives an
+// absolute executable instead of a bare name it cannot validate.
+func defaultToolPath(name tools.ToolName) string {
+	path, err := exec.LookPath(string(name))
+	if err != nil {
+		return string(name)
+	}
+
+	return path
 }
 
 // Prepare returns the source when already mono, or a temporary mono copy
