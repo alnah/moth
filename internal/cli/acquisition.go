@@ -10,7 +10,6 @@ import (
 	"github.com/alnah/moth/internal/content"
 	"github.com/alnah/moth/internal/pdf2txt"
 	"github.com/alnah/moth/internal/podcast"
-	"github.com/alnah/moth/internal/transcription"
 	"github.com/alnah/moth/internal/youtube"
 	"github.com/alnah/moth/internal/ytdlp"
 )
@@ -249,42 +248,6 @@ func addPDF2TextCommand(root *cobra.Command, rootOptions *rootFlags, deps *Depen
 	cmd.Flags().BoolVar(&options.OCRAllowed, "ocr", false, "allow OCR fallback")
 	cmd.Flags().BoolVar(&options.OCRDisabled, "no-ocr", false, "disable OCR fallback")
 	cmd.Flags().StringVar(&options.OCRLanguage, "ocr-language", "", "OCR language")
-	root.AddCommand(cmd)
-}
-
-func addTranscribeCommand(root *cobra.Command, rootOptions *rootFlags, deps *Dependencies) {
-	var options struct {
-		Language               string
-		Model                  string
-		ResponseFormat         string
-		TimestampGranularities []string
-	}
-	cmd := &cobra.Command{
-		Use:   "transcribe <file>",
-		Short: "Transcribe one audio file",
-		RunE: func(cmd *cobra.Command, args []string) error {
-			if len(args) != 1 {
-				return newInvalidArgumentsError(errors.New("transcribe accepts exactly one file"))
-			}
-			ctx, cancel := commandContext(cmd, rootOptions)
-			defer cancel()
-			result, err := deps.Transcription.Transcribe(ctx, transcription.Request{
-				FilePath:               args[0],
-				Language:               options.Language,
-				Model:                  options.Model,
-				ResponseFormat:         options.ResponseFormat,
-				TimestampGranularities: options.TimestampGranularities,
-			})
-			if err != nil {
-				return fmt.Errorf("transcribe: %w", err)
-			}
-			return renderResult(cmd, rootOptions.Output, transcriptionPack(result))
-		},
-	}
-	cmd.Flags().StringVar(&options.Language, "language", "", "transcription language")
-	cmd.Flags().StringVar(&options.Model, "model", "", "OpenAI transcription model")
-	cmd.Flags().StringVar(&options.ResponseFormat, "response-format", "", "OpenAI response format")
-	cmd.Flags().StringArrayVar(&options.TimestampGranularities, "timestamp-granularity", nil, "timestamp granularity")
 	root.AddCommand(cmd)
 }
 

@@ -1,0 +1,117 @@
+package cli
+
+import (
+	"errors"
+	"fmt"
+
+	"github.com/spf13/cobra"
+
+	"github.com/alnah/moth/internal/transcription"
+)
+
+// transcribeOptions holds the provider and feature flags of the transcribe command.
+type transcribeOptions struct {
+	Provider               string
+	Language               string
+	Model                  string
+	Diarization            bool
+	SpeakerNames           []string
+	Capabilities           bool
+	ResponseFormat         string
+	TimestampGranularities []string
+}
+
+func addTranscribeCommand(root *cobra.Command, rootOptions *rootFlags, deps *Dependencies) {
+	options := &transcribeOptions{}
+	cmd := &cobra.Command{
+		Use:   "transcribe <file>",
+		Short: "Transcribe one audio file",
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return runTranscribe(cmd, rootOptions, deps, options, args)
+		},
+	}
+
+	flags := cmd.Flags()
+	flags.StringVar(&options.Provider, "provider", string(transcription.ProviderAssemblyAI), "transcription provider")
+	flags.StringVar(&options.Language, "language", "", "transcription language")
+	flags.StringVar(&options.Model, "model", "", "transcription model")
+	flags.BoolVar(&options.Diarization, "diarization", false, "label speakers in the transcript")
+	flags.StringArrayVar(&options.SpeakerNames, "speaker-name", nil, "known speaker name")
+	flags.BoolVar(&options.Capabilities, "capabilities", false, "print provider capabilities")
+	flags.StringVar(&options.ResponseFormat, "response-format", "", "OpenAI response format")
+	flags.StringArrayVar(&options.TimestampGranularities, "timestamp-granularity", nil, "OpenAI timestamp granularity")
+
+	root.AddCommand(cmd)
+}
+
+// runTranscribe validates provider options before any audio or network work,
+// then prepares the file, transcribes it, and always cleans generated audio.
+func runTranscribe(
+	cmd *cobra.Command,
+	rootOptions *rootFlags,
+	deps *Dependencies,
+	options *transcribeOptions,
+	args []string,
+) error {
+	provider, err := transcription.ParseProvider(options.Provider)
+	if err != nil {
+		return newInvalidArgumentsError(err)
+	}
+	if optionErr := validateTranscribeProviderOptions(provider, options); optionErr != nil {
+		return newInvalidArgumentsError(optionErr)
+	}
+	if options.Capabilities {
+		if len(args) != 0 {
+			return newInvalidArgumentsError(errors.New("transcribe --capabilities accepts no file"))
+		}
+		return renderResult(
+			cmd,
+			rootOptions.Output,
+			transcriptionCapabilitiesResult(provider, deps.Transcription.Capabilities(provider)),
+		)
+	}
+	if len(args) != 1 {
+		return newInvalidArgumentsError(errors.New("transcribe accepts exactly one file"))
+	}
+
+	ctx, cancel := commandContext(cmd, rootOptions)
+	defer cancel()
+
+	prepared, err := deps.Audio.Prepare(ctx, args[0])
+	if err != nil {
+		return fmt.Errorf("transcribe prepare audio: %w", err)
+	}
+	result, transcribeErr := deps.Transcription.Transcribe(ctx, transcription.Request{
+		FilePath:               prepared.Path,
+		Language:               options.Language,
+		Provider:               provider,
+		Model:                  options.Model,
+		Features:               transcription.Features{Diarization: options.Diarization, SpeakerNames: options.SpeakerNames},
+		ResponseFormat:         options.ResponseFormat,
+		TimestampGranularities: options.TimestampGranularities,
+	})
+	cleanupErr := prepared.Cleanup()
+	if transcribeErr != nil {
+		return fmt.Errorf("transcribe: %w", errors.Join(transcribeErr, cleanupErr))
+	}
+	if cleanupErr != nil {
+		return fmt.Errorf("transcribe cleanup: %w", cleanupErr)
+	}
+
+	return renderResult(cmd, rootOptions.Output, transcriptionPack(result))
+}
+
+// validateTranscribeProviderOptions rejects OpenAI-only flags on another provider.
+func validateTranscribeProviderOptions(provider transcription.Provider, options *transcribeOptions) error {
+	if provider != transcription.ProviderAssemblyAI {
+		return nil
+	}
+	if options.ResponseFormat != "" {
+		return errors.New("transcribe --response-format requires provider openai")
+	}
+	if len(options.TimestampGranularities) > 0 {
+		return errors.New("transcribe --timestamp-granularity requires provider openai")
+	}
+
+	return nil
+}

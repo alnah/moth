@@ -278,6 +278,7 @@ func TestAcquisitionCommandsRouteFakesAndRenderContentPack(t *testing.T) {
 			name: "transcribe",
 			args: []string{
 				"transcribe", "voice.mp3",
+				"--provider", "openai",
 				"--language", "fr",
 				"--model", "whisper-1",
 				"--response-format", "verbose_json",
@@ -288,6 +289,7 @@ func TestAcquisitionCommandsRouteFakesAndRenderContentPack(t *testing.T) {
 				want := transcription.Request{
 					FilePath:               "voice.mp3",
 					Language:               "fr",
+					Provider:               transcription.ProviderOpenAI,
 					Model:                  "whisper-1",
 					ResponseFormat:         "verbose_json",
 					TimestampGranularities: []string{"segment"},

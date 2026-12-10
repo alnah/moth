@@ -13,4 +13,5 @@ type Credentials struct {
 	PodcastIndexAPIKey    string
 	PodcastIndexAPISecret string
 	OpenAIAPIKey          string
+	AssemblyAIAPIKey      string
 }

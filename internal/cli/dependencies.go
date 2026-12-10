@@ -7,6 +7,7 @@ import (
 	"runtime"
 	"strings"
 
+	"github.com/alnah/moth/internal/audio"
 	"github.com/alnah/moth/internal/audit"
 	"github.com/alnah/moth/internal/browser"
 	"github.com/alnah/moth/internal/config"
@@ -34,6 +35,7 @@ type Dependencies struct {
 	Podcast       PodcastService
 	PodcastAudio  PodcastAudioService
 	PDF2Text      PDF2TextService
+	Audio         AudioService
 	Transcription TranscriptionService
 	Tools         ToolsService
 	Browser       BrowserService
@@ -80,9 +82,15 @@ type PDF2TextService interface {
 	Extract(context.Context, string, pdf2txt.Options) (content.Item, error)
 }
 
-// TranscriptionService transcribes one audio file.
+// AudioService prepares an audio file for transcription.
+type AudioService interface {
+	Prepare(context.Context, string) (audio.Prepared, error)
+}
+
+// TranscriptionService transcribes audio through one provider router.
 type TranscriptionService interface {
 	Transcribe(context.Context, transcription.Request) (transcription.Result, error)
+	Capabilities(transcription.Provider) transcription.Capabilities
 }
 
 // ToolsService reports external tool status.
@@ -183,6 +191,9 @@ func (runtime *defaultDependencyRuntime) fill(deps *Dependencies) {
 	if deps.Transcription == nil {
 		deps.Transcription = runtime.set.Transcription
 	}
+	if deps.Audio == nil {
+		deps.Audio = runtime.set.Audio
+	}
 	if deps.Tools == nil {
 		deps.Tools = runtime.set.Tools
 	}
@@ -252,17 +263,39 @@ func defaultDependencies(options defaultDependencyOptions) defaultDependencySet 
 				Credentials: credentials,
 				HTTPClient:  retryingHTTPClient,
 			}),
-			PodcastAudio: podcast.NewAudioDownloader(podcast.AudioDownloaderConfig{}),
-			PDF2Text:     pdf2TextAdapter{},
-			Transcription: transcription.NewClient(transcription.Config{
-				Credentials: credentials,
-				HTTPClient:  retryingHTTPClient,
-			}),
-			Tools:   toolsAdapter{},
-			Browser: supervisorClient,
+			PodcastAudio:  podcast.NewAudioDownloader(podcast.AudioDownloaderConfig{}),
+			PDF2Text:      pdf2TextAdapter{},
+			Audio:         audio.NewPreparer(audio.PreparerOptions{}),
+			Transcription: newTranscriptionRouter(credentials, retryingHTTPClient),
+			Tools:         toolsAdapter{},
+			Browser:       supervisorClient,
 		},
 		supervisorClient: supervisorClient,
 	}
+}
+
+// newTranscriptionRouter wires every supported provider behind one router.
+// The AssemblyAI client reports a missing key on Transcribe, not at build time.
+func newTranscriptionRouter(
+	credentials config.Credentials,
+	httpClient *httpclient.Client,
+) *transcription.Router {
+	return transcription.NewRouter(
+		transcription.ProviderConfig{
+			Provider: transcription.ProviderAssemblyAI,
+			Transcriber: &transcription.AssemblyAIClient{
+				APIKey: credentials.AssemblyAIAPIKey,
+				HTTP:   httpClient,
+			},
+		},
+		transcription.ProviderConfig{
+			Provider: transcription.ProviderOpenAI,
+			Transcriber: transcription.NewClient(transcription.Config{
+				Credentials: credentials,
+				HTTPClient:  httpClient,
+			}),
+		},
+	)
 }
 
 func resolvedTrafilaturaPython(configuredPath string) string {
@@ -328,6 +361,7 @@ func dependenciesComplete(deps Dependencies) bool {
 		deps.Podcast != nil &&
 		deps.PodcastAudio != nil &&
 		deps.PDF2Text != nil &&
+		deps.Audio != nil &&
 		deps.Transcription != nil &&
 		deps.Tools != nil &&
 		deps.Browser != nil

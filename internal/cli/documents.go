@@ -180,6 +180,31 @@ func podcastAudioPack(file podcast.AudioFile) content.Pack {
 	})
 }
 
+type transcriptionCapabilitiesDocument struct {
+	Type     string                            `json:"type"`
+	Provider transcription.Provider            `json:"provider"`
+	Features transcriptionCapabilitiesFeatures `json:"features"`
+}
+
+type transcriptionCapabilitiesFeatures struct {
+	Diarization           bool `json:"diarization"`
+	SpeakerIdentification bool `json:"speaker_identification"`
+}
+
+func transcriptionCapabilitiesResult(
+	provider transcription.Provider,
+	capabilities transcription.Capabilities,
+) transcriptionCapabilitiesDocument {
+	return transcriptionCapabilitiesDocument{
+		Type:     "transcription_capabilities",
+		Provider: provider,
+		Features: transcriptionCapabilitiesFeatures{
+			Diarization:           capabilities.Diarization,
+			SpeakerIdentification: capabilities.SpeakerIdentification,
+		},
+	}
+}
+
 func transcriptionPack(result transcription.Result) content.Pack {
 	return contentPack(content.Item{
 		Kind:       content.KindAudio,
