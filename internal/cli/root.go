@@ -71,6 +71,7 @@ func (err renderedCommandError) Unwrap() error {
 func NewRootCommand(deps Dependencies) *cobra.Command {
 	options := newRootFlags()
 	dependencyRuntime := newDefaultDependencyRuntime(options)
+	catalog := NewCatalog()
 
 	cmd := &cobra.Command{
 		Use:               "moth",
@@ -132,6 +133,8 @@ func NewRootCommand(deps Dependencies) *cobra.Command {
 	addToolsCommand(cmd, options, &deps)
 	addEgressProxyCommand(cmd)
 	addVersionCommand(cmd, options)
+	cmd.AddCommand(newSchemaCommand(catalog))
+	installHelp(cmd, catalog)
 	renderCommandErrors(cmd, &options.Output, dependencyRuntime.closeDependencies)
 
 	return cmd
@@ -206,6 +209,16 @@ func persistentFlagChanged(root *cobra.Command, name string) bool {
 
 func commandSkipsDependencies(cmd *cobra.Command) bool {
 	return cmd.Annotations["moth.no_dependencies"] == "true"
+}
+
+// markWithoutDependencies marks command as independent from configuration and runtime dependencies.
+// The no-op pre-run shadows inherited hooks so the command stays side-effect free.
+func markWithoutDependencies(command *cobra.Command) {
+	if command.Annotations == nil {
+		command.Annotations = make(map[string]string)
+	}
+	command.Annotations["moth.no_dependencies"] = "true"
+	command.PersistentPreRunE = func(*cobra.Command, []string) error { return nil }
 }
 
 func newCommandError(code string, message string, cause error, writeContext string) error {
