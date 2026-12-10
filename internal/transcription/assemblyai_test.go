@@ -136,7 +136,8 @@ func TestAssemblyAIPollsTranscriptUntilCompleted(t *testing.T) {
 			case 2:
 				writeAssemblyAIJSON(t, w, assemblyAIProcessingResult)
 			default:
-				writeAssemblyAIJSON(t, w, `{"id":"`+assemblyAITestTranscriptID+`","status":"completed","text":"bonjour tout le monde"}`)
+				writeAssemblyAIJSON(t, w,
+					`{"id":"`+assemblyAITestTranscriptID+`","status":"completed","text":"bonjour tout le monde"}`)
 			}
 		default:
 			t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
@@ -178,7 +179,8 @@ func TestAssemblyAITranscribeReturnsProviderErrorStatus(t *testing.T) {
 		case r.Method == http.MethodPost && r.URL.Path == assemblyAISubmitPath:
 			writeAssemblyAIJSON(t, w, assemblyAISubmitResponse)
 		case r.Method == http.MethodGet && r.URL.Path == assemblyAIPollPath:
-			writeAssemblyAIJSON(t, w, `{"id":"`+assemblyAITestTranscriptID+`","status":"error","error":"audio file is too short"}`)
+			writeAssemblyAIJSON(t, w,
+				`{"id":"`+assemblyAITestTranscriptID+`","status":"error","error":"audio file is too short"}`)
 		default:
 			t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
 			http.NotFound(w, r)
@@ -202,77 +204,84 @@ func TestAssemblyAITranscribeReturnsProviderErrorStatus(t *testing.T) {
 }
 
 func TestAssemblyAIHandlesTooManyRequests(t *testing.T) {
-	t.Run("honors retry after then succeeds", func(t *testing.T) {
-		var submissions atomic.Int32
-		sleeper := &recordingSleeper{}
-		server, recorder := newAssemblyAIServer(t, func(w http.ResponseWriter, r *http.Request) {
-			switch {
-			case r.Method == http.MethodPost && r.URL.Path == "/v2/upload":
-				writeAssemblyAIJSON(t, w, assemblyAIUploadResponse)
-			case r.Method == http.MethodPost && r.URL.Path == assemblyAISubmitPath:
-				if submissions.Add(1) == 1 {
-					w.Header().Set("Retry-After", "1")
-					w.WriteHeader(http.StatusTooManyRequests)
-					writeAssemblyAIJSON(t, w, `{"error":"rate limited"}`)
-					return
-				}
-				writeAssemblyAIJSON(t, w, assemblyAISubmitResponse)
-			case r.Method == http.MethodGet && r.URL.Path == assemblyAIPollPath:
-				writeAssemblyAIJSON(t, w, assemblyAICompletedBasic)
-			default:
-				t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
-				http.NotFound(w, r)
-			}
-		})
+	t.Run("honors retry after then succeeds", testAssemblyAIRetriesAfterRateLimit)
+	t.Run("does not leak api key on error", testAssemblyAIRateLimitErrorHidesAPIKey)
+}
 
-		client := newAssemblyAITestClient(server.URL, httpclient.Options{
-			Attempts: 2,
-			Sleeper:  sleeper,
-			Jitter:   httpclient.NoJitter,
-		})
-		result, err := client.Transcribe(context.Background(), assemblyAITestRequest(writeAssemblyAIAudioFile(t)))
-		if err != nil {
-			t.Fatalf("Transcribe error = %v, want nil after retry", err)
-		}
+func testAssemblyAIRetriesAfterRateLimit(t *testing.T) {
+	t.Helper()
 
-		if got := submissions.Load(); got != 2 {
-			t.Fatalf("submit attempts = %d, want 2", got)
-		}
-		if got := sleeper.slept(); !slices.Equal(got, []time.Duration{time.Second}) {
-			t.Fatalf("retry delays = %v, want [1s] from Retry-After", got)
-		}
-		if got := len(recorder.matching(http.MethodPost, assemblyAISubmitPath)); got != 2 {
-			t.Fatalf("recorded submit attempts = %d, want 2 (rate limited then successful)", got)
-		}
-		if result.Text != "bonjour" {
-			t.Fatalf("result text = %q, want %q", result.Text, "bonjour")
-		}
-	})
-
-	t.Run("does not leak api key on error", func(t *testing.T) {
-		server, _ := newAssemblyAIServer(t, func(w http.ResponseWriter, r *http.Request) {
-			if r.Method == http.MethodPost && r.URL.Path == "/v2/upload" {
-				writeAssemblyAIJSON(t, w, assemblyAIUploadResponse)
+	var submissions atomic.Int32
+	sleeper := &recordingSleeper{}
+	server, recorder := newAssemblyAIServer(t, func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodPost && r.URL.Path == "/v2/upload":
+			writeAssemblyAIJSON(t, w, assemblyAIUploadResponse)
+		case r.Method == http.MethodPost && r.URL.Path == assemblyAISubmitPath:
+			if submissions.Add(1) == 1 {
+				w.Header().Set("Retry-After", "1")
+				w.WriteHeader(http.StatusTooManyRequests)
+				writeAssemblyAIJSON(t, w, `{"error":"rate limited"}`)
 				return
 			}
-			w.Header().Set("Retry-After", "0")
-			w.WriteHeader(http.StatusTooManyRequests)
-			writeAssemblyAIJSON(t, w, `{"error":"rate limited"}`)
-		})
-
-		client := newAssemblyAITestClient(server.URL, httpclient.Options{
-			Attempts: 2,
-			Sleeper:  &recordingSleeper{},
-			Jitter:   httpclient.NoJitter,
-		})
-		_, err := client.Transcribe(context.Background(), assemblyAITestRequest(writeAssemblyAIAudioFile(t)))
-		if err == nil {
-			t.Fatal("Transcribe error = nil, want rate limited error")
-		}
-		if strings.Contains(err.Error(), assemblyAITestAPIKey) {
-			t.Fatalf("Transcribe error = %q, want api key redacted", err)
+			writeAssemblyAIJSON(t, w, assemblyAISubmitResponse)
+		case r.Method == http.MethodGet && r.URL.Path == assemblyAIPollPath:
+			writeAssemblyAIJSON(t, w, assemblyAICompletedBasic)
+		default:
+			t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
+			http.NotFound(w, r)
 		}
 	})
+
+	client := newAssemblyAITestClient(server.URL, httpclient.Options{
+		Attempts: 2,
+		Sleeper:  sleeper,
+		Jitter:   httpclient.NoJitter,
+	})
+	result, err := client.Transcribe(context.Background(), assemblyAITestRequest(writeAssemblyAIAudioFile(t)))
+	if err != nil {
+		t.Fatalf("Transcribe error = %v, want nil after retry", err)
+	}
+
+	if got := submissions.Load(); got != 2 {
+		t.Fatalf("submit attempts = %d, want 2", got)
+	}
+	if got := sleeper.slept(); !slices.Equal(got, []time.Duration{time.Second}) {
+		t.Fatalf("retry delays = %v, want [1s] from Retry-After", got)
+	}
+	if got := len(recorder.matching(http.MethodPost, assemblyAISubmitPath)); got != 2 {
+		t.Fatalf("recorded submit attempts = %d, want 2 (rate limited then successful)", got)
+	}
+	if result.Text != "bonjour" {
+		t.Fatalf("result text = %q, want %q", result.Text, "bonjour")
+	}
+}
+
+func testAssemblyAIRateLimitErrorHidesAPIKey(t *testing.T) {
+	t.Helper()
+
+	server, _ := newAssemblyAIServer(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost && r.URL.Path == "/v2/upload" {
+			writeAssemblyAIJSON(t, w, assemblyAIUploadResponse)
+			return
+		}
+		w.Header().Set("Retry-After", "0")
+		w.WriteHeader(http.StatusTooManyRequests)
+		writeAssemblyAIJSON(t, w, `{"error":"rate limited"}`)
+	})
+
+	client := newAssemblyAITestClient(server.URL, httpclient.Options{
+		Attempts: 2,
+		Sleeper:  &recordingSleeper{},
+		Jitter:   httpclient.NoJitter,
+	})
+	_, err := client.Transcribe(context.Background(), assemblyAITestRequest(writeAssemblyAIAudioFile(t)))
+	if err == nil {
+		t.Fatal("Transcribe error = nil, want rate limited error")
+	}
+	if strings.Contains(err.Error(), assemblyAITestAPIKey) {
+		t.Fatalf("Transcribe error = %q, want api key redacted", err)
+	}
 }
 
 func TestAssemblyAITranscribeHonorsContextDeadline(t *testing.T) {
@@ -291,7 +300,8 @@ func TestAssemblyAITranscribeHonorsContextDeadline(t *testing.T) {
 }
 
 func TestAssemblyAIMapsTextAndUtterances(t *testing.T) {
-	completed := `{"id":"` + assemblyAITestTranscriptID + `","status":"completed","text":"bonjour tout le monde","utterances":[` +
+	completed := `{"id":"` + assemblyAITestTranscriptID +
+		`","status":"completed","text":"bonjour tout le monde","utterances":[` +
 		`{"start":1000,"end":2500,"text":"bonjour","speaker":"A","confidence":0.99},` +
 		`{"start":2500,"end":4000,"text":"tout le monde","speaker":"B","confidence":0.98}]}`
 	server, _ := newAssemblyAIServer(t, assemblyAIHappyHandlerWithResult(t, completed))
@@ -387,7 +397,8 @@ func TestAssemblyAIMapsMetadata(t *testing.T) {
 	if diff := cmp.Diff(wantMetadata, result.Metadata); diff != "" {
 		t.Fatalf("metadata mismatch (-want +got):\n%s", diff)
 	}
-	if payload := assemblyAISubmittedPayload(t, recorder); !slices.Equal(payload.SpeechModels, []string{"assemblyai-stt-3-5"}) {
+	payload := assemblyAISubmittedPayload(t, recorder)
+	if !slices.Equal(payload.SpeechModels, []string{"assemblyai-stt-3-5"}) {
 		t.Fatalf("submit speech_models = %#v, want [assemblyai-stt-3-5]", payload.SpeechModels)
 	}
 }
