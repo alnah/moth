@@ -280,6 +280,12 @@ moth fetch --help
 moth browser --help
 ```
 
+## Third-party notices
+
+The browser seccomp profile is based on the Playwright Docker seccomp profile
+(Apache License 2.0). Attribution and the source revision are in
+`docker/THIRD_PARTY_NOTICES.md`.
+
 ## Browser state
 
 Persistent browser commands store state under `.moth/browser` for local scope

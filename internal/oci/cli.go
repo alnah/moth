@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"runtime"
 	"strconv"
 	"strings"
 	"time"
@@ -17,14 +18,18 @@ const (
 )
 
 type cliRuntime struct {
-	backend Backend
-	path    string
-	runner  tools.Runner
-	info    Info
+	backend  Backend
+	path     string
+	runner   tools.Runner
+	info     Info
+	platform string
 }
 
 func newCLIRuntime(backend Backend, path string, runner tools.Runner, info Info) *cliRuntime {
-	return &cliRuntime{backend: backend, path: path, runner: runner, info: info}
+	return &cliRuntime{
+		backend: backend, path: path, runner: runner, info: info,
+		platform: runtime.GOOS,
+	}
 }
 
 // Info reports the probed runtime identity without another CLI call.
@@ -106,6 +111,9 @@ func (runtime *cliRuntime) CreateContainer(ctx context.Context, spec ContainerSp
 	}
 	result, err := runtime.run(ctx, args...)
 	if err != nil {
+		if isMountSourceUnavailable(result) {
+			return Container{}, fmt.Errorf("%w: %w", ErrMountUnavailable, err)
+		}
 		return Container{}, err
 	}
 	id := strings.TrimSpace(string(result.Stdout))
@@ -225,6 +233,12 @@ func (runtime *cliRuntime) inspectNetwork(ctx context.Context, name string) (net
 		return networkRecord{}, false, parseErr
 	}
 	return record, true, nil
+}
+
+func isMountSourceUnavailable(result tools.Result) bool {
+	text := strings.ToLower(string(result.Stderr) + " " + string(result.Stdout))
+	return strings.Contains(text, "bind source path does not exist") ||
+		strings.Contains(text, "mount source path does not exist")
 }
 
 func isNotFound(result tools.Result, err error) bool {

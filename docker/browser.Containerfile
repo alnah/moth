@@ -4,7 +4,8 @@
 #   --read-only --pids-limit 512 --cap-drop ALL
 #   --security-opt no-new-privileges --security-opt seccomp=<embedded profile>
 #   --tmpfs /tmp:rw,size=64m --tmpfs /dev/shm:rw,size=1g
-#   --network <moth-internal> --publish 127.0.0.1::9222
+#   --network <moth-internal>
+#   CDP is reached by the egress sidecar over the internal network
 #
 # Do not add --privileged, --network host, runtime socket mounts, or --no-sandbox.
 FROM debian:bookworm-slim
@@ -26,6 +27,7 @@ RUN apt-get update \
         libxcomposite1 \
         libxdamage1 \
         libxrandr2 \
+        socat \
         xdg-utils \
     && rm -rf /var/lib/apt/lists/*
 
@@ -34,8 +36,11 @@ RUN groupadd --gid 1000 moth \
     && mkdir -p /home/moth/chrome-data /home/moth/downloads \
     && chown -R 1000:1000 /home/moth
 
+COPY docker/browser-entrypoint.sh /usr/local/bin/moth-browser
+RUN chmod 0755 /usr/local/bin/moth-browser
+
 USER 1000:1000
 WORKDIR /home/moth
 
-ENTRYPOINT ["chromium"]
+ENTRYPOINT ["/usr/local/bin/moth-browser"]
 CMD ["--headless=new", "--remote-debugging-address=0.0.0.0", "--remote-debugging-port=9222", "--user-data-dir=/home/moth/chrome-data", "--no-first-run"]

@@ -8,6 +8,8 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/url"
+	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -25,11 +27,14 @@ const (
 	defaultEgressProxyImage     = "moth/egress:latest"
 	defaultEgressProxyName      = "moth-egress-proxy"
 	egressProxyPort             = 8080
+	egressRelayPort             = 9223
 	egressProxyPidsLimit        = 128
 	egressProxyTmpBytes         = int64(16 << 20)
 	containerCDPPort            = 9222
 	containerShmBytes           = int64(1 << 30)
 	containerTmpBytes           = int64(64 << 20)
+	containerConfigBytes        = int64(16 << 20)
+	containerCacheBytes         = int64(64 << 20)
 )
 
 // ContainerLauncherOptions configures hardened browser container launches.
@@ -131,6 +136,9 @@ func (launcher *ContainerLauncher) LaunchBrowser(
 	if strings.TrimSpace(request.DataDir) == "" {
 		return LaunchResult{}, fmt.Errorf("%w: data directory is empty", ErrContainerLaunch)
 	}
+	if err := os.MkdirAll(request.DataDir, 0o700); err != nil {
+		return LaunchResult{}, fmt.Errorf("%w: create data directory: %w", ErrContainerLaunch, err)
+	}
 	if err := launcher.resolveSeccomp(request); err != nil {
 		return LaunchResult{}, err
 	}
@@ -148,7 +156,7 @@ func (launcher *ContainerLauncher) LaunchBrowser(
 		return LaunchResult{}, err
 	}
 	spec := launcher.containerSpec(request, proxy.name)
-	container, err := launcher.runtime.CreateContainer(ctx, spec)
+	container, err := launcher.createContainer(ctx, spec)
 	if err != nil {
 		return LaunchResult{}, fmt.Errorf("%w: create container: %w", ErrContainerLaunch, err)
 	}
@@ -162,17 +170,16 @@ func (launcher *ContainerLauncher) LaunchBrowser(
 	if startErr := launcher.runtime.StartContainer(ctx, container.ID); startErr != nil {
 		return cleanup(fmt.Errorf("%w: start container: %w", ErrContainerLaunch, startErr))
 	}
-	state, err := launcher.runtime.InspectContainer(ctx, container.ID)
-	if err != nil {
-		return cleanup(fmt.Errorf("%w: inspect container: %w", ErrContainerLaunch, err))
+	if _, inspectErr := launcher.runtime.InspectContainer(ctx, container.ID); inspectErr != nil {
+		return cleanup(fmt.Errorf("%w: inspect container: %w", ErrContainerLaunch, inspectErr))
 	}
-	hostPort, hostIP, err := cdpPort(state)
+	debugURL, err := launcher.waitForCDP(ctx, proxy.relayHost, proxy.relayPort)
 	if err != nil {
-		return cleanup(fmt.Errorf("%w: %w", ErrContainerLaunch, err))
+		return cleanup(fmt.Errorf("%w: wait for CDP relay: %w", ErrContainerLaunch, err))
 	}
-	debugURL, err := launcher.waitForCDP(ctx, hostIP, hostPort)
+	debugURL, err = relayDebugURL(debugURL, proxy.relayHost, proxy.relayPort)
 	if err != nil {
-		return cleanup(fmt.Errorf("%w: wait for CDP: %w", ErrContainerLaunch, err))
+		return cleanup(fmt.Errorf("%w: rewrite CDP relay URL: %w", ErrContainerLaunch, err))
 	}
 	info, err := launcher.runtime.Info(ctx)
 	if err != nil {
@@ -185,6 +192,36 @@ func (launcher *ContainerLauncher) LaunchBrowser(
 		ContainerName: container.Name,
 		Isolation:     IsolationContainer,
 	}, nil
+}
+
+func relayDebugURL(raw string, host string, port int) (string, error) {
+	parsed, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil {
+		return "", err
+	}
+	if parsed.Scheme != "ws" && parsed.Scheme != "wss" {
+		return "", fmt.Errorf("unsupported CDP scheme %q", parsed.Scheme)
+	}
+	parsed.Host = net.JoinHostPort(host, strconv.Itoa(port))
+	if parsed.Path == "" {
+		parsed.Path = "/"
+	}
+	return parsed.String(), nil
+}
+
+func (launcher *ContainerLauncher) createContainer(ctx context.Context, spec oci.ContainerSpec) (oci.Container, error) {
+	const attempts = 20
+	for attempt := 0; ; attempt++ {
+		container, err := launcher.runtime.CreateContainer(ctx, spec)
+		if err == nil || !errors.Is(err, oci.ErrMountUnavailable) || attempt >= attempts-1 {
+			return container, err
+		}
+		select {
+		case <-ctx.Done():
+			return oci.Container{}, ctx.Err()
+		case <-time.After(250 * time.Millisecond):
+		}
+	}
 }
 
 func (launcher *ContainerLauncher) resolveSeccomp(request LaunchRequest) error {
@@ -223,6 +260,8 @@ func (launcher *ContainerLauncher) containerSpec(request LaunchRequest, proxyNam
 		Image: launcher.image,
 		Command: []string{
 			"--headless=new",
+			"--disable-gpu",
+			"--disable-breakpad",
 			"--remote-debugging-address=0.0.0.0",
 			"--remote-debugging-port=9222",
 			"--user-data-dir=/home/moth/chrome-data",
@@ -237,16 +276,11 @@ func (launcher *ContainerLauncher) containerSpec(request LaunchRequest, proxyNam
 		ReadOnly:     true,
 		PidsLimit:    512,
 		CapDrop:      []string{"ALL"},
+		CapAdd:       []string{"SYS_CHROOT"},
 		SecurityOpts: securityOpts,
 		Init:         true,
 		ShmSize:      containerShmBytes,
 		Networks:     []string{launcher.networkName},
-		Publish: []oci.PortBinding{{
-			HostIP:        "127.0.0.1",
-			HostPort:      0,
-			ContainerPort: containerCDPPort,
-			Protocol:      "tcp",
-		}},
 		Mounts: []oci.Mount{{
 			Type:        "bind",
 			Source:      request.DataDir,
@@ -255,6 +289,8 @@ func (launcher *ContainerLauncher) containerSpec(request LaunchRequest, proxyNam
 		Tmpfs: []oci.Tmpfs{
 			{Destination: "/tmp", Size: containerTmpBytes},
 			{Destination: "/dev/shm", Size: containerShmBytes},
+			{Destination: "/home/moth/.config", Size: containerConfigBytes},
+			{Destination: "/home/moth/.cache", Size: containerCacheBytes},
 		},
 	}
 }

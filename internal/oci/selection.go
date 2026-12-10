@@ -53,7 +53,9 @@ func Select(ctx context.Context, config Config) (Runtime, Info, error) {
 		}
 	}
 
-	return newCLIRuntime(selected, path, runner, info), info, nil
+	cliRuntime := newCLIRuntime(selected, path, runner, info)
+	cliRuntime.platform = platform
+	return cliRuntime, info, nil
 }
 
 func selectBackend(backend Backend, platform string) (Backend, error) {

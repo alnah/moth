@@ -2,9 +2,10 @@
 #
 # Runtime invariants are applied by internal/browser/ContainerLauncher:
 #   --read-only --pids-limit 128 --cap-drop ALL
-#   --security-opt no-new-privileges --security-opt seccomp=docker/seccomp.json
+#   --security-opt no-new-privileges --security-opt seccomp=<embedded profile>
 #   --network <moth-internal> --network <moth-external>
 #   --publish 127.0.0.1::8080
+#   --publish 127.0.0.1::9223 (CDP relay)
 #
 # No runtime socket, no privileged mode, no host network.
 FROM golang:1.27 AS build

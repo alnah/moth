@@ -61,6 +61,8 @@ func TestDaemonEnvironmentFiltersSecrets(t *testing.T) {
 		"ProgramFiles=C:\\Program Files",
 		"DISPLAY=:0",
 		"ROD_NO_SANDBOX=1",
+		"DOCKER_HOST=unix:///Users/alnah/.docker/run/docker.sock",
+		"DOCKER_CONFIG=/Users/alnah/.docker",
 		"BRAVE_API_KEY=secret",
 		"OPENAI_API_KEY=secret",
 		"X_BEARER_TOKEN=secret",
@@ -76,6 +78,7 @@ func TestDaemonEnvironmentFiltersSecrets(t *testing.T) {
 		"ProgramFiles=C:\\Program Files",
 		"DISPLAY=:0",
 		"ROD_NO_SANDBOX=1",
+		"DOCKER_HOST=unix:///Users/alnah/.docker/run/docker.sock",
 	}
 	for _, value := range allowed {
 		if !containsEnv(got, value) {

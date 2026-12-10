@@ -12,4 +12,5 @@ var (
 	ErrInvalidSpec        = errors.New("oci invalid spec")
 	ErrInvalidOutput      = errors.New("oci invalid output")
 	ErrNetworkConflict    = errors.New("oci network conflict")
+	ErrMountUnavailable   = errors.New("oci mount source unavailable")
 )

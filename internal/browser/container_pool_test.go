@@ -3,6 +3,7 @@ package browser
 import (
 	"context"
 	"errors"
+	"net/url"
 	"os"
 	"path/filepath"
 	"testing"
@@ -35,29 +36,29 @@ func TestContainerPoolWorkerLaunchesUsesAndClosesContainer(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Acquire() error = %v", err)
 	}
-	if _, err := worker.OpenPage(context.Background(), PageRequest{URL: "https://example.test"}); err != nil {
-		t.Fatalf("OpenPage() error = %v", err)
+	if _, callErr := worker.OpenPage(context.Background(), PageRequest{URL: "https://example.test"}); callErr != nil {
+		t.Fatalf("OpenPage() error = %v", callErr)
 	}
-	if _, err := worker.CaptureScreenshot(
+	if _, callErr := worker.CaptureScreenshot(
 		context.Background(), ScreenshotRequest{URL: "https://example.test"},
-	); err != nil {
-		t.Fatalf("CaptureScreenshot() error = %v", err)
+	); callErr != nil {
+		t.Fatalf("CaptureScreenshot() error = %v", callErr)
 	}
 	pdf, ok := worker.(pdfWorker)
 	if !ok {
 		t.Fatal("worker does not implement pdfWorker")
 	}
-	if _, err := pdf.CapturePDF(context.Background(), PDFRequest{URL: "https://example.test"}); err != nil {
-		t.Fatalf("CapturePDF() error = %v", err)
+	if _, callErr := pdf.CapturePDF(context.Background(), PDFRequest{URL: "https://example.test"}); callErr != nil {
+		t.Fatalf("CapturePDF() error = %v", callErr)
 	}
 	metadata, ok := worker.(metadataWorker)
 	if !ok {
 		t.Fatal("worker does not implement metadataWorker")
 	}
-	if _, err := metadata.ResponseMetadata(
+	if _, callErr := metadata.ResponseMetadata(
 		context.Background(), ResponseMetadataRequest{URL: "https://example.test"},
-	); err != nil {
-		t.Fatalf("ResponseMetadata() error = %v", err)
+	); callErr != nil {
+		t.Fatalf("ResponseMetadata() error = %v", callErr)
 	}
 	if connection.openStateless != 1 || connection.screenshots != 1 ||
 		connection.pdfs != 1 || connection.metadata != 1 {
@@ -76,8 +77,8 @@ func TestContainerPoolWorkerLaunchesUsesAndClosesContainer(t *testing.T) {
 		t.Fatalf("browser security opts = %#v", runtime.containerSpecs[1].SecurityOpts)
 	}
 
-	if err := pool.Close(); err != nil {
-		t.Fatalf("Pool.Close() error = %v", err)
+	if closeErr := pool.Close(); closeErr != nil {
+		t.Fatalf("Pool.Close() error = %v", closeErr)
 	}
 	if connection.closes != 1 {
 		t.Fatalf("closes = %d, want 1", connection.closes)
@@ -85,8 +86,12 @@ func TestContainerPoolWorkerLaunchesUsesAndClosesContainer(t *testing.T) {
 	if !containsString(runtime.removed, "container-id") || !containsString(runtime.removed, "proxy-id") {
 		t.Fatalf("removed = %#v, want browser and proxy", runtime.removed)
 	}
-	if len(connector.urls) != 1 || connector.urls[0] != "ws://debug" {
+	if len(connector.urls) != 1 {
 		t.Fatalf("connector urls = %#v", connector.urls)
+	}
+	parsed, err := url.Parse(connector.urls[0])
+	if err != nil || parsed.Hostname() != "127.0.0.1" || parsed.Port() == "" {
+		t.Fatalf("connector url = %q, want relay loopback", connector.urls[0])
 	}
 }
 

@@ -80,9 +80,16 @@ func (runtime *fakeOCIRuntime) CreateContainer(_ context.Context, spec oci.Conta
 	if spec.Labels["moth.role"] == "egress-proxy" {
 		container.ID = "proxy-id"
 		if runtime.proxyState.ID == "" {
+			relayPort := 18081
+			if len(runtime.containerState.Ports) > 0 {
+				relayPort = runtime.containerState.Ports[0].HostPort
+			}
 			runtime.proxyState = oci.ContainerState{
 				ID: "proxy-id", Name: spec.Name, Running: true,
-				Ports: []oci.PortBinding{{HostIP: "127.0.0.1", HostPort: 18080, ContainerPort: 8080}},
+				Ports: []oci.PortBinding{
+					{HostIP: "127.0.0.1", HostPort: 18080, ContainerPort: 8080},
+					{HostIP: "127.0.0.1", HostPort: relayPort, ContainerPort: 9223},
+				},
 			}
 		}
 	}

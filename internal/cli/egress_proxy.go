@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"strconv"
@@ -43,17 +44,46 @@ func serveEgressProxy(ctx context.Context) error {
 		ReadHeaderTimeout: 5 * time.Second,
 		IdleTimeout:       60 * time.Second,
 	}
-	errCh := make(chan error, 1)
+
+	errCh := make(chan error, 2)
 	go func() {
 		errCh <- server.ListenAndServe()
 	}()
+
+	var relayListener net.Listener
+	relayTarget := envString("MOTH_CDP_RELAY_TARGET", "")
+	if relayTarget != "" {
+		var err error
+		var listenConfig net.ListenConfig
+		relayListener, err = listenConfig.Listen(
+			ctx, "tcp", envString("MOTH_CDP_RELAY_LISTEN", "0.0.0.0:9223"),
+		)
+		if err != nil {
+			_ = server.Close()
+			return fmt.Errorf("listen cdp relay: %w", err)
+		}
+		relay := &egress.CDPRelay{Target: relayTarget, Logger: logger}
+		go func() {
+			errCh <- relay.Serve(ctx, relayListener)
+		}()
+	}
+
 	select {
 	case <-ctx.Done():
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
+		if relayListener != nil {
+			_ = relayListener.Close()
+		}
 		return server.Shutdown(shutdownCtx)
 	case err := <-errCh:
-		if errors.Is(err, http.ErrServerClosed) {
+		if relayListener != nil {
+			_ = relayListener.Close()
+		}
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = server.Shutdown(shutdownCtx)
+		if errors.Is(err, http.ErrServerClosed) || err == nil {
 			return nil
 		}
 		return fmt.Errorf("serve egress proxy: %w", err)

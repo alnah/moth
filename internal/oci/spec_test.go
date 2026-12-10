@@ -183,3 +183,77 @@ func TestFormatHelpers(t *testing.T) {
 		t.Fatalf("sortedKeys() = %#v", got)
 	}
 }
+
+func TestBuildCreateArgsDockerBindUsesVolumeFlag(t *testing.T) {
+	runtime := newTestRuntime(t, BackendDocker, &fakeRunner{}, Info{})
+	runtime.platform = "darwin"
+	spec := testContainerSpec()
+	spec.Mounts = []Mount{{Type: "bind", Source: "/host/profile", Destination: "/home/moth/chrome-data", ReadOnly: true}}
+	args, err := runtime.buildCreateArgs(spec)
+	if err != nil {
+		t.Fatalf("buildCreateArgs() error = %v", err)
+	}
+	joined := strings.Join(args, " ")
+	if !strings.Contains(joined, "-v /host/profile:/home/moth/chrome-data:ro") {
+		t.Fatalf("docker bind args = %q, want -v", joined)
+	}
+	if strings.Contains(joined, "--mount type=bind") {
+		t.Fatalf("docker bind args = %q, want no --mount bind", joined)
+	}
+}
+
+func TestBuildCreateArgsDockerWindowsAndPodmanKeepMount(t *testing.T) {
+	for _, tt := range []struct {
+		backend  Backend
+		platform string
+	}{
+		{backend: BackendDocker, platform: "windows"},
+		{backend: BackendPodman, platform: "linux"},
+	} {
+		t.Run(string(tt.backend)+"/"+tt.platform, func(t *testing.T) {
+			runtime := newTestRuntime(t, tt.backend, &fakeRunner{}, Info{})
+			runtime.platform = tt.platform
+			spec := testContainerSpec()
+			spec.Mounts = []Mount{{Type: "bind", Source: "/host/profile", Destination: "/home/moth/chrome-data"}}
+			args, err := runtime.buildCreateArgs(spec)
+			if err != nil {
+				t.Fatalf("buildCreateArgs() error = %v", err)
+			}
+			joined := strings.Join(args, " ")
+			if !strings.Contains(joined, "--mount type=bind,source=/host/profile,destination=/home/moth/chrome-data") {
+				t.Fatalf("args = %q, want --mount bind", joined)
+			}
+			if strings.Contains(joined, "-v /host/profile") {
+				t.Fatalf("args = %q, want no Docker -v", joined)
+			}
+		})
+	}
+}
+
+func TestFormatDockerVolumeMount(t *testing.T) {
+	mount := Mount{Type: "bind", Source: "/host/profile", Destination: "/home/moth/chrome-data", ReadOnly: true}
+	if got := formatDockerVolumeMount(mount); got != "/host/profile:/home/moth/chrome-data:ro" {
+		t.Fatalf("formatDockerVolumeMount() = %q", got)
+	}
+	mount.ReadOnly = false
+	if got := formatDockerVolumeMount(mount); got != "/host/profile:/home/moth/chrome-data" {
+		t.Fatalf("formatDockerVolumeMount(rw) = %q", got)
+	}
+}
+
+func TestBuildCreateArgsNetworkAliases(t *testing.T) {
+	runtime := newTestRuntime(t, BackendDocker, &fakeRunner{}, Info{})
+	spec := testContainerSpec()
+	spec.NetworkAliases = []string{"browser"}
+	args, err := runtime.buildCreateArgs(spec)
+	if err != nil {
+		t.Fatalf("buildCreateArgs() error = %v", err)
+	}
+	if !strings.Contains(strings.Join(args, " "), "--network-alias browser") {
+		t.Fatalf("args = %v, want network alias", args)
+	}
+	spec.NetworkAliases = []string{"bad alias"}
+	if _, err := runtime.buildCreateArgs(spec); !errors.Is(err, ErrInvalidSpec) {
+		t.Fatalf("buildCreateArgs(bad alias) error = %v, want ErrInvalidSpec", err)
+	}
+}

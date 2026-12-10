@@ -92,14 +92,16 @@ type ContainerSpec struct {
 	ReadOnlyTmpfs bool
 	PidsLimit     int64
 	CapDrop       []string
+	CapAdd        []string
 	SecurityOpts  []string
 	Init          bool
 	ShmSize       int64
 
-	Networks []string
-	Publish  []PortBinding
-	Mounts   []Mount
-	Tmpfs    []Tmpfs
+	Networks       []string
+	NetworkAliases []string
+	Publish        []PortBinding
+	Mounts         []Mount
+	Tmpfs          []Tmpfs
 }
 
 // Container identifies one created container.

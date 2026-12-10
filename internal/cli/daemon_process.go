@@ -92,6 +92,8 @@ var daemonEnvironmentAllowlist = map[string]struct{}{
 	"XDG_RUNTIME_DIR":         {},
 	"ROD_NO_SANDBOX":          {},
 	"ROD_BROWSER_BIN":         {},
+	"DOCKER_HOST":             {},
+	"DOCKER_CONFIG":           {},
 }
 
 func daemonEnvironmentWithSpec(environment []string, spec supervisor.DaemonSpec) ([]string, error) {

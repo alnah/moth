@@ -112,7 +112,10 @@ func TestContainerLauncherReusesLabeledEgressProxy(t *testing.T) {
 		listStates: []oci.ContainerState{{
 			ID: "proxy-id", Name: "moth-egress-proxy", Running: true,
 			Labels: map[string]string{"moth.managed": "true", "moth.role": "egress-proxy"},
-			Ports:  []oci.PortBinding{{HostIP: "127.0.0.1", HostPort: 18080, ContainerPort: 8080}},
+			Ports: []oci.PortBinding{
+				{HostIP: "127.0.0.1", HostPort: 18080, ContainerPort: 8080},
+				{HostIP: "127.0.0.1", HostPort: serverPort(t, server), ContainerPort: 9223},
+			},
 		}},
 		containerState: oci.ContainerState{
 			ID: "container-id", Running: true,
@@ -184,9 +187,16 @@ func TestContainerLauncherProxySpecIsHardened(t *testing.T) {
 	if len(proxy.Networks) != 2 {
 		t.Fatalf("proxy networks = %#v", proxy.Networks)
 	}
-	if len(proxy.Publish) != 1 || proxy.Publish[0].HostIP != "127.0.0.1" ||
-		proxy.Publish[0].ContainerPort != egressProxyPort {
+	if len(proxy.Publish) != 2 || proxy.Publish[0].HostIP != "127.0.0.1" ||
+		proxy.Publish[0].ContainerPort != egressProxyPort ||
+		proxy.Publish[1].HostIP != "127.0.0.1" ||
+		proxy.Publish[1].ContainerPort != egressRelayPort {
 		t.Fatalf("proxy publish = %#v", proxy.Publish)
+	}
+	if proxy.Env["MOTH_CDP_RELAY_TARGET"] != containerName(LaunchRequest{
+		Scope: "local", Profile: "default", InstanceID: "instance-id",
+	})+":9222" {
+		t.Fatalf("proxy relay env = %#v", proxy.Env)
 	}
 	if proxy.Labels["moth.role"] != "egress-proxy" || proxy.Labels["moth.managed"] != "true" {
 		t.Fatalf("proxy labels = %#v", proxy.Labels)
@@ -391,5 +401,57 @@ func TestPersistentServiceShutdownAndStopCloseLauncher(t *testing.T) {
 	}
 	if launcher.closes != 2 {
 		t.Fatalf("Stop closer calls = %d, want 2", launcher.closes)
+	}
+}
+
+func TestContainerLauncherRecreatesProxyWithoutRelay(t *testing.T) {
+	server := newBrowserVersionServer(t, "ws://debug")
+	runtime := &fakeOCIRuntime{
+		listStates: []oci.ContainerState{{
+			ID: "legacy-proxy", Name: "moth-egress-local-legacy", Running: true,
+			Labels: map[string]string{"moth.managed": "true", "moth.role": "egress-proxy"},
+			Ports:  []oci.PortBinding{{HostIP: "127.0.0.1", HostPort: 18080, ContainerPort: 8080}},
+		}},
+		containerState: oci.ContainerState{
+			ID: "container-id", Running: true,
+			Ports: []oci.PortBinding{{HostIP: "127.0.0.1", HostPort: serverPort(t, server), ContainerPort: 9222}},
+		},
+	}
+	launcher := NewContainerLauncher(ContainerLauncherOptions{
+		Runtime: runtime, Image: "image", SeccompProfile: "/tmp/seccomp.json",
+		HTTPClient: server.Client(),
+		ProxyProbe: func(context.Context, string, int) error { return nil },
+	})
+	if _, err := launcher.LaunchBrowser(context.Background(), LaunchRequest{
+		Scope: "local", Profile: "default", InstanceID: "instance-id", DataDir: t.TempDir(),
+	}); err != nil {
+		t.Fatalf("LaunchBrowser(legacy proxy) error = %v", err)
+	}
+	if !containsString(runtime.removed, "legacy-proxy") {
+		t.Fatalf("removed = %#v, want legacy proxy removed", runtime.removed)
+	}
+	if len(runtime.containerSpecs) != 2 {
+		t.Fatalf("container specs = %#v, want new proxy and browser", runtime.containerSpecs)
+	}
+
+	badRelay := oci.ContainerState{
+		ID: "bad-relay", Running: true,
+		Ports: []oci.PortBinding{{HostIP: "0.0.0.0", HostPort: 9223, ContainerPort: 9223}},
+	}
+	if _, _, err := proxyRelayPort(badRelay); err == nil {
+		t.Fatal("proxyRelayPort(non-loopback) error = nil")
+	}
+}
+
+func TestRelayDebugURLAndPortValidation(t *testing.T) {
+	got, err := relayDebugURL("ws://0.0.0.0:9222/devtools/browser/id", "127.0.0.1", 65000)
+	if err != nil || got != "ws://127.0.0.1:65000/devtools/browser/id" {
+		t.Fatalf("relayDebugURL() = %q, %v", got, err)
+	}
+	if _, err := relayDebugURL("http://127.0.0.1:9222", "127.0.0.1", 1); err == nil {
+		t.Fatal("relayDebugURL(http) error = nil")
+	}
+	if _, _, err := proxyRelayPort(oci.ContainerState{}); err == nil {
+		t.Fatal("proxyRelayPort(missing) error = nil")
 	}
 }

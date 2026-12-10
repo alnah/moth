@@ -3,6 +3,7 @@ package oci
 import (
 	"fmt"
 	"net/netip"
+	goruntime "runtime"
 	"sort"
 	"strconv"
 	"strings"
@@ -46,7 +47,7 @@ func (runtime *cliRuntime) buildCreateArgs(spec ContainerSpec) ([]string, error)
 	args := []string{"create", "--name", spec.Name}
 	args = runtime.appendCreateSecurityArgs(args, spec)
 	args = appendCreateLabelsAndEnv(args, spec)
-	args = appendCreateAttachments(args, spec)
+	args = runtime.appendCreateAttachments(args, spec)
 	args = append(args, spec.Image)
 	args = append(args, spec.Command...)
 	return args, nil
@@ -64,6 +65,9 @@ func (runtime *cliRuntime) appendCreateSecurityArgs(args []string, spec Containe
 	}
 	for _, capability := range spec.CapDrop {
 		args = append(args, "--cap-drop", capability)
+	}
+	for _, capability := range spec.CapAdd {
+		args = append(args, "--cap-add", capability)
 	}
 	for _, option := range spec.SecurityOpts {
 		args = append(args, "--security-opt", option)
@@ -93,20 +97,45 @@ func appendCreateLabelsAndEnv(args []string, spec ContainerSpec) []string {
 	return args
 }
 
-func appendCreateAttachments(args []string, spec ContainerSpec) []string {
-	for _, network := range spec.Networks {
+func (runtime *cliRuntime) appendCreateAttachments(args []string, spec ContainerSpec) []string {
+	for index, network := range spec.Networks {
 		args = append(args, "--network", network)
+		if index == 0 {
+			for _, alias := range spec.NetworkAliases {
+				args = append(args, "--network-alias", alias)
+			}
+		}
 	}
 	for _, binding := range spec.Publish {
 		args = append(args, "--publish", formatPortBinding(binding))
 	}
 	for _, mount := range spec.Mounts {
+		if runtime.usesDockerVolumeMount(mount) {
+			args = append(args, "-v", formatDockerVolumeMount(mount))
+			continue
+		}
 		args = append(args, "--mount", formatMount(mount))
 	}
 	for _, tmpfs := range spec.Tmpfs {
 		args = append(args, "--tmpfs", formatTmpfs(tmpfs))
 	}
 	return args
+}
+
+func (runtime *cliRuntime) usesDockerVolumeMount(mount Mount) bool {
+	platform := runtime.platform
+	if platform == "" {
+		platform = goruntime.GOOS
+	}
+	return runtime.backend == BackendDocker && mount.Type == "bind" && platform != "windows"
+}
+
+func formatDockerVolumeMount(mount Mount) string {
+	mode := ""
+	if mount.ReadOnly {
+		mode = ":ro"
+	}
+	return mount.Source + ":" + mount.Destination + mode
 }
 
 func validateContainerSpec(spec ContainerSpec) error {
@@ -123,6 +152,9 @@ func validateContainerSpec(spec ContainerSpec) error {
 		return err
 	}
 	if err := validateNetworks(spec.Networks); err != nil {
+		return err
+	}
+	if err := validateNetworkAliases(spec.NetworkAliases); err != nil {
 		return err
 	}
 	if err := validateContainerAttachments(spec); err != nil {
@@ -152,6 +184,11 @@ func validateContainerIdentity(spec ContainerSpec) error {
 func validateContainerLimits(spec ContainerSpec) error {
 	if spec.PidsLimit < 0 || spec.ShmSize < 0 {
 		return fmt.Errorf("%w: resource limits must be non-negative", ErrInvalidSpec)
+	}
+	for _, capability := range spec.CapAdd {
+		if capability != "SYS_CHROOT" {
+			return fmt.Errorf("%w: capability %q is not allowed", ErrInvalidSpec, capability)
+		}
 	}
 	if err := validateSecurityOptions(spec.SecurityOpts); err != nil {
 		return err
@@ -221,6 +258,16 @@ func validateNetworks(networks []string) error {
 
 // validatePortBinding requires loopback publication. HostPort 0 asks the
 // runtime to choose a high ephemeral port.
+func validateNetworkAliases(aliases []string) error {
+	for _, alias := range aliases {
+		alias = strings.TrimSpace(alias)
+		if alias == "" || hasControlOrSpace(alias) || strings.Contains(alias, "/") {
+			return fmt.Errorf("%w: invalid network alias %q", ErrInvalidSpec, alias)
+		}
+	}
+	return nil
+}
+
 func validatePortBinding(binding PortBinding) error {
 	hostIP := binding.HostIP
 	if hostIP == "" {

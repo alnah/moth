@@ -16,8 +16,11 @@ import (
 type egressProxy struct {
 	name      string
 	container oci.Container
+	relayHost string
+	relayPort int
 }
 
+//nolint:gocyclo // Proxy reuse, relay validation and cleanup stay explicit.
 func (launcher *ContainerLauncher) ensureEgressProxy(ctx context.Context, request LaunchRequest) (egressProxy, error) {
 	if launcher.runtime == nil {
 		return egressProxy{}, fmt.Errorf("%w: runtime unavailable", ErrContainerLaunch)
@@ -57,6 +60,13 @@ func (launcher *ContainerLauncher) ensureEgressProxy(ctx context.Context, reques
 			_ = launcher.runtime.RemoveContainer(ctx, state.ID)
 			continue
 		}
+		relayHost, relayPort, relayErr := proxyRelayPort(state)
+		if relayErr != nil {
+			if removeErr := launcher.runtime.RemoveContainer(ctx, state.ID); removeErr != nil {
+				return egressProxy{}, fmt.Errorf("%w: remove legacy egress proxy: %w", ErrContainerLaunch, removeErr)
+			}
+			continue
+		}
 		if probeErr := launcher.waitProxyPort(ctx, state); probeErr != nil {
 			return egressProxy{}, probeErr
 		}
@@ -64,7 +74,10 @@ func (launcher *ContainerLauncher) ensureEgressProxy(ctx context.Context, reques
 		if name == "" {
 			name = proxyName
 		}
-		return egressProxy{name: name, container: oci.Container{ID: state.ID, Name: name}}, nil
+		return egressProxy{
+			name: name, container: oci.Container{ID: state.ID, Name: name},
+			relayHost: relayHost, relayPort: relayPort,
+		}, nil
 	}
 
 	spec := launcher.proxyContainerSpec(request)
@@ -89,7 +102,14 @@ func (launcher *ContainerLauncher) ensureEgressProxy(ctx context.Context, reques
 	if probeErr := launcher.waitProxyPort(ctx, state); probeErr != nil {
 		return cleanup(probeErr)
 	}
-	return egressProxy{name: spec.Name, container: container}, nil
+	relayHost, relayPort, relayErr := proxyRelayPort(state)
+	if relayErr != nil {
+		return cleanup(fmt.Errorf("%w: %w", ErrContainerLaunch, relayErr))
+	}
+	return egressProxy{
+		name: spec.Name, container: container,
+		relayHost: relayHost, relayPort: relayPort,
+	}, nil
 }
 
 func (launcher *ContainerLauncher) proxyContainerSpec(request LaunchRequest) oci.ContainerSpec {
@@ -100,7 +120,7 @@ func (launcher *ContainerLauncher) proxyContainerSpec(request LaunchRequest) oci
 	return oci.ContainerSpec{
 		Name:  egressProxyName(request),
 		Image: launcher.proxyImage,
-		Env:   proxyEnvironment(launcher.proxyEnv),
+		Env:   proxyEnvironment(launcher.proxyEnv, containerName(request)+":9222"),
 		Labels: map[string]string{
 			"moth.managed":   "true",
 			"moth.role":      "egress-proxy",
@@ -117,12 +137,16 @@ func (launcher *ContainerLauncher) proxyContainerSpec(request LaunchRequest) oci
 		SecurityOpts: securityOpts,
 		Init:         true,
 		Networks:     []string{launcher.networkName, launcher.proxyNetworkName},
-		Publish: []oci.PortBinding{{
-			HostIP:        "127.0.0.1",
-			HostPort:      0,
-			ContainerPort: egressProxyPort,
-			Protocol:      "tcp",
-		}},
+		Publish: []oci.PortBinding{
+			{
+				HostIP: "127.0.0.1", HostPort: 0,
+				ContainerPort: egressProxyPort, Protocol: "tcp",
+			},
+			{
+				HostIP: "127.0.0.1", HostPort: 0,
+				ContainerPort: egressRelayPort, Protocol: "tcp",
+			},
+		},
 		Tmpfs: []oci.Tmpfs{{Destination: "/tmp", Size: egressProxyTmpBytes}},
 	}
 }
@@ -131,9 +155,11 @@ func egressProxyName(request LaunchRequest) string {
 	return "moth-egress-" + normalizedScope(request.Scope) + "-" + ProfileHash(request.Profile)[:12]
 }
 
-func proxyEnvironment(extra map[string]string) map[string]string {
+func proxyEnvironment(extra map[string]string, relayTarget string) map[string]string {
 	env := map[string]string{
-		"MOTH_EGRESS_LISTEN": "0.0.0.0:" + strconv.Itoa(egressProxyPort),
+		"MOTH_EGRESS_LISTEN":    "0.0.0.0:" + strconv.Itoa(egressProxyPort),
+		"MOTH_CDP_RELAY_LISTEN": "0.0.0.0:" + strconv.Itoa(egressRelayPort),
+		"MOTH_CDP_RELAY_TARGET": relayTarget,
 	}
 	maps.Copy(env, extra)
 	return env
@@ -168,6 +194,23 @@ func (launcher *ContainerLauncher) waitProxyPort(ctx context.Context, state oci.
 		case <-time.After(50 * time.Millisecond):
 		}
 	}
+}
+
+func proxyRelayPort(state oci.ContainerState) (string, int, error) {
+	for _, binding := range state.Ports {
+		if binding.ContainerPort != egressRelayPort || binding.HostPort <= 0 {
+			continue
+		}
+		hostIP := binding.HostIP
+		if hostIP == "" {
+			hostIP = "127.0.0.1"
+		}
+		if !isLoopbackHost(hostIP) {
+			return "", 0, fmt.Errorf("CDP relay published on non-loopback host %q", hostIP)
+		}
+		return hostIP, binding.HostPort, nil
+	}
+	return "", 0, fmt.Errorf("CDP relay port %d not published", egressRelayPort)
 }
 
 func proxyPort(state oci.ContainerState) (int, string, error) {

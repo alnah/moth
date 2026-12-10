@@ -184,6 +184,9 @@ func TestContainerLauncherBuildsHardenedContainer(t *testing.T) {
 	if spec.ReadOnly != true || spec.PidsLimit != 512 || len(spec.CapDrop) != 1 || spec.CapDrop[0] != "ALL" {
 		t.Fatalf("container security = %#v", spec)
 	}
+	if len(spec.CapAdd) != 1 || spec.CapAdd[0] != "SYS_CHROOT" {
+		t.Fatalf("container capabilities = %#v", spec.CapAdd)
+	}
 	if spec.UserNS != "keep-id" || spec.User != "1000:1000" || len(spec.Networks) != 1 {
 		t.Fatalf("container identity = %#v", spec)
 	}
@@ -191,8 +194,11 @@ func TestContainerLauncherBuildsHardenedContainer(t *testing.T) {
 	if !containsAny(strings.Join(spec.Command, " "), "--proxy-server=http://"+proxyName+":8080") {
 		t.Fatalf("browser proxy command = %#v", spec.Command)
 	}
-	if len(spec.Publish) != 1 || spec.Publish[0].HostIP != "127.0.0.1" || spec.Publish[0].HostPort != 0 {
-		t.Fatalf("container publish = %#v", spec.Publish)
+	if len(spec.Publish) != 0 {
+		t.Fatalf("container publish = %#v, want no host CDP port", spec.Publish)
+	}
+	if len(spec.NetworkAliases) != 0 {
+		t.Fatalf("container aliases = %#v, want container-name relay target", spec.NetworkAliases)
 	}
 	if spec.Labels["moth.managed"] != "true" || spec.Labels["moth.profile"] != "research" {
 		t.Fatalf("container labels = %#v", spec.Labels)
@@ -201,7 +207,7 @@ func TestContainerLauncherBuildsHardenedContainer(t *testing.T) {
 		!matchString(spec.SecurityOpts, "seccomp=/etc/moth/seccomp.json") {
 		t.Fatalf("container security opts = %#v", spec.SecurityOpts)
 	}
-	if len(spec.Tmpfs) != 2 || spec.ShmSize <= 0 {
+	if len(spec.Tmpfs) != 4 || spec.ShmSize <= 0 {
 		t.Fatalf("container tmpfs/shm = %#v", spec)
 	}
 	for _, tmpfs := range spec.Tmpfs {
@@ -224,9 +230,8 @@ func TestContainerLauncherBuildsHardenedContainer(t *testing.T) {
 			t.Fatalf("forbidden browser arg = %q", arg)
 		}
 	}
-	if len(spec.Publish) != 1 || spec.Publish[0].HostIP != "127.0.0.1" ||
-		spec.Publish[0].HostPort != 0 || spec.Publish[0].ContainerPort != 9222 {
-		t.Fatalf("CDP publish = %#v", spec.Publish)
+	if len(spec.Publish) != 0 {
+		t.Fatalf("CDP publish = %#v, want relay only", spec.Publish)
 	}
 }
 
