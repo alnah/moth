@@ -16,6 +16,8 @@ import (
 // ErrUnknownCommand reports a command name that is not registered.
 var ErrUnknownCommand = errors.New("unknown command")
 
+const noDependenciesAnnotation = "moth.no_dependencies"
+
 type rootFlags struct {
 	Output        outputFlags
 	Runtime       config.RuntimeConfig
@@ -122,9 +124,7 @@ func NewRootCommand(deps Dependencies) *cobra.Command {
 	flags.DurationVar(&limitOptions.RetryBase, "retry-base", limitOptions.RetryBase, "base retry delay")
 	flags.DurationVar(&limitOptions.RetryMax, "retry-max", limitOptions.RetryMax, "maximum retry delay")
 
-	addWebCommands(cmd, options, &deps, catalog)
-	addImagesCommands(cmd, options, &deps, catalog)
-	addVideosCommands(cmd, options, &deps, catalog)
+	addSearchCommands(cmd, options, &deps, catalog)
 	addAudioCommands(cmd, options, &deps, catalog)
 	addPDFCommands(cmd, options, &deps, catalog)
 	addToolsCommands(cmd, options, &deps, catalog)
@@ -222,16 +222,13 @@ func persistentFlagChanged(root *cobra.Command, name string) bool {
 }
 
 func commandSkipsDependencies(cmd *cobra.Command) bool {
-	return cmd.Annotations["moth.no_dependencies"] == "true"
+	return cmd.Annotations[noDependenciesAnnotation] == "true"
 }
 
 // markWithoutDependencies marks command as independent from configuration and runtime dependencies.
 // The no-op pre-run shadows inherited hooks so the command stays side-effect free.
 func markWithoutDependencies(command *cobra.Command) {
-	if command.Annotations == nil {
-		command.Annotations = make(map[string]string)
-	}
-	command.Annotations["moth.no_dependencies"] = "true"
+	annotateCommand(command, noDependenciesAnnotation, "true")
 	command.PersistentPreRunE = func(*cobra.Command, []string) error { return nil }
 }
 

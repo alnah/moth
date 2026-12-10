@@ -27,74 +27,75 @@ type fetchFlags struct {
 	Extractor   string
 }
 
-func addWebCommands(root *cobra.Command, rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) {
-	webCmd := newCommandGroup("web", "Search and fetch web content")
-	webCmd.AddCommand(newSearchCommand(
-		"web",
-		"Search the web",
-		"Search a web provider and return ranked page results.",
-		rootOptions,
-		func(ctx context.Context, options websearch.Options) (content.Pack, error) {
-			return deps.WebSearch.SearchWeb(ctx, options)
-		},
-		catalog,
-	))
-	addFetchCommand(webCmd, rootOptions, deps, catalog)
-	root.AddCommand(webCmd)
+type searchGroup struct {
+	name           string
+	groupSummary   string
+	commandSummary string
+	description    string
+	withFetch      bool
+	search         func(context.Context, websearch.Options) (content.Pack, error)
 }
 
-func addImagesCommands(root *cobra.Command, rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) {
-	imagesCmd := newCommandGroup("images", "Search images")
-	imagesCmd.AddCommand(newSearchCommand(
-		"images",
-		"Search images",
-		"Search an image provider and return ranked image results.",
-		rootOptions,
-		func(ctx context.Context, options websearch.Options) (content.Pack, error) {
-			return deps.WebSearch.SearchImages(ctx, options)
-		},
-		catalog,
-	))
-	root.AddCommand(imagesCmd)
+func addSearchCommands(root *cobra.Command, rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) {
+	for _, group := range newSearchGroups(deps) {
+		groupCommand := newCommandGroup(group.name, group.groupSummary)
+		groupCommand.AddCommand(newSearchCommand(group, rootOptions, catalog))
+		if group.withFetch {
+			addFetchCommand(groupCommand, rootOptions, deps, catalog)
+		}
+		root.AddCommand(groupCommand)
+	}
 }
 
-func addVideosCommands(root *cobra.Command, rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) {
-	videosCmd := newCommandGroup("videos", "Search videos")
-	videosCmd.AddCommand(newSearchCommand(
-		"videos",
-		"Search videos",
-		"Search a video provider and return ranked video results.",
-		rootOptions,
-		func(ctx context.Context, options websearch.Options) (content.Pack, error) {
-			return deps.WebSearch.SearchVideos(ctx, options)
+// newSearchGroups returns the web, image, and video search groups in root help order.
+func newSearchGroups(deps *Dependencies) []searchGroup {
+	return []searchGroup{
+		{
+			name:           "web",
+			groupSummary:   "Search and fetch web content",
+			commandSummary: "Search the web",
+			description:    "Search a web provider and return ranked page results.",
+			withFetch:      true,
+			search: func(ctx context.Context, options websearch.Options) (content.Pack, error) {
+				return deps.WebSearch.SearchWeb(ctx, options)
+			},
 		},
-		catalog,
-	))
-	root.AddCommand(videosCmd)
+		{
+			name:           "images",
+			groupSummary:   "Search images",
+			commandSummary: "Search images",
+			description:    "Search an image provider and return ranked image results.",
+			search: func(ctx context.Context, options websearch.Options) (content.Pack, error) {
+				return deps.WebSearch.SearchImages(ctx, options)
+			},
+		},
+		{
+			name:           "videos",
+			groupSummary:   "Search videos",
+			commandSummary: "Search videos",
+			description:    "Search a video provider and return ranked video results.",
+			search: func(ctx context.Context, options websearch.Options) (content.Pack, error) {
+				return deps.WebSearch.SearchVideos(ctx, options)
+			},
+		},
+	}
 }
 
 // newSearchCommand builds one group search command that routes websearch options
 // and renders the provider content pack.
-func newSearchCommand(
-	group string,
-	short string,
-	description string,
-	rootOptions *rootFlags,
-	search func(context.Context, websearch.Options) (content.Pack, error),
-	catalog *Catalog,
-) *cobra.Command {
+func newSearchCommand(group searchGroup, rootOptions *rootFlags, catalog *Catalog) *cobra.Command {
 	options := searchFlags{}
 	command := &cobra.Command{
 		Use:   "search <query>",
-		Short: short,
+		Short: group.commandSummary,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) != 1 {
-				return newInvalidArgumentsError(fmt.Errorf("%s search accepts exactly one query", group))
+				return newInvalidArgumentsError(fmt.Errorf("%s search accepts exactly one query", group.name))
 			}
 			ctx, cancel := commandContext(cmd, rootOptions)
 			defer cancel()
 
-			pack, err := search(ctx, websearch.Options{
+			pack, err := group.search(ctx, websearch.Options{
 				Query:      args[0],
 				Count:      changedMaxResults(cmd, rootOptions),
 				Country:    options.Country,
@@ -103,7 +104,7 @@ func newSearchCommand(
 				Offset:     options.Offset,
 			})
 			if err != nil {
-				return fmt.Errorf("%s search: %w", group, err)
+				return fmt.Errorf("%s search: %w", group.name, err)
 			}
 			return renderResult(cmd, rootOptions.Output, pack)
 		},
@@ -113,19 +114,19 @@ func newSearchCommand(
 	command.Flags().StringVar(&options.SafeSearch, "safe", "", "safe-search mode")
 	command.Flags().IntVar(&options.Offset, "offset", 0, "search result offset")
 
-	attachCommandSpec(catalog, command, newSearchCommandSpec(group, short, description))
+	attachCommandSpec(catalog, command, newSearchCommandSpec(group))
 	return command
 }
 
 // newSearchCommandSpec describes one group search command in the catalog.
-func newSearchCommandSpec(group string, short string, description string) CommandSpec {
+func newSearchCommandSpec(group searchGroup) CommandSpec {
 	return CommandSpec{
-		ID:           CommandID(group + ".search"),
-		Path:         []string{group, "search"},
-		Summary:      short,
-		Description:  description,
-		Usage:        "moth " + group + " search <query> [flags]",
-		Examples:     []string{"moth " + group + " search \"moth\""},
+		ID:           CommandID(group.name + ".search"),
+		Path:         []string{group.name, "search"},
+		Summary:      group.commandSummary,
+		Description:  group.description,
+		Usage:        "moth " + group.name + " search <query> [flags]",
+		Examples:     []string{"moth " + group.name + " search \"moth\""},
 		Effects:      []Effect{EffectRemoteRead},
 		Idempotent:   true,
 		OutputKind:   OutputJSON,

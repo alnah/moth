@@ -37,10 +37,15 @@ func renderResult(cmd *cobra.Command, output outputFlags, value any) error {
 	if err := os.MkdirAll(filepath.Dir(output.OutputPath), 0o750); err != nil {
 		return fmt.Errorf("create output directory: %w", err)
 	}
-	if err := os.WriteFile(output.OutputPath, data.Bytes(), 0o600); err != nil {
+	if err := writeOutputFile(output.OutputPath, data.Bytes()); err != nil {
 		return fmt.Errorf("write output JSON: %w", err)
 	}
 	return nil
+}
+
+// writeOutputFile writes one command artifact with owner-only permissions.
+func writeOutputFile(path string, data []byte) error {
+	return os.WriteFile(path, data, 0o600)
 }
 
 func commandContext(cmd *cobra.Command, options *rootFlags) (context.Context, context.CancelFunc) {

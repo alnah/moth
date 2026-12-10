@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"os"
 	"strconv"
 
 	"github.com/spf13/cobra"
@@ -246,7 +245,7 @@ func addPDFCommands(root *cobra.Command, rootOptions *rootFlags, deps *Dependenc
 				return fmt.Errorf("pdf extract-text: %w", err)
 			}
 			if options.OutputFile != "" {
-				if err := os.WriteFile(options.OutputFile, []byte(item.Text), 0o600); err != nil {
+				if err := writeOutputFile(options.OutputFile, []byte(item.Text)); err != nil {
 					return fmt.Errorf("write pdf text: %w", err)
 				}
 			}

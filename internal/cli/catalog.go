@@ -22,16 +22,21 @@ func NewCatalog() *Catalog {
 	return &Catalog{specs: make(map[CommandID]CommandSpec)}
 }
 
-// attachCommandSpec annotates command with spec.ID and registers spec.
+// attachCommandSpec registers spec and annotates command with its ID.
 // Invalid static specs are programmer errors and panic during command construction.
 func attachCommandSpec(catalog *Catalog, command *cobra.Command, spec CommandSpec) {
-	if command.Annotations == nil {
-		command.Annotations = make(map[string]string)
-	}
-	command.Annotations[commandIDAnnotation] = string(spec.ID)
 	if err := catalog.Register(spec); err != nil {
 		panic(fmt.Sprintf("register command spec %q: %v", spec.ID, err))
 	}
+	annotateCommand(command, commandIDAnnotation, string(spec.ID))
+}
+
+// annotateCommand sets one Cobra command annotation, creating the map when needed.
+func annotateCommand(command *cobra.Command, key string, value string) {
+	if command.Annotations == nil {
+		command.Annotations = make(map[string]string)
+	}
+	command.Annotations[key] = value
 }
 
 // Register validates spec and stores it by command ID.
