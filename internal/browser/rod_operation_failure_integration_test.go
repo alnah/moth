@@ -178,6 +178,8 @@ func TestRodPoolReportsDownloadDirectoryFailure(t *testing.T) {
 		t.Fatalf("write invalid temp root: %v", err)
 	}
 	t.Setenv("TMPDIR", invalidTempRoot)
+	t.Setenv("TMP", invalidTempRoot)
+	t.Setenv("TEMP", invalidTempRoot)
 	if _, err := pool.Download(ctx, DownloadRequest{
 		ProfileName: "failure",
 		SessionName: "download",
