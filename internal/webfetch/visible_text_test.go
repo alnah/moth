@@ -11,8 +11,8 @@ import (
 	"github.com/alnah/moth/internal/webfetch"
 )
 
-func TestFetchHTTPExtractsVisibleTextFromArticleFixture(t *testing.T) {
-	htmlBody := readFixture(t, "article.html")
+func TestFetchHTTPExtractsVisibleArticleText(t *testing.T) {
+	htmlBody := readFixture(t, "article-with-navigation.html")
 	downloader := &fakeDownloader{
 		response: httpdownload.Response{
 			URL:         "https://example.test/articles/baseline",
@@ -54,7 +54,7 @@ func TestFetchHTTPExtractsVisibleTextFromArticleFixture(t *testing.T) {
 }
 
 func TestFetchHTTPPreservesVisibleFragmentOrder(t *testing.T) {
-	htmlBody := readFixture(t, "fragments.html")
+	htmlBody := readFixture(t, "fragment-order.html")
 	downloader := &fakeDownloader{
 		response: httpdownload.Response{
 			URL:         "https://example.test/fragments",
