@@ -618,6 +618,7 @@ type commandHarness struct {
 	podcast       *fakePodcast
 	podcastAudio  *fakePodcastAudio
 	pdf           *fakePDF2Text
+	audio         *fakeAudio
 	transcription *fakeTranscription
 	tools         *fakeToolsDoctor
 	browser       *fakeBrowser
@@ -625,16 +626,19 @@ type commandHarness struct {
 
 func newCommandHarness() *commandHarness {
 	harness := &commandHarness{
-		webSearch:     &fakeWebSearch{},
-		webFetch:      &fakeWebFetch{},
-		youtube:       &fakeYouTube{},
-		ytdlp:         &fakeYTDLP{},
-		podcast:       &fakePodcast{},
-		podcastAudio:  &fakePodcastAudio{},
-		pdf:           &fakePDF2Text{},
-		transcription: &fakeTranscription{},
-		tools:         &fakeToolsDoctor{},
-		browser:       &fakeBrowser{},
+		webSearch:    &fakeWebSearch{},
+		webFetch:     &fakeWebFetch{},
+		youtube:      &fakeYouTube{},
+		ytdlp:        &fakeYTDLP{},
+		podcast:      &fakePodcast{},
+		podcastAudio: &fakePodcastAudio{},
+		pdf:          &fakePDF2Text{},
+		audio:        &fakeAudio{},
+		transcription: &fakeTranscription{
+			capabilities: transcription.Capabilities{Diarization: true, SpeakerIdentification: true},
+		},
+		tools:   &fakeToolsDoctor{},
+		browser: &fakeBrowser{},
 	}
 	harness.deps = Dependencies{
 		WebSearch:     harness.webSearch,
@@ -644,6 +648,7 @@ func newCommandHarness() *commandHarness {
 		Podcast:       harness.podcast,
 		PodcastAudio:  harness.podcastAudio,
 		PDF2Text:      harness.pdf,
+		Audio:         harness.audio,
 		Transcription: harness.transcription,
 		Tools:         harness.tools,
 		Browser:       harness.browser,
@@ -783,14 +788,40 @@ func (fake *fakePDF2Text) Extract(_ context.Context, inputPDF string, options pd
 	return content.Item{Kind: content.KindPDF, Text: "pdf text", Warnings: []content.Warning{}}, nil
 }
 
-type fakeTranscription struct{ request transcription.Request }
+type fakeTranscription struct {
+	request            transcription.Request
+	calls              int
+	capabilities       transcription.Capabilities
+	capabilityCalls    int
+	capabilityProvider transcription.Provider
+	err                error
+	sequence           *[]string
+}
 
 func (fake *fakeTranscription) Transcribe(
 	_ context.Context,
 	request transcription.Request,
 ) (transcription.Result, error) {
+	fake.calls++
 	fake.request = request
+	fake.record("transcribe")
+	if fake.err != nil {
+		return transcription.Result{}, fake.err
+	}
 	return transcription.Result{Text: "transcript"}, nil
+}
+
+func (fake *fakeTranscription) Capabilities(provider transcription.Provider) transcription.Capabilities {
+	fake.capabilityCalls++
+	fake.capabilityProvider = provider
+	return fake.capabilities
+}
+
+func (fake *fakeTranscription) record(event string) {
+	if fake.sequence == nil {
+		return
+	}
+	*fake.sequence = append(*fake.sequence, event)
 }
 
 type fakeToolsDoctor struct {
