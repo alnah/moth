@@ -1,4 +1,4 @@
-// Package transcription transcribes audio with raw OpenAI HTTP requests and ffmpeg chunking.
+// Package transcription transcribes audio through interchangeable providers.
 package transcription
 
 import (
@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os"
 	"strings"
-	"time"
 
 	"github.com/alnah/moth/internal/config"
 	"github.com/alnah/moth/internal/httpclient"
@@ -21,61 +20,6 @@ type Config struct {
 	FFprobePath string
 	FFmpegPath  string
 	Runner      tools.Runner
-}
-
-// Request describes one audio transcription request.
-type Request struct {
-	FilePath               string
-	Language               string
-	Provider               Provider
-	Model                  string
-	Features               Features
-	ResponseFormat         string
-	TimestampGranularities []string
-	MaxUploadBytes         int64
-	ChunkDuration          time.Duration
-	ChunkOverlap           time.Duration
-
-	// MaxParallelTranscriptions bounds concurrent chunk uploads.
-	MaxParallelTranscriptions int
-
-	// OutputDir stores generated chunks. If empty, Transcribe creates and removes a temporary directory.
-	OutputDir string
-}
-
-// Result contains normalized transcription text and optional timed segments.
-type Result struct {
-	Text     string         `json:"text"`
-	Segments []Segment      `json:"segments,omitempty"`
-	Metadata map[string]any `json:"metadata,omitempty"`
-}
-
-// Segment is one timed transcript fragment.
-type Segment struct {
-	Start   time.Duration `json:"start"`
-	End     time.Duration `json:"end"`
-	Text    string        `json:"text"`
-	Speaker string        `json:"speaker,omitempty"`
-}
-
-// Chunk describes one ffmpeg-generated audio chunk.
-type Chunk struct {
-	Path      string
-	Offset    time.Duration
-	Duration  time.Duration
-	SizeBytes int64
-}
-
-// ChunkPlanOptions describes ffprobe/ffmpeg split parameters.
-type ChunkPlanOptions struct {
-	InputPath string
-
-	// OutputDir receives generated chunks and remains caller-owned.
-	OutputDir string
-
-	MaxUploadBytes int64
-	ChunkDuration  time.Duration
-	Overlap        time.Duration
 }
 
 // Client sends raw HTTP requests to the OpenAI transcription endpoint.

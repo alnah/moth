@@ -2,19 +2,20 @@ package transcription
 
 import (
 	"context"
-	"errors"
+	"time"
 )
 
-// Provider identifies a transcription backend.
-type Provider string
-
-// Supported transcription providers.
-const (
-	ProviderAssemblyAI Provider = "assemblyai"
-	ProviderOpenAI     Provider = "openai"
-)
+// Transcriber converts audio into a normalized Result for one provider.
+//
+// Transcribe must leave the input file untouched and stop when the context is done.
+// Capabilities reports the optional features the implementation can honor.
+type Transcriber interface {
+	Transcribe(context.Context, Request) (Result, error)
+	Capabilities() Capabilities
+}
 
 // Features lists the optional transcription add-ons requested by the caller.
+// A provider may ignore a feature its Capabilities do not report.
 type Features struct {
 	// Diarization labels segments with distinct speaker identifiers.
 	Diarization bool
@@ -24,22 +25,57 @@ type Features struct {
 }
 
 // Capabilities reports the optional features supported by a provider.
+// The zero value means no optional feature is supported.
 type Capabilities struct {
 	Diarization           bool
 	SpeakerIdentification bool
 }
 
-// Transcriber converts one audio file into a transcription result.
-type Transcriber interface {
-	Transcribe(context.Context, Request) (Result, error)
-	Capabilities() Capabilities
+// Request describes one provider-independent transcription request.
+type Request struct {
+	// FilePath is the local audio file to transcribe.
+	FilePath string
+
+	// Language is an optional language hint passed through to the provider.
+	Language string
+
+	// Provider selects the backend. Router.Transcribe requires it.
+	Provider Provider
+
+	// Model overrides the provider default model when non-empty.
+	Model string
+
+	// Features requests optional add-ons.
+	Features Features
+
+	// ResponseFormat and TimestampGranularities are OpenAI-only request options.
+	ResponseFormat         string
+	TimestampGranularities []string
+
+	// MaxUploadBytes, ChunkDuration, ChunkOverlap and OutputDir bound OpenAI
+	// chunked uploads and are ignored by other providers.
+	MaxUploadBytes int64
+	ChunkDuration  time.Duration
+	ChunkOverlap   time.Duration
+
+	// MaxParallelTranscriptions bounds concurrent chunk uploads.
+	MaxParallelTranscriptions int
+
+	// OutputDir stores generated chunks. If empty, Transcribe creates and removes a temporary directory.
+	OutputDir string
 }
 
-// ProviderConfig binds a provider identifier to its transcriber implementation.
-type ProviderConfig struct {
-	Provider    Provider
-	Transcriber Transcriber
+// Result contains normalized transcription text and optional timed segments.
+type Result struct {
+	Text     string         `json:"text"`
+	Segments []Segment      `json:"segments,omitempty"`
+	Metadata map[string]any `json:"metadata,omitempty"`
 }
 
-// ErrUnknownProvider reports a request for a provider the router cannot serve.
-var ErrUnknownProvider = errors.New("transcription: unknown provider")
+// Segment is one timed transcript fragment.
+type Segment struct {
+	Start   time.Duration `json:"start"`
+	End     time.Duration `json:"end"`
+	Text    string        `json:"text"`
+	Speaker string        `json:"speaker,omitempty"`
+}

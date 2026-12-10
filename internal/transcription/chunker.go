@@ -13,6 +13,26 @@ import (
 	"github.com/alnah/moth/internal/tools"
 )
 
+// Chunk describes one ffmpeg-generated audio chunk.
+type Chunk struct {
+	Path      string
+	Offset    time.Duration
+	Duration  time.Duration
+	SizeBytes int64
+}
+
+// ChunkPlanOptions describes ffprobe/ffmpeg split parameters.
+type ChunkPlanOptions struct {
+	InputPath string
+
+	// OutputDir receives generated chunks and remains caller-owned.
+	OutputDir string
+
+	MaxUploadBytes int64
+	ChunkDuration  time.Duration
+	Overlap        time.Duration
+}
+
 // PlanChunks inspects an audio file and splits it into upload-safe chunks.
 func (client *Client) PlanChunks(ctx context.Context, options ChunkPlanOptions) ([]Chunk, error) {
 	plan, err := normalizeChunkPlan(options)
