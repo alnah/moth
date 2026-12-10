@@ -12,6 +12,11 @@ import (
 	"time"
 )
 
+// Capabilities reports that the OpenAI backend supports neither diarization nor speaker identification.
+func (client *Client) Capabilities() Capabilities {
+	return Capabilities{}
+}
+
 func (client *Client) transcribeSingleFile(
 	ctx context.Context,
 	apiKey string,

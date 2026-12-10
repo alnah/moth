@@ -27,7 +27,9 @@ type Config struct {
 type Request struct {
 	FilePath               string
 	Language               string
+	Provider               Provider
 	Model                  string
+	Features               Features
 	ResponseFormat         string
 	TimestampGranularities []string
 	MaxUploadBytes         int64
@@ -50,9 +52,10 @@ type Result struct {
 
 // Segment is one timed transcript fragment.
 type Segment struct {
-	Start time.Duration `json:"start"`
-	End   time.Duration `json:"end"`
-	Text  string        `json:"text"`
+	Start   time.Duration `json:"start"`
+	End     time.Duration `json:"end"`
+	Text    string        `json:"text"`
+	Speaker string        `json:"speaker,omitempty"`
 }
 
 // Chunk describes one ffmpeg-generated audio chunk.
