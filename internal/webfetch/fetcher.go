@@ -30,6 +30,8 @@ type BrowserFetcher interface {
 type Options struct {
 	Downloader     Downloader
 	BrowserFetcher BrowserFetcher
+	Extractor      extract.Extractor
+	Fallback       extract.Extractor
 }
 
 // Request describes one user-facing fetch operation.
@@ -37,6 +39,7 @@ type Request struct {
 	URL         string
 	UseBrowser  bool
 	IncludeText bool
+	Extractor   extract.Mode
 	MaxBytes    int64
 	Timeout     time.Duration
 }
@@ -59,6 +62,8 @@ type BrowserResponse struct {
 type Fetcher struct {
 	downloader     Downloader
 	browserFetcher BrowserFetcher
+	extractor      extract.Extractor
+	fallback       extract.Extractor
 }
 
 // New creates a Fetcher using default bounded HTTP download when no downloader is provided.
@@ -67,10 +72,20 @@ func New(options Options) *Fetcher {
 	if downloader == nil {
 		downloader = httpdownload.New(httpdownload.Options{})
 	}
+	extractor := options.Extractor
+	if extractor == nil {
+		extractor = extract.Visible{}
+	}
+	fallback := options.Fallback
+	if fallback == nil {
+		fallback = extract.Visible{}
+	}
 
 	return &Fetcher{
 		downloader:     downloader,
 		browserFetcher: options.BrowserFetcher,
+		extractor:      extractor,
+		fallback:       fallback,
 	}
 }
 
@@ -94,7 +109,7 @@ func (fetcher *Fetcher) fetchHTTP(ctx context.Context, request Request) (content
 		return content.Pack{}, fmt.Errorf("fetch %s: %w", request.URL, err)
 	}
 
-	item, err := normalizeHTTPItem(ctx, request, response)
+	item, err := fetcher.normalizeHTTPItem(ctx, request, response)
 	if err != nil {
 		return content.Pack{}, fmt.Errorf("fetch %s: %w", request.URL, err)
 	}
@@ -116,7 +131,7 @@ func (fetcher *Fetcher) fetchBrowser(ctx context.Context, request Request) (cont
 		return content.Pack{}, fmt.Errorf("fetch %s: %w", request.URL, err)
 	}
 
-	item, err := normalizeBrowserItem(ctx, request, response)
+	item, err := fetcher.normalizeBrowserItem(ctx, request, response)
 	if err != nil {
 		return content.Pack{}, fmt.Errorf("fetch %s: %w", request.URL, err)
 	}
@@ -124,7 +139,7 @@ func (fetcher *Fetcher) fetchBrowser(ctx context.Context, request Request) (cont
 	return packWithItem(item), nil
 }
 
-func normalizeHTTPItem(
+func (fetcher *Fetcher) normalizeHTTPItem(
 	ctx context.Context,
 	request Request,
 	response httpdownload.Response,
@@ -138,7 +153,7 @@ func normalizeHTTPItem(
 	}
 
 	if isHTML(response.ContentType) {
-		return pageItem(ctx, response.Bytes, resolvedURL, request.IncludeText, metadata)
+		return fetcher.pageItem(ctx, response.Bytes, resolvedURL, request, metadata)
 	}
 
 	return content.Item{
@@ -149,7 +164,11 @@ func normalizeHTTPItem(
 	}, nil
 }
 
-func normalizeBrowserItem(ctx context.Context, request Request, response BrowserResponse) (content.Item, error) {
+func (fetcher *Fetcher) normalizeBrowserItem(
+	ctx context.Context,
+	request Request,
+	response BrowserResponse,
+) (content.Item, error) {
 	resolvedURL := finalURL(request.URL, response.URL)
 	contentType := response.ContentType
 	if contentType == "" {
@@ -162,30 +181,53 @@ func normalizeBrowserItem(ctx context.Context, request Request, response Browser
 		"bytes":        int64(len(response.HTML)),
 	}
 
-	return pageItem(ctx, []byte(response.HTML), resolvedURL, request.IncludeText, metadata)
+	return fetcher.pageItem(ctx, []byte(response.HTML), resolvedURL, request, metadata)
 }
 
-func pageItem(
+func (fetcher *Fetcher) pageItem(
 	ctx context.Context,
 	htmlBody []byte,
 	url string,
-	includeText bool,
+	request Request,
 	metadata map[string]any,
 ) (content.Item, error) {
-	result, err := extract.Visible{}.Extract(ctx, extract.Request{HTML: htmlBody})
-	if err != nil {
-		return content.Item{}, fmt.Errorf("extract visible text: %w", err)
-	}
-
 	item := content.Item{
 		Kind:     content.KindPage,
 		URL:      url,
-		Title:    result.Title,
 		Metadata: metadata,
 		Warnings: []content.Warning{},
 	}
-	if includeText {
-		item.Text = result.Text
+	if !request.IncludeText {
+		visibleResult, err := extract.Visible{}.Extract(ctx, extract.Request{
+			HTML:     htmlBody,
+			URL:      url,
+			MaxBytes: request.MaxBytes,
+		})
+		if err != nil {
+			return content.Item{}, fmt.Errorf("extract visible title: %w", err)
+		}
+		item.Title = visibleResult.Title
+		return item, nil
+	}
+
+	result, extractorName, err := fetcher.extractText(ctx, htmlBody, url, request)
+	if err != nil {
+		return content.Item{}, err
+	}
+	item.Text = result.Text
+	item.Title = result.Title
+	mergeExtractorMetadata(item.Metadata, result.Metadata, extractorName)
+
+	if emptyExtractedText(item.Title) {
+		visibleResult, err := extract.Visible{}.Extract(ctx, extract.Request{
+			HTML:     htmlBody,
+			URL:      url,
+			MaxBytes: request.MaxBytes,
+		})
+		if err != nil {
+			return content.Item{}, fmt.Errorf("extract visible title: %w", err)
+		}
+		item.Title = visibleResult.Title
 	}
 	return item, nil
 }
