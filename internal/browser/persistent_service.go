@@ -160,6 +160,9 @@ func NewPersistentService(options PersistentServiceOptions) *PersistentService {
 	if service.containerStopTimeout <= 0 {
 		service.containerStopTimeout = 10 * time.Second
 	}
+	if service.logger == nil {
+		service.logger = slog.New(slog.DiscardHandler)
+	}
 	return service
 }
 
@@ -211,6 +214,7 @@ func (service *PersistentService) connectFromState(
 	if err != nil {
 		return persistentBrowserState{}, nil, fmt.Errorf("%w: %w", ErrBrowserStateUnavailable, err)
 	}
+	service.configureConnectionDownloads(connection, state.DataDir)
 	if err := service.ensureInstanceState(&state); err != nil {
 		return persistentBrowserState{}, nil, err
 	}

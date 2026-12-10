@@ -667,6 +667,16 @@ type fakePersistentBrowser struct {
 	downloads         []DownloadRequest
 	downloadResult    CapturedDownload
 	hasDownloadResult bool
+	openErr           error
+	listErr           error
+	switchErr         error
+	closePageErr      error
+	clickErr          error
+	inputErr          error
+	waitErr           error
+	treeErr           error
+	challengeErr      error
+	downloadErr       error
 	closed            bool
 	closeErr          error
 	pings             int
@@ -694,6 +704,9 @@ func newFakePersistentBrowser() *fakePersistentBrowser {
 }
 
 func (browser *fakePersistentBrowser) OpenPage(_ context.Context, request OpenPageRequest) (PageInfo, error) {
+	if browser.openErr != nil {
+		return PageInfo{}, browser.openErr
+	}
 	for index := range browser.pages {
 		browser.pages[index].Active = false
 	}
@@ -708,10 +721,16 @@ func (browser *fakePersistentBrowser) OpenPage(_ context.Context, request OpenPa
 }
 
 func (browser *fakePersistentBrowser) ListPages(context.Context, SessionRequest) ([]PageInfo, error) {
+	if browser.listErr != nil {
+		return nil, browser.listErr
+	}
 	return append([]PageInfo(nil), browser.pages...), nil
 }
 
 func (browser *fakePersistentBrowser) SwitchPage(_ context.Context, request PageSelection) (PageInfo, error) {
+	if browser.switchErr != nil {
+		return PageInfo{}, browser.switchErr
+	}
 	selected := browser.selectedPageID(request.PageID)
 	for index := range browser.pages {
 		active := browser.pages[index].ID == selected
@@ -724,6 +743,9 @@ func (browser *fakePersistentBrowser) SwitchPage(_ context.Context, request Page
 }
 
 func (browser *fakePersistentBrowser) ClosePage(_ context.Context, request PageSelection) error {
+	if browser.closePageErr != nil {
+		return browser.closePageErr
+	}
 	selected := browser.selectedPageID(request.PageID)
 	for index := range browser.pages {
 		if browser.pages[index].ID != selected {
@@ -739,6 +761,9 @@ func (browser *fakePersistentBrowser) ClosePage(_ context.Context, request PageS
 }
 
 func (browser *fakePersistentBrowser) Click(_ context.Context, request InteractionRequest) error {
+	if browser.clickErr != nil {
+		return browser.clickErr
+	}
 	browser.actions = append(browser.actions, persistentBrowserAction{
 		Kind:     "click",
 		PageID:   browser.selectedPageID(request.PageID),
@@ -748,6 +773,9 @@ func (browser *fakePersistentBrowser) Click(_ context.Context, request Interacti
 }
 
 func (browser *fakePersistentBrowser) Input(_ context.Context, request InputRequest) error {
+	if browser.inputErr != nil {
+		return browser.inputErr
+	}
 	browser.actions = append(browser.actions, persistentBrowserAction{
 		Kind:     "input",
 		PageID:   browser.selectedPageID(request.PageID),
@@ -758,6 +786,9 @@ func (browser *fakePersistentBrowser) Input(_ context.Context, request InputRequ
 }
 
 func (browser *fakePersistentBrowser) Wait(_ context.Context, request WaitRequest) error {
+	if browser.waitErr != nil {
+		return browser.waitErr
+	}
 	browser.actions = append(browser.actions, persistentBrowserAction{
 		Kind:     "wait",
 		PageID:   browser.selectedPageID(request.PageID),
@@ -767,6 +798,9 @@ func (browser *fakePersistentBrowser) Wait(_ context.Context, request WaitReques
 }
 
 func (browser *fakePersistentBrowser) AccessibilityTree(_ context.Context, request AccessibilityRequest) (AccessibilityTree, error) {
+	if browser.treeErr != nil {
+		return AccessibilityTree{}, browser.treeErr
+	}
 	browser.actions = append(browser.actions, persistentBrowserAction{Kind: "ax-tree", PageID: browser.selectedPageID(request.PageID)})
 	return browser.tree, nil
 }
@@ -775,11 +809,17 @@ func (browser *fakePersistentBrowser) DetectManualChallenge(
 	_ context.Context,
 	request ManualChallengeRequest,
 ) (ManualChallengeResult, error) {
+	if browser.challengeErr != nil {
+		return ManualChallengeResult{}, browser.challengeErr
+	}
 	browser.actions = append(browser.actions, persistentBrowserAction{Kind: "challenge", PageID: browser.selectedPageID(request.PageID)})
 	return browser.challenge, nil
 }
 
 func (browser *fakePersistentBrowser) Download(_ context.Context, request DownloadRequest) (CapturedDownload, error) {
+	if browser.downloadErr != nil {
+		return CapturedDownload{}, browser.downloadErr
+	}
 	request.PageID = browser.selectedPageID(request.PageID)
 	browser.downloads = append(browser.downloads, request)
 	if browser.hasDownloadResult {

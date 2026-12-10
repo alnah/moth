@@ -16,13 +16,19 @@ func (worker *rodWorker) CaptureDownload(ctx context.Context, request DownloadRe
 	if err != nil {
 		return CapturedDownload{}, err
 	}
-	tmpDir, err := os.MkdirTemp("", "moth-browser-download-*")
-	if err != nil {
-		return CapturedDownload{}, fmt.Errorf("create download directory: %w", err)
+	downloadDir := worker.downloadHostDir
+	if downloadDir == "" {
+		var tempErr error
+		downloadDir, tempErr = os.MkdirTemp("", "moth-browser-download-*")
+		if tempErr != nil {
+			return CapturedDownload{}, fmt.Errorf("create download directory: %w", tempErr)
+		}
+		defer func() { _ = os.RemoveAll(downloadDir) }()
+	} else if mkdirErr := os.MkdirAll(downloadDir, 0o700); mkdirErr != nil {
+		return CapturedDownload{}, fmt.Errorf("create download directory: %w", mkdirErr)
 	}
-	defer func() { _ = os.RemoveAll(tmpDir) }()
 
-	waitDownload := worker.browser.Context(ctx).WaitDownload(tmpDir)
+	waitDownload := worker.browser.Context(ctx).WaitDownload(downloadDir)
 	element, err := page.Element(request.Selector)
 	if err != nil {
 		return CapturedDownload{}, fmt.Errorf("find download target: %w", err)
@@ -38,7 +44,7 @@ func (worker *rodWorker) CaptureDownload(ctx context.Context, request DownloadRe
 		}
 		return CapturedDownload{}, errors.New("download did not start")
 	}
-	path := filepath.Join(tmpDir, info.GUID)
+	path := filepath.Join(downloadDir, info.GUID)
 	data, err := os.ReadFile(path) //nolint:gosec // Browser download path is Rod's generated GUID under tmpDir.
 	if err != nil {
 		return CapturedDownload{}, fmt.Errorf("read download: %w", err)

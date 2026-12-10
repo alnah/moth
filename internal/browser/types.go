@@ -250,6 +250,7 @@ type LaunchResult struct {
 	ContainerID   string
 	ContainerName string
 	Isolation     Isolation
+	DownloadDir   string
 }
 
 // OpenPageRequest describes a persistent session page open operation.

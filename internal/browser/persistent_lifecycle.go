@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"path/filepath"
 	"sort"
 	"time"
 )
@@ -397,6 +398,18 @@ func (service *PersistentService) connectionFor(
 		return cached.Connection, nil
 	}
 	return service.connectAndCache(ctx, scope, debugURL)
+}
+
+func (service *PersistentService) configureConnectionDownloads(
+	connection BrowserConnection,
+	dataDir string,
+) {
+	if service.isolation != IsolationContainer || dataDir == "" {
+		return
+	}
+	if setter, ok := connection.(interface{ SetDownloadDir(string, string) }); ok {
+		setter.SetDownloadDir(filepath.Join(filepath.Dir(dataDir), "downloads"), "/home/moth/downloads")
+	}
 }
 
 func (service *PersistentService) invalidateConnection(scope string) {

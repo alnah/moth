@@ -34,21 +34,26 @@ func newBrowserTestServer(t *testing.T, handler http.HandlerFunc) *httptest.Serv
 
 func newBrowserPool(t *testing.T, options ...Option) *Pool {
 	t.Helper()
-	browserBin := os.Getenv("ROD_BROWSER_BIN")
-	if browserBin == "" {
-		resolved, err := tools.ResolveBrowser(t.Context(), tools.BrowserDoctorOptions{
-			SearchCommonInstallPaths: true,
-		}, tools.Platform{OS: runtime.GOOS})
-		if err != nil {
-			handleBrowserUnavailable(t, err)
-			t.Fatalf("resolve browser: %v", err)
-		}
-		browserBin = resolved.Path
-	}
+	browserBin := resolveBrowserBin(t)
 	options = append([]Option{WithBrowserBin(browserBin)}, options...)
 	pool := NewPool(1, options...)
 	t.Cleanup(func() { _ = pool.Close() })
 	return pool
+}
+
+func resolveBrowserBin(t *testing.T) string {
+	t.Helper()
+	if browserBin := os.Getenv("ROD_BROWSER_BIN"); browserBin != "" {
+		return browserBin
+	}
+	resolved, err := tools.ResolveBrowser(t.Context(), tools.BrowserDoctorOptions{
+		SearchCommonInstallPaths: true,
+	}, tools.Platform{OS: runtime.GOOS})
+	if err != nil {
+		handleBrowserUnavailable(t, err)
+		t.Fatalf("resolve browser: %v", err)
+	}
+	return resolved.Path
 }
 
 func requireNonEmptyFile(t *testing.T, path string) {
@@ -86,4 +91,48 @@ func handleBrowserUnavailable(t *testing.T, err error) {
 		t.Fatalf("browser unavailable while %s=1: %v", browserRequiredEnv, err)
 	}
 	t.Skipf("browser unavailable for browser-tag integration test: %v", err)
+}
+
+func newBrowserTempDir(t *testing.T) string {
+	t.Helper()
+	root, err := os.MkdirTemp("", "moth-browser-*")
+	if err != nil {
+		t.Fatalf("create browser temp root: %v", err)
+	}
+	t.Cleanup(func() {
+		deadline := time.Now().Add(10 * time.Second)
+		for {
+			removeErr := os.RemoveAll(root)
+			if removeErr == nil || time.Now().After(deadline) {
+				return
+			}
+			time.Sleep(100 * time.Millisecond)
+		}
+	})
+	return root
+}
+
+func waitForAccessibilityText(
+	t *testing.T,
+	ctx context.Context,
+	pool *Pool,
+	request AccessibilityRequest,
+	want string,
+) {
+	t.Helper()
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		tree, err := pool.AccessibilityTree(ctx, request)
+		if err == nil {
+			for _, node := range tree.Nodes {
+				if strings.Contains(node.Name, want) {
+					return
+				}
+			}
+		}
+		if time.Now().After(deadline) || ctx.Err() != nil {
+			t.Fatalf("accessibility tree did not contain %q before timeout (last error %v)", want, err)
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
 }
