@@ -53,22 +53,15 @@ func runTranscribe(
 	options *transcribeOptions,
 	args []string,
 ) error {
-	provider, err := transcription.ParseProvider(options.Provider)
+	provider, err := resolveTranscriptionProvider(options)
 	if err != nil {
-		return newInvalidArgumentsError(err)
-	}
-	if optionErr := validateTranscribeProviderOptions(provider, options); optionErr != nil {
-		return newInvalidArgumentsError(optionErr)
+		return err
 	}
 	if options.Capabilities {
 		if len(args) != 0 {
 			return newInvalidArgumentsError(errors.New("transcribe --capabilities accepts no file"))
 		}
-		return renderResult(
-			cmd,
-			rootOptions.Output,
-			transcriptionCapabilitiesResult(provider, deps.Transcription.Capabilities(provider)),
-		)
+		return renderTranscriptionCapabilities(cmd, rootOptions, deps, provider)
 	}
 	if len(args) != 1 {
 		return newInvalidArgumentsError(errors.New("transcribe accepts exactly one file"))
@@ -81,15 +74,8 @@ func runTranscribe(
 	if err != nil {
 		return fmt.Errorf("transcribe prepare audio: %w", err)
 	}
-	result, transcribeErr := deps.Transcription.Transcribe(ctx, transcription.Request{
-		FilePath:               prepared.Path,
-		Language:               options.Language,
-		Provider:               provider,
-		Model:                  options.Model,
-		Features:               transcription.Features{Diarization: options.Diarization, SpeakerNames: options.SpeakerNames},
-		ResponseFormat:         options.ResponseFormat,
-		TimestampGranularities: options.TimestampGranularities,
-	})
+	request := buildTranscriptionRequest(prepared.Path, provider, options)
+	result, transcribeErr := deps.Transcription.Transcribe(ctx, request)
 	cleanupErr := prepared.Cleanup()
 	if transcribeErr != nil {
 		return fmt.Errorf("transcribe: %w", errors.Join(transcribeErr, cleanupErr))
@@ -99,6 +85,51 @@ func runTranscribe(
 	}
 
 	return renderResult(cmd, rootOptions.Output, transcriptionPack(result))
+}
+
+// resolveTranscriptionProvider parses the provider flag and validates its options.
+// It runs before any audio or network work so bad flags fail without side effects.
+func resolveTranscriptionProvider(options *transcribeOptions) (transcription.Provider, error) {
+	provider, err := transcription.ParseProvider(options.Provider)
+	if err != nil {
+		return "", newInvalidArgumentsError(err)
+	}
+	if optionErr := validateTranscribeProviderOptions(provider, options); optionErr != nil {
+		return "", newInvalidArgumentsError(optionErr)
+	}
+
+	return provider, nil
+}
+
+// buildTranscriptionRequest maps command flags onto one provider-independent request.
+func buildTranscriptionRequest(
+	filePath string,
+	provider transcription.Provider,
+	options *transcribeOptions,
+) transcription.Request {
+	return transcription.Request{
+		FilePath:               filePath,
+		Language:               options.Language,
+		Provider:               provider,
+		Model:                  options.Model,
+		Features:               transcription.Features{Diarization: options.Diarization, SpeakerNames: options.SpeakerNames},
+		ResponseFormat:         options.ResponseFormat,
+		TimestampGranularities: options.TimestampGranularities,
+	}
+}
+
+// renderTranscriptionCapabilities prints the provider feature matrix without audio work.
+func renderTranscriptionCapabilities(
+	cmd *cobra.Command,
+	rootOptions *rootFlags,
+	deps *Dependencies,
+	provider transcription.Provider,
+) error {
+	return renderResult(
+		cmd,
+		rootOptions.Output,
+		transcriptionCapabilitiesResult(provider, deps.Transcription.Capabilities(provider)),
+	)
 }
 
 // validateTranscribeProviderOptions rejects OpenAI-only flags on another provider.
