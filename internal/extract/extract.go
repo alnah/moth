@@ -22,7 +22,7 @@ const (
 // Errors reported by extractors.
 var (
 	// ErrUnavailable reports that the external extractor cannot run.
-	ErrUnavailable = errors.New("extractor unavailable")
+	ErrUnavailable = errors.New("extractor unavailable: run moth tools doctor")
 	// ErrEmpty reports that extraction produced no content.
 	ErrEmpty = errors.New("extractor returned no content")
 	// ErrInvalidOutput reports malformed extractor output.
