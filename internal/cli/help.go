@@ -1,11 +1,18 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
 	"github.com/spf13/cobra"
 )
+
+// helpSection is one titled catalog section of rendered command help.
+type helpSection struct {
+	title string
+	lines []string
+}
 
 // installHelp installs catalog-driven help on annotated commands and registers the help command.
 // Commands without a catalog spec keep the short Cobra help.
@@ -18,7 +25,7 @@ func installHelp(root *cobra.Command, catalog *Catalog) {
 
 // installCommandHelpFuncs sets the catalog help renderer on commands with a registered spec.
 func installCommandHelpFuncs(command *cobra.Command, catalog *Catalog) {
-	if _, found := catalog.Lookup(CommandID(command.Annotations[commandIDAnnotation])); found {
+	if _, found := lookupCommandSpec(command, catalog); found {
 		command.SetHelpFunc(func(target *cobra.Command, _ []string) {
 			_, _ = fmt.Fprint(target.OutOrStdout(), renderCommandHelp(target, catalog))
 		})
@@ -26,6 +33,14 @@ func installCommandHelpFuncs(command *cobra.Command, catalog *Catalog) {
 	for _, child := range command.Commands() {
 		installCommandHelpFuncs(child, catalog)
 	}
+}
+
+// lookupCommandSpec returns the catalog spec annotated on command, if any.
+func lookupCommandSpec(command *cobra.Command, catalog *Catalog) (CommandSpec, bool) {
+	if command == nil {
+		return CommandSpec{}, false
+	}
+	return catalog.Lookup(CommandID(command.Annotations[commandIDAnnotation]))
 }
 
 // newHelpCommand builds the help command that resolves a command path below root.
@@ -50,48 +65,86 @@ func newHelpCommand(root *cobra.Command) *cobra.Command {
 
 // renderCommandHelp renders the catalog sections of a command spec.
 func renderCommandHelp(command *cobra.Command, catalog *Catalog) string {
-	if command == nil {
-		return ""
-	}
-	spec, found := catalog.Lookup(CommandID(command.Annotations[commandIDAnnotation]))
+	spec, found := lookupCommandSpec(command, catalog)
 	if !found {
 		return ""
 	}
 
 	var builder strings.Builder
 	fmt.Fprintf(&builder, "%s - %s\n", command.CommandPath(), spec.Summary)
-
-	writeHelpSection(&builder, "Summary", []string{spec.Summary})
-	writeHelpSection(&builder, "Usage", []string{spec.Usage})
-	writeHelpSection(&builder, "When to use", []string{spec.Description})
-	writeHelpSection(&builder, "Output", renderOutputLines(spec))
-	writeHelpSection(&builder, "Effects", renderEffectLines(spec.Effects))
-	writeHelpSection(&builder, "Flags", renderFlagLines(spec.Flags))
-	writeHelpSection(&builder, "Examples", spec.Examples)
-	writeHelpSection(&builder, "Exit codes", renderExitCodeLines(spec.ExitCodes))
-	writeHelpSection(&builder, "See also", renderSeeAlsoLines(command))
-
+	for _, section := range newHelpSections(command, spec) {
+		writeHelpSection(&builder, section)
+	}
 	return builder.String()
 }
 
+// newHelpSections returns the catalog sections of a command spec in display order.
+func newHelpSections(command *cobra.Command, spec CommandSpec) []helpSection {
+	return []helpSection{
+		{title: "Summary", lines: []string{spec.Summary}},
+		{title: "Usage", lines: []string{spec.Usage}},
+		{title: "When to use", lines: []string{spec.Description}},
+		{title: "Output", lines: newOutputLines(spec)},
+		{title: "Effects", lines: newHelpLines(spec.Effects, newEffectLine)},
+		{title: "Flags", lines: newHelpLines(spec.Flags, newFlagLine)},
+		{title: "Examples", lines: spec.Examples},
+		{title: "Exit codes", lines: newHelpLines(spec.ExitCodes, newExitCodeLine)},
+		{title: "See also", lines: newSeeAlsoLines(command)},
+	}
+}
+
 // writeHelpSection appends a titled section with two-space indented lines.
-func writeHelpSection(builder *strings.Builder, title string, lines []string) {
+func writeHelpSection(builder *strings.Builder, section helpSection) {
 	builder.WriteString("\n")
-	builder.WriteString(title)
+	builder.WriteString(section.title)
 	builder.WriteString(":\n")
-	if len(lines) == 0 {
+	if len(section.lines) == 0 {
 		builder.WriteString("  (none)\n")
 		return
 	}
-	for _, line := range lines {
+	for _, line := range section.lines {
 		builder.WriteString("  ")
 		builder.WriteString(line)
 		builder.WriteString("\n")
 	}
 }
 
-// renderOutputLines describes the schema and kind of the command output.
-func renderOutputLines(spec CommandSpec) []string {
+// newHelpLines renders one help line per item.
+func newHelpLines[T any](items []T, render func(T) string) []string {
+	lines := make([]string, 0, len(items))
+	for _, item := range items {
+		lines = append(lines, render(item))
+	}
+	return lines
+}
+
+// newEffectLine renders one effect name.
+func newEffectLine(effect Effect) string {
+	return string(effect)
+}
+
+// newFlagLine renders one flag with its value type, requirement, and description.
+func newFlagLine(flag FlagSpec) string {
+	line := "--" + flag.Name
+	if flag.Type != "" {
+		line += " " + flag.Type
+	}
+	if flag.Required {
+		line += " (required)"
+	}
+	if flag.Description != "" {
+		line += "\t" + flag.Description
+	}
+	return line
+}
+
+// newExitCodeLine renders one exit status with its meaning.
+func newExitCodeLine(exitCode ExitCodeSpec) string {
+	return fmt.Sprintf("%d\t%s", exitCode.Code, exitCode.Meaning)
+}
+
+// newOutputLines describes the schema and kind of the command output.
+func newOutputLines(spec CommandSpec) []string {
 	lines := []string{"schema: " + spec.OutputSchema}
 	if spec.OutputKind != "" {
 		lines = append(lines, "kind: "+string(spec.OutputKind))
@@ -99,45 +152,8 @@ func renderOutputLines(spec CommandSpec) []string {
 	return lines
 }
 
-// renderEffectLines lists command effects.
-func renderEffectLines(effects []Effect) []string {
-	lines := make([]string, 0, len(effects))
-	for _, effect := range effects {
-		lines = append(lines, string(effect))
-	}
-	return lines
-}
-
-// renderFlagLines lists flags with their value type and description.
-func renderFlagLines(flags []FlagSpec) []string {
-	lines := make([]string, 0, len(flags))
-	for _, flag := range flags {
-		line := "--" + flag.Name
-		if flag.Type != "" {
-			line += " " + flag.Type
-		}
-		if flag.Required {
-			line += " (required)"
-		}
-		if flag.Description != "" {
-			line += "\t" + flag.Description
-		}
-		lines = append(lines, line)
-	}
-	return lines
-}
-
-// renderExitCodeLines lists exit statuses with their meaning.
-func renderExitCodeLines(exitCodes []ExitCodeSpec) []string {
-	lines := make([]string, 0, len(exitCodes))
-	for _, exitCode := range exitCodes {
-		lines = append(lines, fmt.Sprintf("%d\t%s", exitCode.Code, exitCode.Meaning))
-	}
-	return lines
-}
-
-// renderSeeAlsoLines lists visible sibling commands.
-func renderSeeAlsoLines(command *cobra.Command) []string {
+// newSeeAlsoLines lists visible sibling commands.
+func newSeeAlsoLines(command *cobra.Command) []string {
 	parent := command.Parent()
 	if parent == nil {
 		return nil
@@ -155,5 +171,5 @@ func renderSeeAlsoLines(command *cobra.Command) []string {
 // newInvalidHelpTopicError reports a help path that does not resolve to a command.
 func newInvalidHelpTopicError(args []string) error {
 	message := "unknown help topic: " + strings.Join(args, " ")
-	return newCommandError("invalid_arguments", message, fmt.Errorf("%s", message), "write help error")
+	return newCommandError("invalid_arguments", message, errors.New(message), "write help error")
 }

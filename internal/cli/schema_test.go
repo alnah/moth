@@ -17,25 +17,29 @@ type schemaTestDocument struct {
 	Commands      []json.RawMessage `json:"commands"`
 }
 
+type schemaTestFlag struct {
+	Name        string `json:"name"`
+	Type        string `json:"type"`
+	Required    bool   `json:"required"`
+	Description string `json:"description"`
+}
+
+type schemaTestExitCode struct {
+	Code    int    `json:"code"`
+	Meaning string `json:"meaning"`
+}
+
 type schemaTestCommand struct {
-	ID           string          `json:"id"`
-	Path         []string        `json:"path"`
-	Description  string          `json:"description"`
-	Usage        string          `json:"usage"`
-	Effects      []string        `json:"effects"`
-	InputSchema  json.RawMessage `json:"input_schema"`
-	OutputSchema string          `json:"output_schema"`
-	Flags        []struct {
-		Name        string `json:"name"`
-		Type        string `json:"type"`
-		Required    bool   `json:"required"`
-		Description string `json:"description"`
-	} `json:"flags"`
-	ExitCodes []struct {
-		Code    int    `json:"code"`
-		Meaning string `json:"meaning"`
-	} `json:"exit_codes"`
-	Examples []string `json:"examples"`
+	ID           string               `json:"id"`
+	Path         []string             `json:"path"`
+	Description  string               `json:"description"`
+	Usage        string               `json:"usage"`
+	Effects      []string             `json:"effects"`
+	InputSchema  json.RawMessage      `json:"input_schema"`
+	OutputSchema string               `json:"output_schema"`
+	Flags        []schemaTestFlag     `json:"flags"`
+	ExitCodes    []schemaTestExitCode `json:"exit_codes"`
+	Examples     []string             `json:"examples"`
 }
 
 type schemaTestFixture struct {
@@ -172,7 +176,14 @@ func TestSchemaDocumentHasStableFields(t *testing.T) {
 	if len(document.Commands) != 1 {
 		t.Fatalf("schema commands = %d, want 1", len(document.Commands))
 	}
-	fields := schemaTestCommandMap(t, document.Commands[0])
+	assertSchemaCommandFields(t, document.Commands[0])
+	assertSchemaCommandMatchesSpec(t, document.Commands[0], spec)
+}
+
+func assertSchemaCommandFields(t *testing.T, raw json.RawMessage) {
+	t.Helper()
+
+	fields := schemaTestCommandMap(t, raw)
 	for _, field := range []string{
 		"id",
 		"path",
@@ -186,12 +197,16 @@ func TestSchemaDocumentHasStableFields(t *testing.T) {
 		"examples",
 	} {
 		if _, found := fields[field]; !found {
-			t.Errorf("schema command missing field %q: %s", field, document.Commands[0])
+			t.Errorf("schema command missing field %q: %s", field, raw)
 		}
 	}
+}
+
+func assertSchemaCommandMatchesSpec(t *testing.T, raw json.RawMessage, spec CommandSpec) {
+	t.Helper()
 
 	var command schemaTestCommand
-	if err := json.Unmarshal(document.Commands[0], &command); err != nil {
+	if err := json.Unmarshal(raw, &command); err != nil {
 		t.Fatalf("decode schema command: %v", err)
 	}
 	if command.ID != string(spec.ID) {
@@ -218,32 +233,41 @@ func TestSchemaDocumentHasStableFields(t *testing.T) {
 	if command.OutputSchema != spec.OutputSchema {
 		t.Errorf("schema command output_schema = %q, want %q", command.OutputSchema, spec.OutputSchema)
 	}
-
-	if len(command.Flags) != len(spec.Flags) {
-		t.Fatalf("schema command flags = %d, want %d", len(command.Flags), len(spec.Flags))
-	}
-	for index, flag := range command.Flags {
-		want := spec.Flags[index]
-		if flag.Name != want.Name ||
-			flag.Type != want.Type ||
-			flag.Required != want.Required ||
-			flag.Description != want.Description {
-			t.Errorf("schema command flag %d = %+v, want %+v", index, flag, want)
-		}
-	}
-
-	if len(command.ExitCodes) != len(spec.ExitCodes) {
-		t.Fatalf("schema command exit codes = %d, want %d", len(command.ExitCodes), len(spec.ExitCodes))
-	}
-	for index, exitCode := range command.ExitCodes {
-		want := spec.ExitCodes[index]
-		if exitCode.Code != want.Code || exitCode.Meaning != want.Meaning {
-			t.Errorf("schema command exit code %d = %+v, want %+v", index, exitCode, want)
-		}
-	}
-
+	assertSchemaFlags(t, command.Flags, spec.Flags)
+	assertSchemaExitCodes(t, command.ExitCodes, spec.ExitCodes)
 	if !slices.Equal(command.Examples, spec.Examples) {
 		t.Errorf("schema command examples = %v, want %v", command.Examples, spec.Examples)
+	}
+}
+
+func assertSchemaFlags(t *testing.T, got []schemaTestFlag, want []FlagSpec) {
+	t.Helper()
+
+	if len(got) != len(want) {
+		t.Fatalf("schema command flags = %d, want %d", len(got), len(want))
+	}
+	for index, flag := range got {
+		expected := want[index]
+		if flag.Name != expected.Name ||
+			flag.Type != expected.Type ||
+			flag.Required != expected.Required ||
+			flag.Description != expected.Description {
+			t.Errorf("schema command flag %d = %+v, want %+v", index, flag, expected)
+		}
+	}
+}
+
+func assertSchemaExitCodes(t *testing.T, got []schemaTestExitCode, want []ExitCodeSpec) {
+	t.Helper()
+
+	if len(got) != len(want) {
+		t.Fatalf("schema command exit codes = %d, want %d", len(got), len(want))
+	}
+	for index, exitCode := range got {
+		expected := want[index]
+		if exitCode.Code != expected.Code || exitCode.Meaning != expected.Meaning {
+			t.Errorf("schema command exit code %d = %+v, want %+v", index, exitCode, expected)
+		}
 	}
 }
 

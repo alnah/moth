@@ -2,6 +2,7 @@ package cli
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 
 	"github.com/spf13/cobra"
@@ -72,48 +73,71 @@ func newSchemaCommand(catalog *Catalog) *cobra.Command {
 
 // newSchemaDocument builds the schema document for all specs or for one selected ID.
 func newSchemaDocument(catalog *Catalog, ids []string) (schemaDocument, error) {
-	document := schemaDocument{
+	commands, err := newSchemaCommands(catalog, ids)
+	if err != nil {
+		return schemaDocument{}, err
+	}
+	return schemaDocument{
 		Type:          "cli_schema",
 		SchemaVersion: cliSchemaVersion,
-		Commands:      []schemaCommand{},
-	}
+		Commands:      commands,
+	}, nil
+}
 
+// newSchemaCommands builds the schema commands for all specs or for one selected ID.
+func newSchemaCommands(catalog *Catalog, ids []string) ([]schemaCommand, error) {
 	switch len(ids) {
 	case 0:
-		for _, spec := range catalog.List() {
-			document.Commands = append(document.Commands, newSchemaCommandSpec(spec))
-		}
+		return newSchemaCatalogCommands(catalog), nil
 	case 1:
 		spec, found := catalog.Lookup(CommandID(ids[0]))
 		if !found {
-			return schemaDocument{}, newSchemaSelectionError("unknown command ID: " + ids[0])
+			return nil, newSchemaSelectionError("unknown command ID: " + ids[0])
 		}
-		document.Commands = append(document.Commands, newSchemaCommandSpec(spec))
+		return []schemaCommand{newSchemaCommandSpec(spec)}, nil
 	default:
-		return schemaDocument{}, newSchemaSelectionError("schema accepts at most one command ID")
+		return nil, newSchemaSelectionError("schema accepts at most one command ID")
 	}
+}
 
-	return document, nil
+// newSchemaCatalogCommands converts every catalog spec in ascending command ID order.
+// Catalog.List returns specs sorted by ID, so the JSON document order is stable.
+func newSchemaCatalogCommands(catalog *Catalog) []schemaCommand {
+	specs := catalog.List()
+	commands := make([]schemaCommand, 0, len(specs))
+	for _, spec := range specs {
+		commands = append(commands, newSchemaCommandSpec(spec))
+	}
+	return commands
 }
 
 // newSchemaCommandSpec converts a catalog spec to its stable JSON representation.
 func newSchemaCommandSpec(spec CommandSpec) schemaCommand {
-	inputSchema := spec.InputSchema
-	if inputSchema == nil {
-		inputSchema = json.RawMessage(`{}`)
-	}
 	return schemaCommand{
 		ID:           spec.ID,
-		Path:         append([]string{}, spec.Path...),
+		Path:         cloneSlice(spec.Path),
 		Description:  spec.Summary,
 		Usage:        spec.Usage,
-		Effects:      append([]Effect{}, spec.Effects...),
-		InputSchema:  inputSchema,
+		Effects:      cloneSlice(spec.Effects),
+		InputSchema:  newSchemaInput(spec.InputSchema),
 		OutputSchema: spec.OutputSchema,
 		Flags:        newSchemaFlags(spec.Flags),
 		ExitCodes:    newSchemaExitCodes(spec.ExitCodes),
-		Examples:     append([]string{}, spec.Examples...),
+		Examples:     cloneSlice(spec.Examples),
 	}
+}
+
+// newSchemaInput normalizes a missing input schema to an empty JSON object.
+func newSchemaInput(inputSchema json.RawMessage) json.RawMessage {
+	if inputSchema == nil {
+		return json.RawMessage(`{}`)
+	}
+	return inputSchema
+}
+
+// cloneSlice returns a non-nil copy of items, so JSON arrays stay arrays.
+func cloneSlice[T any](items []T) []T {
+	return append(make([]T, 0, len(items)), items...)
 }
 
 // newSchemaFlags converts catalog flags to stable JSON flags.
@@ -136,5 +160,5 @@ func newSchemaExitCodes(exitCodes []ExitCodeSpec) []schemaExitCode {
 
 // newSchemaSelectionError reports an invalid schema command ID selection.
 func newSchemaSelectionError(message string) error {
-	return newCommandError("invalid_arguments", message, fmt.Errorf("%s", message), "write schema error")
+	return newCommandError("invalid_arguments", message, errors.New(message), "write schema error")
 }
