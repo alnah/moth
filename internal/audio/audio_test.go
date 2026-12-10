@@ -423,6 +423,7 @@ func assertTemporaryPath(t *testing.T, tempDir string, path string) {
 func assertFileContent(t *testing.T, path string, want []byte) {
 	t.Helper()
 
+	//nolint:gosec // Test helper reads fixtures created under t.TempDir.
 	got, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatalf("read file %q: %v", path, err)
