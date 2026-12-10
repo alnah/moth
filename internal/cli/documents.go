@@ -181,14 +181,13 @@ func podcastAudioPack(file podcast.AudioFile) content.Pack {
 }
 
 func podcastTranscriptPack(document podcast.TranscriptDocument) content.Pack {
-	warnings := document.Warnings
-	if warnings == nil {
-		warnings = []content.Warning{}
-	}
 	pack := content.Pack{
 		Type:     content.TypeContentPack,
 		Items:    []content.Item{},
-		Warnings: warnings,
+		Warnings: document.Warnings,
+	}
+	if pack.Warnings == nil {
+		pack.Warnings = []content.Warning{}
 	}
 	if document.URL == "" {
 		return pack

@@ -60,40 +60,33 @@ func addPodcastTranscriptCommand(
 	podcastCmd.AddCommand(cmd)
 }
 
+// podcastTranscriptFormatTypes maps --format values to transcript MIME types.
+var podcastTranscriptFormatTypes = map[string]string{
+	"vtt":  "text/vtt",
+	"srt":  "application/srt",
+	"text": "text/plain",
+	"json": "application/json",
+}
+
 // resolvePodcastTranscriptType maps a short format to its MIME type and rejects
 // conflicting --type and --format values before any network work.
 func resolvePodcastTranscriptType(rawType string, rawFormat string) (string, error) {
 	transcriptType := strings.TrimSpace(rawType)
-	formatType := podcastTranscriptFormatType(rawFormat)
-	if formatType == "" && strings.TrimSpace(rawFormat) != "" {
+	formatType, knownFormat := podcastTranscriptFormatTypes[strings.ToLower(strings.TrimSpace(rawFormat))]
+	if !knownFormat {
+		if strings.TrimSpace(rawFormat) == "" {
+			return transcriptType, nil
+		}
 		return "", newInvalidArgumentsError(fmt.Errorf(
 			"invalid transcript format %q: want vtt, srt, text, or json",
 			rawFormat,
 		))
 	}
-	if formatType != "" && transcriptType != "" && !strings.EqualFold(transcriptType, formatType) {
+	if transcriptType != "" && !strings.EqualFold(transcriptType, formatType) {
 		return "", newInvalidArgumentsError(errors.New(
 			"podcast transcript accepts matching --type and --format values",
 		))
 	}
-	if formatType != "" {
-		return formatType, nil
-	}
 
-	return transcriptType, nil
-}
-
-func podcastTranscriptFormatType(raw string) string {
-	switch strings.ToLower(strings.TrimSpace(raw)) {
-	case "vtt":
-		return "text/vtt"
-	case "srt":
-		return "application/srt"
-	case "text":
-		return "text/plain"
-	case "json":
-		return "application/json"
-	default:
-		return ""
-	}
+	return formatType, nil
 }
