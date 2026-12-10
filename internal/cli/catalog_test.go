@@ -37,7 +37,7 @@ func TestCommandEffectsAndOutputKinds(t *testing.T) {
 }
 
 func TestCatalogRegisterAcceptsValidSpec(t *testing.T) {
-	var catalog *Catalog = NewCatalog()
+	catalog := NewCatalog()
 	spec := newCatalogTestSpec("web.search")
 
 	if err := catalog.Register(spec); err != nil {
