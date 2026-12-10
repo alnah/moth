@@ -20,10 +20,10 @@ based on authentic documents.
 Moth is v0 software. Commands and JSON structures may change before a stable
 release.
 
-Moth is not affiliated with Brave, YouTube, Google, Podcast Index, OpenAI,
-Chrome, Chromium, yt-dlp, FFmpeg, Poppler, OCRmyPDF, Tesseract, or any content
-provider. Provider APIs, websites, and downloaded content keep their own terms
-and rights.
+Moth is not affiliated with Brave, YouTube, Google, Podcast Index, AssemblyAI,
+OpenAI, Chrome, Chromium, yt-dlp, FFmpeg, Poppler, OCRmyPDF, Tesseract, or any
+content provider. Provider APIs, websites, and downloaded content keep their
+own terms and rights.
 
 ## What it does
 
@@ -33,10 +33,11 @@ and rights.
   rendering and a local visible-text fallback.
 - Searches YouTube, fetches YouTube metadata, downloads subtitles, and extracts
   audio through `yt-dlp`.
-- Searches podcasts through Podcast Index, lists episodes, and downloads episode
-  audio from RSS/Atom/JSON feeds.
+- Searches podcasts through Podcast Index, lists episodes with published
+  transcripts, downloads episode audio, and reads episode transcripts.
 - Extracts PDF text with optional OCR fallback.
-- Transcribes local audio files through OpenAI transcription.
+- Transcribes local audio files and podcast episodes through AssemblyAI (the
+  default provider) or OpenAI, with optional diarization and speaker names.
 - Starts and controls a persistent Chrome/Chromium browser.
 - Captures browser screenshots, PDFs, downloads, response metadata,
   accessibility trees, and manual challenge state.
@@ -144,6 +145,14 @@ Fetch YouTube metadata:
 YOUTUBE_API_KEY=... moth youtube metadata VIDEO_ID --pretty
 ```
 
+Transcribe a local file and inspect provider capabilities:
+
+```sh
+ASSEMBLYAI_API_KEY=... moth transcribe talk.mp3 --provider assemblyai --diarization
+OPENAI_API_KEY=... moth transcribe talk.mp3 --provider openai
+moth transcribe --capabilities --provider openai --pretty
+```
+
 Start a persistent browser and open a page:
 
 ```sh
@@ -154,6 +163,65 @@ moth browser stop --local
 moth browser prune --pretty
 moth browser reap --all --pretty
 ```
+
+## Transcription
+
+`moth transcribe` and `moth podcast transcribe` share one provider contract.
+AssemblyAI is the default provider. Select a provider explicitly when needed:
+
+```sh
+ASSEMBLYAI_API_KEY=... moth transcribe talk.mp3 --provider assemblyai
+OPENAI_API_KEY=... moth transcribe talk.mp3 --provider openai
+moth podcast transcribe FEED_URL EPISODE_GUID --provider assemblyai --diarization
+```
+
+There is no fallback between providers. Without ASSEMBLYAI_API_KEY, the
+AssemblyAI provider returns an explicit error before reaching the API
+(`assemblyai transcription: api key is required`). It never switches to
+OpenAI. Without OPENAI_API_KEY, `--provider openai` fails the same way.
+
+Provider and feature flags:
+
+| Flag | Meaning |
+| --- | --- |
+| `--provider assemblyai` | Use AssemblyAI. This is the default. |
+| `--provider openai` | Use OpenAI transcription. |
+| `--language CODE` | Language hint passed to the provider. |
+| `--model NAME` | Override the provider default model. |
+| `--diarization` | Label transcript segments with speaker identifiers. |
+| `--speaker-name NAME` | Known speaker name. Repeat for several names. |
+| `--capabilities` | Print the provider feature matrix. No credentials or audio needed. |
+| `--response-format FORMAT` | OpenAI only. Example: `verbose_json`. |
+| `--timestamp-granularity VALUE` | OpenAI only. Requires `--model whisper-1 --response-format verbose_json`. |
+
+AssemblyAI supports diarization and speaker identification. OpenAI supports
+neither: `--diarization` or `--speaker-name` with `--provider openai` returns an
+unsupported-features error before any provider call. OpenAI-only options with
+`--provider assemblyai` return an invalid-arguments error before audio work.
+
+Before any provider upload, Moth probes the source with `ffprobe` and downmixes
+multichannel audio to mono with `ffmpeg -ac 1`. The source file stays untouched.
+Generated mono audio is written owner-only (`0600`) and removed after
+transcription, including on failure. Podcast transcription also downloads the
+episode into an owner-only temporary file (`0600`) and removes it afterwards.
+
+Podcast transcripts:
+
+```sh
+moth podcast episodes FEED_ID --pretty
+moth podcast transcript FEED_ID EPISODE_GUID --format srt --language fr
+```
+
+`moth podcast episodes` exposes published transcripts under
+`metadata.transcripts` with URL, type, and language. `moth podcast transcript`
+downloads one transcript and converts it to plain text. `--type` filters by MIME
+type, and `--format vtt|srt|text|json` selects the matching MIME type; output
+text does not keep subtitle timestamps. When no transcript matches, the result
+carries the `no_transcript_found` warning.
+
+Podcast Index transcripts, including SRT subtitles, may be generated
+automatically by the publisher or an ASR service. They are not necessarily
+human-reviewed references.
 
 ## Output
 
@@ -205,7 +273,8 @@ config file.
 | `YOUTUBE_API_KEY` | `moth youtube search`, `moth youtube metadata` |
 | `PODCASTINDEX_API_KEY` | `moth podcast search`, `moth podcast episodes` |
 | `PODCASTINDEX_API_SECRET` | `moth podcast search`, `moth podcast episodes` |
-| `OPENAI_API_KEY` | `moth transcribe` |
+| `ASSEMBLYAI_API_KEY` | `moth transcribe`, `moth podcast transcribe` with the default provider |
+| `OPENAI_API_KEY` | `moth transcribe`, `moth podcast transcribe` with `--provider openai` |
 
 ## Extraction and browser settings
 
@@ -262,7 +331,7 @@ available.
 | Python 3 + Trafilatura | `moth fetch --text` through Trafilatura |
 | Chrome/Chromium | browser commands, browser-backed fetch |
 | `yt-dlp` | YouTube metadata, subtitles, audio extraction |
-| `ffmpeg` | media conversion when needed by acquisition workflows |
+| `ffmpeg` | media conversion, including mono downmix for transcription |
 | `ffprobe` | media metadata probing |
 | `pdftotext` | PDF text extraction |
 | `ocrmypdf` | PDF OCR fallback |
@@ -323,10 +392,12 @@ enabled.
 | `moth youtube subtitles <url-or-id>` | Download YouTube subtitles. |
 | `moth youtube audio <url-or-id>` | Extract YouTube audio. |
 | `moth podcast search <query>` | Search Podcast Index. |
-| `moth podcast episodes <feed-id>` | List Podcast Index episodes. |
+| `moth podcast episodes <feed-id>` | List Podcast Index episodes, with `metadata.transcripts` when published. |
 | `moth podcast audio <feed-url> <episode-guid>` | Download one podcast episode enclosure. |
+| `moth podcast transcribe <feed-url> <episode-guid>` | Download and transcribe one podcast episode. |
+| `moth podcast transcript <feed-id> <episode-guid>` | Read one published episode transcript as plain text. |
 | `moth pdf2txt <file-or-url>` | Extract text from a PDF. |
-| `moth transcribe <file>` | Transcribe one local audio file. |
+| `moth transcribe <file>` | Transcribe one local audio file through AssemblyAI or OpenAI. |
 | `moth browser start`, `open`, `pages`, `stop` | Run persistent browser operations. |
 | `moth browser prune`, `reap` | Remove dead browser state and stale owned browsers. |
 | `moth tools doctor` | Inspect external tools. |
@@ -359,6 +430,37 @@ no CI job is required.
 Limits: short fables, synthetic HTML chrome, references closely aligned with
 the fable bodies, saturated token F1, and no long real-world pages. Treat the
 scores as a smoke check, not a general web extraction ranking.
+
+### Transcription
+
+The transcription benchmark compares AssemblyAI with OpenAI on three French
+podcast episodes from one show. References are publisher SRT subtitles, and the
+manifest lives under `testdata/benchmark/transcription`:
+
+```sh
+go build -o /tmp/moth-transcription ./cmd/moth
+python3 scripts/benchmark_transcription.py \
+  --manifest testdata/benchmark/transcription/manifest.json \
+  --binary /tmp/moth-transcription
+```
+
+The script downloads the references before any provider call, computes word
+error rate (WER) on normalized words, and measures end-to-end latency. It needs
+network access and both provider keys. It never reads, writes, or prints
+credentials, and no CI job calls these paid APIs.
+
+| Provider | WER mean | WER p50 | WER p95 | Latency p50 | Latency p95 |
+| --- | --- | --- | --- | --- | --- |
+| AssemblyAI with diarization | 0.0573 | 0.0585 | 0.0800 | 14.2 s | 17.2 s |
+| OpenAI | 0.0983 | 0.0984 | 0.1481 | 12.4 s | 12.5 s |
+
+Limits: only three episodes from one show, feed, and studio; reference SRT
+subtitles may be generated automatically and are not human-certified ground
+truth; three samples per provider, so p95 is the observed maximum; latency is
+end-to-end and not decomposed; a single machine and run; OpenAI ran without
+diarization, so the WER comparison does not cover speaker labels; WER depends on
+normalization choices. Detailed notes live in the private local report
+`docs/_phase4-transcription.md`.
 
 ## Third-party notices
 
