@@ -29,7 +29,8 @@ and rights.
 
 - Returns JSON by default.
 - Searches web, image, and video results through Brave Search.
-- Fetches one URL and can extract text, with optional browser rendering.
+- Fetches one URL and extracts text with Trafilatura, with optional browser
+  rendering and a local visible-text fallback.
 - Searches YouTube, fetches YouTube metadata, downloads subtitles, and extracts
   audio through `yt-dlp`.
 - Searches podcasts through Podcast Index, lists episodes, and downloads episode
@@ -57,6 +58,44 @@ Tagged releases publish archives and checksums on GitHub Releases.
 https://github.com/alnah/moth/releases
 ```
 
+### Python and Trafilatura
+
+Text extraction through Trafilatura needs Python 3 and the `trafilatura`
+package. Moth does not install Python automatically.
+
+Unix:
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install trafilatura==2.4.0
+export MOTH_TRAFILATURA_PYTHON="$PWD/.venv/bin/python"
+```
+
+Windows PowerShell:
+
+```powershell
+py -3 -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install trafilatura==2.4.0
+$env:MOTH_TRAFILATURA_PYTHON = "$PWD\.venv\Scripts\python.exe"
+```
+
+Interpreter resolution order:
+
+1. `MOTH_TRAFILATURA_PYTHON`
+2. Moth virtual environment:
+   - Unix: `$XDG_DATA_HOME/moth/venv/bin/python`, otherwise
+     `~/.local/share/moth/venv/bin/python`
+   - Windows: `%LOCALAPPDATA%\moth\venv\Scripts\python.exe`
+3. `python3` from `PATH`, then `python` from `PATH`
+
+`MOTH_TRAFILATURA_PYTHON` is a path setting, not a credential. The value is
+never logged. If Python or Trafilatura is unavailable, automatic extraction
+falls back to visible HTML text.
+
 ## Quick start
 
 Print the installed version:
@@ -76,6 +115,22 @@ Fetch and extract one URL:
 ```sh
 moth fetch https://example.com --text --pretty
 ```
+
+Select the extractor explicitly:
+
+```sh
+moth fetch https://example.com --text --extractor auto --pretty
+moth fetch https://example.com --text --extractor trafilatura --pretty
+moth fetch https://example.com --text --extractor visible --pretty
+```
+
+Modes:
+
+- `auto` tries Trafilatura, then silently falls back to visible HTML text when
+  Python, Trafilatura, or extraction output is unavailable.
+- `trafilatura` uses Trafilatura only and returns the extraction error instead
+  of falling back.
+- `visible` uses local visible HTML text only and never starts Python.
 
 Search the web:
 
@@ -152,6 +207,18 @@ config file.
 | `PODCASTINDEX_API_SECRET` | `moth podcast search`, `moth podcast episodes` |
 | `OPENAI_API_KEY` | `moth transcribe` |
 
+## Extraction and browser settings
+
+These settings are paths or modes. They are not credentials.
+
+| Environment variable | Used by | Meaning |
+| --- | --- | --- |
+| `MOTH_TRAFILATURA_PYTHON` | `moth fetch --text` | Explicit Python interpreter path for Trafilatura. Takes precedence over the Moth venv and `PATH`. |
+| `ROD_BROWSER_BIN` | host-mode browser commands | Explicit host browser executable path. Container mode does not use it. |
+
+`MOTH_TRAFILATURA_PYTHON` and `ROD_BROWSER_BIN` stay optional. Secrets remain
+limited to the credentials table above.
+
 ## Config
 
 Moth loads a config file only when `--config PATH` is passed. The config file is
@@ -192,6 +259,7 @@ available.
 
 | Tool | Used by |
 | --- | --- |
+| Python 3 + Trafilatura | `moth fetch --text` through Trafilatura |
 | Chrome/Chromium | browser commands, browser-backed fetch |
 | `yt-dlp` | YouTube metadata, subtitles, audio extraction |
 | `ffmpeg` | media conversion when needed by acquisition workflows |
@@ -199,6 +267,10 @@ available.
 | `pdftotext` | PDF text extraction |
 | `ocrmypdf` | PDF OCR fallback |
 | `tesseract` | OCR engine used by `ocrmypdf` |
+
+Run `moth tools doctor --pretty` to inspect Python resolution, the Trafilatura
+version, and the module status. Doctor reports `missing` when Python or the
+Trafilatura module is unavailable.
 
 Container isolation is the default for browser commands. Build the browser and
 egress proxy images first:
@@ -245,7 +317,7 @@ enabled.
 | `moth search web <query>` | Search web pages. |
 | `moth search images <query>` | Search images. |
 | `moth search videos <query>` | Search videos. |
-| `moth fetch <url>` | Fetch one URL. |
+| `moth fetch <url>` | Fetch one URL. `--text` extracts text and `--extractor` selects auto, trafilatura, or visible. |
 | `moth youtube search <query>` | Search YouTube videos. |
 | `moth youtube metadata <video-id>` | Fetch YouTube video metadata. |
 | `moth youtube subtitles <url-or-id>` | Download YouTube subtitles. |
@@ -267,6 +339,26 @@ moth --help
 moth fetch --help
 moth browser --help
 ```
+
+## Benchmark
+
+The local benchmark compares Trafilatura with Readability on 20 public-domain
+Aesop fables from Project Gutenberg eBook #11339. Snapshots, references, and
+the manifest live under `testdata/benchmark/trafilatura`.
+
+```sh
+/tmp/moth-trafilatura-venv/bin/python scripts/benchmark_trafilatura.py \
+  --manifest testdata/benchmark/trafilatura/manifest.json \
+  --runs 3
+```
+
+Add `--json PATH` for stable machine-readable output. The benchmark reads only
+local files and performs no network requests. It is a local maintenance tool;
+no CI job is required.
+
+Limits: short fables, synthetic HTML chrome, references closely aligned with
+the fable bodies, saturated token F1, and no long real-world pages. Treat the
+scores as a smoke check, not a general web extraction ranking.
 
 ## Third-party notices
 
