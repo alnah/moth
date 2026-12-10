@@ -241,8 +241,8 @@ func TestAssemblyAIHandlesTooManyRequests(t *testing.T) {
 		if got := sleeper.slept(); !slices.Equal(got, []time.Duration{time.Second}) {
 			t.Fatalf("retry delays = %v, want [1s] from Retry-After", got)
 		}
-		if got := len(recorder.matching(http.MethodPost, assemblyAISubmitPath)); got != 1 {
-			t.Fatalf("recorded successful submits = %d, want 1", got)
+		if got := len(recorder.matching(http.MethodPost, assemblyAISubmitPath)); got != 2 {
+			t.Fatalf("recorded submit attempts = %d, want 2 (rate limited then successful)", got)
 		}
 		if result.Text != "bonjour" {
 			t.Fatalf("result text = %q, want %q", result.Text, "bonjour")
