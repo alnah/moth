@@ -15,7 +15,7 @@ type Transcriber interface {
 }
 
 // Features lists the optional transcription add-ons requested by the caller.
-// A provider may ignore a feature its Capabilities do not report.
+// Router.Transcribe rejects a request asking for a feature the provider does not report.
 type Features struct {
 	// Diarization labels segments with distinct speaker identifiers.
 	Diarization bool
@@ -39,7 +39,7 @@ type Request struct {
 	// Language is an optional language hint passed through to the provider.
 	Language string
 
-	// Provider selects the backend. Router.Transcribe requires it.
+	// Provider selects the backend. An empty provider selects AssemblyAI.
 	Provider Provider
 
 	// Model overrides the provider default model when non-empty.
