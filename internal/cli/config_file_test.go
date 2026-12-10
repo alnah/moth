@@ -26,8 +26,8 @@ func TestConfigMaxResultsAppliesToSearchCommands(t *testing.T) {
 		assert func(*testing.T, *commandHarness)
 	}{
 		{
-			name: "search web",
-			args: []string{"--config", configPath, "search", "web", "moth"},
+			name: "web search",
+			args: []string{"--config", configPath, "web", "search", "moth"},
 			assert: func(t *testing.T, harness *commandHarness) {
 				t.Helper()
 				if harness.webSearch.options.Count != 13 {
@@ -90,7 +90,7 @@ func TestConfigMaxBytesAppliesToBoundedAcquisitionCommands(t *testing.T) {
 	}{
 		{
 			name: "fetch",
-			args: []string{"--config", configPath, "fetch", "https://example.test"},
+			args: []string{"--config", configPath, "web", "fetch", "https://example.test"},
 			assert: func(t *testing.T, harness *commandHarness) {
 				t.Helper()
 				want := webfetch.Request{
@@ -115,7 +115,7 @@ func TestConfigMaxBytesAppliesToBoundedAcquisitionCommands(t *testing.T) {
 		},
 		{
 			name: "pdf2txt",
-			args: []string{"--config", configPath, "pdf2txt", "paper.pdf"},
+			args: []string{"--config", configPath, "pdf", "extract-text", "paper.pdf"},
 			assert: func(t *testing.T, harness *commandHarness) {
 				t.Helper()
 				want := pdf2txt.Options{MaxTextBytes: 8192}
@@ -166,7 +166,7 @@ func TestConfigTimeoutCreatesCommandContextDeadline(t *testing.T) {
 	harness := newCommandHarness()
 	started := time.Now()
 
-	stdout, stderr, err := harness.execute("--config", configPath, "search", "web", "moth")
+	stdout, stderr, err := harness.execute("--config", configPath, "web", "search", "moth")
 	if err != nil {
 		t.Fatalf("execute search command: %v\nstderr: %s", err, stderr)
 	}
@@ -184,7 +184,7 @@ func TestConfigFlagPrecedence(t *testing.T) {
 		{
 			name:   "max results flag overrides config",
 			config: `{"limits": {"max_results": 13}}`,
-			args:   []string{"--max-results", "5", "search", "web", "moth"},
+			args:   []string{"--max-results", "5", "web", "search", "moth"},
 			assert: func(t *testing.T, harness *commandHarness, _ time.Time) {
 				t.Helper()
 				if harness.webSearch.options.Count != 5 {
@@ -195,7 +195,7 @@ func TestConfigFlagPrecedence(t *testing.T) {
 		{
 			name:   "max bytes flag overrides config",
 			config: `{"limits": {"max_bytes": 8192}}`,
-			args:   []string{"--max-bytes", "1024", "fetch", "https://example.test"},
+			args:   []string{"--max-bytes", "1024", "web", "fetch", "https://example.test"},
 			assert: func(t *testing.T, harness *commandHarness, _ time.Time) {
 				t.Helper()
 				if harness.webFetch.request.MaxBytes != 1024 {
@@ -206,7 +206,7 @@ func TestConfigFlagPrecedence(t *testing.T) {
 		{
 			name:   "timeout flag overrides config",
 			config: `{"limits": {"timeout": "20s"}}`,
-			args:   []string{"--timeout", "1s", "search", "web", "moth"},
+			args:   []string{"--timeout", "1s", "web", "search", "moth"},
 			assert: func(t *testing.T, harness *commandHarness, started time.Time) {
 				t.Helper()
 				assertContextDeadlineNear(t, harness.webSearch.hadDeadline, harness.webSearch.deadline, started, time.Second)
@@ -242,7 +242,7 @@ func TestConfigRetryValuesFeedDefaultDependencyAssemblyWithoutFlags(t *testing.T
 
 	got, factoryCalled := executeWithDefaultDependencyFactory(t,
 		"--config", configPath,
-		"tools", "doctor",
+		"tools", "check",
 	)
 
 	if !factoryCalled {
@@ -277,7 +277,7 @@ func TestConfigValuesFeedDefaultDependencyAssembly(t *testing.T) {
 		"--retries", "5",
 		"--retry-base", "1s",
 		"--retry-max", "4s",
-		"tools", "doctor",
+		"tools", "check",
 	)
 	if !factoryCalled {
 		t.Fatal("default dependency factory was not called")
@@ -330,7 +330,7 @@ func TestConfigLoadErrorsRenderStableJSON(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			harness := newCommandHarness()
-			stdout, stderr, err := harness.execute("--config", tt.path, "search", "web", "moth")
+			stdout, stderr, err := harness.execute("--config", tt.path, "web", "search", "moth")
 			if err == nil {
 				t.Fatal("execute command error = nil, want config load error")
 			}
@@ -365,7 +365,7 @@ func TestConfigLoadErrorsRenderStableJSON(t *testing.T) {
 func TestConfigDoesNotAffectCommandsWhenFlagIsAbsent(t *testing.T) {
 	harness := newCommandHarness()
 
-	stdout, stderr, err := harness.execute("search", "web", "moth")
+	stdout, stderr, err := harness.execute("web", "search", "moth")
 	if err != nil {
 		t.Fatalf("execute search command without config: %v\nstderr: %s", err, stderr)
 	}

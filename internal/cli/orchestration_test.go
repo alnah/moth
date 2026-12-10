@@ -54,8 +54,8 @@ func TestSearchCommandsRouteTypedOptionsAndRenderContentPack(t *testing.T) {
 		{
 			name: "web",
 			args: []string{
-				"search", "web", "moth testing",
-				"--count", "7",
+				"--max-results", "7",
+				"web", "search", "moth testing",
 				"--offset", "3",
 				"--country", "FR",
 				"--lang", "fr",
@@ -73,7 +73,7 @@ func TestSearchCommandsRouteTypedOptionsAndRenderContentPack(t *testing.T) {
 		},
 		{
 			name:       "images use global max results as count",
-			args:       []string{"--max-results", "5", "search", "images", "wing scales"},
+			args:       []string{"--max-results", "5", "images", "search", "wing scales"},
 			wantMethod: "images",
 			want: websearch.Options{
 				Query: "wing scales",
@@ -82,7 +82,7 @@ func TestSearchCommandsRouteTypedOptionsAndRenderContentPack(t *testing.T) {
 		},
 		{
 			name:       "videos",
-			args:       []string{"search", "videos", "nocturnal insects"},
+			args:       []string{"videos", "search", "nocturnal insects"},
 			wantMethod: "videos",
 			want: websearch.Options{
 				Query: "nocturnal insects",
@@ -117,7 +117,7 @@ func TestFetchRoutesUseCaseLimitsBrowserModeAndOutputFile(t *testing.T) {
 		"--timeout", "2s",
 		"--max-bytes", "4096",
 		"--output", outputPath,
-		"fetch", "--browser", "https://example.test/page",
+		"web", "fetch", "--render", "https://example.test/page",
 	)
 	if err != nil {
 		t.Fatalf("execute fetch command: %v\nstderr: %s", err, stderr)
@@ -261,8 +261,8 @@ func TestAcquisitionCommandsRouteFakesAndRenderContentPack(t *testing.T) {
 			},
 		},
 		{
-			name: "pdf2txt",
-			args: []string{"--max-bytes", "8192", "pdf2txt", "paper.pdf", "--ocr", "--ocr-language", "fra"},
+			name: "pdf extract-text",
+			args: []string{"--max-bytes", "8192", "pdf", "extract-text", "paper.pdf", "--ocr", "--ocr-language", "fra"},
 			assert: func(t *testing.T, harness *commandHarness) {
 				t.Helper()
 				if harness.pdf.input != "paper.pdf" {
@@ -275,9 +275,9 @@ func TestAcquisitionCommandsRouteFakesAndRenderContentPack(t *testing.T) {
 			},
 		},
 		{
-			name: "transcribe",
+			name: "audio transcribe",
 			args: []string{
-				"transcribe", "voice.mp3",
+				"audio", "transcribe", "voice.mp3",
 				"--provider", "openai",
 				"--language", "fr",
 				"--model", "whisper-1",
@@ -317,16 +317,16 @@ func TestAcquisitionCommandsRouteFakesAndRenderContentPack(t *testing.T) {
 func TestToolsDoctorUsesInjectedDependencyAndTimeout(t *testing.T) {
 	harness := newCommandHarness()
 
-	stdout, stderr, err := harness.execute("--timeout", "3s", "tools", "doctor", "--tools-dir", "/opt/moth-tools")
+	stdout, stderr, err := harness.execute("--timeout", "3s", "tools", "check", "--tools-dir", "/opt/moth-tools")
 	if err != nil {
-		t.Fatalf("execute tools doctor: %v\nstderr: %s", err, stderr)
+		t.Fatalf("execute tools check: %v\nstderr: %s", err, stderr)
 	}
 	assertJSONType(t, stdout, "tool_doctor")
 	if harness.tools.options.ToolsDir != "/opt/moth-tools" {
 		t.Fatalf("tools dir = %q, want /opt/moth-tools", harness.tools.options.ToolsDir)
 	}
 	if !harness.tools.hadDeadline {
-		t.Fatal("tools doctor context had no deadline, want timeout propagated")
+		t.Fatal("tools check context had no deadline, want timeout propagated")
 	}
 }
 
@@ -568,7 +568,7 @@ func TestBrowserCommandsRouteRequestsAndRenderExpectedJSON(t *testing.T) {
 
 func TestResultRendererCompactsPrettyPrintsAndWritesOutput(t *testing.T) {
 	harness := newCommandHarness()
-	stdout, stderr, err := harness.execute("search", "web", "compact")
+	stdout, stderr, err := harness.execute("web", "search", "compact")
 	if err != nil {
 		t.Fatalf("execute compact command: %v\nstderr: %s", err, stderr)
 	}
@@ -577,7 +577,7 @@ func TestResultRendererCompactsPrettyPrintsAndWritesOutput(t *testing.T) {
 	}
 
 	harness = newCommandHarness()
-	stdout, stderr, err = harness.execute("--pretty", "search", "web", "pretty")
+	stdout, stderr, err = harness.execute("--pretty", "web", "search", "pretty")
 	if err != nil {
 		t.Fatalf("execute pretty command: %v\nstderr: %s", err, stderr)
 	}
@@ -590,7 +590,7 @@ func TestProviderFailuresRenderSingleStableJSONError(t *testing.T) {
 	harness := newCommandHarness()
 	harness.webSearch.err = errors.New("provider exploded")
 
-	stdout, stderr, err := harness.execute("search", "web", "boom")
+	stdout, stderr, err := harness.execute("web", "search", "boom")
 	if err == nil {
 		t.Fatal("execute failing provider error = nil, want command error")
 	}

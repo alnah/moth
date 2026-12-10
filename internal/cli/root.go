@@ -122,17 +122,18 @@ func NewRootCommand(deps Dependencies) *cobra.Command {
 	flags.DurationVar(&limitOptions.RetryBase, "retry-base", limitOptions.RetryBase, "base retry delay")
 	flags.DurationVar(&limitOptions.RetryMax, "retry-max", limitOptions.RetryMax, "maximum retry delay")
 
-	addSearchCommand(cmd, options, &deps)
-	addFetchCommand(cmd, options, &deps)
+	addWebCommands(cmd, options, &deps, catalog)
+	addImagesCommands(cmd, options, &deps, catalog)
+	addVideosCommands(cmd, options, &deps, catalog)
+	addAudioCommands(cmd, options, &deps, catalog)
+	addPDFCommands(cmd, options, &deps, catalog)
+	addToolsCommands(cmd, options, &deps, catalog)
+	addVersionCommand(cmd, options, catalog)
 	addBrowserCommand(cmd, options, &deps)
 	addDaemonCommand(cmd, options)
 	addYouTubeCommand(cmd, options, &deps)
 	addPodcastCommand(cmd, options, &deps)
-	addPDF2TextCommand(cmd, options, &deps)
-	addTranscribeCommand(cmd, options, &deps)
-	addToolsCommand(cmd, options, &deps)
 	addEgressProxyCommand(cmd)
-	addVersionCommand(cmd, options)
 	cmd.AddCommand(newSchemaCommand(catalog))
 	installHelp(cmd, catalog)
 	renderCommandErrors(cmd, &options.Output, dependencyRuntime.closeDependencies)
@@ -148,6 +149,19 @@ func newRootFlags() *rootFlags {
 			Limits:           limits.DefaultOptions(),
 		},
 	}
+}
+
+// newCommandGroup builds a command group that prints help without a subcommand
+// and rejects unknown subcommands as unknown commands.
+func newCommandGroup(use string, short string) *cobra.Command {
+	group := &cobra.Command{Use: use, Short: short}
+	group.RunE = func(cmd *cobra.Command, args []string) error {
+		if len(args) == 0 {
+			return cmd.Help()
+		}
+		return newUnknownCommandError(args[0])
+	}
+	return group
 }
 
 func newUnknownCommandError(commandName string) error {

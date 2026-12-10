@@ -206,9 +206,9 @@ func TestCommandErrorsEmitSingleStableJSONDocumentByDefault(t *testing.T) {
 		},
 		{
 			name:            "subcommand positional argument",
-			args:            []string{"tools", "doctor", "extra"},
+			args:            []string{"tools", "check", "extra"},
 			wantCode:        "invalid_arguments",
-			wantMessagePart: "tools doctor accepts no positional arguments",
+			wantMessagePart: "tools check accepts no positional arguments",
 		},
 	}
 

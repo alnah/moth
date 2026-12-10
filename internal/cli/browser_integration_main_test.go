@@ -11,7 +11,7 @@ import (
 
 var browserIntegrationCommands = map[string]struct{}{
 	"browser": {},
-	"fetch":   {},
+	"web":     {},
 	"daemon":  {},
 	"version": {},
 }

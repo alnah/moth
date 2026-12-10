@@ -14,7 +14,7 @@ func TestFetchBrowserSurvivesCLIHardKill(t *testing.T) {
 	env.requireBrowser(t)
 	server := newSlowPageServer(t)
 
-	process := env.start(t, "fetch", "--browser", "--timeout", "30s", server.Server.URL+"/slow")
+	process := env.start(t, "web", "fetch", "--render", "--timeout", "30s", server.Server.URL+"/slow")
 	t.Cleanup(server.close)
 
 	runtimeState := env.waitRuntime(t)

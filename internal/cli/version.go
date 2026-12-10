@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"encoding/json"
 	"errors"
 
 	"github.com/spf13/cobra"
@@ -14,7 +15,7 @@ type versionDocument struct {
 	Version string `json:"version"`
 }
 
-func addVersionCommand(root *cobra.Command, rootOptions *rootFlags) {
+func addVersionCommand(root *cobra.Command, rootOptions *rootFlags, catalog *Catalog) {
 	cmd := &cobra.Command{
 		Use:   "version",
 		Short: "Print Moth version",
@@ -28,5 +29,25 @@ func addVersionCommand(root *cobra.Command, rootOptions *rootFlags) {
 			})
 		},
 	}
+	attachCommandSpec(catalog, cmd, newVersionCommandSpec())
 	root.AddCommand(cmd)
+}
+
+// newVersionCommandSpec describes version in the catalog.
+func newVersionCommandSpec() CommandSpec {
+	return CommandSpec{
+		ID:           "version",
+		Path:         []string{"version"},
+		Summary:      "Print Moth version",
+		Description:  "Print the build version as a stable JSON document.",
+		Usage:        "moth version",
+		Examples:     []string{"moth version", "moth version --pretty"},
+		Effects:      []Effect{EffectReadOnly},
+		Idempotent:   true,
+		OutputKind:   OutputJSON,
+		OutputSchema: "version",
+		InputSchema:  json.RawMessage(`{"type":"object"}`),
+		Flags:        []FlagSpec{},
+		ExitCodes:    standardExitCodes(),
+	}
 }

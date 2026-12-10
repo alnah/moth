@@ -59,6 +59,15 @@ type CommandSpec struct {
 	ExitCodes []ExitCodeSpec
 }
 
+// standardExitCodes returns the exit statuses every simple command documents.
+func standardExitCodes() []ExitCodeSpec {
+	return []ExitCodeSpec{
+		{Code: 0, Meaning: "success"},
+		{Code: 1, Meaning: "command failed"},
+		{Code: 2, Meaning: "invalid arguments"},
+	}
+}
+
 // FlagSpec describes a command flag listed in the catalog.
 type FlagSpec struct {
 	Name        string // Name is the flag name without leading dashes.

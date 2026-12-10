@@ -17,20 +17,20 @@ func TestFetchRoutesExtractorMode(t *testing.T) {
 	}{
 		{
 			name: "default auto",
-			args: []string{"fetch", "https://example.test", "--text"},
+			args: []string{"web", "fetch", "https://example.test", "--text"},
 			want: extract.ModeAuto,
 		},
 		{
 			name: "trafilatura",
 			args: []string{
-				"fetch", "https://example.test", "--text", "--extractor", "trafilatura",
+				"web", "fetch", "https://example.test", "--text", "--extractor", "trafilatura",
 			},
 			want: extract.ModeTrafilatura,
 		},
 		{
 			name: "visible",
 			args: []string{
-				"fetch", "https://example.test", "--text", "--extractor", "visible",
+				"web", "fetch", "https://example.test", "--text", "--extractor", "visible",
 			},
 			want: extract.ModeVisible,
 		},
@@ -64,7 +64,7 @@ func TestFetchRejectsUnknownExtractorMode(t *testing.T) {
 	harness := newCommandHarness()
 
 	stdout, stderr, err := harness.execute(
-		"fetch", "https://example.test", "--text", "--extractor", "readability",
+		"web", "fetch", "https://example.test", "--text", "--extractor", "readability",
 	)
 	if err == nil {
 		t.Fatal("execute fetch with unknown extractor error = nil, want invalid arguments")
@@ -86,7 +86,7 @@ func TestFetchRejectsUnknownExtractorMode(t *testing.T) {
 }
 
 func TestFetchHelpDocumentsExtractorFlagAndModes(t *testing.T) {
-	stdout, stderr, err := executeRootCommand("fetch", "--help")
+	stdout, stderr, err := executeRootCommand("web", "fetch", "--help")
 	if err != nil {
 		t.Fatalf("execute fetch help: %v", err)
 	}

@@ -11,7 +11,7 @@ func TestOutputPathWriteFailureRendersStableJSONError(t *testing.T) {
 	harness := newCommandHarness()
 	outputPath := t.TempDir()
 
-	stdout, stderr, err := harness.execute("--output", outputPath, "search", "web", "moth")
+	stdout, stderr, err := harness.execute("--output", outputPath, "web", "search", "moth")
 	if err == nil {
 		t.Fatal("execute command with directory output path error = nil, want write error")
 	}
@@ -32,7 +32,7 @@ func TestOutputPathCreatesParentDirectoriesAndSuppressesStdout(t *testing.T) {
 	harness := newCommandHarness()
 	outputPath := filepath.Join(t.TempDir(), "nested", "result.json")
 
-	stdout, stderr, err := harness.execute("--output", outputPath, "search", "web", "moth")
+	stdout, stderr, err := harness.execute("--output", outputPath, "web", "search", "moth")
 	if err != nil {
 		t.Fatalf("execute command with nested output path: %v\nstderr: %s", err, stderr)
 	}

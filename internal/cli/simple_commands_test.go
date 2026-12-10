@@ -18,8 +18,11 @@ func TestWebImagesVideosSearchRouteOptions(t *testing.T) {
 		want       websearch.Options
 	}{
 		{
-			name:       "web",
-			args:       []string{"web", "search", "golang testing", "--country", "fr", "--lang", "fr", "--safe", "active", "--offset", "20"},
+			name: "web",
+			args: []string{
+				"web", "search", "golang testing",
+				"--country", "fr", "--lang", "fr", "--safe", "active", "--offset", "20",
+			},
 			wantMethod: "web",
 			want: websearch.Options{
 				Query:      "golang testing",
@@ -30,8 +33,11 @@ func TestWebImagesVideosSearchRouteOptions(t *testing.T) {
 			},
 		},
 		{
-			name:       "images",
-			args:       []string{"images", "search", "mountain sunrise", "--country", "us", "--lang", "en", "--safe", "strict", "--offset", "40"},
+			name: "images",
+			args: []string{
+				"images", "search", "mountain sunrise",
+				"--country", "us", "--lang", "en", "--safe", "strict", "--offset", "40",
+			},
 			wantMethod: "images",
 			want: websearch.Options{
 				Query:      "mountain sunrise",
@@ -42,8 +48,11 @@ func TestWebImagesVideosSearchRouteOptions(t *testing.T) {
 			},
 		},
 		{
-			name:       "videos",
-			args:       []string{"videos", "search", "conference talk", "--country", "de", "--lang", "de", "--safe", "moderate", "--offset", "60"},
+			name: "videos",
+			args: []string{
+				"videos", "search", "conference talk",
+				"--country", "de", "--lang", "de", "--safe", "moderate", "--offset", "60",
+			},
 			wantMethod: "videos",
 			want: websearch.Options{
 				Query:      "conference talk",

@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"runtime"
@@ -14,20 +15,17 @@ type toolsFlags struct {
 	ToolsDir string
 }
 
-func addToolsCommand(root *cobra.Command, rootOptions *rootFlags, deps *Dependencies) {
+func addToolsCommands(root *cobra.Command, rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) {
 	options := toolsFlags{}
 
-	toolsCmd := &cobra.Command{
-		Use:   "tools",
-		Short: "Inspect and manage external tools",
-	}
+	toolsCmd := newCommandGroup("tools", "Inspect and manage external tools")
 
-	doctorCmd := &cobra.Command{
-		Use:   "doctor",
+	checkCmd := &cobra.Command{
+		Use:   "check",
 		Short: "Report external tool status",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) > 0 {
-				return newInvalidArgumentsError(errors.New("tools doctor accepts no positional arguments"))
+				return newInvalidArgumentsError(errors.New("tools check accepts no positional arguments"))
 			}
 			ctx, cancel := commandContext(cmd, rootOptions)
 			defer cancel()
@@ -42,17 +40,39 @@ func addToolsCommand(root *cobra.Command, rootOptions *rootFlags, deps *Dependen
 			}
 			report, err := deps.Tools.Doctor(ctx, doctorOptions)
 			if err != nil {
-				return fmt.Errorf("run tools doctor: %w", err)
+				return fmt.Errorf("run tools check: %w", err)
 			}
 
 			if err := renderResult(cmd, rootOptions.Output, report); err != nil {
-				return fmt.Errorf("write tools doctor JSON: %w", err)
+				return fmt.Errorf("write tools check JSON: %w", err)
 			}
 			return nil
 		},
 	}
-	doctorCmd.Flags().StringVar(&options.ToolsDir, "tools-dir", "", "directory containing user-local tool binaries")
+	checkCmd.Flags().StringVar(&options.ToolsDir, "tools-dir", "", "directory containing user-local tool binaries")
+	attachCommandSpec(catalog, checkCmd, newToolsCheckCommandSpec())
 
-	toolsCmd.AddCommand(doctorCmd)
+	toolsCmd.AddCommand(checkCmd)
 	root.AddCommand(toolsCmd)
+}
+
+// newToolsCheckCommandSpec describes tools check in the catalog.
+func newToolsCheckCommandSpec() CommandSpec {
+	return CommandSpec{
+		ID:           "tools.check",
+		Path:         []string{"tools", "check"},
+		Summary:      "Report external tool status",
+		Description:  "Inspect external tool availability and report actionable warnings.",
+		Usage:        "moth tools check [flags]",
+		Examples:     []string{"moth tools check --pretty", "moth tools check --tools-dir ~/.moth/tools"},
+		Effects:      []Effect{EffectLocalState},
+		Idempotent:   true,
+		OutputKind:   OutputJSON,
+		OutputSchema: "tool_doctor",
+		InputSchema:  json.RawMessage(`{"type":"object"}`),
+		Flags: []FlagSpec{
+			{Name: "tools-dir", Type: "string", Description: "directory containing user-local tool binaries"},
+		},
+		ExitCodes: standardExitCodes(),
+	}
 }

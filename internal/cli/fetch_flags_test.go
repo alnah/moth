@@ -6,7 +6,7 @@ import (
 )
 
 func TestFetchHelpOmitsUnsupportedFlags(t *testing.T) {
-	stdout, stderr, err := executeRootCommand("fetch", "--help")
+	stdout, stderr, err := executeRootCommand("web", "fetch", "--help")
 	if err != nil {
 		t.Fatalf("execute fetch help: %v", err)
 	}
@@ -26,19 +26,19 @@ func TestFetchRejectsUnsupportedFlagsAsInvalidArguments(t *testing.T) {
 	}{
 		{
 			name: "html",
-			args: []string{"fetch", "https://example.test", "--html"},
+			args: []string{"web", "fetch", "https://example.test", "--html"},
 		},
 		{
 			name: "media",
-			args: []string{"fetch", "https://example.test", "--media"},
+			args: []string{"web", "fetch", "https://example.test", "--media"},
 		},
 		{
 			name: "screenshot",
-			args: []string{"fetch", "https://example.test", "--screenshot", "shot.png"},
+			args: []string{"web", "fetch", "https://example.test", "--screenshot", "shot.png"},
 		},
 		{
 			name: "download",
-			args: []string{"fetch", "https://example.test", "--download"},
+			args: []string{"web", "fetch", "https://example.test", "--download"},
 		},
 	}
 
@@ -71,7 +71,7 @@ func TestFetchRejectsUnsupportedFlagsAsInvalidArguments(t *testing.T) {
 func TestFetchSupportedFlagsStillRoute(t *testing.T) {
 	harness := newCommandHarness()
 
-	stdout, stderr, err := harness.execute("fetch", "https://example.test", "--text", "--browser")
+	stdout, stderr, err := harness.execute("web", "fetch", "https://example.test", "--text", "--render")
 	if err != nil {
 		t.Fatalf("execute fetch with supported flags: %v\nstderr: %s", err, stderr)
 	}

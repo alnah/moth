@@ -93,8 +93,8 @@ func TestTranscriptionHelpDocumentsFlagsWithoutCredentials(t *testing.T) {
 		wantDefault bool
 	}{
 		{
-			name:        "transcribe",
-			args:        []string{"transcribe", "--help"},
+			name:        "audio transcribe",
+			args:        []string{"audio", "transcribe", "--help"},
 			wantFlags:   transcribeFlags,
 			wantDefault: true,
 		},

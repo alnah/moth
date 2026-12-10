@@ -2,18 +2,19 @@ package cli
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 
 	"github.com/spf13/cobra"
 
+	"github.com/alnah/moth/internal/content"
 	"github.com/alnah/moth/internal/extract"
 	"github.com/alnah/moth/internal/webfetch"
 	"github.com/alnah/moth/internal/websearch"
 )
 
 type searchFlags struct {
-	Count      int
 	Country    string
 	Language   string
 	SafeSearch string
@@ -21,99 +22,130 @@ type searchFlags struct {
 }
 
 type fetchFlags struct {
-	UseBrowser  bool
+	Render      bool
 	IncludeText bool
 	Extractor   string
 }
 
-func addSearchCommand(root *cobra.Command, rootOptions *rootFlags, deps *Dependencies) {
-	searchCmd := &cobra.Command{Use: "search", Short: "Search web content"}
-	searchCmd.AddCommand(newSearchKindCommand(
+func addWebCommands(root *cobra.Command, rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) {
+	webCmd := newCommandGroup("web", "Search and fetch web content")
+	webCmd.AddCommand(newSearchCommand(
 		"web",
+		"Search the web",
+		"Search a web provider and return ranked page results.",
 		rootOptions,
-		deps,
-		func(ctx commandCallContext, options websearch.Options) error {
-			pack, err := deps.WebSearch.SearchWeb(ctx.Context, options)
-			if err != nil {
-				return fmt.Errorf("search web: %w", err)
-			}
-			return renderResult(ctx.Command, rootOptions.Output, pack)
+		func(ctx context.Context, options websearch.Options) (content.Pack, error) {
+			return deps.WebSearch.SearchWeb(ctx, options)
 		},
+		catalog,
 	))
-	searchCmd.AddCommand(newSearchKindCommand(
+	addFetchCommand(webCmd, rootOptions, deps, catalog)
+	root.AddCommand(webCmd)
+}
+
+func addImagesCommands(root *cobra.Command, rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) {
+	imagesCmd := newCommandGroup("images", "Search images")
+	imagesCmd.AddCommand(newSearchCommand(
 		"images",
+		"Search images",
+		"Search an image provider and return ranked image results.",
 		rootOptions,
-		deps,
-		func(ctx commandCallContext, options websearch.Options) error {
-			pack, err := deps.WebSearch.SearchImages(ctx.Context, options)
-			if err != nil {
-				return fmt.Errorf("search images: %w", err)
-			}
-			return renderResult(ctx.Command, rootOptions.Output, pack)
+		func(ctx context.Context, options websearch.Options) (content.Pack, error) {
+			return deps.WebSearch.SearchImages(ctx, options)
 		},
+		catalog,
 	))
-	searchCmd.AddCommand(newSearchKindCommand(
+	root.AddCommand(imagesCmd)
+}
+
+func addVideosCommands(root *cobra.Command, rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) {
+	videosCmd := newCommandGroup("videos", "Search videos")
+	videosCmd.AddCommand(newSearchCommand(
 		"videos",
+		"Search videos",
+		"Search a video provider and return ranked video results.",
 		rootOptions,
-		deps,
-		func(ctx commandCallContext, options websearch.Options) error {
-			pack, err := deps.WebSearch.SearchVideos(ctx.Context, options)
-			if err != nil {
-				return fmt.Errorf("search videos: %w", err)
-			}
-			return renderResult(ctx.Command, rootOptions.Output, pack)
+		func(ctx context.Context, options websearch.Options) (content.Pack, error) {
+			return deps.WebSearch.SearchVideos(ctx, options)
 		},
+		catalog,
 	))
-	root.AddCommand(searchCmd)
+	root.AddCommand(videosCmd)
 }
 
-type commandCallContext struct {
-	Command *cobra.Command
-	Context context.Context
-}
-
-func newSearchKindCommand(
-	name string,
+// newSearchCommand builds one group search command that routes websearch options
+// and renders the provider content pack.
+func newSearchCommand(
+	group string,
+	short string,
+	description string,
 	rootOptions *rootFlags,
-	_ *Dependencies,
-	run func(commandCallContext, websearch.Options) error,
+	search func(context.Context, websearch.Options) (content.Pack, error),
+	catalog *Catalog,
 ) *cobra.Command {
 	options := searchFlags{}
-	cmd := &cobra.Command{
-		Use:   name + " <query>",
-		Short: "Search " + name,
+	command := &cobra.Command{
+		Use:   "search <query>",
+		Short: short,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) != 1 {
-				return newInvalidArgumentsError(errors.New(name + " search accepts exactly one query"))
+				return newInvalidArgumentsError(fmt.Errorf("%s search accepts exactly one query", group))
 			}
 			ctx, cancel := commandContext(cmd, rootOptions)
 			defer cancel()
 
-			count := options.Count
-			if !cmd.Flags().Changed("count") {
-				count = changedMaxResults(cmd, rootOptions)
-			}
-			return run(commandCallContext{Command: cmd, Context: ctx}, websearch.Options{
+			pack, err := search(ctx, websearch.Options{
 				Query:      args[0],
-				Count:      count,
+				Count:      changedMaxResults(cmd, rootOptions),
 				Country:    options.Country,
 				Language:   options.Language,
 				SafeSearch: options.SafeSearch,
 				Offset:     options.Offset,
 			})
+			if err != nil {
+				return fmt.Errorf("%s search: %w", group, err)
+			}
+			return renderResult(cmd, rootOptions.Output, pack)
 		},
 	}
-	cmd.Flags().IntVar(&options.Count, "count", 0, "search result count")
-	cmd.Flags().StringVar(&options.Country, "country", "", "search country code")
-	cmd.Flags().StringVar(&options.Language, "lang", "", "search language code")
-	cmd.Flags().StringVar(&options.SafeSearch, "safe", "", "safe-search mode")
-	cmd.Flags().IntVar(&options.Offset, "offset", 0, "search result offset")
-	return cmd
+	command.Flags().StringVar(&options.Country, "country", "", "search country code")
+	command.Flags().StringVar(&options.Language, "lang", "", "search language code")
+	command.Flags().StringVar(&options.SafeSearch, "safe", "", "safe-search mode")
+	command.Flags().IntVar(&options.Offset, "offset", 0, "search result offset")
+
+	attachCommandSpec(catalog, command, newSearchCommandSpec(group, short, description))
+	return command
 }
 
-func addFetchCommand(root *cobra.Command, rootOptions *rootFlags, deps *Dependencies) {
+// newSearchCommandSpec describes one group search command in the catalog.
+func newSearchCommandSpec(group string, short string, description string) CommandSpec {
+	return CommandSpec{
+		ID:           CommandID(group + ".search"),
+		Path:         []string{group, "search"},
+		Summary:      short,
+		Description:  description,
+		Usage:        "moth " + group + " search <query> [flags]",
+		Examples:     []string{"moth " + group + " search \"moth\""},
+		Effects:      []Effect{EffectRemoteRead},
+		Idempotent:   true,
+		OutputKind:   OutputJSON,
+		OutputSchema: "content_pack",
+		InputSchema: json.RawMessage(
+			`{"type":"object","properties":{"query":{"type":"string"}},"required":["query"]}`,
+		),
+		Flags: []FlagSpec{
+			{Name: "country", Type: "string", Description: "search country code"},
+			{Name: "lang", Type: "string", Description: "search language code"},
+			{Name: "safe", Type: "string", Description: "safe-search mode"},
+			{Name: "offset", Type: "int", Description: "search result offset"},
+		},
+		ExitCodes: standardExitCodes(),
+	}
+}
+
+func addFetchCommand(webCmd *cobra.Command, rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) {
 	options := fetchFlags{}
-	cmd := &cobra.Command{
+	command := &cobra.Command{
 		Use:   "fetch <url>",
 		Short: "Fetch one URL",
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -129,7 +161,7 @@ func addFetchCommand(root *cobra.Command, rootOptions *rootFlags, deps *Dependen
 
 			pack, err := deps.WebFetch.Fetch(ctx, webfetch.Request{
 				URL:         args[0],
-				UseBrowser:  options.UseBrowser,
+				UseBrowser:  options.Render,
 				IncludeText: options.IncludeText,
 				Extractor:   extractorMode,
 				MaxBytes:    rootOptions.Runtime.Limits.MaxBytes,
@@ -141,8 +173,41 @@ func addFetchCommand(root *cobra.Command, rootOptions *rootFlags, deps *Dependen
 			return renderResult(cmd, rootOptions.Output, pack)
 		},
 	}
-	registerFetchFlags(cmd, &options)
-	root.AddCommand(cmd)
+	registerFetchFlags(command, &options)
+	attachCommandSpec(catalog, command, newFetchCommandSpec())
+	webCmd.AddCommand(command)
+}
+
+// newFetchCommandSpec describes web fetch in the catalog.
+func newFetchCommandSpec() CommandSpec {
+	return CommandSpec{
+		ID:          "web.fetch",
+		Path:        []string{"web", "fetch"},
+		Summary:     "Fetch one URL",
+		Description: "Fetch one URL, optionally rendering it and extracting page text.",
+		Usage:       "moth web fetch <url> [flags]",
+		Examples: []string{
+			"moth web fetch https://example.com --text",
+			"moth web fetch https://example.com --text --render --extractor trafilatura",
+		},
+		Effects:      []Effect{EffectRemoteRead},
+		Idempotent:   true,
+		OutputKind:   OutputJSON,
+		OutputSchema: "content_pack",
+		InputSchema: json.RawMessage(
+			`{"type":"object","properties":{"url":{"type":"string"}},"required":["url"]}`,
+		),
+		Flags: []FlagSpec{
+			{Name: "render", Type: "bool", Description: "fetch with browser rendering"},
+			{Name: "text", Type: "bool", Description: "include extracted text"},
+			{
+				Name:        "extractor",
+				Type:        "string",
+				Description: "text extractor: auto, trafilatura, visible",
+			},
+		},
+		ExitCodes: standardExitCodes(),
+	}
 }
 
 func parseFetchExtractor(raw string) (extract.Mode, error) {
@@ -154,7 +219,7 @@ func parseFetchExtractor(raw string) (extract.Mode, error) {
 }
 
 func registerFetchFlags(cmd *cobra.Command, options *fetchFlags) {
-	cmd.Flags().BoolVar(&options.UseBrowser, "browser", false, "fetch with browser rendering")
+	cmd.Flags().BoolVar(&options.Render, "render", false, "fetch with browser rendering")
 	cmd.Flags().BoolVar(&options.IncludeText, "text", false, "include extracted text")
 	cmd.Flags().StringVar(
 		&options.Extractor,

@@ -9,9 +9,9 @@ func TestToolsDoctorJSONReportsMissingTools(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
 	t.Setenv("ROD_BROWSER_BIN", "")
 
-	stdout, stderr, err := executeRootCommand("tools", "doctor", "--tools-dir", t.TempDir())
+	stdout, stderr, err := executeRootCommand("tools", "check", "--tools-dir", t.TempDir())
 	if err != nil {
-		t.Fatalf("execute tools doctor: %v\nstdout: %s\nstderr: %s", err, stdout, stderr)
+		t.Fatalf("execute tools check: %v\nstdout: %s\nstderr: %s", err, stdout, stderr)
 	}
 
 	payload := stdout
@@ -19,7 +19,7 @@ func TestToolsDoctorJSONReportsMissingTools(t *testing.T) {
 		payload = stderr
 	}
 	if payload == "" {
-		t.Fatal("tools doctor JSON payload is empty")
+		t.Fatal("tools check JSON payload is empty")
 	}
 
 	var document map[string]any

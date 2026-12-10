@@ -12,18 +12,18 @@ func TestCommandArgumentErrorsRenderStableJSON(t *testing.T) {
 		wantMessagePart string
 	}{
 		{
-			name:            "search web missing query",
-			args:            []string{"search", "web"},
+			name:            "web search missing query",
+			args:            []string{"web", "search"},
 			wantMessagePart: "web search accepts exactly one query",
 		},
 		{
-			name:            "search images extra query",
-			args:            []string{"search", "images", "one", "two"},
+			name:            "images search extra query",
+			args:            []string{"images", "search", "one", "two"},
 			wantMessagePart: "images search accepts exactly one query",
 		},
 		{
-			name:            "fetch missing URL",
-			args:            []string{"fetch"},
+			name:            "web fetch missing URL",
+			args:            []string{"web", "fetch"},
 			wantMessagePart: "fetch accepts exactly one URL",
 		},
 		{
@@ -62,19 +62,19 @@ func TestCommandArgumentErrorsRenderStableJSON(t *testing.T) {
 			wantMessagePart: "podcast audio accepts feed URL and episode GUID",
 		},
 		{
-			name:            "pdf2txt missing input",
-			args:            []string{"pdf2txt"},
-			wantMessagePart: "pdf2txt accepts exactly one file or URL",
+			name:            "pdf extract-text missing input",
+			args:            []string{"pdf", "extract-text"},
+			wantMessagePart: "pdf extract-text accepts exactly one file or URL",
 		},
 		{
-			name:            "transcribe extra file",
-			args:            []string{"transcribe", "one.mp3", "two.mp3"},
+			name:            "audio transcribe extra file",
+			args:            []string{"audio", "transcribe", "one.mp3", "two.mp3"},
 			wantMessagePart: "transcribe accepts exactly one file",
 		},
 		{
-			name:            "tools doctor extra argument",
-			args:            []string{"tools", "doctor", "extra"},
-			wantMessagePart: "tools doctor accepts no positional arguments",
+			name:            "tools check extra argument",
+			args:            []string{"tools", "check", "extra"},
+			wantMessagePart: "tools check accepts no positional arguments",
 		},
 		{
 			name:            "browser start extra argument",

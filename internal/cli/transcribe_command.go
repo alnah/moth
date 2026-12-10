@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 
@@ -23,7 +24,8 @@ type transcribeOptions struct {
 	TimestampGranularities []string
 }
 
-func addTranscribeCommand(root *cobra.Command, rootOptions *rootFlags, deps *Dependencies) {
+func addAudioCommands(root *cobra.Command, rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) {
+	audioCmd := newCommandGroup("audio", "Transcribe audio")
 	options := &transcribeOptions{}
 	cmd := &cobra.Command{
 		Use:   "transcribe <file>",
@@ -35,8 +37,51 @@ func addTranscribeCommand(root *cobra.Command, rootOptions *rootFlags, deps *Dep
 
 	flags := cmd.Flags()
 	addTranscribeFlags(flags, options)
+	attachCommandSpec(catalog, cmd, newTranscribeCommandSpec())
+	audioCmd.AddCommand(cmd)
+	root.AddCommand(audioCmd)
+}
 
-	root.AddCommand(cmd)
+// newTranscribeCommandSpec describes audio transcribe in the catalog.
+func newTranscribeCommandSpec() CommandSpec {
+	return CommandSpec{
+		ID:          "audio.transcribe",
+		Path:        []string{"audio", "transcribe"},
+		Summary:     "Transcribe one audio file",
+		Description: "Prepare one local audio file and transcribe it through one provider.",
+		Usage:       "moth audio transcribe <file> [flags]",
+		Examples: []string{
+			"moth audio transcribe talk.mp3 --provider assemblyai --diarization",
+			"moth audio transcribe talk.mp3 --provider openai",
+			"moth audio transcribe --capabilities --provider openai",
+		},
+		Effects:      []Effect{EffectRemoteRead},
+		Idempotent:   true,
+		OutputKind:   OutputJSON,
+		OutputSchema: "content_pack",
+		InputSchema: json.RawMessage(
+			`{"type":"object","properties":{"file":{"type":"string"}},"required":["file"]}`,
+		),
+		Flags: []FlagSpec{
+			{
+				Name:        "provider",
+				Type:        "string",
+				Description: `transcription provider (default "assemblyai")`,
+			},
+			{Name: "language", Type: "string", Description: "transcription language"},
+			{Name: "model", Type: "string", Description: "transcription model"},
+			{Name: "diarization", Type: "bool", Description: "label speakers in the transcript"},
+			{Name: "speaker-name", Type: "stringArray", Description: "known speaker name"},
+			{Name: "capabilities", Type: "bool", Description: "print provider capabilities"},
+			{Name: "response-format", Type: "string", Description: "OpenAI response format"},
+			{
+				Name:        "timestamp-granularity",
+				Type:        "stringArray",
+				Description: "OpenAI timestamp granularity",
+			},
+		},
+		ExitCodes: standardExitCodes(),
+	}
 }
 
 // addTranscribeFlags registers the shared provider and feature flags of every

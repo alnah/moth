@@ -62,17 +62,17 @@ func TestTranscribeRoutesProviderFlag(t *testing.T) {
 	}{
 		{
 			name: "defaults to assemblyai",
-			args: []string{"transcribe", "voice.mp3"},
+			args: []string{"audio", "transcribe", "voice.mp3"},
 			want: transcription.ProviderAssemblyAI,
 		},
 		{
 			name: "accepts explicit assemblyai",
-			args: []string{"transcribe", "voice.mp3", "--provider", "assemblyai"},
+			args: []string{"audio", "transcribe", "voice.mp3", "--provider", "assemblyai"},
 			want: transcription.ProviderAssemblyAI,
 		},
 		{
 			name: "accepts openai",
-			args: []string{"transcribe", "voice.mp3", "--provider", "openai"},
+			args: []string{"audio", "transcribe", "voice.mp3", "--provider", "openai"},
 			want: transcription.ProviderOpenAI,
 		},
 	}
@@ -99,7 +99,7 @@ func TestTranscribeRoutesFeatureFlags(t *testing.T) {
 	harness := newCommandHarness()
 
 	_, stderr, err := harness.execute(
-		"transcribe", "voice.mp3",
+		"audio", "transcribe", "voice.mp3",
 		"--diarization",
 		"--speaker-name", "Alice",
 		"--speaker-name", "Bob",
@@ -127,13 +127,13 @@ func TestTranscribeCapabilitiesRendersProviderWithoutAudioWork(t *testing.T) {
 	}{
 		{
 			name:         "default assemblyai",
-			args:         []string{"transcribe", "--capabilities"},
+			args:         []string{"audio", "transcribe", "--capabilities"},
 			provider:     transcription.ProviderAssemblyAI,
 			capabilities: transcription.Capabilities{Diarization: true, SpeakerIdentification: true},
 		},
 		{
 			name:         "openai",
-			args:         []string{"transcribe", "--capabilities", "--provider", "openai"},
+			args:         []string{"audio", "transcribe", "--capabilities", "--provider", "openai"},
 			provider:     transcription.ProviderOpenAI,
 			capabilities: transcription.Capabilities{},
 		},
@@ -188,7 +188,7 @@ func TestTranscribeRejectsUnknownProviderBeforeAudioWork(t *testing.T) {
 	harness := newCommandHarness()
 
 	stdout, stderr, err := harness.execute(
-		"transcribe", "voice.mp3",
+		"audio", "transcribe", "voice.mp3",
 		"--provider", "deepgram",
 	)
 	if err == nil {
@@ -211,11 +211,11 @@ func TestTranscribeRejectsOpenAIOptionsForAssemblyAIBeforeAudioWork(t *testing.T
 	}{
 		{
 			name: "response format",
-			args: []string{"transcribe", "voice.mp3", "--response-format", "verbose_json"},
+			args: []string{"audio", "transcribe", "voice.mp3", "--response-format", "verbose_json"},
 		},
 		{
 			name: "timestamp granularity",
-			args: []string{"transcribe", "voice.mp3", "--timestamp-granularity", "segment"},
+			args: []string{"audio", "transcribe", "voice.mp3", "--timestamp-granularity", "segment"},
 		},
 	}
 
@@ -271,7 +271,7 @@ func TestTranscribePreparesAudioAndCleansUp(t *testing.T) {
 				},
 			}
 
-			_, stderr, err := harness.execute("transcribe", "voice.mp3")
+			_, stderr, err := harness.execute("audio", "transcribe", "voice.mp3")
 			if tt.wantErr && err == nil {
 				t.Fatal("execute transcribe error = nil, want transcription error")
 			}
@@ -302,7 +302,7 @@ func TestTranscribeSkipsProviderWhenAudioPreparationFails(t *testing.T) {
 	harness := newCommandHarness()
 	harness.audio.err = errors.New("prepare failed")
 
-	_, stderr, err := harness.execute("transcribe", "voice.mp3")
+	_, stderr, err := harness.execute("audio", "transcribe", "voice.mp3")
 	if err == nil {
 		t.Fatal("execute prepare failure error = nil, want prepare error")
 	}
@@ -325,7 +325,7 @@ func TestTranscribeRequestKeepsLanguageModelAndOpenAIOptions(t *testing.T) {
 	harness.audio.prepared = audio.Prepared{Path: "/tmp/prepared.mp3"}
 
 	_, stderr, err := harness.execute(
-		"transcribe", "voice.mp3",
+		"audio", "transcribe", "voice.mp3",
 		"--provider", "openai",
 		"--language", "fr",
 		"--model", "whisper-1",

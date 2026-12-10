@@ -98,9 +98,9 @@ func TestFetchBrowserUsesSupervisorAdapter(t *testing.T) {
 		BrowserFetcher: supervisorBrowserFetcher{client: client},
 	})
 
-	stdout, stderr, err := harness.execute("fetch", "--browser", "https://example.test/page")
+	stdout, stderr, err := harness.execute("web", "fetch", "--render", "https://example.test/page")
 	if err != nil {
-		t.Fatalf("execute fetch --browser: %v\nstderr: %s", err, stderr)
+		t.Fatalf("execute web fetch --render: %v\nstderr: %s", err, stderr)
 	}
 	assertContentPackJSON(t, stdout)
 	if client.request.URL != "https://example.test/page" {
