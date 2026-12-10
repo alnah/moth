@@ -30,12 +30,18 @@ var extractorMetadataKeys = [...]string{
 	"license",
 }
 
+type textExtraction struct {
+	result        extract.Result
+	extractorName string
+	visibleResult *extract.Result
+}
+
 func (fetcher *Fetcher) extractText(
 	ctx context.Context,
 	htmlBody []byte,
 	url string,
 	request Request,
-) (extract.Result, string, error) {
+) (textExtraction, error) {
 	extractorRequest := extract.Request{
 		HTML:     htmlBody,
 		URL:      url,
@@ -44,47 +50,71 @@ func (fetcher *Fetcher) extractText(
 
 	switch normalizeExtractorMode(request.Extractor) {
 	case extract.ModeVisible:
-		result, err := extract.Visible{}.Extract(ctx, extractorRequest)
+		result, err := extractVisiblePage(ctx, htmlBody, url, request.MaxBytes)
 		if err != nil {
-			return extract.Result{}, "", fmt.Errorf("extract visible text: %w", err)
+			return textExtraction{}, fmt.Errorf("extract visible text: %w", err)
 		}
 		if emptyExtractedText(result.Text) {
-			return extract.Result{}, "", fmt.Errorf("extract visible text: %w", extract.ErrEmpty)
+			return textExtraction{}, fmt.Errorf("extract visible text: %w", extract.ErrEmpty)
 		}
-		return result, extractorNameVisible, nil
+		return newTextExtraction(result, extract.Visible{}), nil
 	case extract.ModeTrafilatura:
 		result, err := fetcher.extractor.Extract(ctx, extractorRequest)
 		if err != nil {
-			return extract.Result{}, "", fmt.Errorf("extract text with primary extractor: %w", err)
+			return textExtraction{}, fmt.Errorf("extract text with primary extractor: %w", err)
 		}
 		if emptyExtractedText(result.Text) {
-			return extract.Result{}, "", fmt.Errorf(
+			return textExtraction{}, fmt.Errorf(
 				"extract text with primary extractor: %w",
 				extract.ErrEmpty,
 			)
 		}
-		return result, extractorNameOf(fetcher.extractor), nil
+		return newTextExtraction(result, fetcher.extractor), nil
 	default:
 		result, primaryErr := fetcher.extractor.Extract(ctx, extractorRequest)
 		if primaryErr == nil && !emptyExtractedText(result.Text) {
-			return result, extractorNameOf(fetcher.extractor), nil
+			return newTextExtraction(result, fetcher.extractor), nil
 		}
 
 		fallbackResult, fallbackErr := fetcher.fallback.Extract(ctx, extractorRequest)
 		if fallbackErr != nil {
-			return extract.Result{}, "", fmt.Errorf(
+			return textExtraction{}, fmt.Errorf(
 				"extract text with fallback extractor: %w",
 				fallbackErr,
 			)
 		}
 		if emptyExtractedText(fallbackResult.Text) {
-			return extract.Result{}, "", fmt.Errorf(
+			return textExtraction{}, fmt.Errorf(
 				"extract text with fallback extractor: %w",
 				extract.ErrEmpty,
 			)
 		}
-		return fallbackResult, extractorNameOf(fetcher.fallback), nil
+		return newTextExtraction(fallbackResult, fetcher.fallback), nil
 	}
+}
+
+func extractVisiblePage(
+	ctx context.Context,
+	htmlBody []byte,
+	url string,
+	maxBytes int64,
+) (extract.Result, error) {
+	return extract.Visible{}.Extract(ctx, extract.Request{
+		HTML:     htmlBody,
+		URL:      url,
+		MaxBytes: maxBytes,
+	})
+}
+
+func newTextExtraction(result extract.Result, extractor extract.Extractor) textExtraction {
+	extraction := textExtraction{
+		result:        result,
+		extractorName: extractorNameOf(extractor),
+	}
+	if isVisibleExtractor(extractor) {
+		extraction.visibleResult = &result
+	}
+	return extraction
 }
 
 func normalizeExtractorMode(mode extract.Mode) extract.Mode {
@@ -98,10 +128,20 @@ func emptyExtractedText(text string) bool {
 	return strings.TrimSpace(text) == ""
 }
 
-func extractorNameOf(extractor extract.Extractor) string {
+func isVisibleExtractor(extractor extract.Extractor) bool {
 	switch extractor.(type) {
 	case extract.Visible, *extract.Visible:
+		return true
+	default:
+		return false
+	}
+}
+
+func extractorNameOf(extractor extract.Extractor) string {
+	if isVisibleExtractor(extractor) {
 		return extractorNameVisible
+	}
+	switch extractor.(type) {
 	case *extract.Trafilatura:
 		return extractorNameTrafilatura
 	default:

@@ -58,6 +58,13 @@ type BrowserResponse struct {
 	HTML        string
 }
 
+type pageContent struct {
+	source      string
+	url         string
+	contentType string
+	body        []byte
+}
+
 // Fetcher fetches URLs through HTTP or browser primitives and normalizes the result.
 type Fetcher struct {
 	downloader     Downloader
@@ -144,22 +151,21 @@ func (fetcher *Fetcher) normalizeHTTPItem(
 	request Request,
 	response httpdownload.Response,
 ) (content.Item, error) {
-	resolvedURL := finalURL(request.URL, response.URL)
-	metadata := map[string]any{
-		"source":       "http",
-		"final_url":    resolvedURL,
-		"content_type": response.ContentType,
-		"bytes":        int64(len(response.Bytes)),
+	page := pageContent{
+		source:      "http",
+		url:         finalURL(request.URL, response.URL),
+		contentType: response.ContentType,
+		body:        response.Bytes,
 	}
 
 	if isHTML(response.ContentType) {
-		return fetcher.pageItem(ctx, response.Bytes, resolvedURL, request, metadata)
+		return fetcher.normalizePage(ctx, request, page)
 	}
 
 	return content.Item{
 		Kind:     content.KindFile,
-		URL:      resolvedURL,
-		Metadata: metadata,
+		URL:      page.url,
+		Metadata: pageMetadata(page),
 		Warnings: []content.Warning{},
 	}, nil
 }
@@ -169,19 +175,35 @@ func (fetcher *Fetcher) normalizeBrowserItem(
 	request Request,
 	response BrowserResponse,
 ) (content.Item, error) {
-	resolvedURL := finalURL(request.URL, response.URL)
 	contentType := response.ContentType
 	if contentType == "" {
 		contentType = "text/html"
 	}
-	metadata := map[string]any{
-		"source":       "browser",
-		"final_url":    resolvedURL,
-		"content_type": contentType,
-		"bytes":        int64(len(response.HTML)),
+	page := pageContent{
+		source:      "browser",
+		url:         finalURL(request.URL, response.URL),
+		contentType: contentType,
+		body:        []byte(response.HTML),
 	}
 
-	return fetcher.pageItem(ctx, []byte(response.HTML), resolvedURL, request, metadata)
+	return fetcher.normalizePage(ctx, request, page)
+}
+
+func (fetcher *Fetcher) normalizePage(
+	ctx context.Context,
+	request Request,
+	page pageContent,
+) (content.Item, error) {
+	return fetcher.pageItem(ctx, page.body, page.url, request, pageMetadata(page))
+}
+
+func pageMetadata(page pageContent) map[string]any {
+	return map[string]any{
+		"source":       page.source,
+		"final_url":    page.url,
+		"content_type": page.contentType,
+		"bytes":        int64(len(page.body)),
+	}
 }
 
 func (fetcher *Fetcher) pageItem(
@@ -198,11 +220,7 @@ func (fetcher *Fetcher) pageItem(
 		Warnings: []content.Warning{},
 	}
 	if !request.IncludeText {
-		visibleResult, err := extract.Visible{}.Extract(ctx, extract.Request{
-			HTML:     htmlBody,
-			URL:      url,
-			MaxBytes: request.MaxBytes,
-		})
+		visibleResult, err := extractVisiblePage(ctx, htmlBody, url, request.MaxBytes)
 		if err != nil {
 			return content.Item{}, fmt.Errorf("extract visible title: %w", err)
 		}
@@ -210,24 +228,24 @@ func (fetcher *Fetcher) pageItem(
 		return item, nil
 	}
 
-	result, extractorName, err := fetcher.extractText(ctx, htmlBody, url, request)
+	extraction, err := fetcher.extractText(ctx, htmlBody, url, request)
 	if err != nil {
 		return content.Item{}, err
 	}
-	item.Text = result.Text
-	item.Title = result.Title
-	mergeExtractorMetadata(item.Metadata, result.Metadata, extractorName)
+	item.Text = extraction.result.Text
+	item.Title = extraction.result.Title
+	mergeExtractorMetadata(item.Metadata, extraction.result.Metadata, extraction.extractorName)
 
 	if emptyExtractedText(item.Title) {
-		visibleResult, err := extract.Visible{}.Extract(ctx, extract.Request{
-			HTML:     htmlBody,
-			URL:      url,
-			MaxBytes: request.MaxBytes,
-		})
-		if err != nil {
-			return content.Item{}, fmt.Errorf("extract visible title: %w", err)
+		if extraction.visibleResult != nil {
+			item.Title = extraction.visibleResult.Title
+		} else {
+			visibleResult, err := extractVisiblePage(ctx, htmlBody, url, request.MaxBytes)
+			if err != nil {
+				return content.Item{}, fmt.Errorf("extract visible title: %w", err)
+			}
+			item.Title = visibleResult.Title
 		}
-		item.Title = visibleResult.Title
 	}
 	return item, nil
 }
