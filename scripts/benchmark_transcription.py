@@ -32,15 +32,8 @@ DOWNLOAD_TIMEOUT_SECONDS = 60
 DEFAULT_TIMEOUT_SECONDS = 1800
 VERSION_TIMEOUT_SECONDS = 30
 PROVIDERS = ("assemblyai", "openai")
-REQUIRED_FIELDS = (
-    "id",
-    "feed_url",
-    "guid",
-    "transcript_url",
-    "transcript_type",
-    "language",
-    "speakers_expected",
-)
+STRING_FIELDS = ("id", "feed_url", "guid", "transcript_url", "transcript_type", "language")
+REQUIRED_FIELDS = (*STRING_FIELDS, "speakers_expected")
 TIMESTAMP_LINE = re.compile(r"^\d{1,2}:\d{2}:\d{2}[,.]\d{1,3}\s*-->\s*\d{1,2}:\d{2}:\d{2}[,.]\d{1,3}")
 HTML_TAG = re.compile(r"<[^>]+>")
 
@@ -87,39 +80,23 @@ class TranscriptionRun:
 
     @property
     def speaker_check(self) -> dict[str, Any] | None:
+        """Return the diarization report for AssemblyAI runs, None otherwise."""
         if self.provider != "assemblyai":
             return None
+        return diarization_check(self.episode, self.segments)
 
-        spoken_segments = [
-            segment
-            for segment in self.segments
-            if isinstance(segment, dict) and str(segment.get("text", "")).strip()
-        ]
-        labels = sorted(
-            {
-                speaker
-                for segment in spoken_segments
-                if (speaker := str(segment.get("speaker", "")).strip())
-            }
-        )
-        empty_speaker_segments = sum(
-            1
-            for segment in spoken_segments
-            if not str(segment.get("speaker", "")).strip()
-        )
-        passed = (
-            bool(spoken_segments)
-            and empty_speaker_segments == 0
-            and len(labels) >= self.episode.speakers_expected
-        )
-        return {
-            "empty_speaker_segments": empty_speaker_segments,
-            "labels": labels,
-            "label_count": len(labels),
-            "passed": passed,
-            "segment_count": len(spoken_segments),
-            "speakers_expected": self.episode.speakers_expected,
-        }
+
+# CLI
+
+
+def positive_int(value: str) -> int:
+    try:
+        parsed = int(value)
+    except ValueError as error:
+        raise argparse.ArgumentTypeError("value must be an integer") from error
+    if parsed < 1:
+        raise argparse.ArgumentTypeError("value must be at least 1")
+    return parsed
 
 
 def parse_args() -> argparse.Namespace:
@@ -137,30 +114,35 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def positive_int(value: str) -> int:
-    try:
-        parsed = int(value)
-    except ValueError as error:
-        raise argparse.ArgumentTypeError("value must be an integer") from error
-    if parsed < 1:
-        raise argparse.ArgumentTypeError("value must be at least 1")
-    return parsed
-
-
 def log(message: str) -> None:
     print(message, file=sys.stderr, flush=True)
 
 
+# Manifest validation
+
+
 def load_manifest(path: Path) -> tuple[list[Episode], str]:
+    """Return the validated episodes and the SHA-256 digest of the manifest file."""
+    raw_bytes = read_manifest_bytes(path)
+    raw = decode_manifest(raw_bytes, path)
+    return validate_manifest(raw), hashlib.sha256(raw_bytes).hexdigest()
+
+
+def read_manifest_bytes(path: Path) -> bytes:
     try:
-        raw_bytes = path.read_bytes()
+        return path.read_bytes()
     except OSError as error:
         raise BenchmarkError(f"read manifest {path}: {error}") from error
+
+
+def decode_manifest(raw_bytes: bytes, path: Path) -> Any:
     try:
-        raw = json.loads(raw_bytes)
+        return json.loads(raw_bytes)
     except json.JSONDecodeError as error:
         raise BenchmarkError(f"decode manifest {path}: {error}") from error
 
+
+def validate_manifest(raw: Any) -> list[Episode]:
     if not isinstance(raw, dict):
         raise BenchmarkError("manifest root must be an object")
     raw_episodes = raw.get("episodes")
@@ -180,8 +162,7 @@ def load_manifest(path: Path) -> tuple[list[Episode], str]:
         ids.add(episode.id)
         episodes.append(episode)
 
-    digest = hashlib.sha256(raw_bytes).hexdigest()
-    return episodes, digest
+    return episodes
 
 
 def validate_episode(index: int, raw_episode: Any) -> Episode:
@@ -191,23 +172,10 @@ def validate_episode(index: int, raw_episode: Any) -> Episode:
     if missing:
         raise BenchmarkError(f"episode {index} missing fields: {', '.join(missing)}")
 
-    values: dict[str, str] = {}
-    for field in REQUIRED_FIELDS[:-1]:
-        value = raw_episode[field]
-        if not isinstance(value, str):
-            raise BenchmarkError(f"episode {index} field {field!r} must be a string")
-        values[field] = value.strip()
-
-    speakers_expected = raw_episode["speakers_expected"]
-    if isinstance(speakers_expected, bool) or not isinstance(speakers_expected, int):
-        raise BenchmarkError(f"episode {index} field 'speakers_expected' must be an integer")
-    notes = raw_episode.get("notes", "")
-    if not isinstance(notes, str):
-        raise BenchmarkError(f"episode {index} field 'notes' must be a string")
-    rss_guid = raw_episode.get("rss_guid", "")
-    if not isinstance(rss_guid, str):
-        raise BenchmarkError(f"episode {index} field 'rss_guid' must be a string")
-    rss_guid = rss_guid.strip()
+    values = read_string_fields(index, raw_episode)
+    speakers_expected = read_speakers_expected(index, raw_episode)
+    notes = read_optional_string(index, raw_episode, "notes")
+    rss_guid = read_optional_string(index, raw_episode, "rss_guid").strip()
 
     episode_id = values["id"]
     if not episode_id:
@@ -240,24 +208,57 @@ def validate_episode(index: int, raw_episode: Any) -> Episode:
     )
 
 
+def read_string_fields(index: int, raw_episode: dict[str, Any]) -> dict[str, str]:
+    """Return the stripped string fields shared by every episode."""
+    values: dict[str, str] = {}
+    for field in STRING_FIELDS:
+        value = raw_episode[field]
+        if not isinstance(value, str):
+            raise BenchmarkError(f"episode {index} field {field!r} must be a string")
+        values[field] = value.strip()
+    return values
+
+
+def read_speakers_expected(index: int, raw_episode: dict[str, Any]) -> int:
+    value = raw_episode["speakers_expected"]
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise BenchmarkError(f"episode {index} field 'speakers_expected' must be an integer")
+    return value
+
+
+def read_optional_string(index: int, raw_episode: dict[str, Any], field: str) -> str:
+    """Return an optional string field, defaulting to the empty string."""
+    value = raw_episode.get(field, "")
+    if not isinstance(value, str):
+        raise BenchmarkError(f"episode {index} field {field!r} must be a string")
+    return value
+
+
+# Reference acquisition
+
+
 def download_references(episodes: list[Episode], workdir: Path) -> dict[str, Reference]:
+    """Download and normalize one SRT reference per episode."""
     references: dict[str, Reference] = {}
     for episode in episodes:
-        destination = workdir / f"{episode.id}.srt"
+        srt_path = workdir / f"{episode.id}.srt"
         log(f"download reference {episode.id}: {episode.transcript_url}")
-        download_file(episode.transcript_url, destination)
-        text = parse_srt(destination.read_bytes())
-        words = tokenize(text)
-        if not words:
-            raise BenchmarkError(f"episode {episode.id} reference is empty after normalization")
-        normalized = " ".join(words).encode("utf-8")
-        references[episode.id] = Reference(
-            episode=episode,
-            words=words,
-            digest=hashlib.sha256(normalized).hexdigest(),
-        )
+        download_file(episode.transcript_url, srt_path)
+        references[episode.id] = build_reference(episode, srt_path)
 
     return references
+
+
+def build_reference(episode: Episode, srt_path: Path) -> Reference:
+    words = tokenize(parse_srt(srt_path.read_bytes()))
+    if not words:
+        raise BenchmarkError(f"episode {episode.id} reference is empty after normalization")
+    normalized = " ".join(words).encode("utf-8")
+    return Reference(
+        episode=episode,
+        words=words,
+        digest=hashlib.sha256(normalized).hexdigest(),
+    )
 
 
 def download_file(url: str, destination: Path) -> None:
@@ -286,6 +287,7 @@ def download_file(url: str, destination: Path) -> None:
 
 
 def parse_srt(raw: bytes) -> str:
+    """Return the plain text carried by the cues of an SRT document."""
     text = raw.decode("utf-8-sig", errors="replace")
     text = text.replace("\r\n", "\n").replace("\r", "\n")
     blocks = re.split(r"\n\s*\n", text.strip())
@@ -294,15 +296,20 @@ def parse_srt(raw: bytes) -> str:
         block_lines = [line.strip() for line in block.split("\n") if line.strip()]
         if not block_lines:
             continue
-        if block_lines[0].isdigit():
-            block_lines = block_lines[1:]
-        if block_lines and TIMESTAMP_LINE.match(block_lines[0]):
-            block_lines = block_lines[1:]
-        lines.extend(block_lines)
+        lines.extend(strip_srt_cues(block_lines))
 
     joined = " ".join(lines)
     joined = HTML_TAG.sub(" ", joined)
     return html.unescape(joined)
+
+
+def strip_srt_cues(block_lines: list[str]) -> list[str]:
+    """Drop the sequence number and timestamp line from one SRT cue."""
+    if block_lines and block_lines[0].isdigit():
+        block_lines = block_lines[1:]
+    if block_lines and TIMESTAMP_LINE.match(block_lines[0]):
+        block_lines = block_lines[1:]
+    return block_lines
 
 
 def tokenize(text: str) -> list[str]:
@@ -314,27 +321,7 @@ def tokenize(text: str) -> list[str]:
     return replaced.split()
 
 
-def word_error_rate(reference: list[str], hypothesis: list[str]) -> float:
-    if not reference:
-        raise BenchmarkError("word error rate requires a non-empty reference")
-
-    previous = list(range(len(hypothesis) + 1))
-    for row, reference_word in enumerate(reference, start=1):
-        current = [row]
-        for column, hypothesis_word in enumerate(hypothesis, start=1):
-            substitution = previous[column - 1] + (
-                0 if reference_word == hypothesis_word else 1
-            )
-            current.append(
-                min(
-                    previous[column] + 1,
-                    current[column - 1] + 1,
-                    substitution,
-                )
-            )
-        previous = current
-
-    return previous[-1] / len(reference)
+# Binary execution
 
 
 def run_transcription(
@@ -343,7 +330,29 @@ def run_transcription(
     provider: str,
     timeout_seconds: int,
 ) -> TranscriptionRun:
+    """Run one transcription and score it against its reference words."""
     episode = reference.episode
+    stdout, latency_ms = execute_transcription(binary, episode, provider, timeout_seconds)
+    transcript, segments, provider_metadata = parse_content_pack(
+        stdout, provider, episode.id
+    )
+    words = tokenize(transcript)
+    if not words:
+        raise BenchmarkError(f"{provider} {episode.id}: transcript is empty after normalization")
+
+    return TranscriptionRun(
+        provider=provider,
+        episode=episode,
+        transcript=transcript,
+        segments=segments,
+        provider_metadata=provider_metadata,
+        latency_ms=latency_ms,
+        words=words,
+        wer=word_error_rate(reference.words, words),
+    )
+
+
+def build_transcribe_command(binary: Path, episode: Episode, provider: str) -> list[str]:
     command = [
         str(binary),
         "podcast",
@@ -355,7 +364,17 @@ def run_transcription(
     ]
     if provider == "assemblyai":
         command.append("--diarization")
+    return command
 
+
+def execute_transcription(
+    binary: Path,
+    episode: Episode,
+    provider: str,
+    timeout_seconds: int,
+) -> tuple[str, float]:
+    """Run one timed transcription and return stdout plus latency in milliseconds."""
+    command = build_transcribe_command(binary, episode, provider)
     started = time.monotonic()
     try:
         completed = subprocess.run(
@@ -374,31 +393,21 @@ def run_transcription(
     latency_ms = round((time.monotonic() - started) * 1000, 3)
 
     if completed.returncode != 0:
-        detail = (completed.stderr or completed.stdout or "").strip()
-        detail = " ".join(detail.split())
-        if len(detail) > 2000:
-            detail = detail[-2000:]
         raise BenchmarkError(
-            f"{provider} {episode.id}: binary exit {completed.returncode}: {detail or 'no diagnostic'}"
+            f"{provider} {episode.id}: binary exit {completed.returncode}: "
+            f"{binary_diagnostic(completed.stderr, completed.stdout)}"
         )
 
-    transcript, segments, provider_metadata = parse_content_pack(
-        completed.stdout, provider, episode.id
-    )
-    words = tokenize(transcript)
-    if not words:
-        raise BenchmarkError(f"{provider} {episode.id}: transcript is empty after normalization")
+    return completed.stdout, latency_ms
 
-    return TranscriptionRun(
-        provider=provider,
-        episode=episode,
-        transcript=transcript,
-        segments=segments,
-        provider_metadata=provider_metadata,
-        latency_ms=latency_ms,
-        words=words,
-        wer=word_error_rate(reference.words, words),
-    )
+
+def binary_diagnostic(stderr: str | None, stdout: str | None) -> str:
+    """Return a single-line, size-limited diagnostic for a failed command."""
+    detail = (stderr or stdout or "").strip()
+    detail = " ".join(detail.split())
+    if len(detail) > 2000:
+        detail = detail[-2000:]
+    return detail or "no diagnostic"
 
 
 def parse_content_pack(
@@ -448,14 +457,45 @@ def read_binary_version(binary: Path) -> str:
         raise BenchmarkError(f"read binary version: {error}") from error
     if completed.returncode != 0:
         raise BenchmarkError(f"read binary version: exit {completed.returncode}")
+    return decode_binary_version(completed.stdout)
+
+
+def decode_binary_version(stdout: str) -> str:
     try:
-        document = json.loads(completed.stdout)
+        document = json.loads(stdout)
     except json.JSONDecodeError as error:
         raise BenchmarkError(f"decode binary version: {error}") from error
     version = document.get("version") if isinstance(document, dict) else None
     if not isinstance(version, str) or not version.strip():
         raise BenchmarkError("binary version is missing")
     return version
+
+
+# Scoring
+
+
+def word_error_rate(reference: list[str], hypothesis: list[str]) -> float:
+    """Return word-level Levenshtein distance divided by reference length."""
+    if not reference:
+        raise BenchmarkError("word error rate requires a non-empty reference")
+
+    previous = list(range(len(hypothesis) + 1))
+    for row, reference_word in enumerate(reference, start=1):
+        current = [row]
+        for column, hypothesis_word in enumerate(hypothesis, start=1):
+            substitution = previous[column - 1] + (
+                0 if reference_word == hypothesis_word else 1
+            )
+            current.append(
+                min(
+                    previous[column] + 1,
+                    current[column - 1] + 1,
+                    substitution,
+                )
+            )
+        previous = current
+
+    return previous[-1] / len(reference)
 
 
 def percentile(values: list[float], percent: float) -> float:
@@ -468,6 +508,38 @@ def percentile(values: list[float], percent: float) -> float:
 
 def rounded(value: float) -> float:
     return round(value, 6)
+
+
+def diarization_check(episode: Episode, segments: list[dict[str, Any]]) -> dict[str, Any]:
+    """Summarize speaker labels and coverage for one diarized transcript."""
+    spoken_segments = [
+        segment
+        for segment in segments
+        if isinstance(segment, dict) and str(segment.get("text", "")).strip()
+    ]
+    labels = sorted(
+        {
+            speaker
+            for segment in spoken_segments
+            if (speaker := str(segment.get("speaker", "")).strip())
+        }
+    )
+    empty_speaker_segments = sum(
+        1 for segment in spoken_segments if not str(segment.get("speaker", "")).strip()
+    )
+    passed = (
+        bool(spoken_segments)
+        and empty_speaker_segments == 0
+        and len(labels) >= episode.speakers_expected
+    )
+    return {
+        "empty_speaker_segments": empty_speaker_segments,
+        "labels": labels,
+        "label_count": len(labels),
+        "passed": passed,
+        "segment_count": len(spoken_segments),
+        "speakers_expected": episode.speakers_expected,
+    }
 
 
 def summarize_provider(
@@ -513,14 +585,15 @@ def summarize_provider(
         },
     }
     if provider == "assemblyai":
-        checks = {
-            run.episode.id: run.speaker_check
-            for run in runs
-            if run.speaker_check is not None
-        }
+        checks: dict[str, Any] = {}
+        for run in runs:
+            check = run.speaker_check
+            if check is None:
+                continue
+            checks[run.episode.id] = check
         summary["speaker_check"] = {
             "episodes": checks,
-            "passed": all(check is not None and check["passed"] for check in checks.values()),
+            "passed": all(check["passed"] for check in checks.values()),
         }
 
     return summary
@@ -539,48 +612,14 @@ def build_report(
         provider: summarize_provider(provider, runs, references)
         for provider, runs in runs_by_provider.items()
     }
+    episode_results, wer_deltas = compare_episodes(episodes, runs_by_provider)
 
-    episode_results = []
-    deltas = []
-    for reference in episodes:
-        episode_id = reference.episode.id
-        assemblyai = runs_by_provider["assemblyai"]
-        openai = runs_by_provider["openai"]
-        assemblyai_run = next(run for run in assemblyai if run.episode.id == episode_id)
-        openai_run = next(run for run in openai if run.episode.id == episode_id)
-        delta = rounded(openai_run.wer - assemblyai_run.wer)
-        deltas.append(openai_run.wer - assemblyai_run.wer)
-        episode_results.append(
-            {
-                "id": episode_id,
-                "providers": {
-                    "assemblyai": {
-                        "speaker_check": assemblyai_run.speaker_check,
-                        "wer": rounded(assemblyai_run.wer),
-                    },
-                    "openai": {"wer": rounded(openai_run.wer)},
-                },
-                "reference_words": len(reference.words),
-                "wer_delta_openai_minus_assemblyai": delta,
-            }
-        )
-
-    mean_assemblyai = statistics.fmean(run.wer for run in runs_by_provider["assemblyai"])
-    mean_openai = statistics.fmean(run.wer for run in runs_by_provider["openai"])
-    lower_provider = "assemblyai" if mean_assemblyai <= mean_openai else "openai"
     return {
         "binary": {
             "path": str(binary),
             "version": binary_version,
         },
-        "comparison": {
-            "lower_mean_wer_provider": lower_provider,
-            "mean_wer": {
-                "assemblyai": rounded(mean_assemblyai),
-                "openai": rounded(mean_openai),
-            },
-            "mean_wer_delta_openai_minus_assemblyai": rounded(statistics.fmean(deltas)),
-        },
+        "comparison": summarize_comparison(runs_by_provider, wer_deltas),
         "episodes": episode_results,
         "manifest": {
             "episodes": len(episodes),
@@ -594,23 +633,104 @@ def build_report(
         },
         "providers": provider_summaries,
         "references": {
-            episode.episode.id: {
-                "guid": episode.episode.guid,
-                "rss_guid": episode.episode.rss_guid,
-                "sha256": episode.digest,
-                "transcript_url": episode.episode.transcript_url,
-                "words": len(episode.words),
+            reference.episode.id: {
+                "guid": reference.episode.guid,
+                "rss_guid": reference.episode.rss_guid,
+                "sha256": reference.digest,
+                "transcript_url": reference.episode.transcript_url,
+                "words": len(reference.words),
             }
-            for episode in episodes
+            for reference in episodes
         },
         "schema_version": 1,
     }
 
 
-def main() -> int:
-    args = parse_args()
-    manifest_path = args.manifest.resolve()
-    binary = args.binary.resolve()
+def compare_episodes(
+    episodes: list[Reference],
+    runs_by_provider: dict[str, list[TranscriptionRun]],
+) -> tuple[list[dict[str, Any]], list[float]]:
+    """Return per-episode provider comparisons and raw WER deltas."""
+    results: list[dict[str, Any]] = []
+    deltas: list[float] = []
+    for reference in episodes:
+        episode_id = reference.episode.id
+        assemblyai_run = find_run(runs_by_provider["assemblyai"], episode_id)
+        openai_run = find_run(runs_by_provider["openai"], episode_id)
+        raw_delta = openai_run.wer - assemblyai_run.wer
+        deltas.append(raw_delta)
+        results.append(
+            {
+                "id": episode_id,
+                "providers": {
+                    "assemblyai": {
+                        "speaker_check": assemblyai_run.speaker_check,
+                        "wer": rounded(assemblyai_run.wer),
+                    },
+                    "openai": {"wer": rounded(openai_run.wer)},
+                },
+                "reference_words": len(reference.words),
+                "wer_delta_openai_minus_assemblyai": rounded(raw_delta),
+            }
+        )
+
+    return results, deltas
+
+
+def summarize_comparison(
+    runs_by_provider: dict[str, list[TranscriptionRun]],
+    deltas: list[float],
+) -> dict[str, Any]:
+    mean_assemblyai = statistics.fmean(run.wer for run in runs_by_provider["assemblyai"])
+    mean_openai = statistics.fmean(run.wer for run in runs_by_provider["openai"])
+    return {
+        "lower_mean_wer_provider": "assemblyai" if mean_assemblyai <= mean_openai else "openai",
+        "mean_wer": {
+            "assemblyai": rounded(mean_assemblyai),
+            "openai": rounded(mean_openai),
+        },
+        "mean_wer_delta_openai_minus_assemblyai": rounded(statistics.fmean(deltas)),
+    }
+
+
+def find_run(runs: list[TranscriptionRun], episode_id: str) -> TranscriptionRun:
+    """Return the run for episode_id, which has exactly one run per episode."""
+    return next(run for run in runs if run.episode.id == episode_id)
+
+
+# Orchestration
+
+
+def transcribe_all(
+    episodes: list[Episode],
+    binary: Path,
+    references: dict[str, Reference],
+    timeout_seconds: int,
+) -> dict[str, list[TranscriptionRun]]:
+    """Transcribe every episode once per provider, in recording order."""
+    runs_by_provider: dict[str, list[TranscriptionRun]] = {}
+    for provider in PROVIDERS:
+        runs: list[TranscriptionRun] = []
+        for episode in episodes:
+            log(f"transcribe {episode.id} with {provider}")
+            run = run_transcription(
+                binary,
+                references[episode.id],
+                provider,
+                timeout_seconds,
+            )
+            runs.append(run)
+            log(
+                f"transcribe {episode.id} with {provider}: "
+                f"wer={run.wer:.4f} latency_ms={run.latency_ms:.0f}"
+            )
+        runs_by_provider[provider] = runs
+
+    return runs_by_provider
+
+
+def run_benchmark(manifest_path: Path, binary: Path, timeout_seconds: int) -> dict[str, Any]:
+    """Download references, transcribe with every provider, and build the report."""
     if not binary.is_file():
         raise BenchmarkError(f"binary not found: {binary}")
 
@@ -619,29 +739,10 @@ def main() -> int:
     log(f"binary {binary} version {binary_version}")
 
     with tempfile.TemporaryDirectory(prefix="moth-transcription-benchmark-") as temp:
-        workdir = Path(temp)
-        references = download_references(episodes, workdir)
+        references = download_references(episodes, Path(temp))
         log("references downloaded; starting timed transcriptions")
-
-        runs_by_provider: dict[str, list[TranscriptionRun]] = {}
-        for provider in PROVIDERS:
-            runs: list[TranscriptionRun] = []
-            for episode in episodes:
-                log(f"transcribe {episode.id} with {provider}")
-                run = run_transcription(
-                    binary,
-                    references[episode.id],
-                    provider,
-                    args.timeout_seconds,
-                )
-                runs.append(run)
-                log(
-                    f"transcribe {episode.id} with {provider}: "
-                    f"wer={run.wer:.4f} latency_ms={run.latency_ms:.0f}"
-                )
-            runs_by_provider[provider] = runs
-
-        report = build_report(
+        runs_by_provider = transcribe_all(episodes, binary, references, timeout_seconds)
+        return build_report(
             manifest_path,
             manifest_digest,
             binary,
@@ -650,6 +751,14 @@ def main() -> int:
             runs_by_provider,
         )
 
+
+def main() -> int:
+    args = parse_args()
+    report = run_benchmark(
+        args.manifest.resolve(),
+        args.binary.resolve(),
+        args.timeout_seconds,
+    )
     json.dump(report, sys.stdout, indent=2, sort_keys=True, ensure_ascii=False)
     sys.stdout.write("\n")
     return 0
