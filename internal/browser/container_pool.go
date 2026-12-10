@@ -97,6 +97,9 @@ func newContainerPoolWorker(ctx context.Context, config poolConfig) (Worker, err
 			closeContainerPoolLaunch(launcher, launch.ContainerID, stateDir),
 		)
 	}
+	if setter, ok := connection.(interface{ SetDownloadDir(string, string) }); ok {
+		setter.SetDownloadDir(launch.DownloadDir, "/home/moth/downloads")
+	}
 	return &containerPoolWorker{
 		launcher:    launcher,
 		connection:  containerConnection,

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"testing"
 )
 
@@ -18,4 +19,13 @@ func newBrowserVersionServer(t *testing.T, debugURL string) *httptest.Server {
 	}))
 	t.Cleanup(server.Close)
 	return server
+}
+
+func hostPort(t *testing.T, rawURL string) string {
+	t.Helper()
+	parsed, err := url.Parse(rawURL)
+	if err != nil {
+		t.Fatalf("parse test URL %q: %v", rawURL, err)
+	}
+	return parsed.Host
 }

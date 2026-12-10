@@ -8,6 +8,7 @@ import (
 type persistentOnlyWorker struct {
 	fakeWorker
 	openErr error
+	listErr error
 	pages   []PageInfo
 }
 
@@ -36,6 +37,9 @@ func (worker *persistentOnlyWorker) ListPersistentPages(
 	_ context.Context,
 	_ SessionRequest,
 ) ([]PageInfo, error) {
+	if worker.listErr != nil {
+		return nil, worker.listErr
+	}
 	return append([]PageInfo(nil), worker.pages...), nil
 }
 

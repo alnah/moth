@@ -81,6 +81,15 @@ type rodBrowserConnection struct {
 	disconnectErr  error
 }
 
+// SetDownloadDir configures host and container download directories.
+func (connection *rodBrowserConnection) SetDownloadDir(hostDir string, containerDir string) {
+	if connection == nil || connection.worker == nil {
+		return
+	}
+	connection.worker.downloadHostDir = hostDir
+	connection.worker.downloadContainerDir = containerDir
+}
+
 func (connection *rodBrowserConnection) Ping(ctx context.Context) error {
 	if connection.worker == nil || connection.worker.browser == nil {
 		return errors.New("browser connection unavailable")
@@ -232,6 +241,9 @@ func (connection *rodBrowserConnection) hydrateSession(
 	request SessionRequest,
 	activePageID string,
 ) error {
+	if connection.worker.hasPersistentPage(request.ProfileName, request.SessionName, activePageID) {
+		return nil
+	}
 	pages, err := connection.worker.browser.Context(ctx).Pages()
 	if err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {

@@ -19,14 +19,19 @@ import (
 const browserCloseTimeout = 5 * time.Second
 
 type rodWorker struct {
-	browser       *rod.Browser
-	launcher      *launcher.Launcher
-	options       WorkerOptions
-	egressPolicy  *egress.Policy
-	requestPolicy RequestPolicy
+	browser              *rod.Browser
+	launcher             *launcher.Launcher
+	options              WorkerOptions
+	egressPolicy         *egress.Policy
+	requestPolicy        RequestPolicy
+	downloadHostDir      string
+	downloadContainerDir string
 
 	mu       sync.Mutex
 	sessions map[string]*rodSession
+
+	fetchOnce sync.Once
+	fetchErr  error
 
 	closeOnce sync.Once
 }

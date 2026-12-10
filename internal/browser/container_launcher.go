@@ -136,10 +136,10 @@ func (launcher *ContainerLauncher) LaunchBrowser(
 	if strings.TrimSpace(request.DataDir) == "" {
 		return LaunchResult{}, fmt.Errorf("%w: data directory is empty", ErrContainerLaunch)
 	}
-	if err := os.MkdirAll(request.DataDir, 0o700); err != nil {
-		return LaunchResult{}, fmt.Errorf("%w: create data directory: %w", ErrContainerLaunch, err)
+	downloadDir, dirErr := prepareLaunchDirectories(request.DataDir)
+	if dirErr != nil {
+		return LaunchResult{}, dirErr
 	}
-	removeStaleChromeLocks(request.DataDir)
 	if err := launcher.resolveSeccomp(request); err != nil {
 		return LaunchResult{}, err
 	}
@@ -192,6 +192,7 @@ func (launcher *ContainerLauncher) LaunchBrowser(
 		ContainerID:   container.ID,
 		ContainerName: container.Name,
 		Isolation:     IsolationContainer,
+		DownloadDir:   downloadDir,
 	}, nil
 }
 
@@ -208,6 +209,18 @@ func relayDebugURL(raw string, host string, port int) (string, error) {
 		parsed.Path = "/"
 	}
 	return parsed.String(), nil
+}
+
+func prepareLaunchDirectories(dataDir string) (string, error) {
+	if err := os.MkdirAll(dataDir, 0o700); err != nil {
+		return "", fmt.Errorf("%w: create data directory: %w", ErrContainerLaunch, err)
+	}
+	removeStaleChromeLocks(dataDir)
+	downloadDir := filepath.Join(filepath.Dir(dataDir), "downloads")
+	if err := os.MkdirAll(downloadDir, 0o700); err != nil {
+		return "", fmt.Errorf("%w: create download directory: %w", ErrContainerLaunch, err)
+	}
+	return downloadDir, nil
 }
 
 func removeStaleChromeLocks(dataDir string) {
@@ -288,11 +301,18 @@ func (launcher *ContainerLauncher) containerSpec(request LaunchRequest, proxyNam
 		Init:         true,
 		ShmSize:      containerShmBytes,
 		Networks:     []string{launcher.networkName},
-		Mounts: []oci.Mount{{
-			Type:        "bind",
-			Source:      request.DataDir,
-			Destination: "/home/moth/chrome-data",
-		}},
+		Mounts: []oci.Mount{
+			{
+				Type:        "bind",
+				Source:      request.DataDir,
+				Destination: "/home/moth/chrome-data",
+			},
+			{
+				Type:        "bind",
+				Source:      filepath.Join(filepath.Dir(request.DataDir), "downloads"),
+				Destination: "/home/moth/downloads",
+			},
+		},
 		Tmpfs: []oci.Tmpfs{
 			{Destination: "/tmp", Size: containerTmpBytes},
 			{Destination: "/dev/shm", Size: containerShmBytes},

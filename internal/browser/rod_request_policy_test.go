@@ -44,7 +44,7 @@ func TestEnableFetchPolicyPropagatesCommandError(t *testing.T) {
 
 func TestHandlePausedRequestIgnoresNilEvent(t *testing.T) {
 	worker := &rodWorker{requestPolicy: InteractiveRequestPolicy()}
-	worker.handlePausedRequest(nil, nil)
+	worker.handlePausedRequest(nil)
 }
 
 func TestConfigurePageDownloadPolicySkipsNonReadonly(t *testing.T) {

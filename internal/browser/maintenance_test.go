@@ -22,7 +22,7 @@ func TestPruneRemovesDeadStateAndLifecycle(t *testing.T) {
 	})
 	writeMaintenanceLifecycle(t, dirs.Local)
 
-	service := newMaintenanceService(t, dirs, clock, nil, nil)
+	service := newMaintenanceService(t, dirs, clock)
 	report, err := service.Prune(ctx, MaintenanceOptions{})
 	if err != nil {
 		t.Fatalf("Prune() error = %v, want nil", err)
@@ -245,7 +245,7 @@ func TestPruneRemovesOrphanLifecycle(t *testing.T) {
 	clock := newLifecycleClock()
 	dirs := newTestStateDirs(t)
 	writeMaintenanceLifecycle(t, dirs.Local)
-	service := newMaintenanceService(t, dirs, clock, nil, nil)
+	service := newMaintenanceService(t, dirs, clock)
 
 	report, err := service.Prune(ctx, MaintenanceOptions{})
 	if err != nil {
@@ -259,20 +259,12 @@ func TestPruneRemovesOrphanLifecycle(t *testing.T) {
 	}
 }
 
-func newMaintenanceService(
-	t *testing.T,
-	dirs StateDirs,
-	clock *lifecycleClock,
-	inspector func(int) (ProcessIdentity, error),
-	terminate func(int) error,
-) *PersistentService {
+func newMaintenanceService(t *testing.T, dirs StateDirs, clock *lifecycleClock) *PersistentService {
 	t.Helper()
 	return NewPersistentService(PersistentServiceOptions{
-		StateDirs:        dirs,
-		Clock:            clock.Now,
-		Lifecycle:        lifecycleTestOptions(),
-		InspectProcess:   inspector,
-		TerminateProcess: terminate,
+		StateDirs: dirs,
+		Clock:     clock.Now,
+		Lifecycle: lifecycleTestOptions(),
 	})
 }
 
@@ -297,7 +289,7 @@ func TestPruneDryRunKeepsDeadState(t *testing.T) {
 		"owned":       true,
 		"instance_id": "dead-instance",
 	})
-	service := newMaintenanceService(t, dirs, clock, nil, nil)
+	service := newMaintenanceService(t, dirs, clock)
 
 	report, err := service.Prune(ctx, MaintenanceOptions{DryRun: true})
 	if err != nil {

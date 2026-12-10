@@ -7,7 +7,6 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"net/url"
 	"os"
 	"path/filepath"
 	"testing"
@@ -356,13 +355,4 @@ func TestDefaultStateDirsExposesUsableRoots(t *testing.T) {
 	if dirs.Local == "" || dirs.Global == "" {
 		t.Fatalf("DefaultStateDirs() = %#v, want local and global roots", dirs)
 	}
-}
-
-func hostPort(t *testing.T, rawURL string) string {
-	t.Helper()
-	parsed, err := url.Parse(rawURL)
-	if err != nil {
-		t.Fatalf("parse test URL %q: %v", rawURL, err)
-	}
-	return parsed.Host
 }
