@@ -22,13 +22,7 @@ func ResolveTrafilaturaPython(ctx context.Context, options ResolveOptions) (Reso
 		return ResolvedTool{}, fmt.Errorf("resolve trafilatura python: %w", err)
 	}
 
-	explicitPath := strings.TrimSpace(options.ExplicitPath)
-	source := SourceExplicitPath
-	if explicitPath == "" {
-		explicitPath = strings.TrimSpace(os.Getenv(trafilaturaPythonEnv))
-		source = SourceEnvPath
-	}
-	if explicitPath != "" {
+	if explicitPath, source, ok := explicitTrafilaturaPython(options); ok {
 		if !isExistingExecutable(explicitPath) {
 			return ResolvedTool{}, fmt.Errorf(
 				"resolve trafilatura python %q: %w",
@@ -39,23 +33,16 @@ func ResolveTrafilaturaPython(ctx context.Context, options ResolveOptions) (Reso
 		return resolvedTool(ToolTrafilatura, explicitPath, source), nil
 	}
 
-	for _, candidate := range trafilaturaVenvCandidates() {
-		if err := ctx.Err(); err != nil {
-			return ResolvedTool{}, fmt.Errorf("resolve trafilatura python: %w", err)
-		}
-		if isExistingExecutable(candidate) {
-			return resolvedTool(ToolTrafilatura, candidate, SourceMothVenv), nil
-		}
+	if resolved, ok, err := trafilaturaVenvTool(ctx); err != nil {
+		return ResolvedTool{}, err
+	} else if ok {
+		return resolved, nil
 	}
 
-	for _, name := range []string{"python3", "python"} {
-		if err := ctx.Err(); err != nil {
-			return ResolvedTool{}, fmt.Errorf("resolve trafilatura python: %w", err)
-		}
-		path, err := exec.LookPath(name)
-		if err == nil {
-			return resolvedTool(ToolTrafilatura, path, SourcePATH), nil
-		}
+	if resolved, ok, err := trafilaturaPathTool(ctx); err != nil {
+		return ResolvedTool{}, err
+	} else if ok {
+		return resolved, nil
 	}
 
 	return ResolvedTool{}, fmt.Errorf("resolve trafilatura python: %w", ErrToolMissing)
@@ -92,20 +79,63 @@ func ProbeTrafilatura(ctx context.Context, pythonPath string, runner Runner) (st
 	return version, nil
 }
 
+func explicitTrafilaturaPython(options ResolveOptions) (string, ToolSource, bool) {
+	explicitPath := strings.TrimSpace(options.ExplicitPath)
+	if explicitPath != "" {
+		return explicitPath, SourceExplicitPath, true
+	}
+
+	envPath := strings.TrimSpace(os.Getenv(trafilaturaPythonEnv))
+	if envPath != "" {
+		return envPath, SourceEnvPath, true
+	}
+
+	return "", "", false
+}
+
+func trafilaturaVenvTool(ctx context.Context) (ResolvedTool, bool, error) {
+	for _, candidate := range trafilaturaVenvCandidates() {
+		if err := ctx.Err(); err != nil {
+			return ResolvedTool{}, false, fmt.Errorf("resolve trafilatura python: %w", err)
+		}
+		if isExistingExecutable(candidate) {
+			return resolvedTool(ToolTrafilatura, candidate, SourceMothVenv), true, nil
+		}
+	}
+	return ResolvedTool{}, false, nil
+}
+
+func trafilaturaPathTool(ctx context.Context) (ResolvedTool, bool, error) {
+	for _, name := range []string{"python3", "python"} {
+		if err := ctx.Err(); err != nil {
+			return ResolvedTool{}, false, fmt.Errorf("resolve trafilatura python: %w", err)
+		}
+		path, err := exec.LookPath(name)
+		if err == nil {
+			return resolvedTool(ToolTrafilatura, path, SourcePATH), true, nil
+		}
+	}
+	return ResolvedTool{}, false, nil
+}
+
 func checkTrafilatura(ctx context.Context, runner Runner, platform Platform) ToolStatus {
 	resolved, err := ResolveTrafilaturaPython(ctx, ResolveOptions{})
 	if err != nil {
-		return missingStatus(ToolTrafilatura, installHints(ToolTrafilatura, platform, nil))
+		return missingTrafilaturaStatus(platform)
 	}
 
 	version, err := ProbeTrafilatura(ctx, resolved.Path, runner)
 	if err != nil {
-		return missingStatus(ToolTrafilatura, installHints(ToolTrafilatura, platform, nil))
+		return missingTrafilaturaStatus(platform)
 	}
 
 	status := okStatus(resolved)
 	status.Version = version
 	return status
+}
+
+func missingTrafilaturaStatus(platform Platform) ToolStatus {
+	return missingStatus(ToolTrafilatura, installHints(ToolTrafilatura, platform, nil))
 }
 
 func trafilaturaVenvCandidates() []string {

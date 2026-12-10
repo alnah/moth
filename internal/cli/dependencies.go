@@ -228,6 +228,7 @@ func defaultDependencies(options defaultDependencyOptions) defaultDependencySet 
 	})
 
 	ytdlpToolPath := resolvedYTDLPPath()
+	trafilaturaPython := resolvedTrafilaturaPython(environmentSettings.TrafilaturaPython)
 
 	return defaultDependencySet{
 		Dependencies: Dependencies{
@@ -238,7 +239,7 @@ func defaultDependencies(options defaultDependencyOptions) defaultDependencySet 
 			WebFetch: webfetch.New(webfetch.Options{
 				BrowserFetcher: supervisorBrowserFetcher{client: supervisorClient},
 				Extractor: extract.NewTrafilatura(extract.TrafilaturaOptions{
-					PythonPath: environmentSettings.TrafilaturaPython,
+					PythonPath: trafilaturaPython,
 				}),
 				Fallback: extract.Visible{},
 			}),
@@ -262,6 +263,16 @@ func defaultDependencies(options defaultDependencyOptions) defaultDependencySet 
 		},
 		supervisorClient: supervisorClient,
 	}
+}
+
+func resolvedTrafilaturaPython(configuredPath string) string {
+	resolved, err := tools.ResolveTrafilaturaPython(context.Background(), tools.ResolveOptions{
+		ExplicitPath: configuredPath,
+	})
+	if err != nil {
+		return configuredPath
+	}
+	return resolved.Path
 }
 
 var resolveHostBrowser = tools.ResolveBrowser
