@@ -7,6 +7,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/alnah/moth/internal/extract"
 	"github.com/alnah/moth/internal/webfetch"
 	"github.com/alnah/moth/internal/websearch"
 )
@@ -22,6 +23,7 @@ type searchFlags struct {
 type fetchFlags struct {
 	UseBrowser  bool
 	IncludeText bool
+	Extractor   string
 }
 
 func addSearchCommand(root *cobra.Command, rootOptions *rootFlags, deps *Dependencies) {
@@ -118,6 +120,10 @@ func addFetchCommand(root *cobra.Command, rootOptions *rootFlags, deps *Dependen
 			if len(args) != 1 {
 				return newInvalidArgumentsError(errors.New("fetch accepts exactly one URL"))
 			}
+			extractorMode, err := extract.ParseMode(options.Extractor)
+			if err != nil {
+				return newInvalidArgumentsError(err)
+			}
 			ctx, cancel := commandContext(cmd, rootOptions)
 			defer cancel()
 
@@ -125,6 +131,7 @@ func addFetchCommand(root *cobra.Command, rootOptions *rootFlags, deps *Dependen
 				URL:         args[0],
 				UseBrowser:  options.UseBrowser,
 				IncludeText: options.IncludeText,
+				Extractor:   extractorMode,
 				MaxBytes:    rootOptions.Runtime.Limits.MaxBytes,
 				Timeout:     requestTimeout(cmd, rootOptions),
 			})
@@ -136,5 +143,11 @@ func addFetchCommand(root *cobra.Command, rootOptions *rootFlags, deps *Dependen
 	}
 	cmd.Flags().BoolVar(&options.UseBrowser, "browser", false, "fetch with browser rendering")
 	cmd.Flags().BoolVar(&options.IncludeText, "text", false, "include extracted text")
+	cmd.Flags().StringVar(
+		&options.Extractor,
+		"extractor",
+		"auto",
+		"text extractor: auto, trafilatura, visible",
+	)
 	root.AddCommand(cmd)
 }

@@ -11,6 +11,7 @@ import (
 	"github.com/alnah/moth/internal/browser"
 	"github.com/alnah/moth/internal/config"
 	"github.com/alnah/moth/internal/content"
+	"github.com/alnah/moth/internal/extract"
 	"github.com/alnah/moth/internal/httpclient"
 	"github.com/alnah/moth/internal/limits"
 	"github.com/alnah/moth/internal/pdf2txt"
@@ -236,6 +237,8 @@ func defaultDependencies(options defaultDependencyOptions) defaultDependencySet 
 			}),
 			WebFetch: webfetch.New(webfetch.Options{
 				BrowserFetcher: supervisorBrowserFetcher{client: supervisorClient},
+				Extractor:      extract.NewTrafilatura(extract.TrafilaturaOptions{}),
+				Fallback:       extract.Visible{},
 			}),
 			YouTube: youtube.NewClient(youtube.Config{
 				Credentials: credentials,

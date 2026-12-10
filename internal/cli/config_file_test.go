@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/alnah/moth/internal/browser"
+	"github.com/alnah/moth/internal/extract"
 	"github.com/alnah/moth/internal/limits"
 	"github.com/alnah/moth/internal/pdf2txt"
 	"github.com/alnah/moth/internal/webfetch"
@@ -92,7 +93,11 @@ func TestConfigMaxBytesAppliesToBoundedAcquisitionCommands(t *testing.T) {
 			args: []string{"--config", configPath, "fetch", "https://example.test"},
 			assert: func(t *testing.T, harness *commandHarness) {
 				t.Helper()
-				want := webfetch.Request{URL: "https://example.test", MaxBytes: 8192}
+				want := webfetch.Request{
+					URL:       "https://example.test",
+					Extractor: extract.ModeAuto,
+					MaxBytes:  8192,
+				}
 				if !reflect.DeepEqual(harness.webFetch.request, want) {
 					t.Fatalf("fetch request = %#v, want %#v", harness.webFetch.request, want)
 				}

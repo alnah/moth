@@ -15,6 +15,7 @@ import (
 
 	"github.com/alnah/moth/internal/browser"
 	"github.com/alnah/moth/internal/content"
+	"github.com/alnah/moth/internal/extract"
 	"github.com/alnah/moth/internal/pdf2txt"
 	"github.com/alnah/moth/internal/podcast"
 	"github.com/alnah/moth/internal/tools"
@@ -134,6 +135,7 @@ func TestFetchRoutesUseCaseLimitsBrowserModeAndOutputFile(t *testing.T) {
 	want := webfetch.Request{
 		URL:        "https://example.test/page",
 		UseBrowser: true,
+		Extractor:  extract.ModeAuto,
 		MaxBytes:   4096,
 		Timeout:    2 * time.Second,
 	}
