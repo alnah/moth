@@ -52,6 +52,14 @@ var browserScopedSessionFlags = []FlagSpec{
 	browserSessionFlag,
 }
 
+// browserPageOpenFlags lists the flags of page open, which may prompt for approval.
+var browserPageOpenFlags = []FlagSpec{
+	browserScopeFlag,
+	browserProfileFlag,
+	browserSessionFlag,
+	interactionYesFlag,
+}
+
 // browserPageSelectionFlags lists the flags shared by commands on a selected page.
 var browserPageSelectionFlags = []FlagSpec{
 	browserProfileFlag,
@@ -59,8 +67,9 @@ var browserPageSelectionFlags = []FlagSpec{
 	browserPageFlag,
 }
 
-// browserPageHostFlags lists the flags shared by commands targeting one page element.
-var browserPageHostFlags = []FlagSpec{browserPageFlag, browserHostFlag}
+// browserPageHostFlags lists the flags shared by commands targeting one page
+// element, which may prompt for approval.
+var browserPageHostFlags = []FlagSpec{browserPageFlag, browserHostFlag, interactionYesFlag}
 
 var browserSpecsByID = map[CommandID]browserSpecData{
 	"browser.session.start": {
@@ -121,14 +130,17 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Flags:        []FlagSpec{browserScopeFlag},
 	},
 	"browser.page.open": {
-		Summary:      "Open a persistent browser page",
-		Description:  "Open one URL in the persistent browser session.",
-		Usage:        "moth browser page open <url> [flags]",
-		Examples:     []string{"moth browser page open https://example.com --profile research"},
+		Summary:     "Open a persistent browser page",
+		Description: "Open one URL in the persistent browser session.",
+		Usage:       "moth browser page open <url> [flags]",
+		Examples: []string{
+			"moth browser page open https://example.com --profile research",
+			"moth browser page open https://example.com --profile research --yes",
+		},
 		Effects:      []Effect{EffectLocalState, EffectRemoteRead},
 		OutputSchema: "browser_page",
 		InputSchema:  browserInputSchema("url"),
-		Flags:        browserScopedSessionFlags,
+		Flags:        browserPageOpenFlags,
 	},
 	"browser.page.list": {
 		Summary:      "List browser pages",
@@ -175,20 +187,26 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		},
 	},
 	"browser.interact.click": {
-		Summary:      "Click a browser element",
-		Description:  "Click one selector in the selected browser page.",
-		Usage:        "moth browser interact click <selector> [flags]",
-		Examples:     []string{"moth browser interact click '#accept' --page 02FA"},
+		Summary:     "Click a browser element",
+		Description: "Click one selector in the selected browser page.",
+		Usage:       "moth browser interact click <selector> [flags]",
+		Examples: []string{
+			"moth browser interact click '#accept' --page 02FA",
+			"moth browser interact click '#accept' --page 02FA --yes",
+		},
 		Effects:      []Effect{EffectLocalState, EffectRemoteWrite},
 		OutputSchema: "browser_operation",
 		InputSchema:  browserInputSchema("selector"),
 		Flags:        browserPageHostFlags,
 	},
 	"browser.interact.type": {
-		Summary:      "Type text into a browser element",
-		Description:  "Type text into one selector in the selected browser page.",
-		Usage:        "moth browser interact type <selector> <text> [flags]",
-		Examples:     []string{"moth browser interact type textarea 'hello world' --page 02FA"},
+		Summary:     "Type text into a browser element",
+		Description: "Type text into one selector in the selected browser page.",
+		Usage:       "moth browser interact type <selector> <text> [flags]",
+		Examples: []string{
+			"moth browser interact type textarea 'hello world' --page 02FA",
+			"moth browser interact type textarea 'hello world' --page 02FA --yes",
+		},
 		Effects:      []Effect{EffectLocalState, EffectRemoteWrite},
 		OutputSchema: "browser_operation",
 		InputSchema:  browserInputSchema("selector", "text"),
@@ -214,7 +232,7 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Usage:       "moth browser capture screenshot <url> --output-file <path> [flags]",
 		Examples: []string{
 			"moth browser capture screenshot https://example.com --output-file shot.png",
-			"moth browser capture screenshot https://example.com --output-file full.png --full-page",
+			"moth browser capture screenshot https://example.com --output-file full.png --full-page --yes",
 		},
 		Effects:      []Effect{EffectLocalState, EffectLocalWrite},
 		Artifacts:    []ArtifactKind{ArtifactFile},
@@ -223,29 +241,41 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Flags: []FlagSpec{
 			{Name: "full-page", Type: "bool", Description: "capture full page"},
 			artifactFlagSpec(ArtifactFile, true),
+			interactionYesFlag,
 		},
 	},
 	"browser.capture.pdf": {
-		Summary:      "Capture a page PDF",
-		Description:  "Render one URL and write a PDF artifact.",
-		Usage:        "moth browser capture pdf <url> --output-file <path>",
-		Examples:     []string{"moth browser capture pdf https://example.com --output-file page.pdf"},
+		Summary:     "Capture a page PDF",
+		Description: "Render one URL and write a PDF artifact.",
+		Usage:       "moth browser capture pdf <url> --output-file <path>",
+		Examples: []string{
+			"moth browser capture pdf https://example.com --output-file page.pdf",
+			"moth browser capture pdf https://example.com --output-file page.pdf --yes",
+		},
 		Effects:      []Effect{EffectLocalState, EffectLocalWrite},
 		Artifacts:    []ArtifactKind{ArtifactFile},
 		OutputSchema: "content_pack",
 		InputSchema:  browserInputSchema("url"),
-		Flags:        []FlagSpec{artifactFlagSpec(ArtifactFile, true)},
+		Flags:        []FlagSpec{artifactFlagSpec(ArtifactFile, true), interactionYesFlag},
 	},
 	"browser.capture.download": {
-		Summary:      "Capture a browser download",
-		Description:  "Click one selector and write the downloaded artifact.",
-		Usage:        "moth browser capture download <selector> --output-file <path> [flags]",
-		Examples:     []string{"moth browser capture download 'a.save' --output-file file.bin --page 02FA"},
+		Summary:     "Capture a browser download",
+		Description: "Click one selector and write the downloaded artifact.",
+		Usage:       "moth browser capture download <selector> --output-file <path> [flags]",
+		Examples: []string{
+			"moth browser capture download 'a.save' --output-file file.bin --page 02FA",
+			"moth browser capture download 'a.save' --output-file file.bin --page 02FA --yes",
+		},
 		Effects:      []Effect{EffectLocalState, EffectLocalWrite},
 		Artifacts:    []ArtifactKind{ArtifactFile},
 		OutputSchema: "content_pack",
 		InputSchema:  browserInputSchema("selector"),
-		Flags:        []FlagSpec{browserPageFlag, browserHostFlag, artifactFlagSpec(ArtifactFile, true)},
+		Flags: []FlagSpec{
+			browserPageFlag,
+			browserHostFlag,
+			artifactFlagSpec(ArtifactFile, true),
+			interactionYesFlag,
+		},
 	},
 	"browser.inspect.accessibility": {
 		Summary:      "Extract the accessibility tree",

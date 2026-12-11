@@ -38,7 +38,8 @@ type TTYApproverOptions struct {
 	IsTerminal func() bool
 }
 
-// TTYApprover prompts only on an explicit terminal.
+// TTYApprover prompts only on an explicit terminal, unless the context
+// carries scripted approval.
 type TTYApprover struct {
 	in         io.Reader
 	out        io.Writer
@@ -62,10 +63,14 @@ func NewTTYApprover(options TTYApproverOptions) *TTYApprover {
 	return &TTYApprover{in: in, out: out, isTerminal: isTerminal}
 }
 
-// Approve prints the action context and accepts only y or yes.
+// Approve accepts scripted approval without prompting, then prints the action
+// context and accepts only y or yes.
 func (approver *TTYApprover) Approve(ctx context.Context, request ApprovalRequest) error {
 	if err := ctx.Err(); err != nil {
 		return err
+	}
+	if ScriptedApproval(ctx) {
+		return nil
 	}
 	if approver == nil || approver.isTerminal == nil || !approver.isTerminal() {
 		return ErrApprovalNotTTY

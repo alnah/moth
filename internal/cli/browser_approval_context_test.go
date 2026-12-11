@@ -74,6 +74,7 @@ func TestBrowserApprovalCommandsMarkScriptedApproval(t *testing.T) {
 		{
 			name: "capture screenshot",
 			args: func(t *testing.T) []string {
+				t.Helper()
 				return []string{
 					"browser", "capture", "screenshot", "https://example.test",
 					"--output-file", filepath.Join(t.TempDir(), "shot.png"),
@@ -83,6 +84,7 @@ func TestBrowserApprovalCommandsMarkScriptedApproval(t *testing.T) {
 		{
 			name: "capture pdf",
 			args: func(t *testing.T) []string {
+				t.Helper()
 				return []string{
 					"browser", "capture", "pdf", "https://example.test",
 					"--output-file", filepath.Join(t.TempDir(), "page.pdf"),
@@ -92,6 +94,7 @@ func TestBrowserApprovalCommandsMarkScriptedApproval(t *testing.T) {
 		{
 			name: "capture download",
 			args: func(t *testing.T) []string {
+				t.Helper()
 				return []string{
 					"browser", "capture", "download", "a.save",
 					"--output-file", filepath.Join(t.TempDir(), "file.pdf"),

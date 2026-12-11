@@ -29,12 +29,14 @@ func newBrowserInteractGroup(rootOptions *rootFlags, deps *Dependencies, catalog
 func newBrowserInteractClickCommand(rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) *cobra.Command {
 	var pageID string
 	var host string
+	approval := approvalFlags{}
 	return newBrowserCommand(rootOptions, catalog, browserCommand{
 		id:          browserInteractClickID,
 		use:         "click <selector>",
 		short:       "Click a browser element",
 		args:        1,
 		expectation: "exactly one selector",
+		approval:    &approval,
 		flags: func(cmd *cobra.Command) {
 			addBrowserPageIDFlag(cmd, &pageID)
 			addBrowserHostFlag(cmd, &host)
@@ -53,12 +55,14 @@ func newBrowserInteractClickCommand(rootOptions *rootFlags, deps *Dependencies, 
 func newBrowserInteractTypeCommand(rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) *cobra.Command {
 	var pageID string
 	var host string
+	approval := approvalFlags{}
 	return newBrowserCommand(rootOptions, catalog, browserCommand{
 		id:          browserInteractTypeID,
 		use:         "type <selector> <text>",
 		short:       "Type text into a browser element",
 		args:        2,
 		expectation: "selector and text",
+		approval:    &approval,
 		flags: func(cmd *cobra.Command) {
 			addBrowserPageIDFlag(cmd, &pageID)
 			addBrowserHostFlag(cmd, &host)

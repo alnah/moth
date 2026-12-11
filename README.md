@@ -318,6 +318,12 @@ Agent contract:
 - Destructive commands support `--dry-run` to report decisions without changing
   state, and `--yes` to approve the action. Without `--yes`, the command fails
   with an approval error.
+- Commands that can trigger a browser approval prompt also accept `--yes`:
+  `browser page open`, `browser capture screenshot`, `browser capture pdf`,
+  `browser capture download`, `browser interact click`, and
+  `browser interact type`. `--yes` records explicit consent in the command
+  context, so scripted runs need no TTY. Without `--yes`, a non-TTY run fails
+  closed with `approval_required` instead of waiting for input.
 - Use `--pretty` for indented JSON and `--config PATH` for non-secret
   operational settings.
 

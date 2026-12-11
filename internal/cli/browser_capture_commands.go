@@ -32,6 +32,7 @@ func newBrowserCaptureScreenshotCommand(
 	catalog *Catalog,
 ) *cobra.Command {
 	var fullPage bool
+	approval := approvalFlags{}
 	return newBrowserCommand(rootOptions, catalog, browserCommand{
 		id:            browserCaptureScreenshotID,
 		use:           "screenshot <url>",
@@ -39,6 +40,7 @@ func newBrowserCaptureScreenshotCommand(
 		args:          1,
 		expectation:   "exactly one URL",
 		navigationURL: true,
+		approval:      &approval,
 		validate: func(*cobra.Command) error {
 			return requireBrowserOutputFile(browserCaptureScreenshotID, rootOptions.Output.OutputFile)
 		},
@@ -65,6 +67,7 @@ func newBrowserCaptureScreenshotCommand(
 }
 
 func newBrowserCapturePDFCommand(rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) *cobra.Command {
+	approval := approvalFlags{}
 	return newBrowserCommand(rootOptions, catalog, browserCommand{
 		id:            browserCapturePDFID,
 		use:           "pdf <url>",
@@ -72,6 +75,7 @@ func newBrowserCapturePDFCommand(rootOptions *rootFlags, deps *Dependencies, cat
 		args:          1,
 		expectation:   "exactly one URL",
 		navigationURL: true,
+		approval:      &approval,
 		validate: func(*cobra.Command) error {
 			return requireBrowserOutputFile(browserCapturePDFID, rootOptions.Output.OutputFile)
 		},
@@ -100,12 +104,14 @@ func newBrowserCaptureDownloadCommand(
 ) *cobra.Command {
 	var pageID string
 	var host string
+	approval := approvalFlags{}
 	return newBrowserCommand(rootOptions, catalog, browserCommand{
 		id:          browserCaptureDownloadID,
 		use:         "download <selector>",
 		short:       "Capture a browser download",
 		args:        1,
 		expectation: "exactly one selector",
+		approval:    &approval,
 		validate: func(*cobra.Command) error {
 			return requireBrowserOutputFile(browserCaptureDownloadID, rootOptions.Output.OutputFile)
 		},
