@@ -2,6 +2,16 @@ package cli
 
 import "encoding/json"
 
+// newVideoInputSchema builds the one-video input schema for description.
+// description must be plain JSON-safe text: it is embedded verbatim.
+func newVideoInputSchema(description string) json.RawMessage {
+	return json.RawMessage(
+		`{"type":"object","properties":{"video":` +
+			`{"type":"string","description":"` + description + `"}},` +
+			`"required":["video"]}`,
+	)
+}
+
 // newYouTubeSearchCommandSpec describes youtube search in the catalog.
 func newYouTubeSearchCommandSpec() CommandSpec {
 	return CommandSpec{
@@ -39,15 +49,15 @@ func newYouTubeMetadataCommandSpec() CommandSpec {
 		ID:           "youtube.metadata",
 		Path:         []string{"youtube", "metadata"},
 		Summary:      "Fetch YouTube video metadata",
-		Description:  "Fetch YouTube Data API metadata for one URL or video ID.",
-		Usage:        "moth youtube metadata <url-or-id>",
+		Description:  "Fetch YouTube Data API metadata for one 11-character video ID.",
+		Usage:        "moth youtube metadata <video-id>",
 		Examples:     []string{"moth youtube metadata dQw4w9WgXcQ"},
 		Effects:      []Effect{EffectRemoteRead},
 		Idempotent:   true,
 		OutputKind:   OutputJSON,
 		OutputSchema: "content_pack",
-		InputSchema: json.RawMessage(
-			`{"type":"object","properties":{"video":{"type":"string"}},"required":["video"]}`,
+		InputSchema: newVideoInputSchema(
+			"YouTube video ID, 11 characters from A-Z, a-z, 0-9, _ and -",
 		),
 		ExitCodes: standardExitCodes(),
 	}
@@ -59,20 +69,18 @@ func newYouTubeSubtitlesCommandSpec() CommandSpec {
 		ID:          "youtube.subtitles",
 		Path:        []string{"youtube", "subtitles"},
 		Summary:     "Download YouTube subtitles",
-		Description: "Download published or automatic subtitles for one YouTube video.",
-		Usage:       "moth youtube subtitles <url-or-id> [flags]",
+		Description: "Download published or automatic subtitles for one YouTube video URL.",
+		Usage:       "moth youtube subtitles <url> [flags]",
 		Examples: []string{
-			"moth youtube subtitles dQw4w9WgXcQ --output-dir subtitles",
-			"moth youtube subtitles dQw4w9WgXcQ --output-dir subtitles --language fr --format vtt",
+			"moth youtube subtitles https://youtu.be/dQw4w9WgXcQ --output-dir subtitles",
+			"moth youtube subtitles https://youtu.be/dQw4w9WgXcQ --output-dir subtitles --language fr --format vtt",
 		},
 		Effects:      []Effect{EffectRemoteRead, EffectLocalWrite},
 		Idempotent:   true,
 		OutputKind:   OutputJSON,
 		Artifacts:    []ArtifactKind{ArtifactDirectory},
 		OutputSchema: "content_pack",
-		InputSchema: json.RawMessage(
-			`{"type":"object","properties":{"video":{"type":"string"}},"required":["video"]}`,
-		),
+		InputSchema:  newVideoInputSchema("YouTube video URL, http or https"),
 		Flags: []FlagSpec{
 			{Name: "language", Type: "stringArray", Description: "subtitle language"},
 			{Name: "format", Type: "string", Description: "subtitle format"},
@@ -89,20 +97,18 @@ func newYouTubeAudioCommandSpec() CommandSpec {
 		ID:          "youtube.audio",
 		Path:        []string{"youtube", "audio"},
 		Summary:     "Extract YouTube audio",
-		Description: "Extract one YouTube audio track into an output directory.",
-		Usage:       "moth youtube audio <url-or-id> [flags]",
+		Description: "Extract one YouTube audio track from a video URL into an output directory.",
+		Usage:       "moth youtube audio <url> [flags]",
 		Examples: []string{
-			"moth youtube audio dQw4w9WgXcQ --output-dir audio",
-			"moth youtube audio dQw4w9WgXcQ --output-dir audio --format mp3",
+			"moth youtube audio https://youtu.be/dQw4w9WgXcQ --output-dir audio",
+			"moth youtube audio https://youtu.be/dQw4w9WgXcQ --output-dir audio --format mp3",
 		},
 		Effects:      []Effect{EffectRemoteRead, EffectLocalWrite},
 		Idempotent:   true,
 		OutputKind:   OutputJSON,
 		Artifacts:    []ArtifactKind{ArtifactDirectory},
 		OutputSchema: "content_pack",
-		InputSchema: json.RawMessage(
-			`{"type":"object","properties":{"video":{"type":"string"}},"required":["video"]}`,
-		),
+		InputSchema:  newVideoInputSchema("YouTube video URL, http or https"),
 		Flags: []FlagSpec{
 			{Name: "format", Type: "string", Description: "audio format"},
 			artifactFlagSpec(ArtifactDirectory, false),

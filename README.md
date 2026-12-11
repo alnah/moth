@@ -357,10 +357,10 @@ moth
     fetch <url>
     search <query>
   youtube
-    audio <url-or-id> --output-dir <dir>
-    metadata <url-or-id>
+    audio <url> --output-dir <dir>
+    metadata <video-id>
     search <query>
-    subtitles <url-or-id> --output-dir <dir>
+    subtitles <url> --output-dir <dir>
 ```
 
 | Command group | Purpose |
@@ -372,9 +372,9 @@ moth
 | `moth audio transcribe <file>` | Transcribe one local audio file through AssemblyAI or OpenAI. |
 | `moth pdf extract-text <file>` | Extract text from a local PDF with optional `--ocr` fallback. Download remote PDFs first. |
 | `moth youtube search <query>` | Search YouTube videos. `--cursor` or `--page-token` paginates results. |
-| `moth youtube metadata <url-or-id>` | Get YouTube video metadata. |
-| `moth youtube subtitles <url-or-id>` | Download YouTube subtitles. `metadata.paths` lists the files kept on disk. |
-| `moth youtube audio <url-or-id>` | Extract YouTube audio. |
+| `moth youtube metadata <video-id>` | Get YouTube video metadata. The ID is 11 characters from `A-Z`, `a-z`, `0-9`, `_`, and `-`. |
+| `moth youtube subtitles <url>` | Download YouTube subtitles from an `http` or `https` URL. `metadata.paths` lists the files kept on disk. |
+| `moth youtube audio <url>` | Extract YouTube audio from an `http` or `https` URL. |
 | `moth podcast search <query>` | Search Podcast Index. |
 | `moth podcast episodes --feed-id <feed-id>` | List Podcast Index episodes, with `metadata.transcripts` when published. |
 | `moth podcast audio <feed-url> <episode-guid> --output-file <path>` | Download one podcast episode enclosure. |

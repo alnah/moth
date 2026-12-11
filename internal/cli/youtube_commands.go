@@ -120,11 +120,14 @@ func newYouTubeMetadataCommand(
 	catalog *Catalog,
 ) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "metadata <url-or-id>",
+		Use:   "metadata <video-id>",
 		Short: "Fetch YouTube video metadata",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) != 1 {
 				return newInvalidArgumentsError(errors.New("youtube metadata accepts exactly one URL or ID"))
+			}
+			if err := validateYouTubeVideoID(args[0]); err != nil {
+				return newInvalidArgumentsError(err)
 			}
 			ctx, cancel := commandContext(cmd, rootOptions)
 			defer cancel()
@@ -147,11 +150,14 @@ func newYouTubeSubtitlesCommand(
 ) *cobra.Command {
 	flags := youtubeSubtitleFlags{}
 	cmd := &cobra.Command{
-		Use:   "subtitles <url-or-id>",
+		Use:   "subtitles <url>",
 		Short: "Download YouTube subtitles",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) != 1 {
 				return newInvalidArgumentsError(errors.New("youtube subtitles accepts exactly one URL or ID"))
+			}
+			if err := validateYouTubeURL(args[0]); err != nil {
+				return newInvalidArgumentsError(err)
 			}
 			ctx, cancel := commandContext(cmd, rootOptions)
 			defer cancel()
@@ -182,11 +188,14 @@ func newYouTubeAudioCommand(
 ) *cobra.Command {
 	flags := youtubeAudioFlags{}
 	cmd := &cobra.Command{
-		Use:   "audio <url-or-id>",
+		Use:   "audio <url>",
 		Short: "Extract YouTube audio",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) != 1 {
 				return newInvalidArgumentsError(errors.New("youtube audio accepts exactly one URL or ID"))
+			}
+			if err := validateYouTubeURL(args[0]); err != nil {
+				return newInvalidArgumentsError(err)
 			}
 			ctx, cancel := commandContext(cmd, rootOptions)
 			defer cancel()
