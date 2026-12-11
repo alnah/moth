@@ -18,6 +18,7 @@ import (
 
 	"github.com/alnah/moth/internal/audit"
 	"github.com/alnah/moth/internal/browser"
+	"github.com/alnah/moth/internal/egress"
 	"github.com/alnah/moth/internal/oci"
 )
 
@@ -233,6 +234,8 @@ func callErrorCode(err error) string {
 		return CodeMethodNotFound
 	case errors.Is(err, errInvalidParams):
 		return CodeProtocolError
+	case errors.Is(err, egress.ErrBlockedDestination):
+		return CodeEgressBlocked
 	case errors.Is(err, browser.ErrPolicyDenied):
 		return CodePolicyDenied
 	case errors.Is(err, browser.ErrApprovalRequired):

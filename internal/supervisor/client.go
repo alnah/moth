@@ -17,6 +17,7 @@ import (
 
 	"github.com/alnah/moth/internal/audit"
 	"github.com/alnah/moth/internal/browser"
+	"github.com/alnah/moth/internal/egress"
 )
 
 // Client talks to the local Moth daemon.
@@ -456,6 +457,8 @@ func callReplyError(callErr *CallError) error {
 		return fmt.Errorf("%w: %s", ErrDaemonProtocol, callErr.Message)
 	case CodeMethodFailed:
 		return fmt.Errorf("%w: %s", ErrDaemonMethod, callErr.Message)
+	case CodeEgressBlocked:
+		return fmt.Errorf("%w: %s", egress.ErrBlockedDestination, callErr.Message)
 	case CodePolicyDenied:
 		return fmt.Errorf("%w: %s", browser.ErrPolicyDenied, callErr.Message)
 	case CodeApprovalRequired:

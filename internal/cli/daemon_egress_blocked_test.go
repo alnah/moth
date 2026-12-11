@@ -59,7 +59,7 @@ func TestDaemonEgressBlockedKeepsCLIContract(t *testing.T) {
 func newEgressBlockedDaemonClient(t *testing.T) *supervisor.Client {
 	t.Helper()
 
-	const token = "egress-blocked-token"
+	const token = "egress-blocked-token" //nolint:gosec // Test fixture token.
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		if request.Header.Get("Authorization") != "Bearer "+token {
 			writer.WriteHeader(http.StatusUnauthorized)
