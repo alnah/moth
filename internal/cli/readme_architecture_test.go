@@ -190,7 +190,7 @@ func readmeCodeBlocks(document string) []string {
 	var current strings.Builder
 	inBlock := false
 
-	for _, line := range strings.Split(document, "\n") {
+	for line := range strings.SplitSeq(document, "\n") {
 		if strings.HasPrefix(strings.TrimSpace(line), "```") {
 			if inBlock {
 				blocks = append(blocks, current.String())
