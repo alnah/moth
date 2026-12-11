@@ -6,14 +6,17 @@ import (
 	"github.com/alnah/moth/internal/limits"
 )
 
+// limitFlagName names the global result limit flag.
+const limitFlagName = "limit"
+
 // limitFlagUsage returns the --limit help text with the inclusive bounds.
 // Cobra appends the default value.
 func limitFlagUsage() string {
 	return fmt.Sprintf("maximum result count (%d-%d inclusive)", limits.MinLimit, limits.MaxLimit)
 }
 
-// globalLimitFlagDescription documents the --limit bounds and default in the
-// schema, where Cobra cannot append the default value.
+// globalLimitFlagDescription returns the --limit description published in the
+// schema global_flags section, where Cobra cannot append the default value.
 func globalLimitFlagDescription() string {
 	return fmt.Sprintf(
 		"maximum result count (%d-%d inclusive, default %d)",

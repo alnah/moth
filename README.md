@@ -188,8 +188,11 @@ moth browser maintenance reap --all --dry-run
 
 ## Agent workflow
 
-The schema is the first discovery step. It lists command paths, flags, effects,
-output schemas, examples, and exit codes without network access or credentials.
+The schema is the first discovery step. Its `global_flags` section lists the
+root persistent flags shared by every command. Each command entry lists paths,
+flags, effects, output schemas, examples, and exit codes without network access
+or credentials. Required flags, such as `--output-file` for `podcast audio`,
+carry `"required": true`.
 
 ```sh
 # Discover the machine-readable contract.
@@ -213,7 +216,8 @@ Agent contract:
 - Data commands write JSON documents to standard output by default. Errors are
   JSON too.
 - `moth schema [command-id]` prints the versioned `cli_schema` document.
-  `moth schema web.fetch --pretty` prints one command entry.
+  `global_flags` lists the root flags; command `flags` mark required
+  destinations. `moth schema web.fetch --pretty` prints one command entry.
 - `moth help [command]` prints human-readable catalog help.
   `moth help browser page open` shows one command.
 - `--limit N` bounds provider-backed result lists to 1-20 inclusive and

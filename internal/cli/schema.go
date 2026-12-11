@@ -1,22 +1,18 @@
 package cli
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 )
 
 // cliSchemaVersion is the version of the machine-readable CLI schema document.
 const cliSchemaVersion = "1"
-
-// schemaPrettyFlag documents the schema-local pretty-print flag.
-var schemaPrettyFlag = FlagSpec{
-	Name:        "pretty",
-	Type:        "bool",
-	Description: "pretty-print JSON output",
-}
 
 // schemaDocument is the top-level cli_schema JSON document.
 type schemaDocument struct {
@@ -24,26 +20,6 @@ type schemaDocument struct {
 	SchemaVersion string          `json:"schema_version"`
 	GlobalFlags   []schemaFlag    `json:"global_flags"`
 	Commands      []schemaCommand `json:"commands"`
-}
-
-// globalFlagSpecs lists the root persistent flags in ascending name order.
-// It is the single declarative source of the schema global_flags section.
-var globalFlagSpecs = []FlagSpec{
-	{Name: "config", Type: "string", Description: "config path"},
-	{Name: "limit", Type: "int", Description: globalLimitFlagDescription()},
-	{Name: "max-bytes", Type: "int64", Description: "maximum downloaded bytes"},
-	{Name: "no-color", Type: "bool", Description: "disable colored output"},
-	{Name: "no-input", Type: "bool", Description: "disable interactive approval prompts"},
-	{Name: "output", Type: "string", Description: "output JSON document path"},
-	{Name: "output-dir", Type: "string", Description: "write the command artifacts to a directory"},
-	{Name: "output-file", Type: "string", Description: "write the command artifact to a file"},
-	{Name: "pretty", Type: "bool", Description: "pretty-print JSON output"},
-	{Name: "quiet", Type: "bool", Description: "suppress non-essential output"},
-	{Name: "retries", Type: "int", Description: "retry count"},
-	{Name: "retry-base", Type: "duration", Description: "base retry delay"},
-	{Name: "retry-max", Type: "duration", Description: "maximum retry delay"},
-	{Name: "timeout", Type: "duration", Description: "command timeout"},
-	{Name: "verbose", Type: "bool", Description: "enable verbose logs"},
 }
 
 // schemaCommand is the stable JSON representation of one catalog command.
@@ -60,7 +36,7 @@ type schemaCommand struct {
 	Examples     []string         `json:"examples"`
 }
 
-// schemaFlag is the stable JSON representation of one command flag.
+// schemaFlag is the stable JSON representation of one CLI flag.
 type schemaFlag struct {
 	Name        string `json:"name"`
 	Type        string `json:"type"`
@@ -84,7 +60,7 @@ func newSchemaCommand(catalog *Catalog) *cobra.Command {
 		Long:  "Print the machine-readable CLI schema, optionally for one command ID.",
 		Args:  cobra.ArbitraryArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			document, err := newSchemaDocument(catalog, args)
+			document, err := newSchemaDocument(catalog, cmd.Root().PersistentFlags(), args)
 			if err != nil {
 				return err
 			}
@@ -94,7 +70,7 @@ func newSchemaCommand(catalog *Catalog) *cobra.Command {
 			return nil
 		},
 	}
-	command.Flags().BoolVar(&pretty, schemaPrettyFlag.Name, false, schemaPrettyFlag.Description)
+	command.Flags().BoolVar(&pretty, prettyFlagSpec.Name, false, prettyFlagSpec.Description)
 	markWithoutDependencies(command)
 	return command
 }
@@ -118,13 +94,14 @@ func newCLISchemaCommandSpec() CommandSpec {
 		InputSchema: json.RawMessage(
 			`{"type":"object","properties":{"command_id":{"type":"string"}}}`,
 		),
-		Flags:     []FlagSpec{schemaPrettyFlag},
+		Flags:     []FlagSpec{prettyFlagSpec},
 		ExitCodes: standardExitCodes(),
 	}
 }
 
 // newSchemaDocument builds the schema document for all specs or for one selected ID.
-func newSchemaDocument(catalog *Catalog, ids []string) (schemaDocument, error) {
+// globalFlags holds the root persistent flags published in the global_flags section.
+func newSchemaDocument(catalog *Catalog, globalFlags *pflag.FlagSet, ids []string) (schemaDocument, error) {
 	commands, err := newSchemaCommands(catalog, ids)
 	if err != nil {
 		return schemaDocument{}, err
@@ -132,9 +109,38 @@ func newSchemaDocument(catalog *Catalog, ids []string) (schemaDocument, error) {
 	return schemaDocument{
 		Type:          "cli_schema",
 		SchemaVersion: cliSchemaVersion,
-		GlobalFlags:   newSchemaFlags(globalFlagSpecs),
+		GlobalFlags:   newGlobalSchemaFlags(globalFlags),
 		Commands:      commands,
 	}, nil
+}
+
+// newGlobalSchemaFlags converts the registered root persistent flags to schema flags.
+// Reading the Cobra flags keeps the schema and root help from drifting apart.
+func newGlobalSchemaFlags(flags *pflag.FlagSet) []schemaFlag {
+	if flags == nil {
+		return []schemaFlag{}
+	}
+	specs := make([]FlagSpec, 0)
+	flags.VisitAll(func(flag *pflag.Flag) {
+		specs = append(specs, FlagSpec{
+			Name:        flag.Name,
+			Type:        flag.Value.Type(),
+			Description: globalFlagDescription(flag),
+		})
+	})
+	slices.SortFunc(specs, func(left, right FlagSpec) int {
+		return cmp.Compare(left.Name, right.Name)
+	})
+	return newSchemaFlags(specs)
+}
+
+// globalFlagDescription returns the schema description of one root persistent flag.
+// Cobra appends defaults only in rendered help, so --limit carries the default here.
+func globalFlagDescription(flag *pflag.Flag) string {
+	if flag.Name == limitFlagName {
+		return globalLimitFlagDescription()
+	}
+	return flag.Usage
 }
 
 // newSchemaCommands builds the schema commands for all specs or for one selected ID.
@@ -193,7 +199,7 @@ func cloneSlice[T any](items []T) []T {
 	return append(make([]T, 0, len(items)), items...)
 }
 
-// newSchemaFlags converts catalog flags to stable JSON flags.
+// newSchemaFlags converts flag specs to stable JSON flags.
 func newSchemaFlags(flags []FlagSpec) []schemaFlag {
 	converted := make([]schemaFlag, 0, len(flags))
 	for _, flag := range flags {

@@ -28,6 +28,14 @@ type rootFlags struct {
 	Verbose       bool
 }
 
+// prettyFlagSpec documents the --pretty flag shared by the root command and
+// the schema command, whose local flag shadows the global one.
+var prettyFlagSpec = FlagSpec{
+	Name:        "pretty",
+	Type:        "bool",
+	Description: "pretty-print JSON output",
+}
+
 // terminalFlags holds global terminal interaction flags.
 // Quiet and NoColor are compatibility flags: current output is already minimal
 // and uncolored, so they never alter the JSON document or exit status.
@@ -132,9 +140,9 @@ func NewRootCommand(deps Dependencies) *cobra.Command {
 
 	flags := cmd.PersistentFlags()
 	limitOptions := &options.Runtime.Limits
-	flags.BoolVar(&options.Output.Pretty, "pretty", false, "pretty-print JSON output")
+	flags.BoolVar(&options.Output.Pretty, prettyFlagSpec.Name, false, prettyFlagSpec.Description)
 	flags.DurationVar(&limitOptions.Timeout, "timeout", limitOptions.Timeout, "command timeout")
-	flags.IntVar(&limitOptions.Limit, "limit", limitOptions.Limit, limitFlagUsage())
+	flags.IntVar(&limitOptions.Limit, limitFlagName, limitOptions.Limit, limitFlagUsage())
 	flags.Int64Var(&limitOptions.MaxBytes, "max-bytes", limitOptions.MaxBytes, "maximum downloaded bytes")
 	flags.StringVar(&options.Output.OutputPath, "output", "", "output JSON document path")
 	flags.StringVar(&options.Output.OutputFile, "output-file", "", "write the command artifact to a file")
@@ -236,7 +244,7 @@ func applyConfigSettings(root *cobra.Command, options *rootFlags, fileConfig con
 func changedPersistentConfigFields(root *cobra.Command) config.FieldSet {
 	return config.FieldSet{
 		Timeout:   persistentFlagChanged(root, "timeout"),
-		Limit:     persistentFlagChanged(root, "limit"),
+		Limit:     persistentFlagChanged(root, limitFlagName),
 		MaxBytes:  persistentFlagChanged(root, "max-bytes"),
 		Retries:   persistentFlagChanged(root, "retries"),
 		RetryBase: persistentFlagChanged(root, "retry-base"),

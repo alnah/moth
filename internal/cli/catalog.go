@@ -252,7 +252,10 @@ func validateCommandSpec(spec CommandSpec) error {
 	if err := validateSpecContract(spec); err != nil {
 		return err
 	}
-	return validateSpecFlags(spec)
+	if err := validateSpecFlags(spec); err != nil {
+		return err
+	}
+	return validateSpecArtifacts(spec)
 }
 
 // validateSpecIdentity checks the command ID and path agree.
@@ -322,6 +325,23 @@ func validateSpecFlags(spec CommandSpec) error {
 			return fmt.Errorf("register command spec %q: duplicate flag %q", spec.ID, flag.Name)
 		}
 		flagNames[flag.Name] = struct{}{}
+	}
+	return nil
+}
+
+// validateSpecArtifacts checks that every artifact destination has a catalog
+// flag, so the schema and help always publish the destination contract.
+func validateSpecArtifacts(spec CommandSpec) error {
+	for _, artifact := range spec.Artifacts {
+		name := artifactFlagName(artifact)
+		if !slices.ContainsFunc(spec.Flags, func(flag FlagSpec) bool { return flag.Name == name }) {
+			return fmt.Errorf(
+				"register command spec %q: artifact kind %q requires catalog flag %q",
+				spec.ID,
+				artifact,
+				name,
+			)
+		}
 	}
 	return nil
 }
