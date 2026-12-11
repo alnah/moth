@@ -12,6 +12,11 @@ import (
 	"github.com/go-rod/rod/lib/proto"
 )
 
+// CaptureDownload clicks the requested selector and returns the downloaded
+// bytes. The download wait is registered before the click so no early event is
+// missed. A host download directory is cleared and polled; otherwise a private
+// temporary directory receives the browser download. A caller deadline that
+// elapses without a file yields ErrDownloadTimeout naming selector and window.
 func (worker *rodWorker) CaptureDownload(ctx context.Context, request DownloadRequest) (CapturedDownload, error) {
 	page, err := worker.selectedPage(ctx, request.ProfileName, request.SessionName, request.PageID)
 	if err != nil {
@@ -38,24 +43,25 @@ func (worker *rodWorker) CaptureDownload(ctx context.Context, request DownloadRe
 	if err != nil {
 		return CapturedDownload{}, newSelectorNotFoundError(ctx, request.Selector, stateInteractable, err)
 	}
-	if worker.downloadHostDir == "" {
-		waitDownload := worker.browser.Context(ctx).WaitDownload(downloadDir)
-		if clickErr := element.Context(ctx).Click(proto.InputMouseButtonLeft, 1); clickErr != nil {
-			return CapturedDownload{}, newElementNotInteractiveError(ctx, request.Selector, stateInteractable, clickErr)
-		}
-		info := waitDownload()
-		if info == nil {
-			if ctxErr := ctx.Err(); ctxErr != nil {
-				return CapturedDownload{}, newDownloadTimeoutError(ctx, request.Selector, limit, ctxErr)
-			}
-			return CapturedDownload{}, errors.New("download did not start")
-		}
-		return readDownloadFile(filepath.Join(downloadDir, info.GUID))
+	browserWait := worker.downloadHostDir == ""
+	var waitDownload func() *proto.PageDownloadWillBegin
+	if browserWait {
+		waitDownload = worker.browser.Context(ctx).WaitDownload(downloadDir)
 	}
 	if clickErr := element.Context(ctx).Click(proto.InputMouseButtonLeft, 1); clickErr != nil {
 		return CapturedDownload{}, newElementNotInteractiveError(ctx, request.Selector, stateInteractable, clickErr)
 	}
-	return waitForDownloadFile(ctx, downloadDir, request.Selector, limit)
+	if !browserWait {
+		return waitForDownloadFile(ctx, downloadDir, request.Selector, limit)
+	}
+	info := waitDownload()
+	if info == nil {
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return CapturedDownload{}, newDownloadTimeoutError(ctx, request.Selector, limit, ctxErr)
+		}
+		return CapturedDownload{}, errors.New("download did not start")
+	}
+	return readDownloadFile(filepath.Join(downloadDir, info.GUID))
 }
 
 func readDownloadFile(path string) (CapturedDownload, error) {

@@ -2,7 +2,6 @@ package browser
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"time"
 )
@@ -33,19 +32,11 @@ func newSelectorNotFoundError(ctx context.Context, selector string, expected str
 }
 
 // newSelectorWaitError reports a selector wait that ended before the expected
-// state matched. The selector and expected state are always named.
-//
-// A caller deadline means the wait window elapsed without a match, so the error
-// keeps ErrSelectorNotFound and wraps the deadline. A canceled caller context
-// wins over the sentinel so cancellation stays visible.
+// state matched. The selector and expected state are always named; a caller
+// deadline and a canceled caller context follow the newWaitError contract.
 func newSelectorWaitError(ctx context.Context, selector string, expected string, cause error) error {
-	if ctxErr := ctx.Err(); ctxErr != nil {
-		if errors.Is(ctxErr, context.DeadlineExceeded) {
-			return fmt.Errorf("selector %q: expected %s state: %w: %w", selector, expected, ErrSelectorNotFound, ctxErr)
-		}
-		return fmt.Errorf("selector %q: expected %s state: %w", selector, expected, ctxErr)
-	}
-	return fmt.Errorf("selector %q: expected %s state: %w: %w", selector, expected, ErrSelectorNotFound, cause)
+	message := fmt.Sprintf("selector %q: expected %s state", selector, expected)
+	return newWaitError(ctx, ErrSelectorNotFound, cause, message)
 }
 
 // newElementNotInteractiveError reports a matched selector whose action failed.

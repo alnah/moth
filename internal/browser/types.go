@@ -50,7 +50,7 @@ var ErrSelectorNotFound = errors.New("selector not found")
 var ErrElementNotInteractive = errors.New("element not interactive")
 
 // ErrDownloadTimeout reports a clicked download target that produced no file
-// before the caller deadline.
+// within the caller wait window.
 var ErrDownloadTimeout = errors.New("download timeout")
 
 // WorkerFactory creates a browser worker for a pool slot.
