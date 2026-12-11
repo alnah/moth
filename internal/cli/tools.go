@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"runtime"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -13,6 +14,7 @@ import (
 
 type toolsFlags struct {
 	ToolsDir string
+	Tools    []string
 }
 
 func addToolsCommands(root *cobra.Command, rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) {
@@ -30,12 +32,17 @@ func addToolsCommands(root *cobra.Command, rootOptions *rootFlags, deps *Depende
 			if err := validateToolsDir(options.ToolsDir); err != nil {
 				return err
 			}
+			selectedTools, err := parseSelectedTools(options.Tools)
+			if err != nil {
+				return err
+			}
 			ctx, cancel := commandContext(cmd, rootOptions)
 			defer cancel()
 
 			doctorOptions := tools.DoctorOptions{
 				ToolsDir:                   options.ToolsDir,
 				RequiredTesseractLanguages: []string{"eng", "fra"},
+				OnlyTools:                  selectedTools,
 				Platform:                   tools.Platform{OS: runtime.GOOS},
 				Browser: tools.BrowserDoctorOptions{
 					SearchCommonInstallPaths: true,
@@ -53,21 +60,56 @@ func addToolsCommands(root *cobra.Command, rootOptions *rootFlags, deps *Depende
 		},
 	}
 	checkCmd.Flags().StringVar(&options.ToolsDir, "tools-dir", "", "directory containing user-local tool binaries")
+	checkCmd.Flags().StringArrayVar(&options.Tools, "tool", nil, "external tool to check; repeat for several tools")
 	attachCommandSpec(catalog, checkCmd, newToolsCheckCommandSpec())
 
 	toolsCmd.AddCommand(checkCmd)
 	root.AddCommand(toolsCmd)
 }
 
+// parseSelectedTools validates --tool names and returns them as tool names.
+func parseSelectedTools(names []string) ([]tools.ToolName, error) {
+	if len(names) == 0 {
+		return nil, nil
+	}
+
+	selected := make([]tools.ToolName, 0, len(names))
+	for _, name := range names {
+		toolName, ok := tools.ParseToolName(name)
+		if !ok {
+			return nil, newInvalidArgumentsError(fmt.Errorf(
+				"unknown tool %q: valid tools are %s",
+				name,
+				strings.Join(toolNamesText(tools.AllToolNames()), ", "),
+			))
+		}
+		selected = append(selected, toolName)
+	}
+	return selected, nil
+}
+
+// toolNamesText renders tool names for user-facing messages.
+func toolNamesText(names []tools.ToolName) []string {
+	texts := make([]string, 0, len(names))
+	for _, name := range names {
+		texts = append(texts, string(name))
+	}
+	return texts
+}
+
 // newToolsCheckCommandSpec describes tools check in the catalog.
 func newToolsCheckCommandSpec() CommandSpec {
 	return CommandSpec{
-		ID:           "tools.check",
-		Path:         []string{"tools", "check"},
-		Summary:      "Report external tool status",
-		Description:  "Inspect external tool availability and report actionable warnings.",
-		Usage:        "moth tools check [flags]",
-		Examples:     []string{"moth tools check --pretty", "moth tools check --tools-dir ~/.moth/tools"},
+		ID:          "tools.check",
+		Path:        []string{"tools", "check"},
+		Summary:     "Report external tool status",
+		Description: "Inspect external tool availability and report actionable warnings.",
+		Usage:       "moth tools check [flags]",
+		Examples: []string{
+			"moth tools check --pretty",
+			"moth tools check --tools-dir ~/.moth/tools",
+			"moth tools check --tool ffmpeg --tool tesseract",
+		},
 		Effects:      []Effect{EffectLocalState},
 		Idempotent:   true,
 		OutputKind:   OutputJSON,
@@ -75,6 +117,7 @@ func newToolsCheckCommandSpec() CommandSpec {
 		InputSchema:  json.RawMessage(`{"type":"object"}`),
 		Flags: []FlagSpec{
 			{Name: "tools-dir", Type: "string", Description: "directory containing user-local tool binaries"},
+			{Name: "tool", Type: "stringArray", Description: "external tool to check; repeat for several tools"},
 		},
 		ExitCodes: standardExitCodes(),
 	}

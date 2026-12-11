@@ -17,6 +17,30 @@ const (
 	ToolTrafilatura ToolName = "trafilatura"
 )
 
+// AllToolNames lists every external tool the doctor can check.
+func AllToolNames() []ToolName {
+	return []ToolName{
+		ToolYTDLP,
+		ToolFFmpeg,
+		ToolFFprobe,
+		ToolPDFToText,
+		ToolOCRMyPDF,
+		ToolTesseract,
+		ToolTrafilatura,
+		ToolChromium,
+	}
+}
+
+// ParseToolName returns the canonical tool name matching name.
+func ParseToolName(name string) (ToolName, bool) {
+	for _, tool := range AllToolNames() {
+		if tool == ToolName(name) {
+			return tool, true
+		}
+	}
+	return "", false
+}
+
 // ToolSource describes where a tool path was found.
 type ToolSource string
 
