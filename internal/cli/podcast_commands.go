@@ -173,7 +173,7 @@ func newPodcastAudioCommand(
 			if err != nil {
 				return fmt.Errorf("podcast audio: %w", err)
 			}
-			return renderArtifactResult(rootOptions.Output, podcastAudioPack(file, outputFile))
+			return renderArtifactResult(cmd, rootOptions.Output, podcastAudioPack(file, outputFile))
 		},
 	}
 	addPodcastAudioFlags(cmd, &flags)

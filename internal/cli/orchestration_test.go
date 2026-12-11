@@ -213,8 +213,11 @@ func TestAcquisitionCommandsRouteFakesAndRenderOutputs(t *testing.T) {
 			},
 		},
 		{
-			name:     "youtube audio",
-			args:     []string{"youtube", "audio", "https://youtu.be/video123", "--output-dir", audioOutputDir, "--format", "mp3"},
+			name: "youtube audio",
+			args: []string{
+				"youtube", "audio", "https://youtu.be/video123",
+				"--output-dir", audioOutputDir, "--format", "mp3",
+			},
 			artifact: true,
 			assert: func(t *testing.T, harness *commandHarness) {
 				t.Helper()

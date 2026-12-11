@@ -43,7 +43,8 @@ func addPDFCommands(root *cobra.Command, rootOptions *rootFlags, deps *Dependenc
 				if err := writeOutputFile(outputFile, []byte(item.Text)); err != nil {
 					return fmt.Errorf("write pdf text: %w", err)
 				}
-				return renderArtifactResult(rootOptions.Output, contentPack(item))
+				pack := withArtifacts(contentPack(item), describeArtifacts([]string{outputFile}, "text/plain"))
+				return renderArtifactResult(cmd, rootOptions.Output, pack)
 			}
 			return renderResult(cmd, rootOptions.Output, contentPack(item))
 		},

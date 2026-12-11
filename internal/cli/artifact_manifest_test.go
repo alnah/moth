@@ -362,7 +362,7 @@ func assertArtifactManifest(t *testing.T, payload string, want ...wantArtifact) 
 	return document
 }
 
-func assertArtifactManifestPresent(t *testing.T, payload string) artifactManifestDocument {
+func assertArtifactManifestPresent(t *testing.T, payload string) {
 	t.Helper()
 
 	document := decodeArtifactManifest(t, payload)
@@ -378,7 +378,6 @@ func assertArtifactManifestPresent(t *testing.T, payload string) artifactManifes
 		assertManifestPathIsNotLog(t, "artifact.path", artifact.Path)
 	}
 	assertArtifactManifestMetadata(t, document.Items[0].Metadata, artifacts)
-	return document
 }
 
 func assertArtifactFileMatches(t *testing.T, index int, artifact artifactManifestArtifact) {

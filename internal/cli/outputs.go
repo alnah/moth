@@ -110,20 +110,16 @@ func renderResult(cmd *cobra.Command, output outputFlags, value any) error {
 	return renderDocument(cmd.OutOrStdout(), output, value)
 }
 
-// renderArtifactResult writes only the optional JSON document of an artifact command.
-// The artifact itself is the primary output and never goes to standard output as JSON.
-func renderArtifactResult(output outputFlags, value any) error {
-	return renderDocument(nil, output, value)
+// renderArtifactResult writes the artifact manifest JSON document.
+// The manifest goes to stdout unless --output redirects it to a file.
+func renderArtifactResult(cmd *cobra.Command, output outputFlags, value any) error {
+	return renderDocument(cmd.OutOrStdout(), output, value)
 }
 
 // renderDocument resolves the JSON document destination once.
-// A nil stdout suppresses the document when --output is unset.
 func renderDocument(stdout io.Writer, output outputFlags, value any) error {
 	if output.OutputPath != "" {
 		return writeResultDocument(output, value)
-	}
-	if stdout == nil {
-		return nil
 	}
 	if err := writeJSON(stdout, output.Pretty, value); err != nil {
 		return fmt.Errorf("write command JSON: %w", err)

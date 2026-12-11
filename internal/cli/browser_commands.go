@@ -111,7 +111,7 @@ func runBrowserCommand(
 		return fmt.Errorf("%s: %w", browserCommandLabel(config.id), err)
 	}
 	if config.artifact {
-		return renderArtifactResult(options.Output, payload)
+		return renderArtifactResult(cmd, options.Output, payload)
 	}
 	return renderResult(cmd, options.Output, payload)
 }

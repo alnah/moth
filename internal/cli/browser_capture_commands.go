@@ -56,9 +56,10 @@ func newBrowserCaptureScreenshotCommand(
 			if err := deps.Browser.Screenshot(ctx, request); err != nil {
 				return nil, err
 			}
-			return browserArtifactPack(content.KindImage, request.URL, map[string]any{
+			pack := browserArtifactPack(content.KindImage, request.URL, map[string]any{
 				"path": request.Path,
-			}), nil
+			})
+			return withArtifacts(pack, describeArtifacts([]string{request.Path}, "image/png")), nil
 		},
 	})
 }
@@ -84,9 +85,10 @@ func newBrowserCapturePDFCommand(rootOptions *rootFlags, deps *Dependencies, cat
 			if err := deps.Browser.PDF(ctx, request); err != nil {
 				return nil, err
 			}
-			return browserArtifactPack(content.KindPDF, request.URL, map[string]any{
+			pack := browserArtifactPack(content.KindPDF, request.URL, map[string]any{
 				"path": request.Path,
-			}), nil
+			})
+			return withArtifacts(pack, describeArtifacts([]string{request.Path}, "application/pdf")), nil
 		},
 	})
 }
@@ -119,11 +121,12 @@ func newBrowserCaptureDownloadCommand(
 			if err != nil {
 				return nil, err
 			}
-			return browserArtifactPack(content.KindFile, "", map[string]any{
+			pack := browserArtifactPack(content.KindFile, "", map[string]any{
 				"path":         result.Path,
 				"bytes":        result.Bytes,
 				"content_type": result.ContentType,
-			}), nil
+			})
+			return withArtifacts(pack, describeArtifacts([]string{result.Path}, result.ContentType)), nil
 		},
 	})
 }

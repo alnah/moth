@@ -180,12 +180,13 @@ func contentPack(items ...content.Item) content.Pack {
 }
 
 func subtitlePack(files ytdlp.SubtitleFiles) content.Pack {
-	return contentPack(content.Item{
+	artifacts := describeArtifacts(files.Paths, "")
+	return withArtifacts(contentPack(content.Item{
 		Kind: content.KindFile,
 		Metadata: map[string]any{
-			"paths": files.Paths,
+			"paths": artifactPaths(artifacts),
 		},
-	})
+	}), artifacts)
 }
 
 // audioArtifactPack wraps one audio artifact item in a content pack.
@@ -195,21 +196,21 @@ func audioArtifactPack(item content.Item) content.Pack {
 }
 
 func audioPack(file ytdlp.AudioFile) content.Pack {
-	return audioArtifactPack(content.Item{
+	return withArtifacts(audioArtifactPack(content.Item{
 		Metadata: map[string]any{
 			"path": file.Path,
 		},
-	})
+	}), describeArtifacts([]string{file.Path}, ""))
 }
 
 func podcastAudioPack(file podcast.AudioFile, path string) content.Pack {
-	return audioArtifactPack(content.Item{
+	return withArtifacts(audioArtifactPack(content.Item{
 		URL: file.URL,
 		Metadata: map[string]any{
 			"path":         path,
 			"content_type": file.ContentType,
 		},
-	})
+	}), describeArtifacts([]string{path}, file.ContentType))
 }
 
 func podcastTranscriptPack(document podcast.TranscriptDocument) content.Pack {

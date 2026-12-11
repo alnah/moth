@@ -165,7 +165,7 @@ func newYouTubeSubtitlesCommand(
 			if err != nil {
 				return fmt.Errorf("youtube subtitles: %w", err)
 			}
-			return renderArtifactResult(rootOptions.Output, subtitlePack(files))
+			return renderArtifactResult(cmd, rootOptions.Output, subtitlePack(files))
 		},
 	}
 	addYouTubeSubtitleFlags(cmd, &flags)
@@ -197,7 +197,7 @@ func newYouTubeAudioCommand(
 			if err != nil {
 				return fmt.Errorf("youtube audio: %w", err)
 			}
-			return renderArtifactResult(rootOptions.Output, audioPack(file))
+			return renderArtifactResult(cmd, rootOptions.Output, audioPack(file))
 		},
 	}
 	addYouTubeAudioFlags(cmd, &flags)
