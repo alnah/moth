@@ -160,11 +160,15 @@ func newExitCodeLine(exitCode ExitCodeSpec) string {
 	return fmt.Sprintf("%d\t%s", exitCode.Code, exitCode.Meaning)
 }
 
-// newOutputLines describes the schema and kind of the command output.
+// newOutputLines describes the schema, kind, and artifacts of the command output.
+// Artifact lines appear only for commands that declare artifact destinations.
 func newOutputLines(spec CommandSpec) []string {
 	lines := []string{"schema: " + spec.OutputSchema}
 	if spec.OutputKind != "" {
 		lines = append(lines, "kind: "+string(spec.OutputKind))
+	}
+	for _, artifact := range newSchemaArtifacts(spec.Artifacts) {
+		lines = append(lines, "artifacts: "+string(artifact))
 	}
 	return lines
 }

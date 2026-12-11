@@ -31,6 +31,7 @@ type schemaCommand struct {
 	Effects      []Effect         `json:"effects"`
 	InputSchema  json.RawMessage  `json:"input_schema"`
 	OutputSchema string           `json:"output_schema"`
+	Artifacts    []ArtifactKind   `json:"artifacts"`
 	Flags        []schemaFlag     `json:"flags"`
 	ExitCodes    []schemaExitCode `json:"exit_codes"`
 	Examples     []string         `json:"examples"`
@@ -180,6 +181,7 @@ func newSchemaCommandSpec(spec CommandSpec) schemaCommand {
 		Effects:      cloneSlice(spec.Effects),
 		InputSchema:  newSchemaInput(spec.InputSchema),
 		OutputSchema: spec.OutputSchema,
+		Artifacts:    newSchemaArtifacts(spec.Artifacts),
 		Flags:        newSchemaFlags(spec.Flags),
 		ExitCodes:    newSchemaExitCodes(spec.ExitCodes),
 		Examples:     cloneSlice(spec.Examples),
@@ -197,6 +199,14 @@ func newSchemaInput(inputSchema json.RawMessage) json.RawMessage {
 // cloneSlice returns a non-nil copy of items, so JSON arrays stay arrays.
 func cloneSlice[T any](items []T) []T {
 	return append(make([]T, 0, len(items)), items...)
+}
+
+// newSchemaArtifacts converts artifact kinds to a sorted, non-nil JSON array.
+// Sorting by kind keeps the schema stable and places directory before file.
+func newSchemaArtifacts(artifacts []ArtifactKind) []ArtifactKind {
+	converted := cloneSlice(artifacts)
+	slices.SortFunc(converted, cmp.Compare)
+	return converted
 }
 
 // newSchemaFlags converts flag specs to stable JSON flags.
