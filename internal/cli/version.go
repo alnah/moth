@@ -47,7 +47,6 @@ func newVersionCommandSpec() CommandSpec {
 		OutputKind:   OutputJSON,
 		OutputSchema: "version",
 		InputSchema:  json.RawMessage(`{"type":"object"}`),
-		Flags:        []FlagSpec{},
 		ExitCodes:    standardExitCodes(),
 	}
 }

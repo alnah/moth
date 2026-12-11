@@ -327,24 +327,21 @@ func contractEffects(names []string) []Effect {
 }
 
 // contractFlags converts schema flags to catalog flags.
+// Struct tags are ignored by conversion, so the shared field layout converts directly.
 func contractFlags(flags []contractSchemaFlag) []FlagSpec {
 	specs := make([]FlagSpec, 0, len(flags))
 	for _, flag := range flags {
-		specs = append(specs, FlagSpec{
-			Name:        flag.Name,
-			Type:        flag.Type,
-			Required:    flag.Required,
-			Description: flag.Description,
-		})
+		specs = append(specs, FlagSpec(flag))
 	}
 	return specs
 }
 
 // contractExitCodes converts schema exit codes to catalog exit codes.
+// Struct tags are ignored by conversion, so the shared field layout converts directly.
 func contractExitCodes(exitCodes []contractSchemaExitCode) []ExitCodeSpec {
 	specs := make([]ExitCodeSpec, 0, len(exitCodes))
 	for _, exitCode := range exitCodes {
-		specs = append(specs, ExitCodeSpec{Code: exitCode.Code, Meaning: exitCode.Meaning})
+		specs = append(specs, ExitCodeSpec(exitCode))
 	}
 	return specs
 }
@@ -459,5 +456,13 @@ See also:
 `
 
 // contractVersionSchemaGolden is the stable machine schema for version.
-const contractVersionSchemaGolden = `{"type":"cli_schema","schema_version":"1","commands":[{"id":"version","path":["version"],"description":"Print Moth version","usage":"moth version","effects":["read_only"],"input_schema":{"type":"object"},"output_schema":"version","flags":[],"exit_codes":[{"code":0,"meaning":"success"},{"code":1,"meaning":"command failed"},{"code":2,"meaning":"invalid arguments"}],"examples":["moth version","moth version --pretty"]}]}
+// It is split into concatenated literals only to keep every line short;
+// the golden content is one compact JSON document followed by a newline.
+const contractVersionSchemaGolden = `{"type":"cli_schema","schema_version":"1","commands":[` +
+	`{"id":"version","path":["version"],"description":"Print Moth version",` +
+	`"usage":"moth version","effects":["read_only"],` +
+	`"input_schema":{"type":"object"},"output_schema":"version","flags":[],` +
+	`"exit_codes":[{"code":0,"meaning":"success"},{"code":1,"meaning":"command failed"},` +
+	`{"code":2,"meaning":"invalid arguments"}],` +
+	`"examples":["moth version","moth version --pretty"]}]}
 `

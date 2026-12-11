@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"slices"
@@ -29,6 +30,14 @@ func attachCommandSpec(catalog *Catalog, command *cobra.Command, spec CommandSpe
 		panic(fmt.Sprintf("register command spec %q: %v", spec.ID, err))
 	}
 	annotateCommand(command, commandIDAnnotation, string(spec.ID))
+}
+
+// mustValidateCatalog panics when the catalog does not match the command tree.
+// A mismatch is a programmer error detected while wiring the root command.
+func mustValidateCatalog(catalog *Catalog, root *cobra.Command) {
+	if err := catalog.Validate(root); err != nil {
+		panic(fmt.Sprintf("validate command catalog: %v", err))
+	}
 }
 
 // annotateCommand sets one Cobra command annotation, creating the map when needed.
@@ -76,7 +85,7 @@ func (catalog *Catalog) List() []CommandSpec {
 		specs = append(specs, spec)
 	}
 	slices.SortFunc(specs, func(left, right CommandSpec) int {
-		return strings.Compare(string(left.ID), string(right.ID))
+		return cmp.Compare(left.ID, right.ID)
 	})
 	return specs
 }
@@ -117,7 +126,8 @@ func isExecutableLeafCommand(command *cobra.Command) bool {
 	return command.RunE != nil && len(command.Commands()) == 0
 }
 
-// validateExecutableCommand checks the catalog spec linked to command.
+// validateExecutableCommand checks the catalog spec linked to command:
+// path and flags must match the Cobra tree in both directions.
 func (catalog *Catalog) validateExecutableCommand(command *cobra.Command, root *cobra.Command) error {
 	spec, err := catalog.annotatedSpec(command)
 	if err != nil {
@@ -126,16 +136,20 @@ func (catalog *Catalog) validateExecutableCommand(command *cobra.Command, root *
 	if err := validateSpecPath(command, spec, root); err != nil {
 		return err
 	}
-	return validateCommandFlags(command, spec)
+	if err := validateCatalogFlagsExist(command, spec); err != nil {
+		return err
+	}
+	return validateCobraFlagsAreCataloged(command, spec)
 }
 
 // annotatedSpec resolves the catalog spec referenced by the command ID annotation.
 func (catalog *Catalog) annotatedSpec(command *cobra.Command) (CommandSpec, error) {
+	path := command.CommandPath()
 	annotation := command.Annotations[commandIDAnnotation]
 	if annotation == "" {
 		return CommandSpec{}, fmt.Errorf(
 			"command %q: missing %s annotation",
-			command.CommandPath(),
+			path,
 			commandIDAnnotation,
 		)
 	}
@@ -143,7 +157,7 @@ func (catalog *Catalog) annotatedSpec(command *cobra.Command) (CommandSpec, erro
 	if !found {
 		return CommandSpec{}, fmt.Errorf(
 			"command %q: annotation %s=%q has no catalog spec",
-			command.CommandPath(),
+			path,
 			commandIDAnnotation,
 			annotation,
 		)
@@ -172,14 +186,6 @@ func validateSpecPath(command *cobra.Command, spec CommandSpec, root *cobra.Comm
 		spec.Path,
 		path,
 	)
-}
-
-// validateCommandFlags checks that catalog flags and Cobra flags match in both directions.
-func validateCommandFlags(command *cobra.Command, spec CommandSpec) error {
-	if err := validateCatalogFlagsExist(command, spec); err != nil {
-		return err
-	}
-	return validateCobraFlagsAreCataloged(command, spec)
 }
 
 // validateCatalogFlagsExist checks that every catalog flag is a Cobra flag.
@@ -242,31 +248,38 @@ func validateCommandSpec(spec CommandSpec) error {
 
 // validateSpecIdentity checks the command ID and path agree.
 func validateSpecIdentity(spec CommandSpec) error {
-	switch {
-	case spec.ID == "":
+	if spec.ID == "" {
 		return errors.New("register command spec: command ID is required")
-	case len(spec.Path) == 0:
-		return fmt.Errorf("register command spec %q: path is required", spec.ID)
-	case slices.Contains(spec.Path, ""):
-		return fmt.Errorf("register command spec %q: path contains an empty segment", spec.ID)
-	case strings.Join(spec.Path, ".") != string(spec.ID):
-		return fmt.Errorf("register command spec %q: path %v does not match command ID", spec.ID, spec.Path)
-	default:
-		return nil
 	}
+	if len(spec.Path) == 0 {
+		return fmt.Errorf("register command spec %q: path is required", spec.ID)
+	}
+	if slices.Contains(spec.Path, "") {
+		return fmt.Errorf("register command spec %q: path contains an empty segment", spec.ID)
+	}
+	if strings.Join(spec.Path, ".") != string(spec.ID) {
+		return fmt.Errorf("register command spec %q: path %v does not match command ID", spec.ID, spec.Path)
+	}
+	return nil
 }
 
-// validateSpecContract checks usage, schemas, effects, and output kind.
+// validateSpecContract checks the required usage, output schema, and effects.
 func validateSpecContract(spec CommandSpec) error {
-	switch {
-	case spec.Usage == "":
+	if spec.Usage == "" {
 		return fmt.Errorf("register command spec %q: usage is required", spec.ID)
-	case spec.OutputSchema == "":
+	}
+	if spec.OutputSchema == "" {
 		return fmt.Errorf("register command spec %q: output schema is required", spec.ID)
-	case len(spec.Effects) == 0:
+	}
+	if len(spec.Effects) == 0 {
 		return fmt.Errorf("register command spec %q: at least one effect is required", spec.ID)
 	}
+	return validateSpecVocabulary(spec)
+}
 
+// validateSpecVocabulary checks effects, output kind, and artifact kinds against
+// the known vocabularies and requires local_write for artifact destinations.
+func validateSpecVocabulary(spec CommandSpec) error {
 	for _, effect := range spec.Effects {
 		if !isKnownEffect(effect) {
 			return fmt.Errorf("register command spec %q: unknown effect %q", spec.ID, effect)

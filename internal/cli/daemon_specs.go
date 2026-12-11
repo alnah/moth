@@ -19,7 +19,6 @@ func newDaemonStatusCommandSpec() CommandSpec {
 		OutputKind:   OutputJSON,
 		OutputSchema: "daemon_status",
 		InputSchema:  json.RawMessage(`{"type":"object"}`),
-		Flags:        []FlagSpec{},
 		ExitCodes:    standardExitCodes(),
 	}
 }

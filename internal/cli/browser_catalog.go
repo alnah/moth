@@ -7,8 +7,8 @@ import (
 )
 
 // browserSpecData holds the catalog fields that vary between browser commands.
-// Path and exit codes are derived from the command ID, and output kind is JSON.
-// Behavior fields mirror CommandSpec and reach the catalog unchanged.
+// Path is derived from the command ID, output kind is JSON, and exit codes are
+// the standard set. Behavior fields mirror CommandSpec and reach the catalog unchanged.
 type browserSpecData struct {
 	Summary          string
 	Description      string
@@ -229,7 +229,6 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Artifacts:    []ArtifactKind{ArtifactFile},
 		OutputSchema: "content_pack",
 		InputSchema:  browserInputSchema("url"),
-		Flags:        []FlagSpec{},
 	},
 	"browser.capture.download": {
 		Summary:      "Capture a browser download",

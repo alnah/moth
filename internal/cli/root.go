@@ -160,9 +160,7 @@ func NewRootCommand(deps Dependencies) *cobra.Command {
 	cmd.AddCommand(schemaCmd)
 	installHelp(cmd, catalog)
 	renderCommandErrors(cmd, &options.Output, dependencyRuntime.closeDependencies)
-	if err := catalog.Validate(cmd); err != nil {
-		panic(fmt.Sprintf("validate command catalog: %v", err))
-	}
+	mustValidateCatalog(catalog, cmd)
 
 	return cmd
 }

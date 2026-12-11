@@ -76,7 +76,6 @@ func newHelpCommandSpec() CommandSpec {
 		InputSchema: json.RawMessage(
 			`{"type":"object","properties":{"command":{"type":"string"}}}`,
 		),
-		Flags:     []FlagSpec{},
 		ExitCodes: standardExitCodes(),
 	}
 }
