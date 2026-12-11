@@ -31,20 +31,18 @@ func newBrowserPageOpenCommand(rootOptions *rootFlags, deps *Dependencies, catal
 	flags := browserSessionFlags{}
 	scope := browserScopeAuto
 	return newBrowserCommand(rootOptions, catalog, browserCommand{
-		id:          browserPageOpenID,
-		use:         "open <url>",
-		short:       "Open a persistent browser page",
-		args:        1,
-		expectation: "exactly one URL",
-		scope:       func() string { return scope },
+		id:            browserPageOpenID,
+		use:           "open <url>",
+		short:         "Open a persistent browser page",
+		args:          1,
+		expectation:   "exactly one URL",
+		navigationURL: true,
+		scope:         func() string { return scope },
 		flags: func(cmd *cobra.Command) {
 			addBrowserScopeFlag(cmd, &scope)
 			addBrowserSessionFlags(cmd, &flags)
 		},
 		run: func(ctx context.Context, args []string) (any, error) {
-			if err := browser.ValidateNavigationURL(args[0]); err != nil {
-				return nil, err
-			}
 			page, err := deps.Browser.OpenPage(ctx, browser.OpenPageRequest{
 				URL:         args[0],
 				ProfileName: flags.Profile,

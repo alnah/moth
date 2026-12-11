@@ -33,11 +33,12 @@ func newBrowserCaptureScreenshotCommand(
 ) *cobra.Command {
 	var fullPage bool
 	return newBrowserCommand(rootOptions, catalog, browserCommand{
-		id:          browserCaptureScreenshotID,
-		use:         "screenshot <url>",
-		short:       "Capture a page screenshot",
-		args:        1,
-		expectation: "exactly one URL",
+		id:            browserCaptureScreenshotID,
+		use:           "screenshot <url>",
+		short:         "Capture a page screenshot",
+		args:          1,
+		expectation:   "exactly one URL",
+		navigationURL: true,
 		validate: func() error {
 			return requireBrowserOutputFile(browserCaptureScreenshotID, rootOptions.Output.OutputFile)
 		},
@@ -46,9 +47,6 @@ func newBrowserCaptureScreenshotCommand(
 			cmd.Flags().BoolVar(&fullPage, "full-page", false, "capture full page")
 		},
 		run: func(ctx context.Context, args []string) (any, error) {
-			if err := browser.ValidateNavigationURL(args[0]); err != nil {
-				return nil, err
-			}
 			request := browser.ScreenshotRequest{
 				URL:      args[0],
 				Path:     rootOptions.Output.OutputFile,
@@ -67,19 +65,17 @@ func newBrowserCaptureScreenshotCommand(
 
 func newBrowserCapturePDFCommand(rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) *cobra.Command {
 	return newBrowserCommand(rootOptions, catalog, browserCommand{
-		id:          browserCapturePDFID,
-		use:         "pdf <url>",
-		short:       "Capture a page PDF",
-		args:        1,
-		expectation: "exactly one URL",
+		id:            browserCapturePDFID,
+		use:           "pdf <url>",
+		short:         "Capture a page PDF",
+		args:          1,
+		expectation:   "exactly one URL",
+		navigationURL: true,
 		validate: func() error {
 			return requireBrowserOutputFile(browserCapturePDFID, rootOptions.Output.OutputFile)
 		},
 		artifact: true,
 		run: func(ctx context.Context, args []string) (any, error) {
-			if err := browser.ValidateNavigationURL(args[0]); err != nil {
-				return nil, err
-			}
 			request := browser.PDFRequest{
 				URL:      args[0],
 				Path:     rootOptions.Output.OutputFile,

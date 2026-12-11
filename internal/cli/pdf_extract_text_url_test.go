@@ -15,7 +15,11 @@ type recordingPDF2Text struct {
 	inputs []string
 }
 
-func (recorder *recordingPDF2Text) Extract(_ context.Context, inputPDF string, _ pdf2txt.Options) (content.Item, error) {
+func (recorder *recordingPDF2Text) Extract(
+	_ context.Context,
+	inputPDF string,
+	_ pdf2txt.Options,
+) (content.Item, error) {
 	recorder.inputs = append(recorder.inputs, inputPDF)
 	return content.Item{Kind: content.KindPDF, Text: "unexpected remote extraction"}, nil
 }

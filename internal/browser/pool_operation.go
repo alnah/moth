@@ -2,11 +2,10 @@ package browser
 
 import "context"
 
+// withDomainWorker validates rawURL, serializes work by registrable domain, and
+// runs use on one acquired worker.
 func (pool *Pool) withDomainWorker(ctx context.Context, rawURL string, use func(Worker) error) error {
-	if err := ValidateNavigationURL(rawURL); err != nil {
-		return err
-	}
-	releaseDomain, err := pool.domains.acquire(ctx, rawURL)
+	releaseDomain, err := pool.acquireNavigationDomain(ctx, rawURL)
 	if err != nil {
 		return err
 	}
@@ -18,6 +17,15 @@ func (pool *Pool) withDomainWorker(ctx context.Context, rawURL string, use func(
 	}
 	defer pool.Release(worker)
 	return use(worker)
+}
+
+// acquireNavigationDomain validates a navigation target and reserves its domain
+// slot for the duration of one navigation-scoped operation.
+func (pool *Pool) acquireNavigationDomain(ctx context.Context, rawURL string) (func(), error) {
+	if err := ValidateNavigationURL(rawURL); err != nil {
+		return nil, err
+	}
+	return pool.domains.acquire(ctx, rawURL)
 }
 
 func (pool *Pool) withPersistentSessionWorker(

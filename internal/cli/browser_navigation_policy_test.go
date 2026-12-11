@@ -8,6 +8,8 @@ import (
 
 // TestBrowserNavigationRejectsUnsafeURLsBeforeServiceCall pins the fail-closed
 // navigation policy across every browser URL entry point.
+//
+//nolint:gocyclo // Table-driven security matrix.
 func TestBrowserNavigationRejectsUnsafeURLsBeforeServiceCall(t *testing.T) {
 	tests := []struct {
 		name            string
@@ -49,6 +51,7 @@ func TestBrowserNavigationRejectsUnsafeURLsBeforeServiceCall(t *testing.T) {
 			url:        "file:///etc/passwd",
 			wantScheme: "file",
 			args: func(t *testing.T, raw string) []string {
+				t.Helper()
 				return []string{
 					"browser", "capture", "screenshot", raw,
 					"--output-file", filepath.Join(t.TempDir(), "shot.png"),
@@ -69,6 +72,7 @@ func TestBrowserNavigationRejectsUnsafeURLsBeforeServiceCall(t *testing.T) {
 			url:        "data:text/html,<h1>hello</h1>",
 			wantScheme: "data",
 			args: func(t *testing.T, raw string) []string {
+				t.Helper()
 				return []string{
 					"browser", "capture", "screenshot", raw,
 					"--output-file", filepath.Join(t.TempDir(), "shot.png"),
@@ -89,6 +93,7 @@ func TestBrowserNavigationRejectsUnsafeURLsBeforeServiceCall(t *testing.T) {
 			url:        "file:///etc/passwd",
 			wantScheme: "file",
 			args: func(t *testing.T, raw string) []string {
+				t.Helper()
 				return []string{
 					"browser", "capture", "pdf", raw,
 					"--output-file", filepath.Join(t.TempDir(), "page.pdf"),
@@ -106,6 +111,7 @@ func TestBrowserNavigationRejectsUnsafeURLsBeforeServiceCall(t *testing.T) {
 			url:        "data:text/html,<h1>hello</h1>",
 			wantScheme: "data",
 			args: func(t *testing.T, raw string) []string {
+				t.Helper()
 				return []string{
 					"browser", "capture", "pdf", raw,
 					"--output-file", filepath.Join(t.TempDir(), "page.pdf"),

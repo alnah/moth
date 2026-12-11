@@ -7,23 +7,27 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
+
+	"github.com/alnah/moth/internal/browser"
 )
 
 // browserCommand describes one executable browser subcommand.
 // scope is nil for commands without the state scope flag.
 // interaction is non-nil for destructive commands that need approval.
+// navigationURL marks commands whose first argument is a page navigation target.
 type browserCommand struct {
-	id          CommandID
-	use         string
-	short       string
-	args        int
-	expectation string
-	validate    func() error
-	scope       func() string
-	interaction *interactionFlags
-	artifact    bool
-	flags       func(*cobra.Command)
-	run         func(context.Context, []string) (any, error)
+	id            CommandID
+	use           string
+	short         string
+	args          int
+	expectation   string
+	validate      func() error
+	navigationURL bool
+	scope         func() string
+	interaction   *interactionFlags
+	artifact      bool
+	flags         func(*cobra.Command)
+	run           func(context.Context, []string) (any, error)
 }
 
 // addBrowserCommand wires the browser command groups below root.
@@ -64,6 +68,7 @@ func newBrowserCommand(
 }
 
 // runBrowserCommand validates one browser invocation, enforces approval, and runs its operation.
+// Positional arguments, flags, and navigation targets are rejected before any service call.
 func runBrowserCommand(
 	cmd *cobra.Command,
 	options *rootFlags,
@@ -75,6 +80,11 @@ func runBrowserCommand(
 	}
 	if config.validate != nil {
 		if err := config.validate(); err != nil {
+			return err
+		}
+	}
+	if config.navigationURL {
+		if err := browser.ValidateNavigationURL(args[0]); err != nil {
 			return err
 		}
 	}

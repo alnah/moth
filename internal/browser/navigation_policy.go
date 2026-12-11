@@ -6,9 +6,13 @@ import (
 	"strings"
 )
 
-// ValidateNavigationURL rejects browser targets that are not absolute http or
-// https URLs with a host. It returns an error wrapping ErrPolicyDenied and
-// names the offending scheme when the input has one.
+// ValidateNavigationURL validates a page navigation target.
+//
+// Only absolute http and https URLs with a host are accepted. The input is
+// trimmed, the scheme is matched case-insensitively, and file, data,
+// javascript, other schemes, relative references, opaque URLs, and hostless
+// URLs are rejected. Every rejection wraps ErrPolicyDenied; when the input
+// carries a scheme, the error names it so callers can explain the refusal.
 func ValidateNavigationURL(raw string) error {
 	target := strings.TrimSpace(raw)
 	if target == "" {
@@ -17,18 +21,24 @@ func ValidateNavigationURL(raw string) error {
 
 	parsed, err := url.Parse(target)
 	if err != nil {
-		return fmt.Errorf("%w: invalid navigation URL %q", ErrPolicyDenied, target)
+		return fmt.Errorf("%w: malformed navigation URL %q: %w", ErrPolicyDenied, target, err)
 	}
 
 	scheme := strings.ToLower(parsed.Scheme)
 	if scheme == "" {
-		return fmt.Errorf("%w: navigation URL %q has no scheme", ErrPolicyDenied, target)
+		return fmt.Errorf("%w: navigation URL %q is not absolute", ErrPolicyDenied, target)
 	}
 	if scheme != "http" && scheme != "https" {
-		return fmt.Errorf("%w: scheme %q is not allowed", ErrPolicyDenied, scheme)
+		return fmt.Errorf(
+			"%w: scheme %q of navigation URL %q is not allowed",
+			ErrPolicyDenied, scheme, target,
+		)
 	}
 	if parsed.Opaque != "" || parsed.Hostname() == "" {
-		return fmt.Errorf("%w: %s navigation URL %q has no host", ErrPolicyDenied, scheme, target)
+		return fmt.Errorf(
+			"%w: %s navigation URL %q has no host",
+			ErrPolicyDenied, scheme, target,
+		)
 	}
 	return nil
 }
