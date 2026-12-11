@@ -134,20 +134,24 @@ func TestBrowserApprovalCommandsMarkScriptedApproval(t *testing.T) {
 		})
 
 		t.Run(tt.name+"/with yes", func(t *testing.T) {
-			harness := newCommandHarness()
-			recorder := &approvalBrowser{fakeBrowser: harness.browser}
-			harness.deps.Browser = recorder
+			for _, position := range []string{"before", "after"} {
+				t.Run(position, func(t *testing.T) {
+					harness := newCommandHarness()
+					recorder := &approvalBrowser{fakeBrowser: harness.browser}
+					harness.deps.Browser = recorder
 
-			args := append(tt.args(t), "--yes")
-			_, stderr, err := harness.execute(args...)
-			if err != nil {
-				t.Fatalf("execute %q with --yes: %v\nstderr: %s", tt.name, err, stderr)
-			}
-			if recorder.approvals != 1 {
-				t.Fatalf("service calls = %d, want 1", recorder.approvals)
-			}
-			if !recorder.scripted {
-				t.Fatal("ScriptedApproval(ctx) = false with --yes, want true")
+					args := placeApprovalFlag(tt.args(t), position, "--yes")
+					_, stderr, err := harness.execute(args...)
+					if err != nil {
+						t.Fatalf("execute %q with --yes %s: %v\nstderr: %s", tt.name, position, err, stderr)
+					}
+					if recorder.approvals != 1 {
+						t.Fatalf("service calls = %d, want 1", recorder.approvals)
+					}
+					if !recorder.scripted {
+						t.Fatal("ScriptedApproval(ctx) = false with --yes, want true")
+					}
+				})
 			}
 		})
 	}

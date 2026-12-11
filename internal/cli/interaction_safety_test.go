@@ -406,10 +406,11 @@ func TestDestructiveBrowserSpecsDeclareDryRunAndApproval(t *testing.T) {
 			for _, flag := range spec.Flags {
 				flagNames[flag.Name] = struct{}{}
 			}
-			for _, name := range []string{"dry-run", "yes"} {
-				if _, found := flagNames[name]; !found {
-					t.Fatalf("flags = %v, want %q", spec.Flags, name)
-				}
+			if _, found := flagNames["dry-run"]; !found {
+				t.Fatalf("flags = %v, want %q", spec.Flags, "dry-run")
+			}
+			if _, found := flagNames["yes"]; found {
+				t.Fatalf("flags = %v, want no local %q", spec.Flags, "yes")
 			}
 		})
 	}

@@ -496,7 +496,8 @@ const contractVersionSchemaGolden = `{"type":"cli_schema","schema_version":"1","
 	`"maximum retry delay (--retry-max must be greater than 0 and must be at least --retry-base)"},` +
 	`{"name":"timeout","type":"duration","required":false,"description":` +
 	`"command timeout (--timeout must be non-negative; 0 disables the timeout)"},` +
-	`{"name":"verbose","type":"bool","required":false,"description":"enable verbose logs"}],` +
+	`{"name":"verbose","type":"bool","required":false,"description":"enable verbose logs"},` +
+	`{"name":"yes","type":"bool","required":false,"description":"approve the action without prompting"}],` +
 	`"commands":[` +
 	`{"id":"version","path":["version"],"description":"Print Moth version",` +
 	`"usage":"moth version","effects":["read_only"],` +

@@ -5,9 +5,10 @@ import (
 	"testing"
 )
 
-// TestBrowserApprovalCommandsRegisterYesWithoutDryRun pins the flag surface of
-// every browser capability that may require approval: explicit --yes, no --dry-run.
-func TestBrowserApprovalCommandsRegisterYesWithoutDryRun(t *testing.T) {
+// TestBrowserApprovalCommandsInheritGlobalYesWithoutDryRun pins the flag
+// surface of every browser capability that may require approval: the inherited
+// global --yes, never a local approval flag or --dry-run.
+func TestBrowserApprovalCommandsInheritGlobalYesWithoutDryRun(t *testing.T) {
 	harness := newCommandHarness()
 	root := NewRootCommand(harness.deps)
 
@@ -25,12 +26,15 @@ func TestBrowserApprovalCommandsRegisterYesWithoutDryRun(t *testing.T) {
 			if err != nil {
 				t.Fatalf("find %q: %v", path, err)
 			}
-			flag := command.Flags().Lookup("yes")
+			if local := command.LocalFlags().Lookup("yes"); local != nil {
+				t.Fatalf("%s registers a local --yes, want the inherited global flag", command.CommandPath())
+			}
+			flag := command.InheritedFlags().Lookup("yes")
 			if flag == nil {
-				t.Fatalf("%s does not register --yes", command.CommandPath())
+				t.Fatalf("%s does not inherit the global --yes", command.CommandPath())
 			}
 			if flag.Value.Type() != "bool" {
-				t.Fatalf("%s --yes type = %q, want bool", command.CommandPath(), flag.Value.Type())
+				t.Fatalf("%s inherited --yes type = %q, want bool", command.CommandPath(), flag.Value.Type())
 			}
 			if command.Flags().Lookup("dry-run") != nil {
 				t.Fatalf("%s registers --dry-run, want no planning flag", command.CommandPath())
@@ -39,9 +43,9 @@ func TestBrowserApprovalCommandsRegisterYesWithoutDryRun(t *testing.T) {
 	}
 }
 
-// TestBrowserApprovalSpecsDeclareYesWithoutDryRun keeps the catalog contract
-// aligned with the registered flags of approval-capable commands.
-func TestBrowserApprovalSpecsDeclareYesWithoutDryRun(t *testing.T) {
+// TestBrowserApprovalSpecsDeclareGlobalYesWithoutDryRun keeps the catalog
+// contract aligned with the global approval flag: no local yes, no --dry-run.
+func TestBrowserApprovalSpecsDeclareGlobalYesWithoutDryRun(t *testing.T) {
 	ids := []CommandID{
 		browserPageOpenID,
 		browserCaptureScreenshotID,
@@ -59,8 +63,8 @@ func TestBrowserApprovalSpecsDeclareYesWithoutDryRun(t *testing.T) {
 			for _, flag := range spec.Flags {
 				flagNames[flag.Name] = struct{}{}
 			}
-			if _, found := flagNames["yes"]; !found {
-				t.Fatalf("flags = %v, want %q", spec.Flags, "yes")
+			if _, found := flagNames["yes"]; found {
+				t.Fatalf("flags = %v, want no local %q", spec.Flags, "yes")
 			}
 			if _, found := flagNames["dry-run"]; found {
 				t.Fatalf("flags = %v, want no %q", spec.Flags, "dry-run")

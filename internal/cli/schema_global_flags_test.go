@@ -28,6 +28,7 @@ var globalFlagExpectations = []struct {
 	{name: "retry-max", flagType: "duration"},
 	{name: "timeout", flagType: "duration"},
 	{name: "verbose", flagType: "bool"},
+	{name: "yes", flagType: "bool"},
 }
 
 // TestSchemaExposesSortedGlobalFlags requires cli_schema to publish every real
