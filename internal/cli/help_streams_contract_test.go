@@ -75,6 +75,28 @@ func TestHelpStreamsSectionIsStable(t *testing.T) {
 	}
 }
 
+// TestToolsCheckHelpDocumentsReportOnNegativeResult requires the Streams
+// section to state that tools check writes its JSON report to stdout while
+// still exiting 1 and writing the JSON error document to stderr.
+func TestToolsCheckHelpDocumentsReportOnNegativeResult(t *testing.T) {
+	stdout, stderr, err := executeRootCommand("tools", "check", "--help")
+	if err != nil {
+		t.Fatalf("execute tools check --help: %v\nstderr: %s", err, stderr)
+	}
+	if stderr != "" {
+		t.Fatalf("execute tools check --help stderr = %q, want empty stderr", stderr)
+	}
+
+	entries := parseHelpStreamsSection(t, stdout)
+	text := strings.ToLower(strings.Join(entries, "\n"))
+
+	for _, want := range []string{"exit code 1", "stdout", "stderr", "report", "tools check"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("Streams section = %q, want %q", text, want)
+		}
+	}
+}
+
 // parseHelpStreamsSection returns the indented lines of the Streams section.
 func parseHelpStreamsSection(t *testing.T, help string) []string {
 	t.Helper()

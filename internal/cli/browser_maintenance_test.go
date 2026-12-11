@@ -12,15 +12,32 @@ import (
 func TestBrowserPruneRoutesOptionsAndRendersDecisions(t *testing.T) {
 	harness := newCommandHarness()
 	harness.browser.maintenance = browser.ReapReport{
+		KilledProcesses:   1,
 		RemovedStates:     1,
 		RemovedLifecycles: 1,
-		Decisions: []browser.ReapDecision{{
-			Action: "remove_state",
-			Reason: "process_dead",
-			Scope:  "local",
-			PID:    4242,
-			Owned:  true,
-		}},
+		Decisions: []browser.ReapDecision{
+			{
+				Action: "remove_state",
+				Reason: "process_dead",
+				Scope:  "local",
+				PID:    4242,
+				Owned:  true,
+			},
+			{
+				Action: "kill_process",
+				Reason: "cdp_unavailable",
+				Scope:  "local",
+				PID:    4242,
+				Owned:  true,
+			},
+			{
+				Action: "skip",
+				Reason: "identity_mismatch",
+				Scope:  "local",
+				PID:    4242,
+				Owned:  true,
+			},
+		},
 	}
 
 	stdout, stderr, err := harness.execute("browser", "maintenance", "prune", "--dry-run")

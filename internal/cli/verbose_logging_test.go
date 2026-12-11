@@ -39,6 +39,52 @@ func TestVerboseWritesDebugTracesToStderrWithoutChangingStdout(t *testing.T) {
 	}
 }
 
+// TestVerboseLogsFailureCauseAndStep requires a failed verbose run to log the
+// failure cause and the step that produced it, so a caller can diagnose the run
+// without parsing the JSON error document.
+func TestVerboseLogsFailureCauseAndStep(t *testing.T) {
+	harness := newCommandHarness()
+
+	_, stderr, err := harness.execute("--verbose", "no-such-command")
+	if err == nil {
+		t.Fatal("execute unknown command with --verbose error = nil, want failure")
+	}
+
+	line := findVerboseFinishedLine(t, stderr)
+	assertVerboseAttribute(t, line, "cause", "unknown command")
+	assertVerboseAttribute(t, line, "step", "")
+}
+
+// findVerboseFinishedLine returns the verbose trace for the finished command.
+func findVerboseFinishedLine(t *testing.T, logs string) string {
+	t.Helper()
+
+	for _, line := range strings.Split(logs, "\n") {
+		if strings.Contains(line, "command finished") {
+			return line
+		}
+	}
+	t.Fatalf("verbose logs = %q, want a command finished trace", logs)
+	return ""
+}
+
+// assertVerboseAttribute requires key to carry a non-empty value containing
+// wantValue when wantValue is set.
+func assertVerboseAttribute(t *testing.T, line string, key string, wantValue string) {
+	t.Helper()
+
+	attribute := key + "="
+	if !strings.Contains(line, attribute) {
+		t.Fatalf("verbose trace = %q, want attribute %q", line, key)
+	}
+	if strings.Contains(line, attribute+`""`) {
+		t.Fatalf("verbose trace = %q, want a non-empty %q", line, key)
+	}
+	if wantValue != "" && !strings.Contains(line, wantValue) {
+		t.Fatalf("verbose trace = %q, want %q containing %q", line, key, wantValue)
+	}
+}
+
 // executeCapturingProcessStderr runs one command while capturing os.Stderr, so
 // a verbose logger writing to the process stderr stream stays observable.
 func executeCapturingProcessStderr(
