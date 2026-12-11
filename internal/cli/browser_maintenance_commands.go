@@ -39,23 +39,17 @@ func newBrowserMaintenancePruneCommand(
 	interaction := interactionFlags{}
 	scope := browserScopeAuto
 	return newBrowserCommand(rootOptions, catalog, browserCommand{
-		id:    browserMaintenancePruneID,
-		use:   "prune",
-		short: "Remove dead browser state and expired pages",
-		scope: func() string { return scope },
+		id:          browserMaintenancePruneID,
+		use:         "prune",
+		short:       "Remove dead browser state and expired pages",
+		scope:       func() string { return scope },
+		interaction: &interaction,
 		flags: func(cmd *cobra.Command) {
 			addBrowserScopeFlag(cmd, &scope)
 			cmd.Flags().StringVar(&profile, "profile", "", "browser profile")
-			addInteractionFlags(cmd, &interaction)
 			cmd.Flags().BoolVar(&strict, "strict", false, "fail when a resource cannot be maintained")
 		},
 		run: func(ctx context.Context, _ []string) (any, error) {
-			if err := requireExplicitApproval(
-				browserCommandLabel(browserMaintenancePruneID),
-				interaction,
-			); err != nil {
-				return nil, err
-			}
 			report, err := deps.Browser.Prune(ctx, browser.MaintenanceOptions{
 				Profile: profile,
 				DryRun:  interaction.DryRun,
@@ -82,24 +76,18 @@ func newBrowserMaintenanceReapCommand(
 	interaction := interactionFlags{}
 	scope := browserScopeAuto
 	return newBrowserCommand(rootOptions, catalog, browserCommand{
-		id:    browserMaintenanceReapID,
-		use:   "reap",
-		short: "Close expired browser resources",
-		scope: func() string { return scope },
+		id:          browserMaintenanceReapID,
+		use:         "reap",
+		short:       "Close expired browser resources",
+		scope:       func() string { return scope },
+		interaction: &interaction,
 		flags: func(cmd *cobra.Command) {
 			addBrowserScopeFlag(cmd, &scope)
 			cmd.Flags().StringVar(&profile, "profile", "", "browser profile")
 			cmd.Flags().BoolVar(&all, "all", false, "reap all scopes and kill verified stale owned browsers")
-			addInteractionFlags(cmd, &interaction)
 			cmd.Flags().BoolVar(&strict, "strict", false, "fail when a resource cannot be maintained")
 		},
 		run: func(ctx context.Context, _ []string) (any, error) {
-			if err := requireExplicitApproval(
-				browserCommandLabel(browserMaintenanceReapID),
-				interaction,
-			); err != nil {
-				return nil, err
-			}
 			report, err := deps.Browser.ReapAll(ctx, browser.ReapOptions{
 				All:     all,
 				DryRun:  interaction.DryRun,

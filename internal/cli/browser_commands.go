@@ -11,6 +11,7 @@ import (
 
 // browserCommand describes one executable browser subcommand.
 // scope is nil for commands without the state scope flag.
+// interaction is non-nil for destructive commands that need approval.
 type browserCommand struct {
 	id          CommandID
 	use         string
@@ -19,6 +20,7 @@ type browserCommand struct {
 	expectation string
 	validate    func() error
 	scope       func() string
+	interaction *interactionFlags
 	artifact    bool
 	flags       func(*cobra.Command)
 	run         func(context.Context, []string) (any, error)
@@ -54,11 +56,14 @@ func newBrowserCommand(
 	if config.flags != nil {
 		config.flags(cmd)
 	}
+	if config.interaction != nil {
+		addInteractionFlags(cmd, config.interaction)
+	}
 	attachCommandSpec(catalog, cmd, newBrowserCommandSpec(config.id))
 	return cmd
 }
 
-// runBrowserCommand validates one browser invocation and runs its operation.
+// runBrowserCommand validates one browser invocation, enforces approval, and runs its operation.
 func runBrowserCommand(
 	cmd *cobra.Command,
 	options *rootFlags,
@@ -81,6 +86,12 @@ func runBrowserCommand(
 
 	ctx, cancel := commandContext(cmd, options)
 	defer cancel()
+
+	if config.interaction != nil {
+		if err := config.interaction.requireApproval(browserCommandLabel(config.id)); err != nil {
+			return err
+		}
+	}
 
 	payload, err := config.run(ctx, args)
 	if err != nil {

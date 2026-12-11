@@ -62,19 +62,16 @@ func newBrowserSessionStopCommand(rootOptions *rootFlags, deps *Dependencies, ca
 	interaction := interactionFlags{}
 	scope := browserScopeAuto
 	return newBrowserCommand(rootOptions, catalog, browserCommand{
-		id:    browserSessionStopID,
-		use:   "stop",
-		short: "Stop a persistent browser",
-		scope: func() string { return scope },
+		id:          browserSessionStopID,
+		use:         "stop",
+		short:       "Stop a persistent browser",
+		scope:       func() string { return scope },
+		interaction: &interaction,
 		flags: func(cmd *cobra.Command) {
 			addBrowserScopeFlag(cmd, &scope)
 			cmd.Flags().StringVar(&profile, "profile", "", "browser profile")
-			addInteractionFlags(cmd, &interaction)
 		},
 		run: func(ctx context.Context, _ []string) (any, error) {
-			if err := requireExplicitApproval(browserCommandLabel(browserSessionStopID), interaction); err != nil {
-				return nil, err
-			}
 			if interaction.DryRun {
 				return browserStatusDryRunResult(scope, profile), nil
 			}

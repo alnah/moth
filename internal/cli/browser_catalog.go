@@ -7,7 +7,8 @@ import (
 )
 
 // browserSpecData holds the catalog fields that vary between browser commands.
-// Identity, output kind, and exit codes are derived from the command ID.
+// Path and exit codes are derived from the command ID, and output kind is JSON.
+// Behavior fields mirror CommandSpec and reach the catalog unchanged.
 type browserSpecData struct {
 	Summary          string
 	Description      string
@@ -33,17 +34,7 @@ var (
 	browserSessionFlag = FlagSpec{Name: "session", Type: "string", Description: "browser session"}
 	browserPageFlag    = FlagSpec{Name: "page", Type: "string", Description: "browser page ID"}
 	browserHostFlag    = FlagSpec{Name: "host", Type: "string", Description: "browser host:port"}
-	browserDryRunFlag  = FlagSpec{
-		Name:        "dry-run",
-		Type:        "bool",
-		Description: "report decisions without changing state",
-	}
-	browserYesFlag = FlagSpec{
-		Name:        "yes",
-		Type:        "bool",
-		Description: "approve the destructive action without prompting",
-	}
-	browserStrictFlag = FlagSpec{
+	browserStrictFlag  = FlagSpec{
 		Name:        "strict",
 		Type:        "bool",
 		Description: "fail when a resource cannot be maintained",
@@ -99,7 +90,7 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		ApprovalRequired: true,
 		OutputSchema:     "browser_status",
 		InputSchema:      browserInputSchema(),
-		Flags:            []FlagSpec{browserScopeFlag, browserProfileFlag, browserDryRunFlag, browserYesFlag},
+		Flags:            []FlagSpec{browserScopeFlag, browserProfileFlag, interactionDryRunFlag, interactionYesFlag},
 	},
 	"browser.session.status": {
 		Summary:     "Show persistent browser status",
@@ -175,8 +166,8 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 			browserScopeFlag,
 			browserProfileFlag,
 			browserSessionFlag,
-			browserDryRunFlag,
-			browserYesFlag,
+			interactionDryRunFlag,
+			interactionYesFlag,
 		},
 	},
 	"browser.interact.click": {
@@ -308,8 +299,8 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Flags: []FlagSpec{
 			browserScopeFlag,
 			browserProfileFlag,
-			browserDryRunFlag,
-			browserYesFlag,
+			interactionDryRunFlag,
+			interactionYesFlag,
 			browserStrictFlag,
 		},
 	},
@@ -331,8 +322,8 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 			browserScopeFlag,
 			browserProfileFlag,
 			{Name: "all", Type: "bool", Description: "reap all scopes and kill verified stale owned browsers"},
-			browserDryRunFlag,
-			browserYesFlag,
+			interactionDryRunFlag,
+			interactionYesFlag,
 			browserStrictFlag,
 		},
 	},

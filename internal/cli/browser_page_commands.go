@@ -115,15 +115,12 @@ func newBrowserPageCloseCommand(rootOptions *rootFlags, deps *Dependencies, cata
 		args:        1,
 		expectation: "exactly one page ID",
 		scope:       func() string { return scope },
+		interaction: &interaction,
 		flags: func(cmd *cobra.Command) {
 			addBrowserScopeFlag(cmd, &scope)
 			addBrowserSessionFlags(cmd, &flags)
-			addInteractionFlags(cmd, &interaction)
 		},
 		run: func(ctx context.Context, args []string) (any, error) {
-			if err := requireExplicitApproval(browserCommandLabel(browserPageCloseID), interaction); err != nil {
-				return nil, err
-			}
 			if interaction.DryRun {
 				return browserOperationDryRunResult(), nil
 			}

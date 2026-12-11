@@ -129,7 +129,7 @@ func newDaemonStopCommand(rootOptions *rootFlags, daemonOptions *daemonFlags) *c
 			if len(args) != 0 {
 				return newInvalidArgumentsError(errors.New("daemon stop accepts no positional arguments"))
 			}
-			if err := requireExplicitApproval("daemon stop", interaction); err != nil {
+			if err := interaction.requireApproval("daemon stop"); err != nil {
 				return err
 			}
 
@@ -138,9 +138,7 @@ func newDaemonStopCommand(rootOptions *rootFlags, daemonOptions *daemonFlags) *c
 
 			if interaction.DryRun {
 				status, health := inspectDaemon(ctx, daemonOptions.runtimeDir())
-				document := daemonStatusResult(status, health)
-				document.DryRun = true
-				return renderResult(cmd, rootOptions.Output, document)
+				return renderResult(cmd, rootOptions.Output, daemonStatusDryRunResult(status, health))
 			}
 
 			client := daemonOptions.client()

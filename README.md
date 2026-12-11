@@ -405,8 +405,8 @@ enabled.
 | `moth podcast transcript <feed-id> <episode-guid>` | Read one published episode transcript as plain text. |
 | `moth pdf extract-text <file-or-url>` | Extract text from a PDF. |
 | `moth transcribe <file>` | Transcribe one local audio file through AssemblyAI or OpenAI. |
-| `moth browser start`, `open`, `pages`, `stop` | Run persistent browser operations. |
-| `moth browser prune`, `reap` | Remove dead browser state and stale owned browsers. |
+| `moth browser session start`, `moth browser session stop`, `moth browser page open`, `moth browser page list` | Run persistent browser operations. |
+| `moth browser maintenance prune`, `moth browser maintenance reap` | Remove dead browser state and stale owned browsers. |
 | `moth tools doctor` | Inspect external tools. |
 | `moth version` | Print the Moth version. |
 

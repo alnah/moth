@@ -105,22 +105,26 @@ func daemonStatusResult(status string, health *supervisor.Health) daemonStatusDo
 	}
 }
 
+// daemonStatusDryRunResult reports a planned daemon stop without changing state.
+func daemonStatusDryRunResult(status string, health *supervisor.Health) daemonStatusDocument {
+	document := daemonStatusResult(status, health)
+	document.DryRun = true
+	return document
+}
+
 func browserStatusResult(status browser.BrowserStatus) browserStatusDocument {
 	return browserStatusDocument{Type: "browser_status", Status: status, Warnings: []content.Warning{}}
 }
 
 // browserStatusDryRunResult reports a planned browser stop without changing state.
 func browserStatusDryRunResult(scope string, profile string) browserStatusDocument {
-	return browserStatusDocument{
-		Type: "browser_status",
-		Status: browser.BrowserStatus{
-			Status:  "unchanged",
-			Scope:   scope,
-			Profile: profile,
-		},
-		DryRun:   true,
-		Warnings: []content.Warning{},
-	}
+	document := browserStatusResult(browser.BrowserStatus{
+		Status:  "unchanged",
+		Scope:   scope,
+		Profile: profile,
+	})
+	document.DryRun = true
+	return document
 }
 
 func browserPageResult(page browser.PageInfo) browserPageDocument {
@@ -137,12 +141,9 @@ func browserOperationResult() browserOperationDocument {
 
 // browserOperationDryRunResult reports a planned browser mutation without changing state.
 func browserOperationDryRunResult() browserOperationDocument {
-	return browserOperationDocument{
-		Type:     "browser_operation",
-		OK:       true,
-		DryRun:   true,
-		Warnings: []content.Warning{},
-	}
+	document := browserOperationResult()
+	document.DryRun = true
+	return document
 }
 
 func browserMetadataResult(response browser.ResponseMetadata) browserResponseMetadataDocument {
@@ -282,18 +283,21 @@ func browserArtifactPack(kind content.Kind, url string, metadata map[string]any)
 }
 
 func browserPruneResult(report browser.ReapReport, dryRun bool) browserMaintenanceDocument {
-	return browserMaintenanceDocument{
-		Type:      "browser_prune",
-		DryRun:    dryRun,
-		Report:    browserMaintenanceReportFrom(report),
-		Decisions: browserMaintenanceDecisions(report.Decisions),
-		Warnings:  []content.Warning{},
-	}
+	return browserMaintenanceResult("browser_prune", report, dryRun)
 }
 
 func browserReapResult(report browser.ReapReport, dryRun bool) browserMaintenanceDocument {
+	return browserMaintenanceResult("browser_reap", report, dryRun)
+}
+
+// browserMaintenanceResult builds one maintenance document, marked as a plan during a dry run.
+func browserMaintenanceResult(
+	documentType string,
+	report browser.ReapReport,
+	dryRun bool,
+) browserMaintenanceDocument {
 	return browserMaintenanceDocument{
-		Type:      "browser_reap",
+		Type:      documentType,
 		DryRun:    dryRun,
 		Report:    browserMaintenanceReportFrom(report),
 		Decisions: browserMaintenanceDecisions(report.Decisions),
