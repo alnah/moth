@@ -227,8 +227,8 @@ Start a persistent browser, open a page, and inspect it:
 
 ```sh
 moth browser session start --scope local
-moth browser page open https://example.com --scope local --profile research
-moth browser page list --scope local --profile research --pretty
+moth browser page open https://example.com --profile research
+moth browser page list --profile research --pretty
 moth browser interact click '#accept' --page PAGE_ID
 moth browser interact click --a11y-id 27 --page PAGE_ID
 moth browser capture screenshot https://example.com --output-file shot.png
@@ -236,7 +236,7 @@ moth browser capture screenshot --output-file active.png --page PAGE_ID
 moth browser capture screenshot https://example.com --output-file half.png --scale 0.5
 moth browser inspect accessibility --page PAGE_ID --max-depth 3
 moth browser session stop --scope local --profile research --yes
-moth browser maintenance prune --scope local --dry-run
+moth browser maintenance prune --dry-run
 moth browser maintenance reap --all --dry-run
 ```
 
@@ -286,6 +286,11 @@ Agent contract:
   order, item warnings follow in item order, and an item warning is added only
   when the pack does not already carry it. Items keep their own `warnings`
   array, so a consumer reading only pack warnings still sees every code.
+- An exit code of 0 is verifiable. A content pack either carries `items`, an
+  explicit `warnings` entry, or one artifact whose `path` is absolute, whose
+  `bytes` matches the file on disk, and whose `content_type` is set. An empty
+  pack gains `empty_result`, and a declared artifact that no file backs gains
+  `missing_artifact`, so an empty success always names why it is empty.
 - Read warnings even when the exit code is 0: an empty result can be a success
   with warnings. `web`, `images`, and `videos search`, `youtube search` and
   `metadata`, and `podcast search` and `episodes` report empty `items` with the
@@ -881,6 +886,13 @@ Persistent browser session commands use state scopes selected by
   state. `moth browser session start`, `stop`, and `connect` use local state
   when a local state file exists, otherwise global.
 
+`--scope` selects state for `browser session` commands only. `browser page`
+and `browser maintenance` publish it with an explicit refusal: an explicit
+`--scope` fails with an invalid arguments error, because page commands follow
+the session of their profile and maintenance sweeps every scope. `browser
+interact`, `browser capture`, and `browser inspect` do not accept the flag at
+all. No command promises a state scope it cannot honor.
+
 State includes the debugger endpoint, process metadata, and active page
 identifiers. Profiles isolate concurrent browser instances within a scope; an
 omitted `--profile` uses the default profile. A status reports the resolved
@@ -893,8 +905,8 @@ opened by one command is inspected by the next:
 
 ```sh
 moth browser session start --scope local
-moth browser page open https://example.com --scope local
-moth browser inspect accessibility --max-depth 3 --scope local
+moth browser page open https://example.com
+moth browser inspect accessibility --max-depth 3
 ```
 
 `moth browser inspect accessibility`, `moth browser inspect challenge`, and

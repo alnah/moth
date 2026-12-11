@@ -23,4 +23,6 @@ const (
 	WarningLanguageUnavailable Warning = "language_unavailable"
 	WarningTruncated           Warning = "truncated"
 	WarningFetchFailed         Warning = "fetch_failed"
+	WarningEmptyResult         Warning = "empty_result"
+	WarningMissingArtifact     Warning = "missing_artifact"
 )

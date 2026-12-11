@@ -451,7 +451,7 @@ type invariantRun struct {
 }
 
 // runInvariantCase executes one invocation with a fresh harness.
-func runInvariantCase(t *testing.T, test invariantCase, paths invariantPaths, args []string) invariantRun {
+func runInvariantCase(t *testing.T, test invariantCase, _ invariantPaths, args []string) invariantRun {
 	t.Helper()
 
 	harness := newCommandHarness()
@@ -516,7 +516,7 @@ func TestPublishedFlagsHaveEffectOrRefusal(t *testing.T) {
 			t.Run(string(test.id)+"/"+flag.Name, func(t *testing.T) {
 				paths := newInvariantPaths(t)
 				baseArgs := removeInvariantFlag(test.args(paths), flag)
-				flaggedArgs := append(baseArgs, invariantFlagArgument(flag, paths))
+				flaggedArgs := append(append([]string{}, baseArgs...), invariantFlagArgument(flag, paths))
 
 				base := runInvariantCase(t, test, paths, baseArgs)
 				flagged := runInvariantCase(t, test, paths, flaggedArgs)
@@ -557,6 +557,8 @@ func removeInvariantFlag(args []string, flag contractSchemaFlag) []string {
 
 // invariantFlagArgument returns one explicit value that differs from the flag
 // default, so the audit can observe its effect.
+//
+//nolint:gocyclo // One branch per flag keeps the audit explicit.
 func invariantFlagArgument(flag contractSchemaFlag, paths invariantPaths) string {
 	switch flag.Name {
 	case "text":

@@ -238,7 +238,7 @@ func TestBrowserPageCommandsRouteRequests(t *testing.T) {
 			name: "open",
 			args: []string{
 				"browser", "page", "open", "https://example.test",
-				"--scope", "local", "--profile", "alexis", "--session", "research",
+				"--profile", "alexis", "--session", "research",
 			},
 			wantType: "browser_page",
 			assert: func(t *testing.T, fake *fakeBrowser) {
@@ -257,7 +257,7 @@ func TestBrowserPageCommandsRouteRequests(t *testing.T) {
 			name: "list",
 			args: []string{
 				"browser", "page", "list",
-				"--scope", "local", "--profile", "alexis", "--session", "research",
+				"--profile", "alexis", "--session", "research",
 			},
 			wantType: "browser_pages",
 			assert: func(t *testing.T, fake *fakeBrowser) {
@@ -272,7 +272,7 @@ func TestBrowserPageCommandsRouteRequests(t *testing.T) {
 			name: "select",
 			args: []string{
 				"browser", "page", "select", "page-2",
-				"--scope", "local", "--profile", "alexis", "--session", "research",
+				"--profile", "alexis", "--session", "research",
 			},
 			wantType: "browser_page",
 			assert: func(t *testing.T, fake *fakeBrowser) {
@@ -284,7 +284,7 @@ func TestBrowserPageCommandsRouteRequests(t *testing.T) {
 			name: "close",
 			args: []string{
 				"browser", "page", "close", "page-2",
-				"--scope", "local", "--profile", "alexis", "--session", "research",
+				"--profile", "alexis", "--session", "research",
 				"--yes",
 			},
 			wantType: "browser_operation",
@@ -569,7 +569,7 @@ func TestBrowserMaintenanceCommandsRouteFlags(t *testing.T) {
 
 		stdout, stderr, err := harness.execute(
 			"browser", "maintenance", "prune",
-			"--scope", "local", "--profile", "alexis", "--dry-run", "--strict",
+			"--profile", "alexis", "--dry-run", "--strict",
 		)
 		if err != nil {
 			t.Fatalf("execute browser maintenance prune: %v\nstderr: %s", err, stderr)
@@ -587,7 +587,7 @@ func TestBrowserMaintenanceCommandsRouteFlags(t *testing.T) {
 
 		stdout, stderr, err := harness.execute(
 			"browser", "maintenance", "reap",
-			"--scope", "local", "--profile", "alexis", "--all", "--dry-run", "--strict",
+			"--profile", "alexis", "--all", "--dry-run", "--strict",
 		)
 		if err != nil {
 			t.Fatalf("execute browser maintenance reap: %v\nstderr: %s", err, stderr)

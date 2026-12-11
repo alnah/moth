@@ -36,6 +36,13 @@ func addBrowserScopeFlag(cmd *cobra.Command, scope *string) {
 	cmd.Flags().StringVar(scope, "scope", browserScopeAuto, "state scope: auto, local, global")
 }
 
+// addRejectedBrowserScopeFlag registers --scope on a command that refuses it.
+// The flag stays visible so the refusal names the scope contract instead of
+// leaving callers with an unknown flag.
+func addRejectedBrowserScopeFlag(cmd *cobra.Command) {
+	cmd.Flags().String("scope", browserScopeAuto, "not accepted: state scope applies to browser session commands")
+}
+
 // addBrowserSessionFlags registers the session selection flag. Profile-aware
 // commands bind --profile through browserCommand.profile instead.
 func addBrowserSessionFlags(cmd *cobra.Command, flags *browserSessionFlags) {
@@ -71,6 +78,19 @@ func parseBrowserScope(scope string) (string, error) {
 	default:
 		return "", newInvalidArgumentsError(fmt.Errorf("invalid browser scope %q", scope))
 	}
+}
+
+// validateBrowserScopeUsage rejects an explicit --scope on commands that never
+// read it. Page commands follow the session of their profile and maintenance
+// sweeps every scope, so accepting the flag would promise an effect it has not.
+func validateBrowserScopeUsage(cmd *cobra.Command, id CommandID) error {
+	if !cmd.Flags().Changed("scope") {
+		return nil
+	}
+	return newInvalidArgumentsError(fmt.Errorf(
+		"%s does not accept --scope: state scope applies to browser session commands",
+		browserCommandLabel(id),
+	))
 }
 
 // captureSelectionFlagNames lists the persistent page selection flags that a

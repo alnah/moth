@@ -441,6 +441,7 @@ Streams:
   stdout: one JSON document on success; stderr stays empty
   stderr: one JSON error document and a non-zero exit code on failure
   warnings: always present in the JSON document; read them even when the exit code is 0
+  invariant: exit code 0 implies items, warnings, or one artifact on disk
 
 Effects:
   read_only

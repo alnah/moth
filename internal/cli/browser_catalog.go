@@ -33,6 +33,13 @@ var (
 		Type:        "string",
 		Description: "state scope: auto, local, global",
 	}
+	// browserRejectedScopeFlag publishes --scope on commands that refuse it, so
+	// help and schema never promise a state scope the command cannot honor.
+	browserRejectedScopeFlag = FlagSpec{
+		Name:        "scope",
+		Type:        "string",
+		Description: "not accepted: state scope applies to browser session commands",
+	}
 	browserProfileFlag = FlagSpec{
 		Name:        browserProfileFlagName,
 		Type:        "string",
@@ -48,16 +55,17 @@ var (
 	}
 )
 
-// browserScopedSessionFlags lists the flags shared by scoped session and page commands.
-var browserScopedSessionFlags = []FlagSpec{
-	browserScopeFlag,
+// browserPageSessionFlags lists the flags shared by page commands, including
+// the refused --scope flag.
+var browserPageSessionFlags = []FlagSpec{
+	browserRejectedScopeFlag,
 	browserProfileFlag,
 	browserSessionFlag,
 }
 
 // browserPageOpenFlags lists the flags of page open, which may prompt for approval.
 var browserPageOpenFlags = []FlagSpec{
-	browserScopeFlag,
+	browserRejectedScopeFlag,
 	browserProfileFlag,
 	browserSessionFlag,
 }
@@ -177,7 +185,7 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Idempotent:   true,
 		OutputSchema: "browser_pages",
 		InputSchema:  browserInputSchema(),
-		Flags:        browserScopedSessionFlags,
+		Flags:        browserPageSessionFlags,
 	},
 	"browser.page.select": {
 		Summary:      "Select the active browser page",
@@ -188,7 +196,7 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Idempotent:   true,
 		OutputSchema: "browser_page",
 		InputSchema:  browserInputSchema("page_id"),
-		Flags:        browserScopedSessionFlags,
+		Flags:        browserPageSessionFlags,
 	},
 	"browser.page.close": {
 		Summary:     "Close a browser page",
@@ -205,7 +213,7 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		OutputSchema:     "browser_operation",
 		InputSchema:      browserInputSchema("page_id"),
 		Flags: []FlagSpec{
-			browserScopeFlag,
+			browserRejectedScopeFlag,
 			browserProfileFlag,
 			browserSessionFlag,
 			dryRunFlagSpec,
@@ -380,7 +388,7 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		OutputSchema:     "browser_prune",
 		InputSchema:      browserInputSchema(),
 		Flags: []FlagSpec{
-			browserScopeFlag,
+			browserRejectedScopeFlag,
 			browserProfileFlag,
 			dryRunFlagSpec,
 			browserStrictFlag,
@@ -401,7 +409,7 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		OutputSchema:     "browser_reap",
 		InputSchema:      browserInputSchema(),
 		Flags: []FlagSpec{
-			browserScopeFlag,
+			browserRejectedScopeFlag,
 			browserProfileFlag,
 			{Name: "all", Type: "bool", Description: "reap all scopes and kill verified stale owned browsers"},
 			dryRunFlagSpec,

@@ -29,19 +29,18 @@ func newBrowserPageGroup(rootOptions *rootFlags, deps *Dependencies, catalog *Ca
 
 func newBrowserPageOpenCommand(rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) *cobra.Command {
 	flags := browserSessionFlags{}
-	scope := browserScopeAuto
 	return newBrowserCommand(rootOptions, catalog, browserCommand{
 		id:            browserPageOpenID,
+		validate:      func(cmd *cobra.Command) error { return validateBrowserScopeUsage(cmd, browserPageOpenID) },
 		use:           "open <url>",
 		short:         "Open a persistent browser page",
 		args:          1,
 		expectation:   "exactly one URL",
 		navigationURL: true,
 		profile:       &flags.Profile,
-		scope:         func() string { return scope },
 		approval:      true,
 		flags: func(cmd *cobra.Command) {
-			addBrowserScopeFlag(cmd, &scope)
+			addRejectedBrowserScopeFlag(cmd)
 			addBrowserSessionFlags(cmd, &flags)
 		},
 		run: func(ctx context.Context, args []string) (any, error) {
@@ -60,15 +59,14 @@ func newBrowserPageOpenCommand(rootOptions *rootFlags, deps *Dependencies, catal
 
 func newBrowserPageListCommand(rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) *cobra.Command {
 	flags := browserSessionFlags{}
-	scope := browserScopeAuto
 	return newBrowserCommand(rootOptions, catalog, browserCommand{
-		id:      browserPageListID,
-		use:     "list",
-		short:   "List browser pages",
-		profile: &flags.Profile,
-		scope:   func() string { return scope },
+		id:       browserPageListID,
+		validate: func(cmd *cobra.Command) error { return validateBrowserScopeUsage(cmd, browserPageListID) },
+		use:      "list",
+		short:    "List browser pages",
+		profile:  &flags.Profile,
 		flags: func(cmd *cobra.Command) {
-			addBrowserScopeFlag(cmd, &scope)
+			addRejectedBrowserScopeFlag(cmd)
 			addBrowserSessionFlags(cmd, &flags)
 		},
 		run: func(ctx context.Context, _ []string) (any, error) {
@@ -86,17 +84,16 @@ func newBrowserPageListCommand(rootOptions *rootFlags, deps *Dependencies, catal
 
 func newBrowserPageSelectCommand(rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) *cobra.Command {
 	flags := browserSessionFlags{}
-	scope := browserScopeAuto
 	return newBrowserCommand(rootOptions, catalog, browserCommand{
 		id:          browserPageSelectID,
+		validate:    func(cmd *cobra.Command) error { return validateBrowserScopeUsage(cmd, browserPageSelectID) },
 		use:         "select <page-id>",
 		short:       "Select the active browser page",
 		args:        1,
 		expectation: "exactly one page ID",
 		profile:     &flags.Profile,
-		scope:       func() string { return scope },
 		flags: func(cmd *cobra.Command) {
-			addBrowserScopeFlag(cmd, &scope)
+			addRejectedBrowserScopeFlag(cmd)
 			addBrowserSessionFlags(cmd, &flags)
 		},
 		run: func(ctx context.Context, args []string) (any, error) {
@@ -112,18 +109,17 @@ func newBrowserPageSelectCommand(rootOptions *rootFlags, deps *Dependencies, cat
 func newBrowserPageCloseCommand(rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) *cobra.Command {
 	flags := browserSessionFlags{}
 	interaction := interactionFlags{}
-	scope := browserScopeAuto
 	return newBrowserCommand(rootOptions, catalog, browserCommand{
 		id:          browserPageCloseID,
+		validate:    func(cmd *cobra.Command) error { return validateBrowserScopeUsage(cmd, browserPageCloseID) },
 		use:         "close <page-id>",
 		short:       "Close a browser page",
 		args:        1,
 		expectation: "exactly one page ID",
 		profile:     &flags.Profile,
-		scope:       func() string { return scope },
 		interaction: &interaction,
 		flags: func(cmd *cobra.Command) {
-			addBrowserScopeFlag(cmd, &scope)
+			addRejectedBrowserScopeFlag(cmd)
 			addBrowserSessionFlags(cmd, &flags)
 		},
 		run: func(ctx context.Context, args []string) (any, error) {
