@@ -231,6 +231,10 @@ func main() {
 		os.Exit(1)
 	case hasArg(args, "-J"):
 		fmt.Print(metadataJSON)
+	case scenario == "subtitles-logs":
+		writeSubtitleOutputWithLogs(args)
+	case scenario == "subtitles-default-dir":
+		writeSubtitleOutputInWorkingDir()
 	case hasArg(args, "--write-subs"):
 		writeSubtitleOutput(args)
 	case hasArg(args, "--extract-audio"):
@@ -256,6 +260,36 @@ func writeSubtitleOutput(args []string) {
 		fmt.Println(path)
 	}
 	fmt.Println(filepath.Join(filepath.Dir(outputDir), "outside.vtt"))
+}
+
+func writeSubtitleOutputWithLogs(args []string) {
+	outputDir := flagValue(args, "--paths")
+	_ = os.MkdirAll(outputDir, 0o755)
+	enPath := filepath.Join(outputDir, "dQw4w9WgXcQ.en.vtt")
+	frPath := filepath.Join(outputDir, "dQw4w9WgXcQ.fr.vtt")
+
+	fmt.Println("[youtube] Extracting URL: https://www.youtube.com/watch?v=dQw4w9WgXcQ")
+	fmt.Println("[info] dQw4w9WgXcQ: Downloading subtitles: en, fr")
+	fmt.Println("[download] Destination: " + enPath)
+	_ = os.WriteFile(enPath, []byte("WEBVTT\n"), 0o600)
+	fmt.Println(enPath)
+	fmt.Println("[download] 100% of 1.00KiB in 00:00")
+	fmt.Println(filepath.Join(outputDir, "dQw4w9WgXcQ.de.vtt"))
+	fmt.Println("[download] Writing video subtitles to: " + frPath)
+	_ = os.WriteFile(frPath, []byte("WEBVTT\n"), 0o600)
+	fmt.Println(frPath)
+	fmt.Println(filepath.Join(filepath.Dir(outputDir), "outside.vtt"))
+}
+
+func writeSubtitleOutputInWorkingDir() {
+	fmt.Println("[youtube] Extracting URL: https://www.youtube.com/watch?v=dQw4w9WgXcQ")
+	fmt.Println("[info] dQw4w9WgXcQ: Downloading subtitles: en, fr")
+	for _, path := range []string{"dQw4w9WgXcQ.en.vtt", "dQw4w9WgXcQ.fr.vtt"} {
+		_ = os.WriteFile(path, []byte("WEBVTT\n"), 0o600)
+		fmt.Println(path)
+	}
+	fmt.Println("dQw4w9WgXcQ.de.vtt")
+	fmt.Println("[download] 100% of 1.00KiB in 00:00")
 }
 
 func writeAudioOutput(args []string) {
