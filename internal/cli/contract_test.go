@@ -477,13 +477,11 @@ const contractVersionSchemaGolden = `{"type":"cli_schema","schema_version":"1","
 	`{"name":"config","type":"string","required":false,"description":"config path"},` +
 	`{"name":"limit","type":"int","required":false,"description":"maximum result count (1-20 inclusive, default 10)"},` +
 	`{"name":"max-bytes","type":"int64","required":false,"description":"maximum downloaded bytes"},` +
-	`{"name":"no-color","type":"bool","required":false,"description":"disable colored output"},` +
 	`{"name":"no-input","type":"bool","required":false,"description":"disable interactive approval prompts"},` +
 	`{"name":"output","type":"string","required":false,"description":"output JSON document path"},` +
 	`{"name":"output-dir","type":"string","required":false,"description":"write the command artifacts to a directory"},` +
 	`{"name":"output-file","type":"string","required":false,"description":"write the command artifact to a file"},` +
 	`{"name":"pretty","type":"bool","required":false,"description":"pretty-print JSON output"},` +
-	`{"name":"quiet","type":"bool","required":false,"description":"suppress non-essential output"},` +
 	`{"name":"retries","type":"int","required":false,"description":"retry count"},` +
 	`{"name":"retry-base","type":"duration","required":false,"description":"base retry delay"},` +
 	`{"name":"retry-max","type":"duration","required":false,"description":"maximum retry delay"},` +

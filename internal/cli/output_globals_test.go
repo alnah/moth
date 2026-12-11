@@ -19,8 +19,6 @@ var globalOutputFlagNames = []string{
 	"output-file",
 	"output-dir",
 	"no-input",
-	"quiet",
-	"no-color",
 }
 
 func TestGlobalOutputFlagsArePersistent(t *testing.T) {
@@ -30,8 +28,6 @@ func TestGlobalOutputFlagsArePersistent(t *testing.T) {
 		"output-file": "string",
 		"output-dir":  "string",
 		"no-input":    "bool",
-		"quiet":       "bool",
-		"no-color":    "bool",
 	}
 
 	root := NewRootCommand(defaultTestDependencies())

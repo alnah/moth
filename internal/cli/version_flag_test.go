@@ -36,8 +36,8 @@ func TestRootVersionFlagMatchesVersionCommand(t *testing.T) {
 		},
 		{
 			name:        "global flags before version flag",
-			flagArgs:    []string{"--pretty", "--quiet", "--no-color", "--version"},
-			commandArgs: []string{"--pretty", "--quiet", "--no-color", "version"},
+			flagArgs:    []string{"--pretty", "--version"},
+			commandArgs: []string{"--pretty", "version"},
 		},
 		{
 			name: "global runtime flags",
