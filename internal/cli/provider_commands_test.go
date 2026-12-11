@@ -323,15 +323,6 @@ func TestYouTubeSearchRoutesProviderFlags(t *testing.T) {
 				PageToken:         "next-cursor",
 			},
 		},
-		{
-			name:  "page token",
-			flags: []string{"--page-token", "next-page"},
-			want: youtube.SearchOptions{
-				Query:      "golang concurrency",
-				MaxResults: limits.DefaultLimit,
-				PageToken:  "next-page",
-			},
-		},
 	}
 
 	for _, tt := range tests {
@@ -353,6 +344,39 @@ func TestYouTubeSearchRoutesProviderFlags(t *testing.T) {
 				)
 			}
 		})
+	}
+}
+
+// TestYouTubeSearchRejectsRetiredPageTokenFlag proves --page-token is an
+// unknown flag: exit 2, invalid_arguments, and no provider call.
+func TestYouTubeSearchRejectsRetiredPageTokenFlag(t *testing.T) {
+	harness := newCommandHarness()
+
+	stdout, stderr, err := harness.execute(
+		"youtube", "search", "golang concurrency", "--page-token", "next-page",
+	)
+	if err == nil {
+		t.Fatal("execute youtube search --page-token: error = nil, want unknown flag error")
+	}
+	if stdout != "" {
+		t.Fatalf("stdout = %q, want empty stdout for unknown flag", stdout)
+	}
+	if code := ExitCode(err); code != exitInvalidArgument {
+		t.Fatalf("ExitCode(%v) = %d, want %d", err, code, exitInvalidArgument)
+	}
+
+	document := decodeSingleJSONErrorDocument(t, stderr)
+	if document.Error.Code != codeInvalidArguments {
+		t.Fatalf("error.code = %q, want %q", document.Error.Code, codeInvalidArguments)
+	}
+	if !strings.Contains(document.Error.Message, "unknown flag: --page-token") {
+		t.Fatalf("error.message = %q, want unknown flag: --page-token", document.Error.Message)
+	}
+	if harness.youtube.searchCalls != 0 {
+		t.Fatalf(
+			"youtube search called the API %d times, want 0 for unknown flag",
+			harness.youtube.searchCalls,
+		)
 	}
 }
 

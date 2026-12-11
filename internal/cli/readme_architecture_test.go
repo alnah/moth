@@ -23,6 +23,7 @@ func TestReadmeOmitsLegacyCommandPaths(t *testing.T) {
 		"moth tools doctor",
 		"browser start --local",
 		"--max-results",
+		"--page-token",
 	} {
 		if strings.Contains(readme, legacy) {
 			t.Errorf("README still documents legacy path or flag %q", legacy)
