@@ -49,6 +49,18 @@ func main() {
 		if len(args) > 2 {
 			fmt.Fprint(os.Stderr, args[2])
 		}
+	case "fail-with-argv":
+		fmt.Fprintln(os.Stderr, strings.Join(os.Args[1:], " "))
+		os.Exit(3)
+	case "fail-loud":
+		fmt.Fprint(os.Stderr, "DIAGSTART ")
+		fmt.Fprint(os.Stderr, strings.Repeat("x", 4096))
+		fmt.Fprint(os.Stderr, " DIAGEND")
+		os.Exit(9)
+	case "fail-multiline":
+		fmt.Fprintln(os.Stderr, "first line")
+		fmt.Fprintln(os.Stderr, "second line")
+		os.Exit(5)
 	case "wait-for-cancel":
 		if len(args) > 1 {
 			_ = os.WriteFile(args[1], []byte("ready\n"), 0o600)
