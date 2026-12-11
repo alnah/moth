@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"mime"
 	"os"
 	"path/filepath"
 	"strings"
@@ -8,8 +9,11 @@ import (
 	"github.com/alnah/moth/internal/content"
 )
 
-// artifactManifest records one file an artifact command wrote to disk.
-type artifactManifest struct {
+// defaultArtifactContentType labels artifacts whose MIME type is unknown.
+const defaultArtifactContentType = "application/octet-stream"
+
+// artifactFile records one regular file an artifact command wrote to disk.
+type artifactFile struct {
 	Path        string `json:"path"`
 	Bytes       int64  `json:"bytes"`
 	ContentType string `json:"content_type"`
@@ -33,18 +37,17 @@ var artifactContentTypes = map[string]string{
 }
 
 // describeArtifact stats one written file and records its observed size.
-// Missing files and directories are dropped so a manifest never reports bytes
-// or a MIME type for an artifact that is not on disk.
-func describeArtifact(path string, fallbackContentType string) (artifactManifest, bool) {
+// Blank paths, missing files, and non-regular files are dropped.
+func describeArtifact(path string, fallbackContentType string) (artifactFile, bool) {
 	cleanPath := strings.TrimSpace(path)
 	if cleanPath == "" {
-		return artifactManifest{}, false
+		return artifactFile{}, false
 	}
 	info, err := os.Stat(cleanPath)
 	if err != nil || !info.Mode().IsRegular() {
-		return artifactManifest{}, false
+		return artifactFile{}, false
 	}
-	return artifactManifest{
+	return artifactFile{
 		Path:        cleanPath,
 		Bytes:       info.Size(),
 		ContentType: artifactContentType(cleanPath, fallbackContentType),
@@ -52,9 +55,9 @@ func describeArtifact(path string, fallbackContentType string) (artifactManifest
 }
 
 // describeArtifacts stats paths in order and drops files that are not on disk.
-// Input order is preserved to keep manifests deterministic.
-func describeArtifacts(paths []string, fallbackContentType string) []artifactManifest {
-	artifacts := make([]artifactManifest, 0, len(paths))
+// Input order is preserved so manifests stay deterministic.
+func describeArtifacts(paths []string, fallbackContentType string) []artifactFile {
+	artifacts := make([]artifactFile, 0, len(paths))
 	for _, path := range paths {
 		artifact, found := describeArtifact(path, fallbackContentType)
 		if found {
@@ -65,19 +68,25 @@ func describeArtifacts(paths []string, fallbackContentType string) []artifactMan
 }
 
 // artifactContentType resolves one artifact MIME type from its extension,
-// then the producer-reported fallback, and never returns an empty value.
+// then the producer fallback, and never returns an empty value.
+// A fallback that is not a valid media type is ignored.
 func artifactContentType(path string, fallback string) string {
 	if contentType, found := artifactContentTypes[strings.ToLower(filepath.Ext(path))]; found {
 		return contentType
 	}
-	if contentType := strings.TrimSpace(fallback); contentType != "" {
-		return contentType
+	fallback = strings.TrimSpace(fallback)
+	if fallback == "" {
+		return defaultArtifactContentType
 	}
-	return "application/octet-stream"
+	if _, _, err := mime.ParseMediaType(fallback); err != nil {
+		return defaultArtifactContentType
+	}
+	return fallback
 }
 
-// withArtifacts attaches the artifact manifest to the first pack item.
-func withArtifacts(pack content.Pack, artifacts []artifactManifest) content.Pack {
+// withArtifacts attaches the manifest to the first pack item.
+// Packs without items are returned unchanged.
+func withArtifacts(pack content.Pack, artifacts []artifactFile) content.Pack {
 	if len(pack.Items) == 0 {
 		return pack
 	}
@@ -88,8 +97,32 @@ func withArtifacts(pack content.Pack, artifacts []artifactManifest) content.Pack
 	return pack
 }
 
+// withArtifactPath attaches one artifact and mirrors the requested path into metadata.path.
+// The legacy field keeps consumers of single-artifact commands working.
+func withArtifactPath(pack content.Pack, path string, fallbackContentType string) content.Pack {
+	artifacts := describeArtifacts([]string{path}, fallbackContentType)
+	pack = withArtifacts(pack, artifacts)
+	if len(pack.Items) == 0 || len(artifacts) == 0 {
+		return pack
+	}
+	pack.Items[0].Metadata["path"] = artifacts[0].Path
+	return pack
+}
+
+// withArtifactPaths attaches every on-disk artifact and mirrors their paths into metadata.paths.
+// The legacy field lists only files present in the manifest.
+func withArtifactPaths(pack content.Pack, paths []string, fallbackContentType string) content.Pack {
+	artifacts := describeArtifacts(paths, fallbackContentType)
+	pack = withArtifacts(pack, artifacts)
+	if len(pack.Items) == 0 {
+		return pack
+	}
+	pack.Items[0].Metadata["paths"] = artifactPaths(artifacts)
+	return pack
+}
+
 // artifactPaths returns the written artifact paths in manifest order.
-func artifactPaths(artifacts []artifactManifest) []string {
+func artifactPaths(artifacts []artifactFile) []string {
 	paths := make([]string, 0, len(artifacts))
 	for _, artifact := range artifacts {
 		paths = append(paths, artifact.Path)

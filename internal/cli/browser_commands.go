@@ -25,7 +25,6 @@ type browserCommand struct {
 	navigationURL bool
 	scope         func() string
 	interaction   *interactionFlags
-	artifact      bool
 	flags         func(*cobra.Command)
 	run           func(context.Context, []string) (any, error)
 }
@@ -109,9 +108,6 @@ func runBrowserCommand(
 			return err
 		}
 		return fmt.Errorf("%s: %w", browserCommandLabel(config.id), err)
-	}
-	if config.artifact {
-		return renderArtifactResult(cmd, options.Output, payload)
 	}
 	return renderResult(cmd, options.Output, payload)
 }

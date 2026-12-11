@@ -42,7 +42,6 @@ func newBrowserCaptureScreenshotCommand(
 		validate: func() error {
 			return requireBrowserOutputFile(browserCaptureScreenshotID, rootOptions.Output.OutputFile)
 		},
-		artifact: true,
 		flags: func(cmd *cobra.Command) {
 			cmd.Flags().BoolVar(&fullPage, "full-page", false, "capture full page")
 		},
@@ -56,10 +55,8 @@ func newBrowserCaptureScreenshotCommand(
 			if err := deps.Browser.Screenshot(ctx, request); err != nil {
 				return nil, err
 			}
-			pack := browserArtifactPack(content.KindImage, request.URL, map[string]any{
-				"path": request.Path,
-			})
-			return withArtifacts(pack, describeArtifacts([]string{request.Path}, "image/png")), nil
+			pack := browserArtifactPack(content.KindImage, request.URL, nil)
+			return withArtifactPath(pack, request.Path, "image/png"), nil
 		},
 	})
 }
@@ -75,7 +72,6 @@ func newBrowserCapturePDFCommand(rootOptions *rootFlags, deps *Dependencies, cat
 		validate: func() error {
 			return requireBrowserOutputFile(browserCapturePDFID, rootOptions.Output.OutputFile)
 		},
-		artifact: true,
 		run: func(ctx context.Context, args []string) (any, error) {
 			request := browser.PDFRequest{
 				URL:      args[0],
@@ -85,10 +81,8 @@ func newBrowserCapturePDFCommand(rootOptions *rootFlags, deps *Dependencies, cat
 			if err := deps.Browser.PDF(ctx, request); err != nil {
 				return nil, err
 			}
-			pack := browserArtifactPack(content.KindPDF, request.URL, map[string]any{
-				"path": request.Path,
-			})
-			return withArtifacts(pack, describeArtifacts([]string{request.Path}, "application/pdf")), nil
+			pack := browserArtifactPack(content.KindPDF, request.URL, nil)
+			return withArtifactPath(pack, request.Path, "application/pdf"), nil
 		},
 	})
 }
@@ -109,7 +103,6 @@ func newBrowserCaptureDownloadCommand(
 		validate: func() error {
 			return requireBrowserOutputFile(browserCaptureDownloadID, rootOptions.Output.OutputFile)
 		},
-		artifact: true,
 		flags: func(cmd *cobra.Command) {
 			addBrowserPageIDFlag(cmd, &pageID)
 			addBrowserHostFlag(cmd, &host)
@@ -122,11 +115,10 @@ func newBrowserCaptureDownloadCommand(
 				return nil, err
 			}
 			pack := browserArtifactPack(content.KindFile, "", map[string]any{
-				"path":         result.Path,
 				"bytes":        result.Bytes,
 				"content_type": result.ContentType,
 			})
-			return withArtifacts(pack, describeArtifacts([]string{result.Path}, result.ContentType)), nil
+			return withArtifactPath(pack, result.Path, result.ContentType), nil
 		},
 	})
 }

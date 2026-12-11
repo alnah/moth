@@ -221,9 +221,12 @@ Agent contract:
   screenshots, PDFs, browser downloads, YouTube audio and subtitles, podcast
   episode audio, and extracted PDF text. YouTube audio and subtitles use
   `--output-dir`; the other artifact commands use `--output-file`. Artifact
-  commands print a JSON manifest with `metadata.artifacts` (`path`, `bytes`,
-  `content_type`) on stdout, or write it to `--output` when set. Commands that
-  do not declare an artifact destination reject these flags.
+  commands print a `content_pack` manifest on stdout with one item whose
+  `metadata.artifacts` list names every file on disk in command order, with
+  `path`, `bytes`, and `content_type`; `--output` writes the manifest to a file
+  instead. Legacy `metadata.path` and `metadata.paths` fields remain for
+  compatibility, and missing files are omitted. Commands that do not declare an
+  artifact destination reject these flags.
 - `--no-input` disables interactive approval prompts. A non-TTY run never waits
   for input.
 - Destructive commands support `--dry-run` to report decisions without changing
@@ -284,8 +287,8 @@ Errors are JSON too:
 Use `--pretty` for indented JSON and `--output PATH` to write the JSON command
 document to a file instead of stdout. Artifact commands use the global
 `--output-file PATH` or `--output-dir DIR` to write the artifact and print a
-JSON manifest on stdout. `--output` writes the manifest to a file instead.
-Other commands reject `--output-file` and `--output-dir` with
+`content_pack` manifest on stdout. `--output` writes the manifest to a file
+instead. Other commands reject `--output-file` and `--output-dir` with
 `invalid_arguments`.
 
 ## Commands

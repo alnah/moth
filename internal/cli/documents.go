@@ -179,14 +179,11 @@ func contentPack(items ...content.Item) content.Pack {
 	return content.Pack{Type: content.TypeContentPack, Items: items, Warnings: []content.Warning{}}
 }
 
+// subtitlePack wraps downloaded subtitle files and their artifact manifest.
 func subtitlePack(files ytdlp.SubtitleFiles) content.Pack {
-	artifacts := describeArtifacts(files.Paths, "")
-	return withArtifacts(contentPack(content.Item{
+	return withArtifactPaths(contentPack(content.Item{
 		Kind: content.KindFile,
-		Metadata: map[string]any{
-			"paths": artifactPaths(artifacts),
-		},
-	}), artifacts)
+	}), files.Paths, "")
 }
 
 // audioArtifactPack wraps one audio artifact item in a content pack.
@@ -195,22 +192,20 @@ func audioArtifactPack(item content.Item) content.Pack {
 	return contentPack(item)
 }
 
+// audioPack wraps one downloaded audio file and its artifact manifest.
 func audioPack(file ytdlp.AudioFile) content.Pack {
-	return withArtifacts(audioArtifactPack(content.Item{
-		Metadata: map[string]any{
-			"path": file.Path,
-		},
-	}), describeArtifacts([]string{file.Path}, ""))
+	return withArtifactPath(audioArtifactPack(content.Item{}), file.Path, "")
 }
 
+// podcastAudioPack wraps one downloaded podcast episode and its artifact manifest.
 func podcastAudioPack(file podcast.AudioFile, path string) content.Pack {
-	return withArtifacts(audioArtifactPack(content.Item{
+	pack := audioArtifactPack(content.Item{
 		URL: file.URL,
 		Metadata: map[string]any{
-			"path":         path,
 			"content_type": file.ContentType,
 		},
-	}), describeArtifacts([]string{path}, file.ContentType))
+	})
+	return withArtifactPath(pack, path, file.ContentType)
 }
 
 func podcastTranscriptPack(document podcast.TranscriptDocument) content.Pack {

@@ -106,13 +106,8 @@ func outputFlagsFromCommand(cmd *cobra.Command) outputFlags {
 }
 
 // renderResult writes the command JSON document to stdout or --output.
+// Artifact commands pass their manifest through the same destination contract.
 func renderResult(cmd *cobra.Command, output outputFlags, value any) error {
-	return renderDocument(cmd.OutOrStdout(), output, value)
-}
-
-// renderArtifactResult writes the artifact manifest JSON document.
-// The manifest goes to stdout unless --output redirects it to a file.
-func renderArtifactResult(cmd *cobra.Command, output outputFlags, value any) error {
 	return renderDocument(cmd.OutOrStdout(), output, value)
 }
 
