@@ -333,6 +333,39 @@ func renderCommandError(cmd *cobra.Command, output outputFlags, err error) error
 	return renderedCommandError{cause: err}
 }
 
+// commandErrorMappings maps sentinel errors to their stable error document code.
+var commandErrorMappings = []struct {
+	err          error
+	code         string
+	writeContext string
+}{
+	{
+		err:          egress.ErrBlockedDestination,
+		code:         codeEgressBlocked,
+		writeContext: "write egress error",
+	},
+	{
+		err:          browser.ErrBrowserStateUnavailable,
+		code:         codeBrowserStateUnavailable,
+		writeContext: "write browser state error",
+	},
+	{
+		err:          browser.ErrBrowserStateCorrupt,
+		code:         codeBrowserStateCorrupt,
+		writeContext: "write browser state error",
+	},
+	{
+		err:          browser.ErrBrowserLifecycleCorrupt,
+		code:         codeBrowserLifecycleCorrupt,
+		writeContext: "write browser lifecycle error",
+	},
+	{
+		err:          browser.ErrBrowserLifecycleUnsupported,
+		code:         codeBrowserLifecycleUnsupported,
+		writeContext: "write browser lifecycle error",
+	},
+}
+
 func commandErrorFields(err error) (string, string, string, string, string) {
 	if commandErr, ok := errors.AsType[*commandError](err); ok {
 		return commandErr.code, commandErr.message, commandErr.hint, commandErr.docs, commandErr.writeContext
@@ -340,21 +373,12 @@ func commandErrorFields(err error) (string, string, string, string, string) {
 	if code, ok := daemonErrorCode(err); ok {
 		return code, err.Error(), "", "", "write daemon error"
 	}
-	if errors.Is(err, egress.ErrBlockedDestination) {
-		hint, docs := commandErrorGuidance(codeEgressBlocked)
-		return codeEgressBlocked, err.Error(), hint, docs, "write egress error"
-	}
-	if errors.Is(err, browser.ErrBrowserStateUnavailable) {
-		return "browser_state_unavailable", err.Error(), "", "", "write browser state error"
-	}
-	if errors.Is(err, browser.ErrBrowserStateCorrupt) {
-		return "browser_state_corrupt", err.Error(), "", "", "write browser state error"
-	}
-	if errors.Is(err, browser.ErrBrowserLifecycleCorrupt) {
-		return "browser_lifecycle_corrupt", err.Error(), "", "", "write browser lifecycle error"
-	}
-	if errors.Is(err, browser.ErrBrowserLifecycleUnsupported) {
-		return "browser_lifecycle_unsupported", err.Error(), "", "", "write browser lifecycle error"
+	for _, mapping := range commandErrorMappings {
+		if !errors.Is(err, mapping.err) {
+			continue
+		}
+		hint, docs := commandErrorGuidance(mapping.code)
+		return mapping.code, err.Error(), hint, docs, mapping.writeContext
 	}
 
 	return codeCommandFailed, err.Error(), "", "", "write command error"

@@ -14,6 +14,9 @@ const (
 	extractorNameCustom      = "custom"
 )
 
+// visibleExtractor is the stateless extractor shared by visible-only paths.
+var visibleExtractor extract.Visible
+
 var extractorMetadataKeys = [...]string{
 	"hostname",
 	"source-hostname",
@@ -50,14 +53,14 @@ func (fetcher *Fetcher) extractText(
 
 	switch normalizeExtractorMode(request.Extractor) {
 	case extract.ModeVisible:
-		result, err := extractVisiblePage(ctx, htmlBody, url, request.MaxBytes)
+		result, err := extractVisiblePage(ctx, htmlBody)
 		if err != nil {
 			return textExtraction{}, fmt.Errorf("extract visible text: %w", err)
 		}
 		if emptyExtractedText(result.Text) {
 			return textExtraction{}, fmt.Errorf("extract visible text: %w", extract.ErrEmpty)
 		}
-		return newTextExtraction(result, extract.Visible{}), nil
+		return newTextExtraction(result, visibleExtractor), nil
 	case extract.ModeTrafilatura:
 		result, err := fetcher.extractor.Extract(ctx, extractorRequest)
 		if err != nil {
@@ -93,17 +96,11 @@ func (fetcher *Fetcher) extractText(
 	}
 }
 
-func extractVisiblePage(
-	ctx context.Context,
-	htmlBody []byte,
-	url string,
-	maxBytes int64,
-) (extract.Result, error) {
-	return extract.Visible{}.Extract(ctx, extract.Request{
-		HTML:     htmlBody,
-		URL:      url,
-		MaxBytes: maxBytes,
-	})
+// extractVisiblePage returns the title and visible text of htmlBody.
+//
+// The visible extractor ignores URL and MaxBytes, so callers pass only the body.
+func extractVisiblePage(ctx context.Context, htmlBody []byte) (extract.Result, error) {
+	return visibleExtractor.Extract(ctx, extract.Request{HTML: htmlBody})
 }
 
 func newTextExtraction(result extract.Result, extractor extract.Extractor) textExtraction {

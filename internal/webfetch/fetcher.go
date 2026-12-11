@@ -98,6 +98,9 @@ func New(options Options) *Fetcher {
 }
 
 // Fetch returns a normalized content pack for request.URL.
+//
+// A browser-rendered egress refusal page is reported as
+// egress.ErrBlockedDestination instead of content.
 func (fetcher *Fetcher) Fetch(ctx context.Context, request Request) (content.Pack, error) {
 	if request.UseBrowser {
 		return fetcher.fetchBrowser(ctx, request)
@@ -138,7 +141,9 @@ func (fetcher *Fetcher) fetchBrowser(ctx context.Context, request Request) (cont
 	if err != nil {
 		return content.Pack{}, fmt.Errorf("fetch %s: %w", request.URL, err)
 	}
-	if isBlockedDestinationBody(ctx, []byte(response.HTML)) {
+
+	page := newBrowserPage(request.URL, response)
+	if isBlockedDestinationBody(ctx, page.body) {
 		return content.Pack{}, fmt.Errorf(
 			"fetch %s: %w: rendered page reports a blocked destination",
 			request.URL,
@@ -146,7 +151,7 @@ func (fetcher *Fetcher) fetchBrowser(ctx context.Context, request Request) (cont
 		)
 	}
 
-	item, err := fetcher.normalizeBrowserItem(ctx, request, response)
+	item, err := fetcher.normalizePage(ctx, request, page)
 	if err != nil {
 		return content.Pack{}, fmt.Errorf("fetch %s: %w", request.URL, err)
 	}
@@ -178,23 +183,18 @@ func (fetcher *Fetcher) normalizeHTTPItem(
 	}, nil
 }
 
-func (fetcher *Fetcher) normalizeBrowserItem(
-	ctx context.Context,
-	request Request,
-	response BrowserResponse,
-) (content.Item, error) {
+// newBrowserPage converts a rendered response into a page ready for normalization.
+func newBrowserPage(requestURL string, response BrowserResponse) pageContent {
 	contentType := response.ContentType
 	if contentType == "" {
 		contentType = "text/html"
 	}
-	page := pageContent{
+	return pageContent{
 		source:      "browser",
-		url:         finalURL(request.URL, response.URL),
+		url:         finalURL(requestURL, response.URL),
 		contentType: contentType,
 		body:        []byte(response.HTML),
 	}
-
-	return fetcher.normalizePage(ctx, request, page)
 }
 
 func (fetcher *Fetcher) normalizePage(
@@ -228,7 +228,7 @@ func (fetcher *Fetcher) pageItem(
 		Warnings: []content.Warning{},
 	}
 	if !request.IncludeText {
-		visibleResult, err := extractVisiblePage(ctx, htmlBody, url, request.MaxBytes)
+		visibleResult, err := extractVisiblePage(ctx, htmlBody)
 		if err != nil {
 			return content.Item{}, fmt.Errorf("extract visible title: %w", err)
 		}
@@ -248,7 +248,7 @@ func (fetcher *Fetcher) pageItem(
 		if extraction.visibleResult != nil {
 			item.Title = extraction.visibleResult.Title
 		} else {
-			visibleResult, err := extractVisiblePage(ctx, htmlBody, url, request.MaxBytes)
+			visibleResult, err := extractVisiblePage(ctx, htmlBody)
 			if err != nil {
 				return content.Item{}, fmt.Errorf("extract visible title: %w", err)
 			}

@@ -1,27 +1,34 @@
 package webfetch
 
 import (
+	"bytes"
 	"context"
 	"strings"
 
-	"github.com/alnah/moth/internal/extract"
+	"github.com/alnah/moth/internal/egress"
 )
-
-const blockedDestinationText = "blocked destination"
 
 // isBlockedDestinationBody reports whether body is the egress refusal page.
 //
-// It matches the plain refusal text and a simple HTML envelope such as
-// <pre>blocked destination</pre>, but not longer prose that merely mentions
-// the phrase.
+// The proxy returns a short plain-text refusal, sometimes wrapped in HTML by
+// the renderer. Only a document whose visible text equals the refusal text
+// matches; longer prose that merely mentions the phrase is still fetched.
 func isBlockedDestinationBody(ctx context.Context, body []byte) bool {
-	if !strings.Contains(strings.ToLower(string(body)), blockedDestinationText) {
+	if !mentionsBlockedDestination(body) {
 		return false
 	}
 
-	result, err := extract.Visible{}.Extract(ctx, extract.Request{HTML: body})
+	result, err := extractVisiblePage(ctx, body)
 	if err != nil {
 		return false
 	}
-	return strings.EqualFold(strings.TrimSpace(result.Text), blockedDestinationText)
+	return strings.EqualFold(strings.TrimSpace(result.Text), egress.BlockedDestinationText)
+}
+
+// mentionsBlockedDestination reports whether body contains the refusal text, ignoring case.
+//
+// It is a cheap pre-check so most pages skip HTML parsing.
+func mentionsBlockedDestination(body []byte) bool {
+	refusal := []byte(egress.BlockedDestinationText)
+	return bytes.Contains(body, refusal) || bytes.Contains(bytes.ToLower(body), refusal)
 }

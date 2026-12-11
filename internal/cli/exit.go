@@ -15,11 +15,15 @@ var ErrNegativeResult = errors.New("negative result")
 
 // Stable command error codes shared by error documents and help guidance.
 const (
-	codeInvalidArguments = "invalid_arguments"
-	codeUnknownCommand   = "unknown_command"
-	codeCommandFailed    = "command_failed"
-	codeApprovalRequired = "approval_required"
-	codeEgressBlocked    = "egress_blocked"
+	codeInvalidArguments            = "invalid_arguments"
+	codeUnknownCommand              = "unknown_command"
+	codeCommandFailed               = "command_failed"
+	codeApprovalRequired            = "approval_required"
+	codeEgressBlocked               = "egress_blocked"
+	codeBrowserStateUnavailable     = "browser_state_unavailable"
+	codeBrowserStateCorrupt         = "browser_state_corrupt"
+	codeBrowserLifecycleCorrupt     = "browser_lifecycle_corrupt"
+	codeBrowserLifecycleUnsupported = "browser_lifecycle_unsupported"
 )
 
 // Stable process exit statuses returned by ExitCode.

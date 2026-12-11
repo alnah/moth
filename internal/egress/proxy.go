@@ -66,7 +66,7 @@ func (proxy *Proxy) handleForward(writer http.ResponseWriter, request *http.Requ
 	}
 	if _, err := proxy.policy().ValidateURL(request.Context(), request.URL.String()); err != nil {
 		proxy.log(request.URL.Scheme, request.URL.Hostname(), request.URL.Port(), "blocked")
-		http.Error(writer, "blocked destination", http.StatusForbidden)
+		http.Error(writer, BlockedDestinationText, http.StatusForbidden)
 		return
 	}
 
@@ -118,7 +118,7 @@ func (proxy *Proxy) handleConnect(writer http.ResponseWriter, request *http.Requ
 	target := &url.URL{Scheme: "https", Host: net.JoinHostPort(host, port)}
 	if _, validationErr := proxy.policy().ValidateURL(request.Context(), target.String()); validationErr != nil {
 		proxy.log("https", host, port, "blocked")
-		http.Error(writer, "blocked destination", http.StatusForbidden)
+		http.Error(writer, BlockedDestinationText, http.StatusForbidden)
 		return
 	}
 	upstream, err := proxy.dialDestination(request.Context(), host, port)
