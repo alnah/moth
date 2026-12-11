@@ -170,7 +170,7 @@ func newYouTubeSubtitlesCommand(
 			if err != nil {
 				return fmt.Errorf("youtube subtitles: %w", err)
 			}
-			return renderResult(cmd, rootOptions.Output, subtitlePack(files))
+			return renderResult(cmd, rootOptions.Output, subtitlePack(files, flags.Languages))
 		},
 	}
 	addYouTubeSubtitleFlags(cmd, &flags)

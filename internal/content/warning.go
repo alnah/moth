@@ -17,4 +17,5 @@ const (
 	WarningProviderRateLimited Warning = "provider_rate_limited"
 	WarningOCRUsed             Warning = "ocr_used"
 	WarningOCRFailed           Warning = "ocr_failed"
+	WarningLanguageUnavailable Warning = "language_unavailable"
 )

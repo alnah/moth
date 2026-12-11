@@ -180,10 +180,17 @@ func contentPack(items ...content.Item) content.Pack {
 }
 
 // subtitlePack wraps downloaded subtitle files and their artifact manifest.
-func subtitlePack(files ytdlp.SubtitleFiles) content.Pack {
-	return withArtifactPaths(contentPack(content.Item{
+// It adds one language_unavailable warning when a requested language produced
+// no subtitle file.
+func subtitlePack(files ytdlp.SubtitleFiles, requestedLanguages []string) content.Pack {
+	pack := withArtifactPaths(contentPack(content.Item{
 		Kind: content.KindFile,
 	}), files.Paths, "")
+	if missingSubtitleLanguage(files.Paths, requestedLanguages) {
+		pack.Warnings = append(pack.Warnings, content.WarningLanguageUnavailable)
+	}
+
+	return pack
 }
 
 // audioArtifactPack wraps one audio artifact item in a content pack.
