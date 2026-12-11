@@ -411,8 +411,13 @@ func registerFetchFlags(cmd *cobra.Command, options *fetchFlags) {
 
 // validateFetchFlags rejects flag combinations the fetch command cannot honor.
 // Raw mode writes the exact server body, so it needs --output-file and cannot render.
+// Without raw mode --output-file has no artifact to write, so it is rejected
+// instead of being silently ignored.
 func validateFetchFlags(options fetchFlags, output outputFlags) error {
 	if !options.Raw {
+		if output.OutputFile != "" {
+			return newInvalidArgumentsError(errors.New("web fetch --output-file requires --raw"))
+		}
 		return nil
 	}
 	if output.OutputFile == "" {
