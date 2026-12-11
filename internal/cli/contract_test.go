@@ -1,0 +1,463 @@
+package cli
+
+import (
+	"bytes"
+	"encoding/json"
+	"io"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/spf13/cobra"
+)
+
+// contractSchemaDocument mirrors the public cli_schema JSON contract.
+type contractSchemaDocument struct {
+	Type          string                  `json:"type"`
+	SchemaVersion string                  `json:"schema_version"`
+	Commands      []contractSchemaCommand `json:"commands"`
+}
+
+// contractSchemaCommand mirrors one command entry of the public schema.
+type contractSchemaCommand struct {
+	ID           string                   `json:"id"`
+	Path         []string                 `json:"path"`
+	Description  string                   `json:"description"`
+	Usage        string                   `json:"usage"`
+	Effects      []string                 `json:"effects"`
+	InputSchema  json.RawMessage          `json:"input_schema"`
+	OutputSchema string                   `json:"output_schema"`
+	Flags        []contractSchemaFlag     `json:"flags"`
+	ExitCodes    []contractSchemaExitCode `json:"exit_codes"`
+	Examples     []string                 `json:"examples"`
+}
+
+// contractSchemaFlag mirrors one flag entry of the public schema.
+type contractSchemaFlag struct {
+	Name        string `json:"name"`
+	Type        string `json:"type"`
+	Required    bool   `json:"required"`
+	Description string `json:"description"`
+}
+
+// contractSchemaExitCode mirrors one exit status entry of the public schema.
+type contractSchemaExitCode struct {
+	Code    int    `json:"code"`
+	Meaning string `json:"meaning"`
+}
+
+// TestContractRootCatalogValidates requires every public command to be backed
+// by a catalog spec whose path and flags match the Cobra tree. NewRootCommand
+// must enforce this same validation at startup.
+func TestContractRootCatalogValidates(t *testing.T) {
+	root, document := contractSchemaForRoot(t)
+	catalog := contractCatalog(t, document)
+
+	if err := catalog.Validate(root); err != nil {
+		t.Fatalf("validate root command catalog: %v", err)
+	}
+}
+
+// TestContractPublicCommandsHaveCompleteSpecs requires one complete spec per
+// executable non-hidden leaf command, with flags matching the Cobra tree.
+func TestContractPublicCommandsHaveCompleteSpecs(t *testing.T) {
+	root, document := contractSchemaForRoot(t)
+	catalog := contractCatalog(t, document)
+
+	for _, command := range document.Commands {
+		for _, problem := range contractSpecProblems(command) {
+			t.Errorf("schema %q: %s", command.ID, problem)
+		}
+	}
+
+	for _, command := range contractPublicLeaves(root) {
+		id := CommandID(command.Annotations[commandIDAnnotation])
+		if id == "" {
+			t.Errorf("command %q: missing catalog spec annotation", command.CommandPath())
+			continue
+		}
+		spec, found := catalog.Lookup(id)
+		if !found {
+			t.Errorf("command %q: catalog spec %q not exposed in schema", command.CommandPath(), id)
+			continue
+		}
+		if len(spec.Examples) == 0 {
+			t.Errorf("command %q: catalog spec has no examples", command.CommandPath())
+		}
+		if err := catalog.validateExecutableCommand(command, root); err != nil {
+			t.Errorf("command %q: %v", command.CommandPath(), err)
+		}
+	}
+}
+
+// TestContractSchemaExposesPublicSurface pins the stable public command IDs,
+// including the daemon, schema, and help commands.
+func TestContractSchemaExposesPublicSurface(t *testing.T) {
+	_, document := contractSchemaForRoot(t)
+
+	got := make([]CommandID, 0, len(document.Commands))
+	for _, command := range document.Commands {
+		got = append(got, CommandID(command.ID))
+	}
+	want := []CommandID{
+		"audio.transcribe",
+		"browser.capture.download",
+		"browser.capture.pdf",
+		"browser.capture.screenshot",
+		"browser.inspect.accessibility",
+		"browser.inspect.challenge",
+		"browser.inspect.metadata",
+		"browser.interact.click",
+		"browser.interact.type",
+		"browser.interact.wait",
+		"browser.maintenance.prune",
+		"browser.maintenance.reap",
+		"browser.page.close",
+		"browser.page.list",
+		"browser.page.open",
+		"browser.page.select",
+		"browser.session.connect",
+		"browser.session.start",
+		"browser.session.status",
+		"browser.session.stop",
+		"daemon.status",
+		"daemon.stop",
+		"help",
+		"images.search",
+		"pdf.extract-text",
+		"podcast.audio",
+		"podcast.episodes",
+		"podcast.search",
+		"podcast.transcribe",
+		"podcast.transcript",
+		"schema",
+		"tools.check",
+		"version",
+		"videos.search",
+		"web.fetch",
+		"web.search",
+		"youtube.audio",
+		"youtube.metadata",
+		"youtube.search",
+		"youtube.subtitles",
+	}
+	if !slices.Equal(got, want) {
+		t.Fatalf(
+			"schema command IDs: missing %v, unexpected %v",
+			contractDifference(want, got),
+			contractDifference(got, want),
+		)
+	}
+}
+
+// TestContractLegacyPublicPathsAreAbsent rejects every superseded command path
+// and the retired counting flags on the whole tree.
+func TestContractLegacyPublicPathsAreAbsent(t *testing.T) {
+	root, _ := contractSchemaForRoot(t)
+
+	legacyPaths := [][]string{
+		{"search"},
+		{"fetch"},
+		{"transcribe"},
+		{"pdf2txt"},
+		{"tools", "doctor"},
+		{"browser", "start"},
+		{"browser", "open"},
+		{"browser", "pages"},
+		{"browser", "close-page"},
+		{"browser", "click"},
+		{"browser", "input"},
+		{"browser", "wait"},
+		{"browser", "screenshot"},
+		{"browser", "pdf"},
+		{"browser", "download"},
+		{"browser", "metadata"},
+		{"browser", "ax-tree"},
+		{"browser", "challenge"},
+		{"browser", "prune"},
+		{"browser", "reap"},
+	}
+	for _, path := range legacyPaths {
+		if command := contractFindCommand(root, path); command != nil {
+			t.Errorf("legacy command path %q still registered at %q", strings.Join(path, " "), command.CommandPath())
+		}
+	}
+
+	legacyFlags := []string{"max-results", "count"}
+	for _, command := range contractAllCommands(root) {
+		for _, name := range legacyFlags {
+			if commandFlagExists(command, name) {
+				t.Errorf("command %q still exposes --%s", command.CommandPath(), name)
+			}
+		}
+	}
+
+	episodes := contractFindCommand(root, []string{"podcast", "episodes"})
+	if episodes == nil {
+		t.Fatal("command podcast episodes is not registered")
+	}
+	if episodes.Use != "episodes" {
+		t.Fatalf("podcast episodes use = %q, want positional-free %q", episodes.Use, "episodes")
+	}
+}
+
+// TestContractVersionHelpGolden keeps the rendered catalog help stable.
+func TestContractVersionHelpGolden(t *testing.T) {
+	stdout, stderr, err := executeRootCommand("version", "--help")
+	if err != nil {
+		t.Fatalf("execute version --help: %v\nstderr: %s", err, stderr)
+	}
+	if stderr != "" {
+		t.Fatalf("version --help stderr = %q, want empty stderr", stderr)
+	}
+	if stdout != contractVersionHelpGolden {
+		t.Fatalf("version --help output changed:\n--- got ---\n%s\n--- want ---\n%s", stdout, contractVersionHelpGolden)
+	}
+}
+
+// TestContractVersionSchemaGolden keeps the machine-readable schema stable.
+func TestContractVersionSchemaGolden(t *testing.T) {
+	stdout, stderr, err := executeRootCommand("schema", "version")
+	if err != nil {
+		t.Fatalf("execute schema version: %v\nstderr: %s", err, stderr)
+	}
+	if stderr != "" {
+		t.Fatalf("schema version stderr = %q, want empty stderr", stderr)
+	}
+	if stdout != contractVersionSchemaGolden {
+		t.Fatalf("schema version output changed:\n--- got ---\n%s\n--- want ---\n%s", stdout, contractVersionSchemaGolden)
+	}
+}
+
+// TestContractInvalidCatalogFailsValidation proves the startup gate rejects an
+// executable public command that has no catalog spec.
+func TestContractInvalidCatalogFailsValidation(t *testing.T) {
+	root := &cobra.Command{Use: "moth"}
+	root.AddCommand(&cobra.Command{
+		Use:  "orphan",
+		RunE: func(*cobra.Command, []string) error { return nil },
+	})
+
+	if err := NewCatalog().Validate(root); err == nil {
+		t.Fatal("validate executable command without catalog spec: error = nil, want error")
+	}
+}
+
+// contractSchemaForRoot executes the schema command on a probe tree and returns
+// a fresh, unexecuted root tree together with the decoded schema document.
+func contractSchemaForRoot(t *testing.T) (*cobra.Command, contractSchemaDocument) {
+	t.Helper()
+
+	probe := NewRootCommand(defaultTestDependencies())
+	var stdout bytes.Buffer
+	probe.SetOut(&stdout)
+	probe.SetErr(io.Discard)
+	probe.SetArgs([]string{"schema"})
+	if err := probe.Execute(); err != nil {
+		t.Fatalf("execute schema: %v", err)
+	}
+
+	var document contractSchemaDocument
+	if err := json.Unmarshal(stdout.Bytes(), &document); err != nil {
+		t.Fatalf("decode schema JSON: %v\n%s", err, stdout.String())
+	}
+	if document.Type != "cli_schema" {
+		t.Fatalf("schema type = %q, want cli_schema", document.Type)
+	}
+	if document.SchemaVersion != "1" {
+		t.Fatalf("schema version = %q, want 1", document.SchemaVersion)
+	}
+	return NewRootCommand(defaultTestDependencies()), document
+}
+
+// contractCatalog rebuilds a catalog from the schema document for validation.
+func contractCatalog(t *testing.T, document contractSchemaDocument) *Catalog {
+	t.Helper()
+
+	catalog := NewCatalog()
+	for _, command := range document.Commands {
+		spec := CommandSpec{
+			ID:           CommandID(command.ID),
+			Path:         slices.Clone(command.Path),
+			Summary:      command.Description,
+			Description:  command.Description,
+			Usage:        command.Usage,
+			Examples:     slices.Clone(command.Examples),
+			Effects:      contractEffects(command.Effects),
+			OutputSchema: command.OutputSchema,
+			InputSchema:  slices.Clone(command.InputSchema),
+			Flags:        contractFlags(command.Flags),
+			ExitCodes:    contractExitCodes(command.ExitCodes),
+		}
+		if err := catalog.Register(spec); err != nil {
+			t.Fatalf("register schema spec %q: %v", command.ID, err)
+		}
+	}
+	return catalog
+}
+
+// contractSpecProblems lists the mandatory fields missing from one schema spec.
+func contractSpecProblems(command contractSchemaCommand) []string {
+	var problems []string
+	if strings.TrimSpace(command.Description) == "" {
+		problems = append(problems, "description is required")
+	}
+	if strings.TrimSpace(command.Usage) == "" {
+		problems = append(problems, "usage is required")
+	}
+	if strings.TrimSpace(command.OutputSchema) == "" {
+		problems = append(problems, "output_schema is required")
+	}
+	if len(command.Effects) == 0 {
+		problems = append(problems, "effects are required")
+	}
+	if len(command.Examples) == 0 {
+		problems = append(problems, "examples are required")
+	}
+	return problems
+}
+
+// contractEffects converts schema effect names to catalog effects.
+func contractEffects(names []string) []Effect {
+	effects := make([]Effect, 0, len(names))
+	for _, name := range names {
+		effects = append(effects, Effect(name))
+	}
+	return effects
+}
+
+// contractFlags converts schema flags to catalog flags.
+func contractFlags(flags []contractSchemaFlag) []FlagSpec {
+	specs := make([]FlagSpec, 0, len(flags))
+	for _, flag := range flags {
+		specs = append(specs, FlagSpec{
+			Name:        flag.Name,
+			Type:        flag.Type,
+			Required:    flag.Required,
+			Description: flag.Description,
+		})
+	}
+	return specs
+}
+
+// contractExitCodes converts schema exit codes to catalog exit codes.
+func contractExitCodes(exitCodes []contractSchemaExitCode) []ExitCodeSpec {
+	specs := make([]ExitCodeSpec, 0, len(exitCodes))
+	for _, exitCode := range exitCodes {
+		specs = append(specs, ExitCodeSpec{Code: exitCode.Code, Meaning: exitCode.Meaning})
+	}
+	return specs
+}
+
+// contractPublicLeaves returns executable, non-hidden leaf commands.
+// Command groups render help but are not part of the public schema.
+func contractPublicLeaves(root *cobra.Command) []*cobra.Command {
+	var leaves []*cobra.Command
+	var walk func(*cobra.Command)
+	walk = func(command *cobra.Command) {
+		if command.Hidden {
+			return
+		}
+		children := command.Commands()
+		if len(children) == 0 {
+			if command.RunE != nil {
+				leaves = append(leaves, command)
+			}
+			return
+		}
+		for _, child := range children {
+			walk(child)
+		}
+	}
+	walk(root)
+	return leaves
+}
+
+// contractAllCommands returns root and every descendant, including hidden ones.
+func contractAllCommands(root *cobra.Command) []*cobra.Command {
+	commands := []*cobra.Command{root}
+	for _, child := range root.Commands() {
+		commands = append(commands, contractAllCommands(child)...)
+	}
+	return commands
+}
+
+// contractFindCommand returns the exact command path, or nil when absent.
+func contractFindCommand(root *cobra.Command, path []string) *cobra.Command {
+	current := root
+	for _, name := range path {
+		var next *cobra.Command
+		for _, child := range current.Commands() {
+			if child.Name() == name {
+				next = child
+				break
+			}
+		}
+		if next == nil {
+			return nil
+		}
+		current = next
+	}
+	return current
+}
+
+// contractDifference returns the items of want that are absent from got.
+func contractDifference(want []CommandID, got []CommandID) []CommandID {
+	var difference []CommandID
+	for _, id := range want {
+		if !slices.Contains(got, id) {
+			difference = append(difference, id)
+		}
+	}
+	return difference
+}
+
+// contractVersionHelpGolden is the stable catalog help for version.
+const contractVersionHelpGolden = `moth version - Print Moth version
+
+Summary:
+  Print Moth version
+
+Usage:
+  moth version
+
+When to use:
+  Print the build version as a stable JSON document.
+
+Output:
+  schema: version
+  kind: json
+
+Effects:
+  read_only
+
+Flags:
+  (none)
+
+Examples:
+  moth version
+  moth version --pretty
+
+Exit codes:
+  0	success
+  1	command failed
+  2	invalid arguments
+
+See also:
+  moth audio
+  moth browser
+  moth daemon
+  moth help
+  moth images
+  moth pdf
+  moth podcast
+  moth schema
+  moth tools
+  moth videos
+  moth web
+  moth youtube
+`
+
+// contractVersionSchemaGolden is the stable machine schema for version.
+const contractVersionSchemaGolden = `{"type":"cli_schema","schema_version":"1","commands":[{"id":"version","path":["version"],"description":"Print Moth version","usage":"moth version","effects":["read_only"],"input_schema":{"type":"object"},"output_schema":"version","flags":[],"exit_codes":[{"code":0,"meaning":"success"},{"code":1,"meaning":"command failed"},{"code":2,"meaning":"invalid arguments"}],"examples":["moth version","moth version --pretty"]}]}
+`
