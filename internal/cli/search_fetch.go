@@ -204,8 +204,15 @@ func addFetchCommand(webCmd *cobra.Command, rootOptions *rootFlags, deps *Depend
 		Use:   "fetch <url>...",
 		Short: "Fetch one or more URLs",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			limitChanged := persistentFlagChanged(cmd.Root(), limitFlagName)
-			if err := validateFetchRequest(args, options, rootOptions.Output, limitChanged); err != nil {
+			// --limit paginates search results; fetch returns one item per URL, so
+			// an explicit flag cannot change anything and is rejected instead of
+			// being silently ignored.
+			if persistentFlagChanged(cmd.Root(), limitFlagName) {
+				return newInvalidArgumentsError(errors.New(
+					"web fetch does not accept --limit: fetch returns one item per URL",
+				))
+			}
+			if err := validateFetchRequest(args, options, rootOptions.Output); err != nil {
 				return err
 			}
 			if options.Raw {
@@ -309,22 +316,12 @@ func validateFetchArguments(args []string, options fetchFlags) error {
 	return nil
 }
 
-// validateFetchRequest checks, in order, the explicit result limit, the
-// positional URLs, the stdin placeholder, the flag combinations, and the
-// render targets. It returns the first failure before any network call or
-// artifact write. Fetch returns every requested URL, so an explicit --limit
-// cannot be honored and is rejected instead of being silently ignored.
-func validateFetchRequest(
-	args []string,
-	options fetchFlags,
-	output outputFlags,
-	limitChanged bool,
-) error {
-	if limitChanged {
-		return newInvalidArgumentsError(errors.New(
-			"web fetch does not accept --limit: fetch returns every requested URL",
-		))
-	}
+// validateFetchRequest checks, in order, the positional URLs, the stdin
+// placeholder, the flag combinations, and the render targets. The first failure
+// wins, so one call names one fix, and every check runs before any network call
+// or artifact write. The function reads no command state: the caller passes the
+// already parsed flags.
+func validateFetchRequest(args []string, options fetchFlags, output outputFlags) error {
 	if err := validateFetchArguments(args, options); err != nil {
 		return err
 	}
