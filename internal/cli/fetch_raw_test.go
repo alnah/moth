@@ -336,3 +336,33 @@ func decodeRawFetchManifest(t *testing.T, payload string) rawFetchManifest {
 	}
 	return manifest
 }
+
+// TestWebFetchRawCreatesParentDirectories keeps --raw aligned with every other
+// artifact destination: nested parents are created before the network call.
+func TestWebFetchRawCreatesParentDirectories(t *testing.T) {
+	harness := newCommandHarness()
+	path := filepath.Join(t.TempDir(), "nested", "deep", "payload.json")
+	rawFetcher := &rawWebFetch{
+		body:        []byte(`{"ok":true}`),
+		contentType: "application/json",
+	}
+	harness.deps.WebFetch = rawFetcher
+
+	stdout, stderr, err := harness.execute(
+		"web", "fetch", "https://example.test/data.json",
+		"--raw", "--output-file", path,
+	)
+	if err != nil {
+		t.Fatalf("execute raw fetch with nested output: %v\nstderr: %s", err, stderr)
+	}
+	assertArtifactManifest(t, stdout, wantArtifact{
+		Path: path, ContentType: "application/json", MetadataPath: false,
+	})
+	written, readErr := os.ReadFile(path) //nolint:gosec // Test reads the artifact under t.TempDir().
+	if readErr != nil {
+		t.Fatalf("read raw artifact %q: %v", path, readErr)
+	}
+	if string(written) != `{"ok":true}` {
+		t.Fatalf("raw artifact = %q, want exact server bytes", written)
+	}
+}

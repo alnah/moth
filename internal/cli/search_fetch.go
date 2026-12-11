@@ -294,6 +294,11 @@ func runRawFetch(
 		return errors.New("web fetch: raw fetching is unavailable")
 	}
 
+	path := rootOptions.Output.OutputFile
+	if err := prepareArtifactFile(path); err != nil {
+		return fmt.Errorf("fetch URL: %w", err)
+	}
+
 	ctx, cancel := commandContext(cmd, rootOptions)
 	defer cancel()
 
@@ -306,16 +311,16 @@ func runRawFetch(
 		return fmt.Errorf("fetch URL: %w", err)
 	}
 
-	path := rootOptions.Output.OutputFile
 	if err := writeRawFetchBody(path, body); err != nil {
 		return fmt.Errorf("fetch URL: %w", err)
 	}
 	return renderResult(cmd, rootOptions.Output, rawFetchPack(url, path, contentType, int64(len(body))))
 }
 
-// writeRawFetchBody writes body to path with owner-only permissions.
+// writeRawFetchBody writes the raw response body to path with owner-only permissions.
 // A failed write removes path so no partial artifact survives, and reports any
-// cleanup failure alongside the write failure.
+// cleanup failure alongside the write failure. Parents are prepared by the caller
+// before the network call, so an unusable destination fails early.
 func writeRawFetchBody(path string, body []byte) error {
 	err := writeOwnerOnlyFile(path, body)
 	if err == nil {
@@ -327,13 +332,14 @@ func writeRawFetchBody(path string, body []byte) error {
 	return err
 }
 
-// writeOwnerOnlyFile writes body to path and forces owner-only permissions.
-// Truncating an existing file keeps its permissions, so the chmod is required.
+// writeOwnerOnlyFile writes body to path with the artifact file mode and forces that
+// mode again after the write: truncating an existing file keeps its earlier permissions,
+// which would otherwise leak a looser mode than the artifact contract allows.
 func writeOwnerOnlyFile(path string, body []byte) error {
-	if err := os.WriteFile(path, body, 0o600); err != nil {
+	if err := os.WriteFile(path, body, artifactFileMode); err != nil {
 		return fmt.Errorf("write raw fetch artifact %q: %w", path, err)
 	}
-	if err := os.Chmod(path, 0o600); err != nil {
+	if err := os.Chmod(path, artifactFileMode); err != nil {
 		return fmt.Errorf("secure raw fetch artifact %q: %w", path, err)
 	}
 	return nil

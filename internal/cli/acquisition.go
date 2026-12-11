@@ -30,10 +30,8 @@ func addPDFCommands(root *cobra.Command, rootOptions *rootFlags, deps *Dependenc
 				))
 			}
 			outputFile := rootOptions.Output.OutputFile
-			if outputFile != "" {
-				if err := prepareArtifactFile(outputFile); err != nil {
-					return err
-				}
+			if err := prepareArtifactFile(outputFile); err != nil {
+				return err
 			}
 			ctx, cancel := commandContext(cmd, rootOptions)
 			defer cancel()

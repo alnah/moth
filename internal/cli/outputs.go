@@ -153,13 +153,14 @@ func renderDocument(stdout io.Writer, output outputFlags, value any) error {
 	return nil
 }
 
-// writeResultDocument encodes value into output.OutputPath and creates parent directories.
+// writeResultDocument encodes value into output.OutputPath and creates the private
+// parent directories of that document.
 func writeResultDocument(output outputFlags, value any) error {
 	var data bytes.Buffer
 	if err := writeJSON(&data, output.Pretty, value); err != nil {
 		return fmt.Errorf("encode output JSON: %w", err)
 	}
-	if err := os.MkdirAll(filepath.Dir(output.OutputPath), 0o750); err != nil {
+	if err := os.MkdirAll(filepath.Dir(output.OutputPath), artifactDirectoryMode); err != nil {
 		return fmt.Errorf("create output directory: %w", err)
 	}
 	if err := writeOutputFile(output.OutputPath, data.Bytes()); err != nil {
@@ -168,7 +169,8 @@ func writeResultDocument(output outputFlags, value any) error {
 	return nil
 }
 
-// writeOutputFile writes one command artifact with owner-only permissions.
+// writeOutputFile writes one artifact file with owner-only permissions.
+// It creates no directory: callers prepare the destination with prepareArtifactFile.
 func writeOutputFile(path string, data []byte) error {
 	return os.WriteFile(path, data, artifactFileMode)
 }

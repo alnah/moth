@@ -6,47 +6,45 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"strings"
 )
 
-// Artifact permissions keep destinations readable by their owner only.
+// Artifact destinations stay private to their owner: 0750 directories, 0600 files.
+// Result documents written by --output reuse the same modes.
 const (
 	artifactDirectoryMode os.FileMode = 0o750
 	artifactFileMode      os.FileMode = 0o600
 )
 
-// prepareArtifactFile creates the private parent directories of one artifact file.
-// Callers run it before the producer so an unusable destination fails early.
+// prepareArtifactFile creates the private parent directories of the artifact file at path.
+// Commands call it before their producer so an unusable destination fails before any work.
+// A path without a parent directory has nothing to create and reports no error.
 func prepareArtifactFile(path string) error {
-	return createArtifactDirectory(filepath.Dir(path))
+	return prepareArtifactDirectory(filepath.Dir(path))
 }
 
-// prepareArtifactDirectory creates one private artifact directory and its parents.
+// prepareArtifactDirectory creates path and every missing parent with private permissions.
+// It refuses a destination below a regular file before creating anything, so the producer
+// never starts on a destination that cannot be written. An empty path is a no-op, which
+// keeps optional destinations untouched.
 func prepareArtifactDirectory(path string) error {
-	return createArtifactDirectory(path)
-}
-
-// createArtifactDirectory creates dir and every missing parent with private permissions.
-// It refuses a destination whose closest existing ancestor is not a directory, and
-// reports that ancestor so callers see why the artifact cannot be written.
-func createArtifactDirectory(dir string) error {
-	cleanDir := filepath.Clean(strings.TrimSpace(dir))
-	if cleanDir == "" || cleanDir == "." {
+	dir := filepath.Clean(path)
+	if dir == "." {
 		return nil
 	}
-	if err := requireDirectoryAncestors(cleanDir); err != nil {
+	if err := requireDirectoryAncestor(dir); err != nil {
 		return err
 	}
-	if err := os.MkdirAll(cleanDir, artifactDirectoryMode); err != nil {
-		return fmt.Errorf("create artifact directory %q: %w", cleanDir, err)
+	if err := os.MkdirAll(dir, artifactDirectoryMode); err != nil {
+		return fmt.Errorf("create artifact directory %q: %w", dir, err)
 	}
 	return nil
 }
 
-// requireDirectoryAncestors returns an error naming the first existing ancestor of dir
-// that is not a directory. Missing ancestors are left to MkdirAll.
-func requireDirectoryAncestors(dir string) error {
-	for current := dir; ; current = filepath.Dir(current) {
+// requireDirectoryAncestor returns an error naming the nearest existing ancestor of dir
+// when that ancestor is not a directory. Missing ancestors are left to MkdirAll, which
+// reports its own failures.
+func requireDirectoryAncestor(dir string) error {
+	for current := dir; ; {
 		info, err := os.Stat(current)
 		switch {
 		case err == nil && info.IsDir():
@@ -64,5 +62,6 @@ func requireDirectoryAncestors(dir string) error {
 		if parent == current {
 			return nil
 		}
+		current = parent
 	}
 }
