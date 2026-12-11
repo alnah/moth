@@ -81,8 +81,9 @@ func (catalog *Catalog) List() []CommandSpec {
 	return specs
 }
 
-// Validate checks that every executable command below root has an annotated catalog spec
+// Validate checks that every executable public command below root has an annotated catalog spec
 // whose local flags match the Cobra command flags in both directions.
+// Command groups and hidden commands are not part of the public schema and are skipped.
 func (catalog *Catalog) Validate(root *cobra.Command) error {
 	if root == nil {
 		return errors.New("validate command catalog: nil root command")
@@ -95,17 +96,25 @@ func (catalog *Catalog) Validate(root *cobra.Command) error {
 	return nil
 }
 
-// validateCommand walks command and its descendants, checking executable ones.
+// validateCommand walks command and its descendants, checking executable public leaves.
 func (catalog *Catalog) validateCommand(command *cobra.Command, root *cobra.Command) error {
+	if command.Hidden {
+		return nil
+	}
 	for _, child := range command.Commands() {
 		if err := catalog.validateCommand(child, root); err != nil {
 			return err
 		}
 	}
-	if command.RunE == nil {
+	if !isExecutableLeafCommand(command) {
 		return nil
 	}
 	return catalog.validateExecutableCommand(command, root)
+}
+
+// isExecutableLeafCommand reports whether command runs on its own and exposes no subcommands.
+func isExecutableLeafCommand(command *cobra.Command) bool {
+	return command.RunE != nil && len(command.Commands()) == 0
 }
 
 // validateExecutableCommand checks the catalog spec linked to command.

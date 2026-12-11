@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -18,9 +19,10 @@ type helpSection struct {
 // Commands without a catalog spec keep the short Cobra help.
 func installHelp(root *cobra.Command, catalog *Catalog) {
 	installCommandHelpFuncs(root, catalog)
-	helpCommand := newHelpCommand(root)
+	helpCommand := newHelpCommand(root, catalog)
 	root.SetHelpCommand(helpCommand)
 	root.AddCommand(helpCommand)
+	installCommandHelpFuncs(helpCommand, catalog)
 }
 
 // installCommandHelpFuncs sets the catalog help renderer on commands with a registered spec.
@@ -37,7 +39,7 @@ func installCommandHelpFuncs(command *cobra.Command, catalog *Catalog) {
 
 // newHelpCommand builds the help command that resolves a command path below root.
 // It never loads configuration or dependencies.
-func newHelpCommand(root *cobra.Command) *cobra.Command {
+func newHelpCommand(root *cobra.Command, catalog *Catalog) *cobra.Command {
 	command := &cobra.Command{
 		Use:   "help [command]",
 		Short: "Help about any command",
@@ -51,8 +53,32 @@ func newHelpCommand(root *cobra.Command) *cobra.Command {
 			return target.Help()
 		},
 	}
+	attachCommandSpec(catalog, command, newHelpCommandSpec())
 	markWithoutDependencies(command)
 	return command
+}
+
+// newHelpCommandSpec describes help in the catalog.
+func newHelpCommandSpec() CommandSpec {
+	return CommandSpec{
+		ID:          "help",
+		Path:        []string{"help"},
+		Summary:     "Help about any command",
+		Description: "Print catalog help for a command path.",
+		Usage:       "moth help [command]",
+		Examples: []string{
+			"moth help",
+			"moth help browser page select",
+		},
+		Effects:      []Effect{EffectReadOnly},
+		Idempotent:   true,
+		OutputSchema: "help",
+		InputSchema: json.RawMessage(
+			`{"type":"object","properties":{"command":{"type":"string"}}}`,
+		),
+		Flags:     []FlagSpec{},
+		ExitCodes: standardExitCodes(),
+	}
 }
 
 // renderCommandHelp renders the catalog sections of a command spec.

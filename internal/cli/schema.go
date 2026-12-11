@@ -11,6 +11,13 @@ import (
 // cliSchemaVersion is the version of the machine-readable CLI schema document.
 const cliSchemaVersion = "1"
 
+// schemaPrettyFlag documents the schema-local pretty-print flag.
+var schemaPrettyFlag = FlagSpec{
+	Name:        "pretty",
+	Type:        "bool",
+	Description: "pretty-print JSON output",
+}
+
 // schemaDocument is the top-level cli_schema JSON document.
 type schemaDocument struct {
 	Type          string          `json:"type"`
@@ -66,9 +73,33 @@ func newSchemaCommand(catalog *Catalog) *cobra.Command {
 			return nil
 		},
 	}
-	command.Flags().BoolVar(&pretty, "pretty", false, "pretty-print JSON output")
+	command.Flags().BoolVar(&pretty, schemaPrettyFlag.Name, false, schemaPrettyFlag.Description)
 	markWithoutDependencies(command)
 	return command
+}
+
+// newCLISchemaCommandSpec describes schema in the catalog.
+func newCLISchemaCommandSpec() CommandSpec {
+	return CommandSpec{
+		ID:          "schema",
+		Path:        []string{"schema"},
+		Summary:     "Print the CLI command schema",
+		Description: "Print the machine-readable CLI schema for every command or one command ID.",
+		Usage:       "moth schema [command-id] [flags]",
+		Examples: []string{
+			"moth schema",
+			"moth schema version --pretty",
+		},
+		Effects:      []Effect{EffectReadOnly},
+		Idempotent:   true,
+		OutputKind:   OutputJSON,
+		OutputSchema: "cli_schema",
+		InputSchema: json.RawMessage(
+			`{"type":"object","properties":{"command_id":{"type":"string"}}}`,
+		),
+		Flags:     []FlagSpec{schemaPrettyFlag},
+		ExitCodes: standardExitCodes(),
+	}
 }
 
 // newSchemaDocument builds the schema document for all specs or for one selected ID.

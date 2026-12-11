@@ -150,13 +150,19 @@ func NewRootCommand(deps Dependencies) *cobra.Command {
 	addToolsCommands(cmd, options, &deps, catalog)
 	addVersionCommand(cmd, options, catalog)
 	addBrowserCommand(cmd, options, &deps, catalog)
-	addDaemonCommand(cmd, options)
+	addDaemonCommand(cmd, options, catalog)
 	addYouTubeCommand(cmd, options, &deps, catalog)
 	addPodcastCommand(cmd, options, &deps, catalog)
 	addEgressProxyCommand(cmd)
-	cmd.AddCommand(newSchemaCommand(catalog))
+	schemaCmd := newSchemaCommand(catalog)
+	// Attach the spec during root wiring so a standalone schema command lists only the catalog it was given.
+	attachCommandSpec(catalog, schemaCmd, newCLISchemaCommandSpec())
+	cmd.AddCommand(schemaCmd)
 	installHelp(cmd, catalog)
 	renderCommandErrors(cmd, &options.Output, dependencyRuntime.closeDependencies)
+	if err := catalog.Validate(cmd); err != nil {
+		panic(fmt.Sprintf("validate command catalog: %v", err))
+	}
 
 	return cmd
 }

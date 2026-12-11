@@ -40,7 +40,7 @@ var daemonErrorMappings = []struct {
 	{err: supervisor.ErrDaemonAlreadyRunning, code: "daemon_already_running"},
 }
 
-func addDaemonCommand(root *cobra.Command, rootOptions *rootFlags) {
+func addDaemonCommand(root *cobra.Command, rootOptions *rootFlags, catalog *Catalog) {
 	flags := &daemonFlags{}
 	daemonCmd := &cobra.Command{
 		Use:   "daemon",
@@ -49,8 +49,8 @@ func addDaemonCommand(root *cobra.Command, rootOptions *rootFlags) {
 	daemonCmd.PersistentFlags().StringVar(&flags.RuntimeDir, "runtime-dir", "", "daemon runtime directory")
 	daemonCmd.AddCommand(
 		newDaemonRunCommand(rootOptions, flags),
-		newDaemonStatusCommand(rootOptions, flags),
-		newDaemonStopCommand(rootOptions, flags),
+		newDaemonStatusCommand(rootOptions, flags, catalog),
+		newDaemonStopCommand(rootOptions, flags, catalog),
 	)
 	root.AddCommand(daemonCmd)
 }
@@ -101,7 +101,7 @@ func newDaemonRunCommand(rootOptions *rootFlags, daemonOptions *daemonFlags) *co
 	return cmd
 }
 
-func newDaemonStatusCommand(rootOptions *rootFlags, daemonOptions *daemonFlags) *cobra.Command {
+func newDaemonStatusCommand(rootOptions *rootFlags, daemonOptions *daemonFlags, catalog *Catalog) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "status",
 		Short: "Show the local daemon status",
@@ -116,11 +116,12 @@ func newDaemonStatusCommand(rootOptions *rootFlags, daemonOptions *daemonFlags) 
 			return renderResult(cmd, rootOptions.Output, daemonStatusResult(status, health))
 		},
 	}
+	attachCommandSpec(catalog, cmd, newDaemonStatusCommandSpec())
 	markCommandWithoutDependencies(cmd)
 	return cmd
 }
 
-func newDaemonStopCommand(rootOptions *rootFlags, daemonOptions *daemonFlags) *cobra.Command {
+func newDaemonStopCommand(rootOptions *rootFlags, daemonOptions *daemonFlags, catalog *Catalog) *cobra.Command {
 	interaction := interactionFlags{}
 	cmd := &cobra.Command{
 		Use:   "stop",
@@ -151,6 +152,7 @@ func newDaemonStopCommand(rootOptions *rootFlags, daemonOptions *daemonFlags) *c
 		},
 	}
 	addInteractionFlags(cmd, &interaction)
+	attachCommandSpec(catalog, cmd, newDaemonStopCommandSpec())
 	markCommandWithoutDependencies(cmd)
 	return cmd
 }
@@ -245,5 +247,5 @@ func daemonBrowserBin(configured string, rootOptions *rootFlags) string {
 }
 
 func markCommandWithoutDependencies(cmd *cobra.Command) {
-	cmd.Annotations = map[string]string{"moth.no_dependencies": "true"}
+	annotateCommand(cmd, noDependenciesAnnotation, "true")
 }
