@@ -8,16 +8,18 @@ import (
 )
 
 // Prune removes dead browser state and lifecycle files and expires inactive pages.
+// It never kills a browser process.
 func (service *PersistentService) Prune(ctx context.Context, options MaintenanceOptions) (ReapReport, error) {
 	return service.runMaintenance("prune", func(scope string) (ReapReport, error) {
-		return service.pruneScope(ctx, scope, options)
+		return service.maintainScope(ctx, scope, options.DryRun, false)
 	})
 }
 
-// ReapAll runs a maintenance pass and optionally kills verified stale owned browsers.
+// ReapAll runs a maintenance pass and, with options.All, also kills verified
+// stale owned browsers.
 func (service *PersistentService) ReapAll(ctx context.Context, options ReapOptions) (ReapReport, error) {
 	return service.runMaintenance("reap", func(scope string) (ReapReport, error) {
-		return service.reapAllScope(ctx, scope, options)
+		return service.maintainScope(ctx, scope, options.DryRun, options.All)
 	})
 }
 
@@ -37,38 +39,24 @@ func (service *PersistentService) runMaintenance(
 	return report, errors.Join(errs...)
 }
 
-func (service *PersistentService) pruneScope(
+// maintainScope runs one maintenance pass over one scope. allowKill extends the
+// pass from orphan state removal to verified stale owned process kills.
+func (service *PersistentService) maintainScope(
 	ctx context.Context,
 	scope string,
-	options MaintenanceOptions,
+	dryRun bool,
+	allowKill bool,
 ) (ReapReport, error) {
 	var report ReapReport
 	state, err := service.loadState(scope)
 	if errors.Is(err, os.ErrNotExist) {
-		return service.pruneOrphanLifecycle(scope, options)
+		return service.pruneOrphanLifecycle(scope, dryRun)
 	}
 	if err != nil {
 		return report, err
 	}
 	state.Scope = scope
-	return service.maintainState(ctx, state, options.DryRun, false)
-}
-
-func (service *PersistentService) reapAllScope(
-	ctx context.Context,
-	scope string,
-	options ReapOptions,
-) (ReapReport, error) {
-	var report ReapReport
-	state, err := service.loadState(scope)
-	if errors.Is(err, os.ErrNotExist) {
-		return service.pruneOrphanLifecycle(scope, MaintenanceOptions{DryRun: options.DryRun})
-	}
-	if err != nil {
-		return report, err
-	}
-	state.Scope = scope
-	return service.maintainState(ctx, state, options.DryRun, options.All)
+	return service.maintainState(ctx, state, dryRun, allowKill)
 }
 
 func (service *PersistentService) maintainState(
@@ -249,7 +237,7 @@ func (service *PersistentService) removeDeadState(
 
 func (service *PersistentService) pruneOrphanLifecycle(
 	scope string,
-	options MaintenanceOptions,
+	dryRun bool,
 ) (ReapReport, error) {
 	var report ReapReport
 	_, err := service.loadLifecycle(scope)
@@ -259,7 +247,7 @@ func (service *PersistentService) pruneOrphanLifecycle(
 	if err != nil {
 		return report, err
 	}
-	if options.DryRun {
+	if dryRun {
 		report.Decisions = append(report.Decisions, ReapDecision{
 			Action: "remove_lifecycle",
 			Reason: "dry_run",

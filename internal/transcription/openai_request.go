@@ -19,7 +19,7 @@ func (client *Client) transcribeSingleFile(
 	if err != nil {
 		return Result{}, err
 	}
-	result.Metadata = transcriptionMetadata(request, 1, 0)
+	result.Metadata = newMetadata(ProviderOpenAI, request.Model, request.Language, 0, 1)
 
 	return result, nil
 }

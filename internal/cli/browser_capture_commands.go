@@ -49,13 +49,11 @@ func newBrowserCaptureScreenshotCommand(
 		profile:       &flags.Profile,
 		approval:      true,
 		validate: func(cmd *cobra.Command) error {
-			if err := requireBrowserOutputFile(
+			if err := validateCaptureCommand(
+				cmd,
 				browserCaptureScreenshotID,
 				rootOptions.Output.OutputFile,
 			); err != nil {
-				return err
-			}
-			if err := validateCaptureSelection(cmd, browserCaptureScreenshotID); err != nil {
 				return err
 			}
 			return validateScreenshotScale(scale)
@@ -92,6 +90,16 @@ func newBrowserCaptureScreenshotCommand(
 	})
 }
 
+// validateCaptureCommand applies the artifact and page selection contract shared
+// by screenshot and pdf: the destination is required, and page selection flags
+// are accepted only without a URL.
+func validateCaptureCommand(cmd *cobra.Command, id CommandID, outputFile string) error {
+	if err := requireBrowserOutputFile(id, outputFile); err != nil {
+		return err
+	}
+	return validateCaptureSelection(cmd, id)
+}
+
 // validateScreenshotScale rejects a capture scale outside the documented bounds
 // before any browser call, naming the accepted range.
 func validateScreenshotScale(scale float64) error {
@@ -117,10 +125,7 @@ func newBrowserCapturePDFCommand(rootOptions *rootFlags, deps *Dependencies, cat
 		profile:       &flags.Profile,
 		approval:      true,
 		validate: func(cmd *cobra.Command) error {
-			if err := requireBrowserOutputFile(browserCapturePDFID, rootOptions.Output.OutputFile); err != nil {
-				return err
-			}
-			return validateCaptureSelection(cmd, browserCapturePDFID)
+			return validateCaptureCommand(cmd, browserCapturePDFID, rootOptions.Output.OutputFile)
 		},
 		flags: func(cmd *cobra.Command) {
 			addBrowserPageFlags(cmd, &flags)

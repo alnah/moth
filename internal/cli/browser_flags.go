@@ -73,13 +73,18 @@ func parseBrowserScope(scope string) (string, error) {
 	}
 }
 
+// captureSelectionFlagNames lists the persistent page selection flags that a
+// URL-less capture accepts. A capture with a URL navigates a fresh stateless
+// page, so it rejects them.
+var captureSelectionFlagNames = []string{"profile", "session", "page"}
+
 // validateCaptureSelection rejects persistent page selection on URL captures,
 // which navigate a fresh stateless page instead of targeting the session.
 func validateCaptureSelection(cmd *cobra.Command, id CommandID) error {
 	if len(cmd.Flags().Args()) == 0 {
 		return nil
 	}
-	for _, name := range []string{"profile", "session", "page"} {
+	for _, name := range captureSelectionFlagNames {
 		if !cmd.Flags().Changed(name) {
 			continue
 		}
@@ -102,7 +107,8 @@ func requireBrowserOutputFile(id CommandID, path string) error {
 	return nil
 }
 
-// captureRequest builds the current-page selection shared by URL-less captures.
+// captureRequest builds the persistent page selection carried by every capture
+// request; a URL-less capture uses it to target the live page.
 func captureRequest(flags browserSessionFlags) browser.CaptureRequest {
 	return browser.CaptureRequest{
 		ProfileName: flags.Profile,

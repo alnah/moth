@@ -22,7 +22,7 @@ func mergeChunkResults(request normalizedRequest, chunks []Chunk, results []Resu
 	return Result{
 		Text:     strings.Join(texts, " "),
 		Segments: segments,
-		Metadata: transcriptionMetadata(request, len(chunks), chunkPlanDuration(chunks)),
+		Metadata: newMetadata(ProviderOpenAI, request.Model, request.Language, chunkPlanDuration(chunks), len(chunks)),
 	}
 }
 
@@ -34,14 +34,4 @@ func chunkPlanDuration(chunks []Chunk) float64 {
 	}
 	last := chunks[len(chunks)-1]
 	return (last.Offset + last.Duration).Seconds()
-}
-
-func transcriptionMetadata(request normalizedRequest, chunks int, durationSeconds float64) map[string]any {
-	return Metadata{
-		Provider:        string(ProviderOpenAI),
-		Model:           request.Model,
-		Language:        request.Language,
-		DurationSeconds: durationSeconds,
-		Chunks:          chunks,
-	}.document()
 }

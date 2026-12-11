@@ -9,8 +9,8 @@ import (
 	"github.com/alnah/moth/internal/content"
 )
 
-// pageWarnings reports stable page facts from one parsed body: empty_page when
-// the visible text is blank, and login_wall when the body carries a password
+// pageWarnings reports stable page facts from one body: empty_page when the
+// visible text is blank, and login_wall when the body carries a password
 // field. Login detection is heuristic: a password input marks an authentication
 // form, while pages that gate content behind a link or script stay undetected.
 func pageWarnings(body []byte, visibleText string) []content.Warning {

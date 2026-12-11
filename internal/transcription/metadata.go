@@ -20,3 +20,21 @@ func (metadata Metadata) document() map[string]any {
 		"chunks":           metadata.Chunks,
 	}
 }
+
+// newMetadata builds the stable provider-independent metadata map. Every
+// provider goes through it, so callers parse one shape once.
+func newMetadata(
+	provider Provider,
+	model string,
+	language string,
+	durationSeconds float64,
+	chunks int,
+) map[string]any {
+	return Metadata{
+		Provider:        string(provider),
+		Model:           model,
+		Language:        language,
+		DurationSeconds: durationSeconds,
+		Chunks:          chunks,
+	}.document()
+}

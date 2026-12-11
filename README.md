@@ -232,6 +232,7 @@ moth browser page list --scope local --profile research --pretty
 moth browser interact click '#accept' --page PAGE_ID
 moth browser interact click --a11y-id 27 --page PAGE_ID
 moth browser capture screenshot https://example.com --output-file shot.png
+moth browser capture screenshot --output-file active.png --page PAGE_ID
 moth browser capture screenshot https://example.com --output-file half.png --scale 0.5
 moth browser inspect accessibility --page PAGE_ID --max-depth 3
 moth browser session stop --scope local --profile research --yes
@@ -355,6 +356,12 @@ Agent contract:
   recorded in browser state. Inspection commands and `page close` repair a
   stale recorded id to the most recently used live page, and a named id that no
   longer exists fails with `page_not_found` and exit 1.
+- `moth browser capture screenshot` and `moth browser capture pdf` accept one
+  optional URL. With a URL they render a fresh stateless page; without it they
+  capture the selected persistent page without reloading it, and a missing page
+  fails with `page_not_found`. `--profile`, `--session`, and `--page` are
+  accepted only without a URL. `moth browser inspect metadata` follows the same
+  rule and probes the selected page URL when no URL is given.
 - `moth browser inspect accessibility` prints `tree.nodes`, one entry per
   unignored accessibility node. `role`, `name`, and `value` hold the
   accessibility values. `id` is the decimal backend DOM node id, or the
@@ -610,7 +617,7 @@ moth
 | `moth browser page open` | Open a URL in the persistent session. Reuses and activates an existing page whose URL matches after normalization, instead of opening a new page. Normalization trims surrounding whitespace, lowercases the scheme and host, drops default ports and fragments, and ignores one trailing slash; path case and query order still distinguish pages. A page that is the egress refusal fails with `egress_blocked` and is never registered. |
 | `moth browser page list`, `moth browser page select`, `moth browser page close` | List, select, or close pages in the persistent session. |
 | `moth browser interact click`, `moth browser interact type`, `moth browser interact wait` | Interact with the selected page. |
-| `moth browser capture screenshot`, `moth browser capture pdf`, `moth browser capture download` | Write browser artifacts through `--output-file`. Screenshot and PDF accept one optional URL: without it they capture the selected persistent page without reloading it, and a missing page fails with `page_not_found`. `browser capture screenshot` accepts `--scale` from 0.1 through 1, default 1, to shrink the PNG; a scale below 1 captures the full page content. `--full-page` captures the whole page. |
+| `moth browser capture screenshot`, `moth browser capture pdf`, `moth browser capture download` | Write browser artifacts through `--output-file`. Screenshot and PDF accept one optional URL: without it they capture the selected persistent page without reloading it, and a missing page fails with `page_not_found`. `--profile`, `--session`, and `--page` are accepted only without a URL. `browser capture screenshot` accepts `--scale` from 0.1 through 1, default 1, to shrink the PNG; a scale below 1 captures the full page content. `--full-page` captures the whole page. |
 | `moth browser inspect accessibility`, `moth browser inspect challenge`, `moth browser inspect metadata` | Inspect page structure, challenge state, and response metadata. `inspect metadata` accepts one optional URL: without it it probes the selected persistent page URL. |
 | `moth browser maintenance prune`, `moth browser maintenance reap` | `prune` removes orphan state, lifecycle files, proxies, and networks, and expires inactive pages; it never kills a browser process. `reap` performs the same work plus verified stale owned process kills. Both report their own decisions. |
 | `moth tools check` | Report external tool availability. `--tool NAME` narrows the report to named tools. |
@@ -898,10 +905,11 @@ the command runs. A named `--page` id that no longer exists fails with
 1 instead of surfacing a raw context cancellation. A fresh session records no
 active page and adopts the most recently used live page on the first command.
 
-`moth browser maintenance prune` removes dead state and expired pages.
-`moth browser maintenance reap` closes expired resources and verified stale
-owned browsers. Both accept `--dry-run` and `--strict`, and both honor the
-global `--yes`.
+`moth browser maintenance prune` removes orphan state, lifecycle files,
+proxies, and networks, and expires inactive pages without killing a browser
+process. `moth browser maintenance reap` performs the same work and also kills
+verified stale owned browser processes. Both accept `--dry-run` and `--strict`,
+and both honor the global `--yes`.
 
 ## Benchmark
 

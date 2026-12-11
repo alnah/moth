@@ -57,8 +57,8 @@ func newBrowserMaintenancePruneCommand(
 			if err != nil {
 				return nil, err
 			}
-			if strict && report.Failed > 0 {
-				return nil, newBrowserMaintenanceError(browserMaintenancePruneID, report.Failed)
+			if err := browserMaintenanceFailure(browserMaintenancePruneID, strict, report.Failed); err != nil {
+				return nil, err
 			}
 			return browserPruneResult(report, interaction.DryRun), nil
 		},
@@ -96,12 +96,21 @@ func newBrowserMaintenanceReapCommand(
 			if err != nil {
 				return nil, err
 			}
-			if strict && report.Failed > 0 {
-				return nil, newBrowserMaintenanceError(browserMaintenanceReapID, report.Failed)
+			if err := browserMaintenanceFailure(browserMaintenanceReapID, strict, report.Failed); err != nil {
+				return nil, err
 			}
 			return browserReapResult(report, interaction.DryRun), nil
 		},
 	})
+}
+
+// browserMaintenanceFailure turns failed resources into a strict-run error.
+// Without --strict, per-resource failures stay in the maintenance report.
+func browserMaintenanceFailure(id CommandID, strict bool, failed int) error {
+	if !strict || failed == 0 {
+		return nil
+	}
+	return newBrowserMaintenanceError(id, failed)
 }
 
 // newBrowserMaintenanceError reports failed resources from a strict maintenance run.

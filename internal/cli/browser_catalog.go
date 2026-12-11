@@ -365,9 +365,10 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		},
 	},
 	"browser.maintenance.prune": {
-		Summary:     "Remove dead browser state and expired pages",
-		Description: "Prune dead browser state, expired pages, and stale resources.",
-		Usage:       "moth browser maintenance prune [flags]",
+		Summary: "Remove dead browser state and expired pages",
+		Description: "Remove orphan state, lifecycle files, proxies, networks, and expired pages " +
+			"without killing browser processes.",
+		Usage: "moth browser maintenance prune [flags]",
 		Examples: []string{
 			"moth browser maintenance prune --scope local --dry-run",
 			"moth browser maintenance prune --profile research --yes --strict",
@@ -387,7 +388,7 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 	},
 	"browser.maintenance.reap": {
 		Summary:     "Close expired browser resources",
-		Description: "Reap expired browser resources and verified stale owned browsers.",
+		Description: "Run the prune work and also kill verified stale owned browser processes.",
 		Usage:       "moth browser maintenance reap [flags]",
 		Examples: []string{
 			"moth browser maintenance reap --all --dry-run",

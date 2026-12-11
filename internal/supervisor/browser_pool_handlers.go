@@ -36,19 +36,14 @@ func (server *Server) handleBrowserScreenshot(
 			PageID:      params.PageID,
 		},
 	}
-	if strings.TrimSpace(params.URL) == "" {
-		err := server.useBrowserProfile(metadata, params.ProfileName, true, func(service *browser.PersistentService) error {
+	if err := server.runBrowserCapture(metadata, params.ProfileName, params.URL,
+		func(service *browser.PersistentService) error {
 			return service.Screenshot(ctx, request)
-		})
-		if err != nil {
-			return nil, err
-		}
-		return marshalResult(struct{}{})
-	}
-	if server.pool == nil {
-		return nil, errors.New("browser pool unavailable")
-	}
-	if err := server.pool.Screenshot(ctx, request); err != nil {
+		},
+		func() error {
+			return server.pool.Screenshot(ctx, request)
+		},
+	); err != nil {
 		return nil, err
 	}
 	return marshalResult(struct{}{})
@@ -77,19 +72,14 @@ func (server *Server) handleBrowserPDF(
 			PageID:      params.PageID,
 		},
 	}
-	if strings.TrimSpace(params.URL) == "" {
-		err := server.useBrowserProfile(metadata, params.ProfileName, true, func(service *browser.PersistentService) error {
+	if err := server.runBrowserCapture(metadata, params.ProfileName, params.URL,
+		func(service *browser.PersistentService) error {
 			return service.PDF(ctx, request)
-		})
-		if err != nil {
-			return nil, err
-		}
-		return marshalResult(struct{}{})
-	}
-	if server.pool == nil {
-		return nil, errors.New("browser pool unavailable")
-	}
-	if err := server.pool.PDF(ctx, request); err != nil {
+		},
+		func() error {
+			return server.pool.PDF(ctx, request)
+		},
+	); err != nil {
 		return nil, err
 	}
 	return marshalResult(struct{}{})
@@ -113,24 +103,39 @@ func (server *Server) handleBrowserMetadata(
 			PageID:      params.PageID,
 		},
 	}
-	if strings.TrimSpace(params.URL) == "" {
-		var result browser.ResponseMetadata
-		err := server.useBrowserProfile(metadata, params.ProfileName, true, func(service *browser.PersistentService) error {
+	var result browser.ResponseMetadata
+	if err := server.runBrowserCapture(metadata, params.ProfileName, params.URL,
+		func(service *browser.PersistentService) error {
 			var runErr error
 			result, runErr = service.ResponseMetadata(ctx, request)
 			return runErr
-		})
-		if err != nil {
-			return nil, err
-		}
-		return marshalResult(newBrowserMetadataResult(result))
-	}
-	if server.pool == nil {
-		return nil, errors.New("browser pool unavailable")
-	}
-	result, err := server.pool.ResponseMetadata(ctx, request)
-	if err != nil {
+		},
+		func() error {
+			var runErr error
+			result, runErr = server.pool.ResponseMetadata(ctx, request)
+			return runErr
+		},
+	); err != nil {
 		return nil, err
 	}
 	return marshalResult(newBrowserMetadataResult(result))
+}
+
+// runBrowserCapture routes one capture to the persistent service when url is
+// empty, or to the stateless pool otherwise. A missing pool fails before the
+// stateless operation runs.
+func (server *Server) runBrowserCapture(
+	metadata requestMetadata,
+	profileName string,
+	url string,
+	persistent func(*browser.PersistentService) error,
+	stateless func() error,
+) error {
+	if strings.TrimSpace(url) == "" {
+		return server.useBrowserProfile(metadata, profileName, true, persistent)
+	}
+	if server.pool == nil {
+		return errors.New("browser pool unavailable")
+	}
+	return stateless()
 }
