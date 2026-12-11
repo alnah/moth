@@ -7,9 +7,11 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// newStreamsSection returns the stream contract help section shared by root
-// help and every command help. It states where success, error, and warning
-// output goes so callers can parse a run without guessing.
+// newStreamsSection returns the stream contract published by every help page.
+// It is the single source of the Streams text: catalog help places it after
+// Output, root help appends it through installStreamsHelpFallback. It states
+// where success, error, and warning output goes so callers can parse a run
+// without guessing.
 func newStreamsSection() helpSection {
 	return helpSection{
 		title: "Streams",
@@ -21,10 +23,12 @@ func newStreamsSection() helpSection {
 	}
 }
 
-// installRootStreamHelp appends the stream contract to root help, which keeps
-// the short Cobra layout because root has no catalog spec. Descendant commands
-// without a catalog spec inherit the same help func.
-func installRootStreamHelp(root *cobra.Command) {
+// installStreamsHelpFallback appends the stream contract to the Cobra help of
+// root and of every command without a catalog spec, which inherit this func.
+// Root keeps the short Cobra layout because it has no catalog spec, so this
+// fallback is the only way root help can publish the section; catalog commands
+// already render it through newHelpSections.
+func installStreamsHelpFallback(root *cobra.Command) {
 	renderDefaultHelp := root.HelpFunc()
 	root.SetHelpFunc(func(target *cobra.Command, args []string) {
 		renderDefaultHelp(target, args)

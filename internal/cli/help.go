@@ -15,15 +15,16 @@ type helpSection struct {
 	lines []string
 }
 
-// installHelp installs catalog-driven help on annotated commands and registers the help command.
-// Commands without a catalog spec keep the short Cobra help.
+// installHelp installs catalog-driven help on annotated commands, appends the
+// stream contract fallback to root help, and registers the help command.
+// Commands without a catalog spec keep the short Cobra help plus that fallback.
 func installHelp(root *cobra.Command, catalog *Catalog) {
 	installCommandHelpFuncs(root, catalog)
 	helpCommand := newHelpCommand(root, catalog)
 	root.SetHelpCommand(helpCommand)
 	root.AddCommand(helpCommand)
 	installCommandHelpFuncs(helpCommand, catalog)
-	installRootStreamHelp(root)
+	installStreamsHelpFallback(root)
 }
 
 // installCommandHelpFuncs sets the catalog help renderer on commands with a registered spec.

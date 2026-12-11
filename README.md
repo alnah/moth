@@ -274,10 +274,11 @@ Agent contract:
   `moth schema web.fetch --pretty` prints one command entry.
 - `moth help [command]` prints human-readable catalog help, such as
   `moth help browser page open` for one command; without `--json`, help stays
-  text. `moth help --json [command]` is equivalent to `moth schema [command]`:
-  it prints the same `cli_schema` document for the same selection, and
-  `--pretty` indents it. `--json` needs no configuration and no runtime
-  dependency.
+  text. Each help page, root included, ends with a `Streams` section stating
+  where success, error, and warning output goes. `moth help --json [command]`
+  is equivalent to `moth schema [command]`: it prints the same `cli_schema`
+  document for the same selection, and `--pretty` indents it. `--json` needs no
+  configuration and no runtime dependency.
 - `--limit N` bounds provider-backed result lists to 1-20 inclusive and
   defaults to 10. Values outside the range fail with an invalid arguments error
   before any provider call. Use `--offset` for pagination where the command
