@@ -171,6 +171,8 @@ func TestTrafilaturaExtractUsesMinimalEnvironment(t *testing.T) {
 		"TMPDIR":           {},
 		"TEMP":             {},
 		"TMP":              {},
+		"SYSTEMROOT":       {},
+		"WINDIR":           {},
 		"PYTHONIOENCODING": {},
 		"PYTHONWARNINGS":   {},
 	}

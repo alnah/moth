@@ -13,6 +13,9 @@ var pythonEnvironmentAllowlist = []string{
 	"TMPDIR",
 	"TEMP",
 	"TMP",
+	// Windows needs these to locate system libraries and subprocesses.
+	"SYSTEMROOT",
+	"WINDIR",
 }
 
 func newPythonCommand(ctx context.Context, pythonPath string, script string) *exec.Cmd {
