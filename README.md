@@ -257,6 +257,12 @@ Agent contract:
   defaults to 10. Values outside the range fail with an invalid arguments error
   before any provider call. Use `--offset` for pagination where the command
   exposes it.
+- `--timeout D`, `--max-bytes N`, `--retries N`, `--retry-base D`, and
+  `--retry-max D` bound runtime work. `--timeout 0` disables the command
+  deadline. `--max-bytes`, `--retry-base`, and `--retry-max` must be greater
+  than 0, and `--retry-base` must not exceed `--retry-max`. `--retries` must be
+  at least 0. Out-of-range values, from flags or config, fail with an invalid
+  arguments error before any provider call.
 - `--output PATH` writes the success JSON command document to a file instead
   of standard output. `--output -` keeps the document on standard output, the
   default. `moth help` and `moth schema` ignore `--output`.
@@ -575,6 +581,12 @@ Precedence:
 
 `limits.limit` accepts values from 1 to 20 inclusive. Values outside the range
 fail before any provider call.
+
+`limits.timeout` must be non-negative, and zero disables the command deadline. `limits.max_bytes`, `limits.retry_base`, and `limits.retry_max` must
+be greater than 0, `limits.retries` must be at least 0, and
+`limits.retry_base` must not exceed `limits.retry_max`. Negative values fail
+when the config file loads; the stricter bounds fail after flags and config
+merge, so a flag override rescues an invalid config value.
 
 Secrets always come from environment variables.
 

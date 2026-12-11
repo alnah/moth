@@ -102,9 +102,6 @@ func NewRootCommand(deps Dependencies) *cobra.Command {
 			if err := loadConfigBeforeExecution(cmd, options); err != nil {
 				return renderCommandError(cmd, options.Output, err)
 			}
-			if err := validateLimitBounds(options); err != nil {
-				return renderCommandError(cmd, options.Output, err)
-			}
 			if err := validateGlobalLimits(options); err != nil {
 				return renderCommandError(cmd, options.Output, err)
 			}
