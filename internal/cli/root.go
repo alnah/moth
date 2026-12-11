@@ -401,6 +401,11 @@ var commandErrorMappings = []struct {
 		writeContext: "write download timeout error",
 	},
 	{
+		err:          ytdlp.ErrFileTooLarge,
+		code:         codeFileTooLarge,
+		writeContext: "write yt-dlp error",
+	},
+	{
 		err:          ytdlp.ErrFormatUnavailable,
 		code:         codeFormatUnavailable,
 		writeContext: "write yt-dlp error",

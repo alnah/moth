@@ -52,6 +52,7 @@ func prependPATH(t *testing.T, dir string) {
 	t.Setenv("PATH", path)
 }
 
+//nolint:unparam // Callers only build yt-dlp today; the helper stays name-agnostic.
 func executableName(name string) string {
 	if runtime.GOOS == "windows" && !strings.HasSuffix(strings.ToLower(name), ".exe") {
 		return name + ".exe"
