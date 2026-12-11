@@ -98,7 +98,7 @@ func newSearchCommand(group searchGroup, rootOptions *rootFlags, catalog *Catalo
 
 			pack, err := group.search(ctx, websearch.Options{
 				Query:      args[0],
-				Count:      rootOptions.Runtime.Limits.Limit,
+				Count:      rootOptions.effectiveLimit(),
 				Country:    options.Country,
 				Language:   options.Language,
 				SafeSearch: options.SafeSearch,

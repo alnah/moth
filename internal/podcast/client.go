@@ -47,17 +47,17 @@ type Config struct {
 // SearchOptions contains Podcast Index /search/byterm query parameters.
 type SearchOptions struct {
 	Query      string
-	MaxResults int
-	Clean      bool
-	FullText   bool
+	MaxResults int  // MaxResults bounds the result count; zero or less omits the parameter.
+	Clean      bool // Clean requests clean results from Podcast Index.
+	FullText   bool // FullText requests full-text results from Podcast Index.
 }
 
 // EpisodesByFeedIDOptions contains Podcast Index /episodes/byfeedid query parameters.
 type EpisodesByFeedIDOptions struct {
-	FeedID     int
-	MaxResults int
-	Since      time.Time
-	FullText   bool
+	FeedID     int       // FeedID selects one Podcast Index feed.
+	MaxResults int       // MaxResults bounds the result count; zero or less omits the parameter.
+	Since      time.Time // Since filters episodes by publication time; zero disables the filter.
+	FullText   bool      // FullText requests full-text episode text.
 }
 
 // Client sends raw HTTP requests to Podcast Index.

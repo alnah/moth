@@ -31,14 +31,14 @@ type Config struct {
 	HTTPClient  *httpclient.Client
 }
 
-// Options contains web search query parameters.
+// Options contains Brave search query parameters.
 type Options struct {
 	Query      string
-	Count      int
-	Country    string
-	Language   string
-	SafeSearch string
-	Offset     int
+	Count      int    // Count bounds the result count; zero or less omits the parameter.
+	Country    string // Country filters results by country code.
+	Language   string // Language filters results by language code.
+	SafeSearch string // SafeSearch selects the provider safe-search mode.
+	Offset     int    // Offset skips results for pagination.
 }
 
 type searchEndpoint struct {

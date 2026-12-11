@@ -38,11 +38,11 @@ type Config struct {
 // SearchOptions contains YouTube search.list query parameters.
 type SearchOptions struct {
 	Query             string
-	MaxResults        int
-	RegionCode        string
-	RelevanceLanguage string
-	SafeSearch        string
-	PageToken         string
+	MaxResults        int    // MaxResults bounds the result count; zero or less omits the parameter.
+	RegionCode        string // RegionCode filters results by region code.
+	RelevanceLanguage string // RelevanceLanguage biases results toward one language.
+	SafeSearch        string // SafeSearch selects the provider safe-search mode.
+	PageToken         string // PageToken continues a previous result page.
 }
 
 // VideoDetailsOptions contains YouTube videos.list query parameters.

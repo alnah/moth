@@ -118,7 +118,7 @@ func newPodcastEpisodesCommand(
 			defer cancel()
 			pack, err := deps.Podcast.EpisodesByFeedID(ctx, podcast.EpisodesByFeedIDOptions{
 				FeedID:     feedID,
-				MaxResults: rootOptions.Runtime.Limits.Limit,
+				MaxResults: rootOptions.effectiveLimit(),
 				FullText:   flags.FullText,
 			})
 			if err != nil {
