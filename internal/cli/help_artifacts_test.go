@@ -109,7 +109,7 @@ func helpSectionLines(t *testing.T, output string, title string) []string {
 
 	var lines []string
 	inSection := false
-	for _, line := range strings.Split(output, "\n") {
+	for line := range strings.SplitSeq(output, "\n") {
 		if line == title+":" {
 			inSection = true
 			continue

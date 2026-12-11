@@ -6,6 +6,7 @@ import (
 	"io"
 	"math"
 	"os"
+	"slices"
 
 	"github.com/spf13/cobra"
 )
@@ -52,10 +53,8 @@ func resolveLocalInput(cmd *cobra.Command, path string, maxBytes int64) (localIn
 // a command that reads no stdin. message names the operand that took the
 // placeholder, so callers explain why stdin does not apply.
 func rejectStdinPlaceholder(args []string, message string) error {
-	for _, arg := range args {
-		if arg == stdinArgument {
-			return newInvalidArgumentsError(errors.New(message))
-		}
+	if slices.Contains(args, stdinArgument) {
+		return newInvalidArgumentsError(errors.New(message))
 	}
 
 	return nil

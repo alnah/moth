@@ -63,9 +63,6 @@ func readmeWindowAround(document string, fragment string, size int) string {
 	if start < 0 {
 		return ""
 	}
-	end := start + size
-	if end > len(document) {
-		end = len(document)
-	}
+	end := min(start+size, len(document))
 	return document[start:end]
 }

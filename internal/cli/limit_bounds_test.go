@@ -202,7 +202,7 @@ func assertHelpDocumentsLimitRange(t *testing.T, usage string) {
 func helpFlagLine(t *testing.T, help string, name string) string {
 	t.Helper()
 
-	for _, line := range strings.Split(help, "\n") {
+	for line := range strings.SplitSeq(help, "\n") {
 		trimmed := strings.TrimSpace(line)
 		if trimmed == "--"+name || strings.HasPrefix(trimmed, "--"+name+" ") {
 			return trimmed

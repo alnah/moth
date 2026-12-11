@@ -85,7 +85,7 @@ func findHelpFlagLine(t *testing.T, output string, name string) string {
 	t.Helper()
 
 	prefix := "  --" + name + " "
-	for _, line := range strings.Split(output, "\n") {
+	for line := range strings.SplitSeq(output, "\n") {
 		if strings.HasPrefix(line, prefix) {
 			return line
 		}

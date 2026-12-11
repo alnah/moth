@@ -155,7 +155,7 @@ func TestRemovedGlobalFlagsLeaveDocumentationSurfaces(t *testing.T) {
 
 // helpMentionsFlag reports whether rendered help carries a flag line for name.
 func helpMentionsFlag(help string, name string) bool {
-	for _, line := range strings.Split(help, "\n") {
+	for line := range strings.SplitSeq(help, "\n") {
 		trimmed := strings.TrimSpace(line)
 		if trimmed == "--"+name || strings.HasPrefix(trimmed, "--"+name+" ") {
 			return true
