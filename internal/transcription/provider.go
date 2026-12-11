@@ -15,13 +15,18 @@ const (
 	ProviderOpenAI     Provider = "openai"
 )
 
-// supportedProviders lists the accepted providers in display order.
-var supportedProviders = []Provider{ProviderAssemblyAI, ProviderOpenAI}
+// supportedProviderNames lists the accepted provider identifiers in display
+// order; rejection messages join this list, so it stays the single source.
+var supportedProviderNames = []string{
+	string(ProviderAssemblyAI),
+	string(ProviderOpenAI),
+}
 
 // ParseProvider maps a provider name to a supported Provider.
-// An empty name selects AssemblyAI. Unknown names return an error wrapping
-// ErrUnknownProvider and naming every accepted provider, so callers can report
-// invalid arguments that an agent can fix without reading the help.
+// An empty or blank name selects AssemblyAI; surrounding whitespace is ignored.
+// Unknown names return an error wrapping ErrUnknownProvider and naming every
+// accepted provider, so callers can report invalid arguments that an agent can
+// fix without reading the help.
 func ParseProvider(raw string) (Provider, error) {
 	name := Provider(strings.TrimSpace(raw))
 	if name == "" {
@@ -32,7 +37,7 @@ func ParseProvider(raw string) (Provider, error) {
 			"%w: %q: accepted providers are %s",
 			ErrUnknownProvider,
 			name,
-			providerList(),
+			strings.Join(supportedProviderNames, ", "),
 		)
 	}
 
@@ -41,15 +46,5 @@ func ParseProvider(raw string) (Provider, error) {
 
 // supported reports whether the provider has a registered backend.
 func (provider Provider) supported() bool {
-	return slices.Contains(supportedProviders, provider)
-}
-
-// providerList joins the accepted provider identifiers for rejection messages.
-func providerList() string {
-	names := make([]string, len(supportedProviders))
-	for index, provider := range supportedProviders {
-		names[index] = string(provider)
-	}
-
-	return strings.Join(names, ", ")
+	return slices.Contains(supportedProviderNames, string(provider))
 }

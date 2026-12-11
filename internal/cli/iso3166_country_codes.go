@@ -3,8 +3,8 @@ package cli
 // iso3166CountryCodes holds the ISO 3166-1 alpha-2 country codes accepted by
 // --country. Codes are lowercase, grouped by first letter, and sorted within
 // each line, so the list reads like the ISO registry and stays diff-friendly.
-// Brave Search accepts the same two-letter codes, so no provider call is needed
-// to reject an unknown country.
+// Moth validates against this list locally, so an unknown country never reaches
+// the provider; extend it when the ISO registry changes.
 var iso3166CountryCodes = []string{
 	"ad", "ae", "af", "ag", "ai", "al", "am", "ao", "aq", "ar",
 	"as", "at", "au", "aw", "ax", "az",

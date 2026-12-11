@@ -1,8 +1,9 @@
 package cli
 
-// iso6391LanguageCodes holds the active ISO 639-1 base language codes accepted
-// by --language. Codes are lowercase, grouped by first letter, and sorted within
-// each line, so the list reads like the ISO registry and stays diff-friendly.
+// iso6391LanguageCodes holds the ISO 639-1 base language codes accepted by
+// --lang and by the base subtag of --language. Codes are lowercase, grouped by
+// first letter, and sorted within each line, so the list reads like the ISO
+// registry and stays diff-friendly.
 var iso6391LanguageCodes = []string{
 	"aa", "ab", "ae", "af", "ak", "am", "an", "ar", "as", "av", "ay", "az",
 	"ba", "be", "bg", "bi", "bm", "bn", "bo", "br", "bs",

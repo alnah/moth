@@ -581,16 +581,15 @@ moth
 | `moth help [command]` | Print catalog help for a command path; `--json` prints the `cli_schema` document. |
 | `moth version`, `moth --version` | Print the Moth version. |
 
-Flags with a closed value set (`--safe`, `--freshness`, `--lang`,
-`--country`, `--response-format`, `--timestamp-granularity`) accept values
+Flags with a closed value set (`--safe`, `--freshness`, `--lang`, `--country`,
+`--response-format`, `--timestamp-granularity`) accept values
 case-insensitively. Moth passes the canonical lowercase value to the provider
 and rejects an unknown value with exit code 2 before any provider call;
 `--country` keeps the caller's spelling. Rejection messages list the accepted
-values. `--safe` takes `off`, `moderate`, or
-`strict` for `web`, `images`, and `videos`, and `none`, `moderate`, or `strict`
-for `youtube`. `--freshness` applies to `web search` only and maps to the Brave
-`freshness` parameter: `pd` (past day), `pw` (past week), `pm` (past month),
-`py` (past year).
+values. `--safe` takes `off`, `moderate`, or `strict` for `web`, `images`, and
+`videos`, and `none`, `moderate`, or `strict` for `youtube`. `--freshness`
+applies to `web search` only and maps to the Brave `freshness` parameter: `pd`
+(past day), `pw` (past week), `pm` (past month), `py` (past year).
 
 Run help for details:
 

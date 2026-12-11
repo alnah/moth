@@ -20,7 +20,12 @@ type enumFlag struct {
 // description renders the help text as "label: value, value, ..." so help,
 // schema, and rejection messages read from the same value set.
 func (flag enumFlag) description() string {
-	return flag.label + ": " + strings.Join(flag.accepted, ", ")
+	return flag.label + ": " + flag.values()
+}
+
+// values joins the accepted values for help and rejection messages.
+func (flag enumFlag) values() string {
+	return strings.Join(flag.accepted, ", ")
 }
 
 // canonical returns the lowercase form of raw when accepted contains it
@@ -32,6 +37,19 @@ func (flag enumFlag) canonical(raw string) (string, error) {
 	}
 
 	return flag.match(raw)
+}
+
+// accept reports whether raw is an accepted value, ignoring case and treating
+// empty input as unset. It keeps the caller's spelling, so callers that need
+// the canonical value use canonical instead.
+func (flag enumFlag) accept(raw string) error {
+	if raw == "" {
+		return nil
+	}
+
+	_, err := flag.match(raw)
+
+	return err
 }
 
 // canonicalAll canonicalizes every raw value in order. Empty elements are
@@ -65,7 +83,7 @@ func (flag enumFlag) match(raw string) (string, error) {
 		"invalid --%s value %q: accepted values are %s",
 		flag.name,
 		raw,
-		strings.Join(flag.accepted, ", "),
+		flag.values(),
 	)
 }
 
