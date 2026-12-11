@@ -47,6 +47,7 @@ func audioArgs(request AudioRequest) []string {
 }
 
 // appendMaxFilesize adds the exact byte ceiling when the request sets one.
+// A non-positive maxBytes adds no flag.
 func appendMaxFilesize(args []string, maxBytes int64) []string {
 	if maxBytes <= 0 {
 		return args

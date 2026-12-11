@@ -15,11 +15,15 @@ import (
 
 const defaultOutputLimitBytes = 10 << 20
 
+// Operation labels prefix yt-dlp failures and artifact cleanup messages.
+const (
+	metadataOperation  = "yt-dlp metadata"
+	subtitlesOperation = "yt-dlp subtitles"
+	audioOperation     = "yt-dlp audio"
+)
+
 // ErrSubtitlesMissing reports that yt-dlp found no subtitles for the request.
 var ErrSubtitlesMissing = errors.New("subtitles_missing")
-
-// ErrFileTooLarge reports that yt-dlp wrote an artifact over the request limit.
-var ErrFileTooLarge = errors.New("file_too_large")
 
 // Config contains yt-dlp dependencies.
 type Config struct {
@@ -39,7 +43,7 @@ type SubtitleRequest struct {
 	Languages        []string
 	Format           string
 	IncludeAutomatic bool
-	// MaxBytes bounds every produced file; zero or negative disables the bound.
+	// MaxBytes bounds every produced subtitle file; zero or negative disables the bound.
 	MaxBytes int64
 }
 
@@ -49,7 +53,7 @@ type AudioRequest struct {
 	OutputDir string
 	Format    string
 	Section   TimeRange
-	// MaxBytes bounds every produced file; zero or negative disables the bound.
+	// MaxBytes bounds the produced audio file; zero or negative disables the bound.
 	MaxBytes int64
 }
 
@@ -93,42 +97,35 @@ func (client *Client) Metadata(ctx context.Context, request MetadataRequest) (co
 	if err := validateRequestURL(request.URL); err != nil {
 		return content.Item{}, err
 	}
-	if err := client.requireToolPath("metadata"); err != nil {
-		return content.Item{}, err
-	}
-
-	result, err := client.run(ctx, metadataArgs(request))
+	result, err := client.runOperation(ctx, metadataOperation, metadataArgs(request))
 	if err != nil {
-		return content.Item{}, fmt.Errorf("yt-dlp metadata: %w", err)
+		return content.Item{}, err
 	}
 
 	return parseMetadataItem(result.Stdout)
 }
 
-// DownloadSubtitles writes subtitles and returns printed subtitle paths that
-// exist inside OutputDir. When OutputDir is empty, yt-dlp writes to the working
-// directory and every printed path is kept.
-// A positive MaxBytes removes every produced subtitle when one exceeds it and
-// returns ErrFileTooLarge.
+// DownloadSubtitles writes subtitles and returns the printed paths that name
+// existing regular files inside OutputDir. When OutputDir is empty, yt-dlp
+// writes to the working directory and every printed path that names an existing
+// regular file is kept.
+// A positive MaxBytes rejects the request with ErrFileTooLarge when any produced
+// subtitle exceeds it, removing every produced subtitle.
 // Missing subtitles return ErrSubtitlesMissing.
 func (client *Client) DownloadSubtitles(ctx context.Context, request SubtitleRequest) (SubtitleFiles, error) {
 	if err := validateRequestURL(request.URL); err != nil {
 		return SubtitleFiles{}, err
 	}
-	if err := client.requireToolPath("subtitles"); err != nil {
+	result, err := client.runOperation(ctx, subtitlesOperation, subtitleArgs(request))
+	if err != nil {
+		if reportsMissingSubtitles(result.Stderr) {
+			return SubtitleFiles{}, fmt.Errorf("%s: %w", subtitlesOperation, ErrSubtitlesMissing)
+		}
 		return SubtitleFiles{}, err
 	}
 
-	result, err := client.run(ctx, subtitleArgs(request))
-	if err != nil {
-		if reportsMissingSubtitles(result.Stderr) {
-			return SubtitleFiles{}, fmt.Errorf("yt-dlp subtitles: %w", ErrSubtitlesMissing)
-		}
-		return SubtitleFiles{}, fmt.Errorf("yt-dlp subtitles: %w", err)
-	}
-
 	files := parseSubtitleFiles(result.Stdout, request.OutputDir)
-	if err := enforceMaxBytes("yt-dlp subtitles", files.Paths, request.MaxBytes); err != nil {
+	if err := enforceMaxBytes(subtitlesOperation, files.Paths, request.MaxBytes); err != nil {
 		return SubtitleFiles{}, err
 	}
 
@@ -136,8 +133,10 @@ func (client *Client) DownloadSubtitles(ctx context.Context, request SubtitleReq
 }
 
 // ExtractAudio writes audio and returns the last printed path inside OutputDir.
-// The path is trusted as printed and only stat-checked when MaxBytes is positive.
-// An oversized file is removed and reported as ErrFileTooLarge.
+// When OutputDir is empty, the last printed path is returned as is.
+// The path is trusted as printed and is only checked on disk when MaxBytes is
+// positive. A positive MaxBytes rejects the request with ErrFileTooLarge when
+// the file exceeds it, removing the produced file.
 func (client *Client) ExtractAudio(ctx context.Context, request AudioRequest) (AudioFile, error) {
 	if err := validateRequestURL(request.URL); err != nil {
 		return AudioFile{}, err
@@ -145,20 +144,16 @@ func (client *Client) ExtractAudio(ctx context.Context, request AudioRequest) (A
 	if err := validateTimeRange(request.Section); err != nil {
 		return AudioFile{}, err
 	}
-	if err := client.requireToolPath("audio"); err != nil {
-		return AudioFile{}, err
-	}
-
-	result, err := client.run(ctx, audioArgs(request))
+	result, err := client.runOperation(ctx, audioOperation, audioArgs(request))
 	if err != nil {
-		return AudioFile{}, fmt.Errorf("yt-dlp audio: %w", err)
+		return AudioFile{}, err
 	}
 
 	file, err := parseAudioFile(result.Stdout, request.OutputDir)
 	if err != nil {
 		return AudioFile{}, err
 	}
-	if err := enforceMaxBytes("yt-dlp audio", []string{file.Path}, request.MaxBytes); err != nil {
+	if err := enforceMaxBytes(audioOperation, []string{file.Path}, request.MaxBytes); err != nil {
 		return AudioFile{}, err
 	}
 
@@ -183,12 +178,18 @@ func (client *Client) run(ctx context.Context, args []string) (tools.Result, err
 	return result, nil
 }
 
-func (client *Client) requireToolPath(operation string) error {
+// runOperation checks the configured tool, runs one yt-dlp operation, and
+// prefixes failures with the operation label.
+func (client *Client) runOperation(ctx context.Context, operation string, args []string) (tools.Result, error) {
 	if strings.TrimSpace(client.toolPath) == "" {
-		return fmt.Errorf("yt-dlp %s: %w", operation, tools.ErrToolMissing)
+		return tools.Result{}, fmt.Errorf("%s: %w", operation, tools.ErrToolMissing)
+	}
+	result, err := client.run(ctx, args)
+	if err != nil {
+		return result, fmt.Errorf("%s: %w", operation, err)
 	}
 
-	return nil
+	return result, nil
 }
 
 func validateRequestURL(rawURL string) error {
