@@ -36,7 +36,7 @@ func newYouTubeSearchCommandSpec() CommandSpec {
 		Flags: []FlagSpec{
 			{Name: "region", Type: "string", Description: "YouTube region code"},
 			{Name: "lang", Type: "string", Description: "YouTube relevance language"},
-			{Name: "safe", Type: "string", Description: "YouTube safe search"},
+			{Name: "safe", Type: "string", Description: "YouTube safe search: none, moderate, strict"},
 			{Name: "page-token", Type: "string", Description: "YouTube page token"},
 			{Name: "cursor", Type: "string", Description: "YouTube pagination cursor"},
 		},

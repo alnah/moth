@@ -43,7 +43,7 @@ func runPodcastTranscribe(
 	options *transcribeOptions,
 	args []string,
 ) error {
-	provider, err := resolveTranscriptionProvider(options)
+	provider, err := resolveTranscriptionProvider(cmd, options)
 	if err != nil {
 		return err
 	}

@@ -458,12 +458,12 @@ Provider and feature flags:
 | `--provider assemblyai` | Use AssemblyAI. This is the default. |
 | `--provider openai` | Use OpenAI transcription. |
 | `--language CODE` | Language hint passed to the provider. |
-| `--model NAME` | Override the provider default model. |
+| `--model NAME` | Override the provider default model. The value is open, but an explicit empty value is rejected. |
 | `--diarization` | Label transcript segments with speaker identifiers. |
 | `--speaker-name NAME` | Known speaker name. Repeat for several names. |
 | `--capabilities` | Print the provider feature matrix. No credentials or audio needed. |
-| `--response-format FORMAT` | OpenAI only. Example: `verbose_json`. |
-| `--timestamp-granularity VALUE` | OpenAI only. Requires `--model whisper-1 --response-format verbose_json`. |
+| `--response-format FORMAT` | OpenAI only. One of `json`, `text`, `srt`, `verbose_json`, `vtt`. |
+| `--timestamp-granularity VALUE` | OpenAI only. One of `word`, `segment`. Requires `--model whisper-1 --response-format verbose_json`. |
 
 AssemblyAI supports diarization and speaker identification. OpenAI supports
 neither: `--diarization` or `--speaker-name` with `--provider openai` returns an

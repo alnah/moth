@@ -69,15 +69,19 @@ func newTranscribeCommandSpec() CommandSpec {
 				Description: `transcription provider (default "assemblyai")`,
 			},
 			{Name: "language", Type: "string", Description: "transcription language"},
-			{Name: "model", Type: "string", Description: "transcription model"},
+			{Name: "model", Type: "string", Description: "transcription model (must be non-empty when set)"},
 			{Name: "diarization", Type: "bool", Description: "label speakers in the transcript"},
 			{Name: "speaker-name", Type: "stringArray", Description: "known speaker name"},
 			{Name: "capabilities", Type: "bool", Description: "print provider capabilities"},
-			{Name: "response-format", Type: "string", Description: "OpenAI response format"},
+			{
+				Name:        "response-format",
+				Type:        "string",
+				Description: "OpenAI response format: json, text, srt, verbose_json, vtt",
+			},
 			{
 				Name:        "timestamp-granularity",
 				Type:        "stringArray",
-				Description: "OpenAI timestamp granularity",
+				Description: "OpenAI timestamp granularity: word, segment",
 			},
 		},
 		ExitCodes: standardExitCodes(),
@@ -89,12 +93,22 @@ func newTranscribeCommandSpec() CommandSpec {
 func addTranscribeFlags(flags *pflag.FlagSet, options *transcribeOptions) {
 	flags.StringVar(&options.Provider, "provider", string(transcription.ProviderAssemblyAI), "transcription provider")
 	flags.StringVar(&options.Language, "language", "", "transcription language")
-	flags.StringVar(&options.Model, "model", "", "transcription model")
+	flags.StringVar(&options.Model, "model", "", "transcription model (must be non-empty when set)")
 	flags.BoolVar(&options.Diarization, "diarization", false, "label speakers in the transcript")
 	flags.StringArrayVar(&options.SpeakerNames, "speaker-name", nil, "known speaker name")
 	flags.BoolVar(&options.Capabilities, "capabilities", false, "print provider capabilities")
-	flags.StringVar(&options.ResponseFormat, "response-format", "", "OpenAI response format")
-	flags.StringArrayVar(&options.TimestampGranularities, "timestamp-granularity", nil, "OpenAI timestamp granularity")
+	flags.StringVar(
+		&options.ResponseFormat,
+		"response-format",
+		"",
+		"OpenAI response format: json, text, srt, verbose_json, vtt",
+	)
+	flags.StringArrayVar(
+		&options.TimestampGranularities,
+		"timestamp-granularity",
+		nil,
+		"OpenAI timestamp granularity: word, segment",
+	)
 }
 
 // runTranscribe validates provider options before any audio or network work,
@@ -106,7 +120,7 @@ func runTranscribe(
 	options *transcribeOptions,
 	args []string,
 ) error {
-	provider, err := resolveTranscriptionProvider(options)
+	provider, err := resolveTranscriptionProvider(cmd, options)
 	if err != nil {
 		return err
 	}
@@ -162,16 +176,54 @@ func runTranscriptionPipeline(
 
 // resolveTranscriptionProvider parses the provider flag and validates its options.
 // It runs before any audio or network work so bad flags fail without side effects.
-func resolveTranscriptionProvider(options *transcribeOptions) (transcription.Provider, error) {
+func resolveTranscriptionProvider(
+	cmd *cobra.Command,
+	options *transcribeOptions,
+) (transcription.Provider, error) {
 	provider, err := transcription.ParseProvider(options.Provider)
 	if err != nil {
 		return "", newInvalidArgumentsError(err)
 	}
-	if optionErr := validateTranscribeProviderOptions(provider, options); optionErr != nil {
+	if optionErr := validateTranscribeOptions(cmd, provider, options); optionErr != nil {
 		return "", newInvalidArgumentsError(optionErr)
 	}
 
 	return provider, nil
+}
+
+// validateTranscribeOptions canonicalizes enum flags and rejects values the
+// selected provider cannot honor. It mutates options so the canonical lowercase
+// values reach the provider, and it never performs audio or network work.
+func validateTranscribeOptions(
+	cmd *cobra.Command,
+	provider transcription.Provider,
+	options *transcribeOptions,
+) error {
+	if cmd.Flags().Changed("model") && options.Model == "" {
+		return errors.New("--model requires a non-empty value")
+	}
+
+	responseFormat, err := canonicalEnumValue(
+		"response-format",
+		options.ResponseFormat,
+		openAIResponseFormats,
+	)
+	if err != nil {
+		return err
+	}
+	options.ResponseFormat = responseFormat
+
+	granularities, err := canonicalEnumValues(
+		"timestamp-granularity",
+		options.TimestampGranularities,
+		timestampGranularityValues,
+	)
+	if err != nil {
+		return err
+	}
+	options.TimestampGranularities = granularities
+
+	return validateTranscribeProviderOptions(provider, options)
 }
 
 // buildTranscriptionRequest maps command flags onto one provider-independent request.
