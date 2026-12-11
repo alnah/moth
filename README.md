@@ -587,11 +587,13 @@ transcription, including on failure. Podcast transcription also downloads the
 episode into an owner-only temporary file (`0600`) and removes it afterwards.
 
 Transcription JSON keeps one `audio` item. `metadata.segments` lists timed
-segments with integer `start_ms` and `end_ms` millisecond bounds, plus `text`
-and an optional `speaker`. Provider metadata sits at the same level as
-`segments`: AssemblyAI reports `audio_duration_seconds` in seconds, `model`,
-`language_code`, `speaker_labels`, and `speaker_identification`. Provider keys
-never override `segments`.
+segments in normalized units: integer `start_ms` and `end_ms` millisecond
+bounds, truncated toward zero, plus `text` and an optional `speaker`. Provider
+metadata sits at the same level as `segments`, never nested in a `metadata`
+object, and provider keys never override `segments`. AssemblyAI reports
+`provider`, `model`, `language_code`, `audio_duration_seconds` in seconds,
+`speaker_labels`, and `speaker_identification`. Chunked OpenAI uploads report
+`model`, `response_format`, and `chunks`.
 
 Podcast transcripts:
 

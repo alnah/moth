@@ -265,9 +265,11 @@ func transcriptionCapabilitiesResult(
 	}
 }
 
-// transcriptionPack builds the audio content pack. Provider metadata is
-// flattened into item.metadata next to the reserved segments key, which always
-// carries the normalized segments and ignores any provider value of that name.
+// transcriptionPack builds the audio content pack.
+//
+// Provider metadata is flattened into item.metadata, next to the reserved
+// segments key. Segments are written last so the normalized value always wins
+// over any provider key of that name.
 func transcriptionPack(result transcription.Result) content.Pack {
 	metadata := make(map[string]any, len(result.Metadata)+1)
 	maps.Copy(metadata, result.Metadata)
