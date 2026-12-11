@@ -523,12 +523,14 @@ moth
 | `moth help [command]` | Print catalog help for a command path; `--json` prints the `cli_schema` document. |
 | `moth version`, `moth --version` | Print the Moth version. |
 
-Flags with a closed value set (`--safe`, `--response-format`,
+Flags with a closed value set (`--safe`, `--freshness`, `--response-format`,
 `--timestamp-granularity`) accept values case-insensitively. Moth passes the
 canonical lowercase value to the provider and rejects an unknown value with
 exit code 2 before any provider call. `--safe` takes `off`, `moderate`, or
 `strict` for `web`, `images`, and `videos`, and `none`, `moderate`, or `strict`
-for `youtube`.
+for `youtube`. `--freshness` applies to `web search` only and maps to the Brave
+`freshness` parameter: `pd` (past day), `pw` (past week), `pm` (past month),
+`py` (past year).
 
 Run help for details:
 

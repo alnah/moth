@@ -77,6 +77,11 @@ var (
 		label:    "safe-search mode",
 		accepted: []string{"off", "moderate", "strict"},
 	}
+	searchFreshnessFlag = enumFlag{
+		name:     "freshness",
+		label:    "freshness window (past day, week, month, year)",
+		accepted: []string{"pd", "pw", "pm", "py"},
+	}
 	youtubeSafeSearchFlag = enumFlag{
 		name:     "safe",
 		label:    "YouTube safe search",

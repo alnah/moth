@@ -20,6 +20,7 @@ type searchFlags struct {
 	Country    string
 	Language   string
 	SafeSearch string
+	Freshness  string
 	Offset     int
 }
 
@@ -36,6 +37,7 @@ type searchGroup struct {
 	commandSummary string
 	description    string
 	withFetch      bool
+	withFreshness  bool
 	search         func(context.Context, websearch.Options) (content.Pack, error)
 }
 
@@ -59,6 +61,7 @@ func newSearchGroups(deps *Dependencies) []searchGroup {
 			commandSummary: "Search the web",
 			description:    "Search a web provider and return ranked page results.",
 			withFetch:      true,
+			withFreshness:  true,
 			search: func(ctx context.Context, options websearch.Options) (content.Pack, error) {
 				return deps.WebSearch.SearchWeb(ctx, options)
 			},
@@ -99,6 +102,10 @@ func newSearchCommand(group searchGroup, rootOptions *rootFlags, catalog *Catalo
 			if err != nil {
 				return newInvalidArgumentsError(err)
 			}
+			freshness, err := searchFreshnessFlag.canonical(options.Freshness)
+			if err != nil {
+				return newInvalidArgumentsError(err)
+			}
 			ctx, cancel := commandContext(cmd, rootOptions)
 			defer cancel()
 
@@ -108,6 +115,7 @@ func newSearchCommand(group searchGroup, rootOptions *rootFlags, catalog *Catalo
 				Country:    options.Country,
 				Language:   options.Language,
 				SafeSearch: safeSearch,
+				Freshness:  freshness,
 				Offset:     options.Offset,
 			})
 			if err != nil {
@@ -119,6 +127,9 @@ func newSearchCommand(group searchGroup, rootOptions *rootFlags, catalog *Catalo
 	command.Flags().StringVar(&options.Country, "country", "", "search country code")
 	command.Flags().StringVar(&options.Language, "lang", "", "search language code")
 	command.Flags().StringVar(&options.SafeSearch, "safe", "", searchSafeSearchFlag.description())
+	if group.withFreshness {
+		command.Flags().StringVar(&options.Freshness, "freshness", "", searchFreshnessFlag.description())
+	}
 	command.Flags().IntVar(&options.Offset, "offset", 0, "search result offset")
 
 	attachCommandSpec(catalog, command, newSearchCommandSpec(group))
@@ -127,6 +138,20 @@ func newSearchCommand(group searchGroup, rootOptions *rootFlags, catalog *Catalo
 
 // newSearchCommandSpec describes one group search command in the catalog.
 func newSearchCommandSpec(group searchGroup) CommandSpec {
+	flags := []FlagSpec{
+		{Name: "country", Type: "string", Description: "search country code"},
+		{Name: "lang", Type: "string", Description: "search language code"},
+		{Name: "safe", Type: "string", Description: searchSafeSearchFlag.description()},
+	}
+	if group.withFreshness {
+		flags = append(flags, FlagSpec{
+			Name:        "freshness",
+			Type:        "string",
+			Description: searchFreshnessFlag.description(),
+		})
+	}
+	flags = append(flags, FlagSpec{Name: "offset", Type: "int", Description: "search result offset"})
+
 	return CommandSpec{
 		ID:           CommandID(group.name + ".search"),
 		Path:         []string{group.name, "search"},
@@ -141,12 +166,7 @@ func newSearchCommandSpec(group searchGroup) CommandSpec {
 		InputSchema: json.RawMessage(
 			`{"type":"object","properties":{"query":{"type":"string"}},"required":["query"]}`,
 		),
-		Flags: []FlagSpec{
-			{Name: "country", Type: "string", Description: "search country code"},
-			{Name: "lang", Type: "string", Description: "search language code"},
-			{Name: "safe", Type: "string", Description: searchSafeSearchFlag.description()},
-			{Name: "offset", Type: "int", Description: "search result offset"},
-		},
+		Flags:     flags,
 		ExitCodes: standardExitCodes(),
 	}
 }

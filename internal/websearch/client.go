@@ -38,6 +38,7 @@ type Options struct {
 	Country    string // Country filters results by country code.
 	Language   string // Language filters results by language code.
 	SafeSearch string // SafeSearch selects the provider safe-search mode.
+	Freshness  string // Freshness limits results to a provider window; empty omits the parameter.
 	Offset     int    // Offset skips results for pagination.
 }
 
@@ -169,6 +170,9 @@ func (client *Client) requestURL(endpoint searchEndpoint, options Options) strin
 	}
 	if options.SafeSearch != "" {
 		query.Set("safesearch", options.SafeSearch)
+	}
+	if options.Freshness != "" {
+		query.Set("freshness", options.Freshness)
 	}
 	if options.Offset > 0 {
 		query.Set("offset", strconv.Itoa(options.Offset))
