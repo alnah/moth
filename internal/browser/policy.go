@@ -12,7 +12,7 @@ import (
 type Mode string
 
 const (
-	// ModeReadOnly allows navigation and non-mutating inspection.
+	// ModeReadOnly allows navigation and read-only inspection; mutating actions are denied.
 	ModeReadOnly Mode = "readonly"
 	// ModeInteractive allows mutating HTTP methods, input, and downloads.
 	ModeInteractive Mode = "interactive"
@@ -87,7 +87,9 @@ type RequestPolicy struct {
 	CriticalActions map[Action]struct{}
 }
 
-// ReadOnlyRequestPolicy returns the default safe policy.
+// ReadOnlyRequestPolicy returns the default safe policy: GET, HEAD, and OPTIONS
+// requests plus open, screenshot, and PDF actions; click, input, download, and
+// WebSocket capabilities are denied.
 func ReadOnlyRequestPolicy() RequestPolicy {
 	return RequestPolicy{
 		Mode:            ModeReadOnly,
@@ -168,6 +170,9 @@ func (policy RequestPolicy) AllowWebSocket() Decision {
 }
 
 // AllowClick evaluates a click target.
+//
+// ModeReadOnly allows HTTP(S) links and local UI controls; submits, downloads,
+// and other targets are denied.
 func (policy RequestPolicy) AllowClick(target ClickTarget) Decision {
 	if policy.Mode == "" {
 		return denied("policy_mode_missing")
@@ -198,7 +203,8 @@ func (policy RequestPolicy) AllowClick(target ClickTarget) Decision {
 
 // AllowAction evaluates an action, optionally for a destination host.
 //
-//nolint:gocyclo // Explicit mode/action matrix keeps security decisions readable.
+// ModeReadOnly allows open, screenshot, and PDF, and denies click, input, and
+// download. ActionConnect is always human-only; approval may be required.
 func (policy RequestPolicy) AllowAction(action Action, host string) Decision {
 	if policy.Mode == "" {
 		return denied("policy_mode_missing")
@@ -210,16 +216,7 @@ func (policy RequestPolicy) AllowAction(action Action, host string) Decision {
 		return denied("connect_human_only")
 	}
 	if policy.Mode == ModeReadOnly {
-		switch action {
-		case ActionOpen, ActionScreenshot, ActionPDF:
-			return allowed("readonly_action_allowed")
-		case ActionClick:
-			return denied("click_readonly")
-		case ActionInput, ActionDownload:
-			return denied("readonly_action_denied")
-		default:
-			return denied("action_not_allowed")
-		}
+		return readonlyActionDecision(action)
 	}
 	if action == ActionDownload && !policy.AllowDownloads {
 		return denied("download_disabled")
@@ -245,6 +242,24 @@ func (policy RequestPolicy) AllowAction(action Action, host string) Decision {
 // Decide is an alias for AllowAction.
 func (policy RequestPolicy) Decide(action Action, host string) Decision {
 	return policy.AllowAction(action, host)
+}
+
+// readonlyActionDecision evaluates one action under ModeReadOnly.
+//
+// Denial reasons follow the <capability>_readonly convention.
+func readonlyActionDecision(action Action) Decision {
+	switch action {
+	case ActionOpen, ActionScreenshot, ActionPDF:
+		return allowed("readonly_action_allowed")
+	case ActionClick:
+		return denied("click_readonly")
+	case ActionInput:
+		return denied("input_readonly")
+	case ActionDownload:
+		return denied("download_readonly")
+	default:
+		return denied("action_not_allowed")
+	}
 }
 
 func methodSet(methods ...string) map[string]struct{} {
