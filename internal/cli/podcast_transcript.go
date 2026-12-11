@@ -3,7 +3,6 @@ package cli
 import (
 	"errors"
 	"fmt"
-	"strconv"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -11,6 +10,8 @@ import (
 	"github.com/alnah/moth/internal/podcast"
 )
 
+// addPodcastTranscriptCommand wires the podcast transcript leaf command below
+// podcastCmd. The feed ID and episode GUID are positional.
 func addPodcastTranscriptCommand(
 	podcastCmd *cobra.Command,
 	rootOptions *rootFlags,
@@ -29,11 +30,8 @@ func addPodcastTranscriptCommand(
 			if len(args) != 2 {
 				return newInvalidArgumentsError(errors.New("podcast transcript accepts feed ID and episode GUID"))
 			}
-			feedID, err := strconv.Atoi(args[0])
+			feedID, err := parsePodcastFeedID(args[0])
 			if err != nil {
-				return newInvalidArgumentsError(fmt.Errorf("invalid feed ID: %w", err))
-			}
-			if err = validatePodcastFeedID(feedID); err != nil {
 				return err
 			}
 			transcriptType, err := resolvePodcastTranscriptType(options.Type, options.Format)

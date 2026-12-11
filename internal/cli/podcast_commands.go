@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strconv"
 
 	"github.com/spf13/cobra"
 
@@ -132,31 +131,14 @@ func newPodcastEpisodesCommand(
 	return cmd
 }
 
-// podcastFeedID parses the required --feed-id flag.
+// podcastFeedID reads the required --feed-id flag and returns its validated
+// value. An unset flag or an invalid value returns an invalid_arguments error
+// before any provider request.
 func podcastFeedID(cmd *cobra.Command, raw string) (int, error) {
 	if !cmd.Flags().Changed("feed-id") {
 		return 0, newInvalidArgumentsError(errors.New("podcast episodes requires --feed-id"))
 	}
-	feedID, err := strconv.Atoi(raw)
-	if err != nil {
-		return 0, newInvalidArgumentsError(fmt.Errorf("invalid feed ID: %w", err))
-	}
-	if err = validatePodcastFeedID(feedID); err != nil {
-		return 0, err
-	}
-	return feedID, nil
-}
-
-// podcastFeedIDRule states the accepted Podcast Index feed ID bound.
-const podcastFeedIDRule = "must be greater than 0"
-
-// validatePodcastFeedID rejects non-positive feed IDs before any provider
-// request, so the user gets one actionable error instead of provider JSON.
-func validatePodcastFeedID(feedID int) error {
-	if feedID <= 0 {
-		return newInvalidArgumentsError(fmt.Errorf("feed-id %s", podcastFeedIDRule))
-	}
-	return nil
+	return parsePodcastFeedID(raw)
 }
 
 // newPodcastAudioCommand builds the podcast audio leaf command.
