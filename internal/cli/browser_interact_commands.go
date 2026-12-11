@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -30,21 +31,25 @@ func newBrowserInteractGroup(rootOptions *rootFlags, deps *Dependencies, catalog
 func newBrowserInteractClickCommand(rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) *cobra.Command {
 	var pageID string
 	var host string
+	var a11yID string
 	return newBrowserCommand(rootOptions, catalog, browserCommand{
 		id:          browserInteractClickID,
-		use:         "click <selector>",
+		use:         "click [selector]",
 		short:       "Click a browser element",
-		args:        1,
+		argsRule:    func(args []string) error { return requireClickTarget(args, a11yID) },
 		expectation: "exactly one selector",
 		approval:    true,
 		flags: func(cmd *cobra.Command) {
 			addBrowserPageIDFlag(cmd, &pageID)
 			addBrowserHostFlag(cmd, &host)
+			addBrowserA11yIDFlag(cmd, &a11yID)
 		},
 		run: func(ctx context.Context, args []string) (any, error) {
-			if err := deps.Browser.Click(ctx, browser.InteractionRequest{
-				PageID: pageID, Selector: args[0], Host: host,
-			}); err != nil {
+			request := browser.InteractionRequest{PageID: pageID, A11yID: a11yID, Host: host}
+			if len(args) > 0 {
+				request.Selector = args[0]
+			}
+			if err := deps.Browser.Click(ctx, request); err != nil {
 				return nil, err
 			}
 			return browserOperationResult(), nil
@@ -55,26 +60,70 @@ func newBrowserInteractClickCommand(rootOptions *rootFlags, deps *Dependencies, 
 func newBrowserInteractTypeCommand(rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) *cobra.Command {
 	var pageID string
 	var host string
+	var a11yID string
 	return newBrowserCommand(rootOptions, catalog, browserCommand{
 		id:          browserInteractTypeID,
-		use:         "type <selector> <text>",
+		use:         "type [selector] <text>",
 		short:       "Type text into a browser element",
-		args:        2,
+		argsRule:    func(args []string) error { return requireInputTarget(args, a11yID) },
 		expectation: "selector and text",
 		approval:    true,
 		flags: func(cmd *cobra.Command) {
 			addBrowserPageIDFlag(cmd, &pageID)
 			addBrowserHostFlag(cmd, &host)
+			addBrowserA11yIDFlag(cmd, &a11yID)
 		},
 		run: func(ctx context.Context, args []string) (any, error) {
-			if err := deps.Browser.Input(ctx, browser.InputRequest{
-				PageID: pageID, Selector: args[0], Text: args[1], Host: host,
-			}); err != nil {
+			request := browser.InputRequest{PageID: pageID, A11yID: a11yID, Host: host}
+			if len(args) > 1 {
+				request.Selector = args[0]
+				request.Text = args[1]
+			} else {
+				request.Text = args[0]
+			}
+			if err := deps.Browser.Input(ctx, request); err != nil {
 				return nil, err
 			}
 			return browserOperationResult(), nil
 		},
 	})
+}
+
+// requireClickTarget accepts exactly one selector, or no selector when
+// --a11y-id names the target.
+func requireClickTarget(args []string, a11yID string) error {
+	if strings.TrimSpace(a11yID) != "" {
+		if len(args) == 0 {
+			return nil
+		}
+		return newInvalidArgumentsError(fmt.Errorf(
+			"%s accepts no selector with --%s",
+			browserCommandLabel(browserInteractClickID),
+			browserA11yIDFlagName,
+		))
+	}
+	return requireBrowserArguments(browserInteractClickID, args, 1, "exactly one selector or --"+browserA11yIDFlagName)
+}
+
+// requireInputTarget accepts selector and text, or text alone when --a11y-id
+// names the target.
+func requireInputTarget(args []string, a11yID string) error {
+	if strings.TrimSpace(a11yID) != "" {
+		if len(args) == 1 {
+			return nil
+		}
+		return newInvalidArgumentsError(fmt.Errorf(
+			"%s accepts exactly one text with --%s",
+			browserCommandLabel(browserInteractTypeID),
+			browserA11yIDFlagName,
+		))
+	}
+	return requireBrowserArguments(
+		browserInteractTypeID,
+		args,
+		2,
+		"selector and text, or --"+browserA11yIDFlagName+" and text",
+	)
 }
 
 func newBrowserInteractWaitCommand(rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) *cobra.Command {

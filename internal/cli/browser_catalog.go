@@ -3,6 +3,7 @@ package cli
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -66,9 +67,16 @@ var browserPageSelectionFlags = []FlagSpec{
 	browserPageFlag,
 }
 
-// browserPageHostFlags lists the flags shared by commands targeting one page
-// element, which may prompt for approval.
-var browserPageHostFlags = []FlagSpec{browserPageFlag, browserHostFlag}
+// browserA11yIDFlag targets one accessibility node instead of a selector.
+var browserA11yIDFlag = FlagSpec{
+	Name:        browserA11yIDFlagName,
+	Type:        "string",
+	Description: browserA11yIDFlagUsage,
+}
+
+// browserPageElementFlags lists the flags shared by commands targeting one page
+// element or one accessibility node.
+var browserPageElementFlags = []FlagSpec{browserPageFlag, browserHostFlag, browserA11yIDFlag}
 
 var browserSpecsByID = map[CommandID]browserSpecData{
 	"browser.session.start": {
@@ -186,29 +194,29 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 	},
 	"browser.interact.click": {
 		Summary:     "Click a browser element",
-		Description: "Click one selector in the selected browser page.",
-		Usage:       "moth browser interact click <selector> [flags]",
+		Description: "Click one selector or one accessibility node in the selected browser page.",
+		Usage:       "moth browser interact click <selector> | --a11y-id <id> [flags]",
 		Examples: []string{
 			"moth browser interact click '#accept' --page 02FA",
-			"moth browser interact click '#accept' --page 02FA --yes",
+			"moth browser interact click --a11y-id 27 --page 02FA",
 		},
 		Effects:      []Effect{EffectLocalState, EffectRemoteWrite},
 		OutputSchema: "browser_operation",
-		InputSchema:  browserInputSchema("selector"),
-		Flags:        browserPageHostFlags,
+		InputSchema:  browserTargetInputSchema(),
+		Flags:        browserPageElementFlags,
 	},
 	"browser.interact.type": {
 		Summary:     "Type text into a browser element",
-		Description: "Type text into one selector in the selected browser page.",
-		Usage:       "moth browser interact type <selector> <text> [flags]",
+		Description: "Type text into one selector or one accessibility node in the selected browser page.",
+		Usage:       "moth browser interact type <selector> <text> | --a11y-id <id> <text> [flags]",
 		Examples: []string{
 			"moth browser interact type textarea 'hello world' --page 02FA",
-			"moth browser interact type textarea 'hello world' --page 02FA --yes",
+			"moth browser interact type --a11y-id 28 'hello world' --page 02FA",
 		},
 		Effects:      []Effect{EffectLocalState, EffectRemoteWrite},
 		OutputSchema: "browser_operation",
-		InputSchema:  browserInputSchema("selector", "text"),
-		Flags:        browserPageHostFlags,
+		InputSchema:  browserTargetInputSchema("text"),
+		Flags:        browserPageElementFlags,
 	},
 	"browser.interact.wait": {
 		Summary:      "Wait for a browser selector",
@@ -274,8 +282,9 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		},
 	},
 	"browser.inspect.accessibility": {
-		Summary:      "Extract the accessibility tree",
-		Description:  "Extract a bounded accessibility tree from the selected page.",
+		Summary: "Extract the accessibility tree",
+		Description: "Extract a bounded accessibility tree with role, name, value, state, and bounds " +
+			"from the selected page.",
 		Usage:        "moth browser inspect accessibility [flags]",
 		Examples:     []string{"moth browser inspect accessibility --page 02FA --max-depth 3"},
 		Effects:      []Effect{EffectReadOnly, EffectLocalState, EffectRemoteRead},
@@ -383,6 +392,39 @@ type browserInputSchemaDocument struct {
 	Type       string                          `json:"type"`
 	Properties map[string]browserInputProperty `json:"properties,omitempty"`
 	Required   []string                        `json:"required,omitempty"`
+	AnyOf      []browserInputRequirement       `json:"anyOf,omitempty"`
+}
+
+// browserInputRequirement is one anyOf branch of a browser input schema.
+type browserInputRequirement struct {
+	Required []string `json:"required"`
+}
+
+// browserTargetInputSchema builds the input schema of a command whose target is
+// a selector or an accessibility node id. fields stay required next to the
+// target, such as the typed text. The schema names the target a11y_id like the
+// supervisor wire, not the --a11y-id flag.
+func browserTargetInputSchema(fields ...string) json.RawMessage {
+	properties := map[string]browserInputProperty{
+		"selector":             {Type: "string"},
+		browserA11yIDFieldName: {Type: "string"},
+	}
+	for _, field := range fields {
+		properties[field] = browserInputProperty{Type: "string"}
+	}
+	data, err := json.Marshal(browserInputSchemaDocument{
+		Type:       "object",
+		Properties: properties,
+		Required:   slices.Clone(fields),
+		AnyOf: []browserInputRequirement{
+			{Required: []string{"selector"}},
+			{Required: []string{browserA11yIDFieldName}},
+		},
+	})
+	if err != nil {
+		panic(fmt.Sprintf("marshal browser target input schema: %v", err))
+	}
+	return data
 }
 
 // browserInputProperty describes one required string input field.

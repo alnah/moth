@@ -41,10 +41,26 @@ func newBrowserAccessibilityResult(value browser.AccessibilityTree) BrowserAcces
 			ID:     node.ID,
 			Role:   node.Role,
 			Name:   node.Name,
+			Value:  node.Value,
+			State:  newBrowserAccessibilityState(node.State),
 			Bounds: newBrowserAccessibilityBounds(node.Bounds),
 		})
 	}
 	return BrowserAccessibilityResult{Nodes: nodes}
+}
+
+// newBrowserAccessibilityState maps accessibility state to the wire protocol.
+func newBrowserAccessibilityState(value browser.AccessibilityState) BrowserAccessibilityState {
+	return BrowserAccessibilityState{
+		Disabled:  value.Disabled,
+		Checked:   value.Checked,
+		Expanded:  value.Expanded,
+		Selected:  value.Selected,
+		Focused:   value.Focused,
+		Required:  value.Required,
+		Readonly:  value.Readonly,
+		Multiline: value.Multiline,
+	}
 }
 
 // newBrowserAccessibilityBounds maps rect bounds to the wire protocol, nil stays nil.
@@ -63,10 +79,26 @@ func newAccessibilityNodes(nodes []BrowserAccessibilityNode) []browser.Accessibi
 			ID:     node.ID,
 			Role:   node.Role,
 			Name:   node.Name,
+			Value:  node.Value,
+			State:  newAccessibilityState(node.State),
 			Bounds: newAccessibilityBounds(node.Bounds),
 		})
 	}
 	return converted
+}
+
+// newAccessibilityState maps protocol accessibility state to the browser domain.
+func newAccessibilityState(value BrowserAccessibilityState) browser.AccessibilityState {
+	return browser.AccessibilityState{
+		Disabled:  value.Disabled,
+		Checked:   value.Checked,
+		Expanded:  value.Expanded,
+		Selected:  value.Selected,
+		Focused:   value.Focused,
+		Required:  value.Required,
+		Readonly:  value.Readonly,
+		Multiline: value.Multiline,
+	}
 }
 
 // newAccessibilityBounds maps protocol rect bounds to the browser domain, nil stays nil.

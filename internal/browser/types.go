@@ -296,21 +296,25 @@ type PageInfo struct {
 	SessionName string `json:"session_name,omitempty"`
 }
 
-// InteractionRequest describes a selector-only manual browser action.
+// InteractionRequest describes a manual browser click action. A11yID replaces
+// Selector when it names an accessibility node id.
 type InteractionRequest struct {
 	ProfileName string
 	SessionName string
 	PageID      string
 	Selector    string
+	A11yID      string
 	Host        string
 }
 
-// InputRequest describes a selector text input action.
+// InputRequest describes a selector text input action. A11yID replaces
+// Selector when it names an accessibility node id.
 type InputRequest struct {
 	ProfileName string
 	SessionName string
 	PageID      string
 	Selector    string
+	A11yID      string
 	Text        string
 	Host        string
 }
@@ -356,14 +360,31 @@ type AccessibilityBounds struct {
 	Height float64 `json:"height"`
 }
 
-// AccessibilityNode is a stable accessibility node with optional identity and
-// bounds. ID is the decimal backend DOM node id, or the AX node id when the
-// backend id is absent. Bounds is nil when the node has no rect bounds.
+// AccessibilityNode is a stable accessibility node with optional identity,
+// value, state, and bounds. ID is the decimal backend DOM node id, or the AX
+// node id when the backend id is absent. Bounds is nil when the node has no
+// rect bounds.
 type AccessibilityNode struct {
 	ID     string               `json:"id,omitempty"`
 	Role   string               `json:"role,omitempty"`
 	Name   string               `json:"name,omitempty"`
+	Value  string               `json:"value,omitempty"`
+	State  AccessibilityState   `json:"state,omitempty"`
 	Bounds *AccessibilityBounds `json:"bounds,omitempty"`
+}
+
+// AccessibilityState holds the boolean accessibility properties that decide
+// whether a node is actionable. A false field means the property is absent or
+// false in the accessibility tree.
+type AccessibilityState struct {
+	Disabled  bool `json:"disabled,omitempty"`
+	Checked   bool `json:"checked,omitempty"`
+	Expanded  bool `json:"expanded,omitempty"`
+	Selected  bool `json:"selected,omitempty"`
+	Focused   bool `json:"focused,omitempty"`
+	Required  bool `json:"required,omitempty"`
+	Readonly  bool `json:"readonly,omitempty"`
+	Multiline bool `json:"multiline,omitempty"`
 }
 
 // DownloadRequest describes a browser-session download capture.

@@ -134,24 +134,26 @@ func (client *Client) ClosePage(ctx context.Context, request browser.PageSelecti
 	}, nil)
 }
 
-// Click clicks a persistent page selector.
+// Click clicks a persistent page selector or accessibility node.
 func (client *Client) Click(ctx context.Context, request browser.InteractionRequest) error {
 	return client.callBrowser(ctx, MethodBrowserClick, BrowserInteractionParams{
 		ProfileName: request.ProfileName,
 		SessionName: request.SessionName,
 		PageID:      request.PageID,
 		Selector:    request.Selector,
+		A11yID:      request.A11yID,
 		Host:        request.Host,
 	}, nil)
 }
 
-// Input types text into a persistent page selector.
+// Input types text into a persistent page selector or accessibility node.
 func (client *Client) Input(ctx context.Context, request browser.InputRequest) error {
 	return client.callBrowser(ctx, MethodBrowserInput, BrowserInputParams{
 		ProfileName: request.ProfileName,
 		SessionName: request.SessionName,
 		PageID:      request.PageID,
 		Selector:    request.Selector,
+		A11yID:      request.A11yID,
 		Text:        request.Text,
 		Host:        request.Host,
 	}, nil)

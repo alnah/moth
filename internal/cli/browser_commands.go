@@ -26,6 +26,7 @@ type browserCommand struct {
 	short         string
 	args          int
 	expectation   string
+	argsRule      func([]string) error
 	profile       *string
 	validate      func(*cobra.Command) error
 	navigationURL bool
@@ -84,7 +85,7 @@ func runBrowserCommand(
 	config browserCommand,
 	args []string,
 ) error {
-	if err := requireBrowserArguments(config.id, args, config.args, config.expectation); err != nil {
+	if err := validateBrowserCommandInput(config, args); err != nil {
 		return err
 	}
 	if config.profile != nil {
@@ -146,4 +147,13 @@ func requireBrowserArguments(id CommandID, args []string, count int, expectation
 	return newInvalidArgumentsError(
 		fmt.Errorf("%s accepts %s", browserCommandLabel(id), expectation),
 	)
+}
+
+// validateBrowserCommandInput rejects unexpected positional arguments, using the
+// custom rule of commands whose target may be a flag.
+func validateBrowserCommandInput(config browserCommand, args []string) error {
+	if config.argsRule != nil {
+		return config.argsRule(args)
+	}
+	return requireBrowserArguments(config.id, args, config.args, config.expectation)
 }

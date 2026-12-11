@@ -14,6 +14,16 @@ const (
 	browserScopeGlobal = "global"
 )
 
+// Accessibility node target flag name and usage.
+const (
+	browserA11yIDFlagName  = "a11y-id"
+	browserA11yIDFlagUsage = "accessibility node id from browser inspect accessibility"
+)
+
+// browserA11yIDFieldName is the schema and wire name of the accessibility node
+// target.
+const browserA11yIDFieldName = "a11y_id"
+
 // browserSessionFlags holds the profile, session, and page selection flags.
 type browserSessionFlags struct {
 	Profile string
@@ -46,6 +56,11 @@ func addBrowserPageIDFlag(cmd *cobra.Command, pageID *string) {
 // addBrowserHostFlag registers the debugger host flag.
 func addBrowserHostFlag(cmd *cobra.Command, host *string) {
 	cmd.Flags().StringVar(host, "host", "", "browser host:port")
+}
+
+// addBrowserA11yIDFlag registers the accessibility node target flag.
+func addBrowserA11yIDFlag(cmd *cobra.Command, a11yID *string) {
+	cmd.Flags().StringVar(a11yID, browserA11yIDFlagName, "", browserA11yIDFlagUsage)
 }
 
 // parseBrowserScope validates one state scope value and returns it.

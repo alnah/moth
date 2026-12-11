@@ -107,21 +107,25 @@ type BrowserSelectionParams struct {
 	PageID      string `json:"page_id,omitempty"`
 }
 
-// BrowserInteractionParams describes a persistent selector action.
+// BrowserInteractionParams describes a persistent element action. A11yID
+// replaces Selector when it names an accessibility node id.
 type BrowserInteractionParams struct {
 	ProfileName string `json:"profile_name,omitempty"`
 	SessionName string `json:"session_name,omitempty"`
 	PageID      string `json:"page_id,omitempty"`
 	Selector    string `json:"selector"`
+	A11yID      string `json:"a11y_id,omitempty"`
 	Host        string `json:"host,omitempty"`
 }
 
-// BrowserInputParams describes a persistent text input.
+// BrowserInputParams describes a persistent text input. A11yID replaces
+// Selector when it names an accessibility node id.
 type BrowserInputParams struct {
 	ProfileName string `json:"profile_name,omitempty"`
 	SessionName string `json:"session_name,omitempty"`
 	PageID      string `json:"page_id,omitempty"`
 	Selector    string `json:"selector"`
+	A11yID      string `json:"a11y_id,omitempty"`
 	Text        string `json:"text"`
 	Host        string `json:"host,omitempty"`
 }
@@ -255,14 +259,30 @@ type BrowserAccessibilityResult struct {
 	Nodes []BrowserAccessibilityNode `json:"nodes"`
 }
 
-// BrowserAccessibilityNode is one accessibility node with optional identity and
-// bounds. ID is the decimal backend DOM node id, or the AX node id when the
-// backend id is absent. Bounds is absent when the node has no rect bounds.
+// BrowserAccessibilityNode is one accessibility node with optional identity,
+// value, state, and bounds. ID is the decimal backend DOM node id, or the AX
+// node id when the backend id is absent. Bounds is absent when the node has no
+// rect bounds.
 type BrowserAccessibilityNode struct {
 	ID     string                      `json:"id,omitempty"`
 	Role   string                      `json:"role,omitempty"`
 	Name   string                      `json:"name,omitempty"`
+	Value  string                      `json:"value,omitempty"`
+	State  BrowserAccessibilityState   `json:"state,omitempty"`
 	Bounds *BrowserAccessibilityBounds `json:"bounds,omitempty"`
+}
+
+// BrowserAccessibilityState mirrors the boolean accessibility properties of a
+// node on the wire.
+type BrowserAccessibilityState struct {
+	Disabled  bool `json:"disabled,omitempty"`
+	Checked   bool `json:"checked,omitempty"`
+	Expanded  bool `json:"expanded,omitempty"`
+	Selected  bool `json:"selected,omitempty"`
+	Focused   bool `json:"focused,omitempty"`
+	Required  bool `json:"required,omitempty"`
+	Readonly  bool `json:"readonly,omitempty"`
+	Multiline bool `json:"multiline,omitempty"`
 }
 
 // BrowserAccessibilityBounds is an accessibility node rectangle in CSS pixels.

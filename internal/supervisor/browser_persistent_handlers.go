@@ -215,8 +215,8 @@ func (server *Server) handleBrowserClick(
 	if err := decodeParams(raw, &params); err != nil {
 		return nil, err
 	}
-	if strings.TrimSpace(params.Selector) == "" {
-		return nil, fmt.Errorf("%w: selector is required", errInvalidParams)
+	if strings.TrimSpace(params.Selector) == "" && strings.TrimSpace(params.A11yID) == "" {
+		return nil, fmt.Errorf("%w: selector or a11y_id is required", errInvalidParams)
 	}
 	err := server.useBrowserProfile(metadata, params.ProfileName, true, func(service *browser.PersistentService) error {
 		return service.Click(ctx, browser.InteractionRequest{
@@ -224,6 +224,7 @@ func (server *Server) handleBrowserClick(
 			SessionName: params.SessionName,
 			PageID:      params.PageID,
 			Selector:    params.Selector,
+			A11yID:      params.A11yID,
 			Host:        params.Host,
 		})
 	})
@@ -242,8 +243,8 @@ func (server *Server) handleBrowserInput(
 	if err := decodeParams(raw, &params); err != nil {
 		return nil, err
 	}
-	if strings.TrimSpace(params.Selector) == "" {
-		return nil, fmt.Errorf("%w: selector is required", errInvalidParams)
+	if strings.TrimSpace(params.Selector) == "" && strings.TrimSpace(params.A11yID) == "" {
+		return nil, fmt.Errorf("%w: selector or a11y_id is required", errInvalidParams)
 	}
 	err := server.useBrowserProfile(metadata, params.ProfileName, true, func(service *browser.PersistentService) error {
 		return service.Input(ctx, browser.InputRequest{
@@ -251,6 +252,7 @@ func (server *Server) handleBrowserInput(
 			SessionName: params.SessionName,
 			PageID:      params.PageID,
 			Selector:    params.Selector,
+			A11yID:      params.A11yID,
 			Text:        params.Text,
 			Host:        params.Host,
 		})
