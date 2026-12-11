@@ -225,6 +225,7 @@ func TestYouTubeHelpDocumentsInputKinds(t *testing.T) {
 	}
 }
 
+//nolint:gocyclo // Table-driven contract test keeps all input kinds together.
 func TestYouTubeCatalogDocumentsInputKinds(t *testing.T) {
 	tests := []struct {
 		name           string

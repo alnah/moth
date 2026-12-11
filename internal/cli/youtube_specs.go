@@ -46,17 +46,21 @@ func newYouTubeSearchCommandSpec() CommandSpec {
 // newYouTubeMetadataCommandSpec describes youtube metadata in the catalog.
 func newYouTubeMetadataCommandSpec() CommandSpec {
 	return CommandSpec{
-		ID:           "youtube.metadata",
-		Path:         []string{"youtube", "metadata"},
-		Summary:      "Fetch YouTube video metadata",
-		Description:  "Fetch YouTube Data API metadata for one 11-character video ID.",
-		Usage:        "moth youtube metadata <video-id>",
-		Examples:     []string{"moth youtube metadata dQw4w9WgXcQ"},
+		ID:      "youtube.metadata",
+		Path:    []string{"youtube", "metadata"},
+		Summary: "Fetch YouTube video metadata",
+		Description: "Fetch YouTube Data API metadata for one video, given an 11-character video ID " +
+			"or one single-video YouTube URL.",
+		Usage: "moth youtube metadata <video-id-or-url>",
+		Examples: []string{
+			"moth youtube metadata dQw4w9WgXcQ",
+			"moth youtube metadata https://youtu.be/dQw4w9WgXcQ",
+		},
 		Effects:      []Effect{EffectRemoteRead},
 		Idempotent:   true,
 		OutputKind:   OutputJSON,
 		OutputSchema: "content_pack",
-		InputSchema:  newVideoInputSchema("YouTube video ID, " + youtubeVideoIDRule),
+		InputSchema:  newVideoInputSchema("YouTube video ID or single-video URL, http or https"),
 		ExitCodes:    standardExitCodes(),
 	}
 }

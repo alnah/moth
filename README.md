@@ -617,7 +617,7 @@ moth
     search <query>
   youtube
     audio <url> [--output-dir <dir>]
-    metadata <video-id>
+    metadata <video-id-or-url>
     search <query>
     subtitles <url> [--output-dir <dir>]
 ```
@@ -631,7 +631,7 @@ moth
 | `moth audio transcribe <file>` | Transcribe one local audio file through AssemblyAI or OpenAI. |
 | `moth pdf extract-text <file>` | Extract text from a local PDF with optional `--ocr` fallback. Download remote PDFs first. |
 | `moth youtube search <query>` | Search YouTube videos. `--cursor` paginates results. `--lang` takes an ISO 639-1 code and an unknown code fails with `invalid_arguments` before any provider call. |
-| `moth youtube metadata <video-id>` | Get YouTube video metadata for one bare video ID. The ID is 11 characters from `A-Z`, `a-z`, `0-9`, `_`, and `-`. A URL is rejected: metadata takes an ID, not a link. |
+| `moth youtube metadata <video-id-or-url>` | Get YouTube video metadata for one video. Accepts an 11-character video ID from `A-Z`, `a-z`, `0-9`, `_`, and `-`, or one single-video URL such as `https://youtu.be/<id>`, `https://www.youtube.com/watch?v=<id>`, `https://www.youtube.com/shorts/<id>`, or `https://www.youtube.com/embed/<id>`. Playlist and channel URLs are rejected. |
 | `moth youtube subtitles <url>` | Download YouTube subtitles from one video URL. A bare video ID is rejected. `--language` takes an ISO 639-1 code, optionally with a region suffix such as `pt-BR`, and an unknown code fails with `invalid_arguments` before yt-dlp runs. Files are matched on disk by video ID, requested `--language` values, and `--format` extensions, including automatic subtitles that repeat the language as `<id>.<language>.<language>.<ext>`, and `metadata.paths` lists the files kept. `--max-bytes` removes oversized files and fails with `file_too_large`, and so does a `--max-filesize` refusal from yt-dlp. Without `--output-dir`, files go to `moth/artifacts` below the user cache directory. |
 | `moth youtube audio <url>` | Extract YouTube audio from one video URL. A bare video ID is rejected. `--max-bytes` removes an oversized file and fails with `file_too_large`, and so does a `--max-filesize` refusal from yt-dlp, including a silent one that prints no path. Without `--output-dir`, the file goes to `moth/artifacts` below the user cache directory. |
 | `moth podcast search <query>` | Search Podcast Index. |

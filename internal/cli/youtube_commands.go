@@ -118,18 +118,19 @@ func newYouTubeMetadataCommand(
 	catalog *Catalog,
 ) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "metadata <video-id>",
+		Use:   "metadata <video-id-or-url>",
 		Short: "Fetch YouTube video metadata",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) != 1 {
-				return newInvalidArgumentsError(errors.New("youtube metadata accepts exactly one video ID"))
+				return newInvalidArgumentsError(errors.New("youtube metadata accepts exactly one video ID or URL"))
 			}
-			if err := validateYouTubeVideoID(args[0]); err != nil {
+			videoID, err := parseYouTubeVideoInput(args[0])
+			if err != nil {
 				return newInvalidArgumentsError(err)
 			}
 			ctx, cancel := commandContext(cmd, rootOptions)
 			defer cancel()
-			pack, err := deps.YouTube.VideoDetails(ctx, youtube.VideoDetailsOptions{IDs: []string{args[0]}})
+			pack, err := deps.YouTube.VideoDetails(ctx, youtube.VideoDetailsOptions{IDs: []string{videoID}})
 			if err != nil {
 				return fmt.Errorf("youtube metadata: %w", err)
 			}
