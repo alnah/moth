@@ -2,6 +2,7 @@ package cli
 
 import (
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -29,13 +30,11 @@ func assertYouTubeInvalidArguments(t *testing.T, stdout, stderr string, err erro
 	}
 }
 
-func TestYouTubeMetadataRejectsURLsAndMalformedVideoIDs(t *testing.T) {
+func TestYouTubeMetadataRejectsMalformedVideoIDs(t *testing.T) {
 	tests := []struct {
 		name  string
 		input string
 	}{
-		{name: "https URL", input: "https://www.youtube.com/watch?v=dQw4w9WgXcQ"},
-		{name: "http URL", input: "http://youtu.be/dQw4w9WgXcQ"},
 		{name: "short ID", input: "dQw4w9WgXc"},
 		{name: "long ID", input: "dQw4w9WgXcQQ"},
 		{name: "invalid character", input: "dQw4w9WgXc!"},
@@ -108,20 +107,22 @@ func TestYouTubeDownloadCommandsRejectNonHTTPInputs(t *testing.T) {
 }
 
 // TestYouTubeArgumentErrorsDocumentInputKinds requires the arity errors to
-// name only the input kind the command accepts, so an agent never retries a
-// metadata URL or a download command with a bare video ID.
+// name every input kind the command accepts, so an agent never retries a
+// metadata URL as a bare video ID or a download command with a bare video ID.
 func TestYouTubeArgumentErrorsDocumentInputKinds(t *testing.T) {
 	tests := []struct {
 		name      string
 		args      []string
 		wantToken string
+		wantAlso  string
 		forbidden []string
 	}{
 		{
 			name:      "metadata",
 			args:      []string{"youtube", "metadata", "one", "two"},
 			wantToken: "video id",
-			forbidden: []string{"url or id", "url or video id", "url"},
+			wantAlso:  "url",
+			forbidden: []string{},
 		},
 		{
 			name:      "subtitles",
@@ -148,6 +149,9 @@ func TestYouTubeArgumentErrorsDocumentInputKinds(t *testing.T) {
 			if !strings.Contains(message, tt.wantToken) {
 				t.Fatalf("error.message = %q, want it to name %q", message, tt.wantToken)
 			}
+			if tt.wantAlso != "" && !strings.Contains(message, tt.wantAlso) {
+				t.Fatalf("error.message = %q, want it to also name %q", message, tt.wantAlso)
+			}
 			for _, forbidden := range tt.forbidden {
 				if strings.Contains(message, forbidden) {
 					t.Fatalf("error.message = %q, want it to stop advertising %q", message, forbidden)
@@ -159,18 +163,20 @@ func TestYouTubeArgumentErrorsDocumentInputKinds(t *testing.T) {
 
 func TestYouTubeHelpDocumentsInputKinds(t *testing.T) {
 	tests := []struct {
-		name       string
-		args       []string
-		wantUsage  string
-		wantTokens []string
-		forbidden  []string
+		name           string
+		args           []string
+		wantUsage      string
+		wantTokens     []string
+		wantURLExample bool
+		forbidden      []string
 	}{
 		{
-			name:       "metadata",
-			args:       []string{"help", "youtube", "metadata"},
-			wantUsage:  "moth youtube metadata <video-id>",
-			wantTokens: []string{"video id"},
-			forbidden:  []string{"url or id", "url or video id"},
+			name:           "metadata",
+			args:           []string{"help", "youtube", "metadata"},
+			wantUsage:      "moth youtube metadata",
+			wantTokens:     []string{"video id", "url"},
+			wantURLExample: true,
+			forbidden:      []string{},
 		},
 		{
 			name:       "subtitles",
@@ -206,6 +212,10 @@ func TestYouTubeHelpDocumentsInputKinds(t *testing.T) {
 					t.Errorf("help output missing input kind %q:\n%s", want, stdout)
 				}
 			}
+			if tt.wantURLExample && !strings.Contains(normalized, "youtu.be") &&
+				!strings.Contains(normalized, "youtube.com/watch") {
+				t.Errorf("help output missing a metadata URL example:\n%s", stdout)
+			}
 			for _, forbidden := range tt.forbidden {
 				if strings.Contains(normalized, forbidden) {
 					t.Errorf("help output still advertises %q:\n%s", forbidden, stdout)
@@ -217,20 +227,24 @@ func TestYouTubeHelpDocumentsInputKinds(t *testing.T) {
 
 func TestYouTubeCatalogDocumentsInputKinds(t *testing.T) {
 	tests := []struct {
-		name      string
-		spec      CommandSpec
-		wantUsage string
-		wantDesc  string
-		wantInput string
-		forbidden []string
+		name           string
+		spec           CommandSpec
+		wantUsage      string
+		wantDesc       string
+		wantInput      string
+		wantAlso       string
+		wantURLExample bool
+		forbidden      []string
 	}{
 		{
-			name:      "metadata",
-			spec:      newYouTubeMetadataCommandSpec(),
-			wantUsage: "<video-id>",
-			wantDesc:  "video id",
-			wantInput: "video id",
-			forbidden: []string{"url or id", "url or video id"},
+			name:           "metadata",
+			spec:           newYouTubeMetadataCommandSpec(),
+			wantUsage:      "video id",
+			wantDesc:       "video id",
+			wantInput:      "video id",
+			wantAlso:       "url",
+			wantURLExample: true,
+			forbidden:      []string{},
 		},
 		{
 			name:      "subtitles",
@@ -252,8 +266,11 @@ func TestYouTubeCatalogDocumentsInputKinds(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if !strings.Contains(tt.spec.Usage, tt.wantUsage) {
+			if !strings.Contains(normalizeInputKindText(tt.spec.Usage), tt.wantUsage) {
 				t.Fatalf("usage = %q, want it to contain %q", tt.spec.Usage, tt.wantUsage)
+			}
+			if tt.wantAlso != "" && !strings.Contains(normalizeInputKindText(tt.spec.Usage), tt.wantAlso) {
+				t.Fatalf("usage = %q, want it to also contain %q", tt.spec.Usage, tt.wantAlso)
 			}
 			if !strings.Contains(normalizeInputKindText(tt.spec.Description), tt.wantDesc) {
 				t.Fatalf(
@@ -261,6 +278,18 @@ func TestYouTubeCatalogDocumentsInputKinds(t *testing.T) {
 					tt.spec.Description,
 					tt.wantDesc,
 				)
+			}
+			if tt.wantAlso != "" && !strings.Contains(normalizeInputKindText(tt.spec.Description), tt.wantAlso) {
+				t.Fatalf("description = %q, want it to also contain %q", tt.spec.Description, tt.wantAlso)
+			}
+			if tt.wantURLExample {
+				if !slices.ContainsFunc(tt.spec.Examples, func(example string) bool {
+					normalized := normalizeInputKindText(example)
+					return strings.Contains(normalized, "youtu.be") ||
+						strings.Contains(normalized, "youtube.com/watch")
+				}) {
+					t.Fatalf("examples = %#v, want a metadata URL example", tt.spec.Examples)
+				}
 			}
 			for _, forbidden := range tt.forbidden {
 				if strings.Contains(normalizeInputKindText(tt.spec.Usage), forbidden) {
@@ -292,6 +321,13 @@ func TestYouTubeCatalogDocumentsInputKinds(t *testing.T) {
 					"input_schema video description = %q, want it to contain %q",
 					video.Description,
 					tt.wantInput,
+				)
+			}
+			if tt.wantAlso != "" && !strings.Contains(normalizeInputKindText(video.Description), tt.wantAlso) {
+				t.Fatalf(
+					"input_schema video description = %q, want it to also contain %q",
+					video.Description,
+					tt.wantAlso,
 				)
 			}
 			for _, forbidden := range tt.forbidden {
