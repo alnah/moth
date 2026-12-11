@@ -1,9 +1,7 @@
 package cli
 
 import (
-	"errors"
 	"fmt"
-	"io/fs"
 	"os"
 	"path/filepath"
 )
@@ -45,18 +43,18 @@ func prepareArtifactDirectory(path string) error {
 // reports its own failures.
 func requireDirectoryAncestor(dir string) error {
 	for current := dir; ; {
-		info, err := os.Stat(current)
+		state, err := inspectDirectoryPath(current)
 		switch {
-		case err == nil && info.IsDir():
+		case err != nil:
+			return fmt.Errorf("inspect artifact destination %q: %w", dir, err)
+		case state == directoryPresent:
 			return nil
-		case err == nil:
+		case state == directoryBlocked:
 			return fmt.Errorf(
 				"artifact destination %q is unusable: %q is not a directory",
 				dir,
 				current,
 			)
-		case !errors.Is(err, fs.ErrNotExist):
-			return fmt.Errorf("inspect artifact destination %q: %w", dir, err)
 		}
 		parent := filepath.Dir(current)
 		if parent == current {

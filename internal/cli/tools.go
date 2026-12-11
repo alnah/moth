@@ -4,8 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io/fs"
-	"os"
 	"runtime"
 
 	"github.com/spf13/cobra"
@@ -59,26 +57,6 @@ func addToolsCommands(root *cobra.Command, rootOptions *rootFlags, deps *Depende
 
 	toolsCmd.AddCommand(checkCmd)
 	root.AddCommand(toolsCmd)
-}
-
-// validateToolsDir rejects a --tools-dir value that is not an existing
-// directory, so tools check fails before probing any external tool. An empty
-// value selects no tools directory and skips validation.
-func validateToolsDir(toolsDir string) error {
-	if toolsDir == "" {
-		return nil
-	}
-	info, err := os.Stat(toolsDir)
-	if err != nil {
-		if errors.Is(err, fs.ErrNotExist) {
-			return newInvalidArgumentsError(fmt.Errorf("--tools-dir %q does not exist", toolsDir))
-		}
-		return newInvalidArgumentsError(fmt.Errorf("--tools-dir %q: %w", toolsDir, err))
-	}
-	if !info.IsDir() {
-		return newInvalidArgumentsError(fmt.Errorf("--tools-dir %q is not a directory", toolsDir))
-	}
-	return nil
 }
 
 // newToolsCheckCommandSpec describes tools check in the catalog.

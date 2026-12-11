@@ -571,6 +571,10 @@ Secrets always come from environment variables.
 Some commands need local executables. Run `moth tools check` to inspect what is
 available.
 
+`moth tools check --tools-dir DIR` restricts discovery to one directory of
+user-local binaries. A missing path, or a path that is not a directory, fails
+with `invalid_arguments` before any tool is probed.
+
 | Tool | Used by |
 | --- | --- |
 | Python 3 + Trafilatura | `moth web fetch --text` through Trafilatura |
