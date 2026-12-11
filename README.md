@@ -521,7 +521,7 @@ moth
 | `moth podcast transcribe <feed-url> <episode-guid>` | Download and transcribe one podcast episode. |
 | `moth podcast transcript <feed-id> <episode-guid>` | Read one published episode transcript. |
 | `moth browser session start`, `moth browser session stop`, `moth browser session status`, `moth browser session connect` | Manage the persistent browser session. |
-| `moth browser page open` | Open a URL in the persistent session. Reuses and activates an existing page whose URL matches exactly after trimming surrounding whitespace, instead of opening a new page. A page that is the egress refusal fails with `egress_blocked` and is never registered. |
+| `moth browser page open` | Open a URL in the persistent session. Reuses and activates an existing page whose URL matches after normalization, instead of opening a new page. Normalization trims surrounding whitespace, lowercases the scheme and host, drops default ports and fragments, and ignores one trailing slash; path case and query order still distinguish pages. A page that is the egress refusal fails with `egress_blocked` and is never registered. |
 | `moth browser page list`, `moth browser page select`, `moth browser page close` | List, select, or close pages in the persistent session. |
 | `moth browser interact click`, `moth browser interact type`, `moth browser interact wait` | Interact with the selected page. |
 | `moth browser capture screenshot`, `moth browser capture pdf`, `moth browser capture download` | Write browser artifacts through `--output-file`. |
