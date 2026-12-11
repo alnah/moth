@@ -12,13 +12,14 @@ import (
 )
 
 // browserCommand describes one executable browser subcommand.
+//
 // profile, when non-nil, binds --profile and validates it before any other
 // flag check. validate rejects invalid flag values or combinations before any
 // service call; nil skips validation. scope is nil for commands without the
 // state scope flag. interaction is non-nil for destructive commands that need
-// approval. approval is non-nil for commands that may prompt for approval
-// without being destructive. navigationURL marks commands whose first argument
-// is a page navigation target.
+// explicit approval. approval is non-nil for commands that may prompt for
+// approval without being destructive. navigationURL marks commands whose first
+// argument is a page navigation target.
 type browserCommand struct {
 	id            CommandID
 	use           string

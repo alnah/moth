@@ -9,14 +9,18 @@ import (
 	"github.com/alnah/moth/internal/audit"
 )
 
-// interactionFlags holds the explicit planning and approval flags of a destructive command.
+// interactionFlags holds the planning and explicit consent flags of a
+// destructive command: --dry-run skips the mutation, and --yes satisfies the
+// pre-run approval gate.
 type interactionFlags struct {
 	DryRun bool
 	Yes    bool
 }
 
-// approvalFlags holds the optional approval flag of a command that may prompt
-// without being destructive. It never registers --dry-run.
+// approvalFlags holds the explicit consent flag of a command that may trigger
+// an approval prompt without being destructive. It never registers --dry-run,
+// and --yes marks the command context so approvers accept the action without a
+// TTY prompt.
 type approvalFlags struct {
 	Yes bool
 }
@@ -28,26 +32,26 @@ var (
 		Type:        "bool",
 		Description: "report decisions without changing state",
 	}
-	interactionYesFlag = FlagSpec{
+	approvalYesFlag = FlagSpec{
 		Name:        "yes",
 		Type:        "bool",
 		Description: "approve the action without prompting",
 	}
 )
 
-// addInteractionFlags registers the dry-run and explicit approval flags.
+// addInteractionFlags registers --dry-run and --yes on a destructive command.
 func addInteractionFlags(cmd *cobra.Command, flags *interactionFlags) {
 	addBoolFlag(cmd.Flags(), &flags.DryRun, interactionDryRunFlag)
-	addBoolFlag(cmd.Flags(), &flags.Yes, interactionYesFlag)
+	addBoolFlag(cmd.Flags(), &flags.Yes, approvalYesFlag)
 }
 
-// addApprovalFlag registers the optional explicit approval flag.
+// addApprovalFlag registers --yes on a command that may prompt for approval.
 func addApprovalFlag(cmd *cobra.Command, flags *approvalFlags) {
-	addBoolFlag(cmd.Flags(), &flags.Yes, interactionYesFlag)
+	addBoolFlag(cmd.Flags(), &flags.Yes, approvalYesFlag)
 }
 
-// requireApproval rejects a destructive mutation without --yes.
-// A dry run never changes state and needs no approval.
+// requireApproval rejects a destructive mutation without --yes and reports
+// approval_required. A dry run never changes state and needs no approval.
 func (flags interactionFlags) requireApproval(label string) error {
 	if flags.DryRun || flags.Yes {
 		return nil
@@ -62,7 +66,8 @@ func (flags interactionFlags) requireApproval(label string) error {
 }
 
 // approveContext marks ctx with explicit scripted consent when --yes is set.
-// Approvers then accept the action without prompting.
+// Approvers then accept the action without prompting. Without --yes, ctx is
+// returned unchanged.
 func (flags approvalFlags) approveContext(ctx context.Context) context.Context {
 	if !flags.Yes {
 		return ctx

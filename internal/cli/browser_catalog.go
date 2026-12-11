@@ -57,7 +57,7 @@ var browserPageOpenFlags = []FlagSpec{
 	browserScopeFlag,
 	browserProfileFlag,
 	browserSessionFlag,
-	interactionYesFlag,
+	approvalYesFlag,
 }
 
 // browserPageSelectionFlags lists the flags shared by commands on a selected page.
@@ -69,7 +69,7 @@ var browserPageSelectionFlags = []FlagSpec{
 
 // browserPageHostFlags lists the flags shared by commands targeting one page
 // element, which may prompt for approval.
-var browserPageHostFlags = []FlagSpec{browserPageFlag, browserHostFlag, interactionYesFlag}
+var browserPageHostFlags = []FlagSpec{browserPageFlag, browserHostFlag, approvalYesFlag}
 
 var browserSpecsByID = map[CommandID]browserSpecData{
 	"browser.session.start": {
@@ -103,7 +103,7 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		ApprovalRequired: true,
 		OutputSchema:     "browser_status",
 		InputSchema:      browserInputSchema(),
-		Flags:            []FlagSpec{browserScopeFlag, browserProfileFlag, interactionDryRunFlag, interactionYesFlag},
+		Flags:            []FlagSpec{browserScopeFlag, browserProfileFlag, interactionDryRunFlag, approvalYesFlag},
 	},
 	"browser.session.status": {
 		Summary:     "Show persistent browser status",
@@ -183,7 +183,7 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 			browserProfileFlag,
 			browserSessionFlag,
 			interactionDryRunFlag,
-			interactionYesFlag,
+			approvalYesFlag,
 		},
 	},
 	"browser.interact.click": {
@@ -241,7 +241,7 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Flags: []FlagSpec{
 			{Name: "full-page", Type: "bool", Description: "capture full page"},
 			artifactFlagSpec(ArtifactFile, true),
-			interactionYesFlag,
+			approvalYesFlag,
 		},
 	},
 	"browser.capture.pdf": {
@@ -256,7 +256,7 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Artifacts:    []ArtifactKind{ArtifactFile},
 		OutputSchema: "content_pack",
 		InputSchema:  browserInputSchema("url"),
-		Flags:        []FlagSpec{artifactFlagSpec(ArtifactFile, true), interactionYesFlag},
+		Flags:        []FlagSpec{artifactFlagSpec(ArtifactFile, true), approvalYesFlag},
 	},
 	"browser.capture.download": {
 		Summary:     "Capture a browser download",
@@ -274,7 +274,7 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 			browserPageFlag,
 			browserHostFlag,
 			artifactFlagSpec(ArtifactFile, true),
-			interactionYesFlag,
+			approvalYesFlag,
 		},
 	},
 	"browser.inspect.accessibility": {
@@ -335,7 +335,7 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 			browserScopeFlag,
 			browserProfileFlag,
 			interactionDryRunFlag,
-			interactionYesFlag,
+			approvalYesFlag,
 			browserStrictFlag,
 		},
 	},
@@ -358,7 +358,7 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 			browserProfileFlag,
 			{Name: "all", Type: "bool", Description: "reap all scopes and kill verified stale owned browsers"},
 			interactionDryRunFlag,
-			interactionYesFlag,
+			approvalYesFlag,
 			browserStrictFlag,
 		},
 	},

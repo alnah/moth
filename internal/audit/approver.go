@@ -10,9 +10,12 @@ import (
 	"strings"
 )
 
-// Approval errors are stable for fail-closed policy.
+// Approval errors are stable for fail-closed policy: callers may match them
+// with errors.Is.
 var (
+	// ErrApprovalDenied reports an explicit refusal or an unusable answer.
 	ErrApprovalDenied = errors.New("approval denied")
+	// ErrApprovalNotTTY reports a prompt request without a terminal.
 	ErrApprovalNotTTY = errors.New("approval requires a terminal")
 )
 
@@ -27,6 +30,7 @@ type ApprovalRequest struct {
 }
 
 // Approver decides whether an action may proceed.
+// Approve returns nil to allow the action; any error denies it.
 type Approver interface {
 	Approve(context.Context, ApprovalRequest) error
 }
@@ -46,7 +50,10 @@ type TTYApprover struct {
 	isTerminal func() bool
 }
 
-// NewTTYApprover creates a terminal approver.
+var _ Approver = (*TTYApprover)(nil)
+
+// NewTTYApprover creates a terminal approver. Nil In and Out default to
+// os.Stdin and os.Stdout. A nil IsTerminal detects a character device on In.
 func NewTTYApprover(options TTYApproverOptions) *TTYApprover {
 	in := options.In
 	if in == nil {
@@ -63,8 +70,14 @@ func NewTTYApprover(options TTYApproverOptions) *TTYApprover {
 	return &TTYApprover{in: in, out: out, isTerminal: isTerminal}
 }
 
-// Approve accepts scripted approval without prompting, then prints the action
-// context and accepts only y or yes.
+// Approve decides one approval request.
+//
+// A canceled or expired context returns its error first. Scripted consent then
+// returns nil before any terminal check, input read, or prompt write. A
+// non-terminal input returns ErrApprovalNotTTY. Otherwise Approve prints the
+// action context and returns nil only for y or yes; any other answer,
+// including EOF, returns ErrApprovalDenied. Prompt and read failures are
+// wrapped.
 func (approver *TTYApprover) Approve(ctx context.Context, request ApprovalRequest) error {
 	if err := ctx.Err(); err != nil {
 		return err

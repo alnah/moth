@@ -322,8 +322,9 @@ Agent contract:
   `browser page open`, `browser capture screenshot`, `browser capture pdf`,
   `browser capture download`, `browser interact click`, and
   `browser interact type`. `--yes` records explicit consent in the command
-  context, so scripted runs need no TTY. Without `--yes`, a non-TTY run fails
-  closed with `approval_required` instead of waiting for input.
+  context, so scripted runs need no TTY. Only pass `--yes` from a script that
+  is trusted to consent on the user's behalf. Without `--yes`, a non-TTY run
+  fails closed with `approval_required` instead of waiting for input.
 - Use `--pretty` for indented JSON and `--config PATH` for non-secret
   operational settings.
 
@@ -818,6 +819,13 @@ protects an agent that can only call the Moth CLI and has no shell or TTY. It
 does not protect against an arbitrary shell: such a process can read the daemon
 token, sign its own grants, or bypass Moth entirely. Tokens are replayable
 within their short lifetime.
+
+`--yes` records explicit consent for one invocation. On approval-capable
+browser commands it bypasses the TTY prompt by design, so a script that passes
+`--yes` must be trusted to consent on the user's behalf. The consent marker
+lives in the process context; it is not an authentication token, and any
+in-process caller can set it. Without `--yes`, approval stays fail-closed, and
+`--no-input` disables prompts entirely.
 
 Security boundaries:
 

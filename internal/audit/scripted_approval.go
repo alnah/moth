@@ -2,21 +2,24 @@ package audit
 
 import "context"
 
-// scriptedApprovalKey marks a context whose caller already gave explicit consent.
+// scriptedApprovalKey marks a context that carries explicit scripted consent.
 type scriptedApprovalKey struct{}
 
-// WithScriptedApproval marks ctx as carrying explicit scripted consent.
-// Commands set it from --yes so approvers accept the action without prompting.
+// WithScriptedApproval returns a child of ctx marked with explicit scripted
+// consent. Commands set the marker from --yes so approvers accept the action
+// without prompting. The marker records consent; it does not authenticate the
+// caller.
 func WithScriptedApproval(ctx context.Context) context.Context {
 	return context.WithValue(ctx, scriptedApprovalKey{}, true)
 }
 
 // ScriptedApproval reports whether ctx carries explicit scripted consent.
-// The marker is inherited by contexts derived from a marked context.
+// It returns false for a nil context or an unmarked one. Contexts derived from
+// a marked context inherit the marker.
 func ScriptedApproval(ctx context.Context) bool {
 	if ctx == nil {
 		return false
 	}
-	approved, _ := ctx.Value(scriptedApprovalKey{}).(bool)
-	return approved
+	approved, ok := ctx.Value(scriptedApprovalKey{}).(bool)
+	return ok && approved
 }
