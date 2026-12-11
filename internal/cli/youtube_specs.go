@@ -2,8 +2,9 @@ package cli
 
 import "encoding/json"
 
-// newVideoInputSchema builds the one-video input schema for description.
-// description must be plain JSON-safe text: it is embedded verbatim.
+// newVideoInputSchema returns the one-video input schema with description on
+// the video property. description is embedded verbatim, so it must be
+// JSON-string-safe: no double quotes, backslashes, or control characters.
 func newVideoInputSchema(description string) json.RawMessage {
 	return json.RawMessage(
 		`{"type":"object","properties":{"video":` +
@@ -56,10 +57,8 @@ func newYouTubeMetadataCommandSpec() CommandSpec {
 		Idempotent:   true,
 		OutputKind:   OutputJSON,
 		OutputSchema: "content_pack",
-		InputSchema: newVideoInputSchema(
-			"YouTube video ID, 11 characters from A-Z, a-z, 0-9, _ and -",
-		),
-		ExitCodes: standardExitCodes(),
+		InputSchema:  newVideoInputSchema("YouTube video ID, " + youtubeVideoIDRule),
+		ExitCodes:    standardExitCodes(),
 	}
 }
 
