@@ -229,6 +229,15 @@ func main() {
 	case scenario == "missing-subtitles":
 		fmt.Fprintln(os.Stderr, "There are no subtitles for the requested languages")
 		os.Exit(1)
+	case scenario == "format-unavailable":
+		fmt.Fprintln(os.Stderr, "ERROR: [youtube] dQw4w9WgXcQ: Requested format is not available. Use --list-formats for a list of available formats")
+		os.Exit(1)
+	case scenario == "video-unavailable":
+		fmt.Fprintln(os.Stderr, "ERROR: [youtube] dQw4w9WgXcQ: Video unavailable")
+		os.Exit(1)
+	case scenario == "private-video":
+		fmt.Fprintln(os.Stderr, "ERROR: [youtube] dQw4w9WgXcQ: Private video. Sign in if you've been granted access to this video")
+		os.Exit(1)
 	case hasArg(args, "-J"):
 		fmt.Print(metadataJSON)
 	case scenario == "subtitles-logs":
