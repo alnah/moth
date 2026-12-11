@@ -188,9 +188,9 @@ func providerStatusError(endpoint searchEndpoint, resp *http.Response) error {
 
 func rateLimitMetadata(header http.Header) map[string]any {
 	metadata := make(map[string]any)
-	addStringMetadata(metadata, "rate_limit_limit", header.Get("X-RateLimit-Limit"))
-	addStringMetadata(metadata, "rate_limit_remaining", header.Get("X-RateLimit-Remaining"))
-	addStringMetadata(metadata, "rate_limit_reset", header.Get("X-RateLimit-Reset"))
+	addHeaderIntMetadata(metadata, "rate_limit_limit", header.Get("X-RateLimit-Limit"))
+	addHeaderIntMetadata(metadata, "rate_limit_remaining", header.Get("X-RateLimit-Remaining"))
+	addHeaderIntMetadata(metadata, "rate_limit_reset", header.Get("X-RateLimit-Reset"))
 	if len(metadata) == 0 {
 		return nil
 	}
