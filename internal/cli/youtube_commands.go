@@ -25,12 +25,7 @@ type youtubeSearchFlags struct {
 func addYouTubeSearchFlags(cmd *cobra.Command, flags *youtubeSearchFlags) {
 	cmd.Flags().StringVar(&flags.Region, "region", "", "YouTube region code")
 	cmd.Flags().StringVar(&flags.Lang, "lang", "", "YouTube relevance language")
-	cmd.Flags().StringVar(
-		&flags.Safe,
-		"safe",
-		"",
-		"YouTube safe search: none, moderate, strict",
-	)
+	cmd.Flags().StringVar(&flags.Safe, "safe", "", youtubeSafeSearchFlag.description())
 	cmd.Flags().StringVar(&flags.Page, "page-token", "", "YouTube page token")
 	cmd.Flags().StringVar(&flags.Cursor, "cursor", "", "YouTube pagination cursor")
 }
@@ -95,7 +90,7 @@ func newYouTubeSearchCommand(
 		Use:   "search <query>",
 		Short: "Search YouTube videos",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			safeSearch, err := canonicalEnumValue("safe", flags.Safe, youtubeSafeSearchValues)
+			safeSearch, err := youtubeSafeSearchFlag.canonical(flags.Safe)
 			if err != nil {
 				return newInvalidArgumentsError(err)
 			}

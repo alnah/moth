@@ -6,34 +6,42 @@ import (
 	"strings"
 )
 
-// Enum values accepted by flags validated locally before any provider call.
-var (
-	searchSafeSearchValues     = []string{"off", "moderate", "strict"}
-	youtubeSafeSearchValues    = []string{"none", "moderate", "strict"}
-	openAIResponseFormats      = []string{"json", "text", "srt", "verbose_json", "vtt"}
-	timestampGranularityValues = []string{"word", "segment"}
-)
+// enumFlag is one flag with a closed value set. name is the flag name without
+// leading dashes and appears in rejection messages. label prefixes the help
+// text. accepted lists the canonical lowercase values in display order.
+type enumFlag struct {
+	name     string
+	label    string
+	accepted []string
+}
 
-// canonicalEnumValue returns the lowercase form of raw when accepted contains
-// it case-insensitively. Empty raw stays empty so unset optional flags remain
-// unset. name and accepted feed the invalid-arguments message.
-func canonicalEnumValue(name string, raw string, accepted []string) (string, error) {
+// description renders the help text as "label: value, value, ..." so help,
+// schema, and rejection messages read from the same value set.
+func (flag enumFlag) description() string {
+	return flag.label + ": " + strings.Join(flag.accepted, ", ")
+}
+
+// canonical returns the lowercase form of raw when accepted contains it
+// case-insensitively. Empty raw stays empty so an unset optional flag remains
+// unset instead of failing.
+func (flag enumFlag) canonical(raw string) (string, error) {
 	if raw == "" {
 		return "", nil
 	}
-	return matchEnumValue(name, raw, accepted)
+
+	return flag.match(raw)
 }
 
-// canonicalEnumValues canonicalizes every raw value in order. It rejects empty
-// elements because list flags must spell every value.
-func canonicalEnumValues(name string, raw []string, accepted []string) ([]string, error) {
+// canonicalAll canonicalizes every raw value in order. Empty elements are
+// rejected because list flags must spell every value.
+func (flag enumFlag) canonicalAll(raw []string) ([]string, error) {
 	if len(raw) == 0 {
 		return nil, nil
 	}
 
 	values := make([]string, 0, len(raw))
 	for _, value := range raw {
-		canonical, err := matchEnumValue(name, value, accepted)
+		canonical, err := flag.match(value)
 		if err != nil {
 			return nil, err
 		}
@@ -43,18 +51,43 @@ func canonicalEnumValues(name string, raw []string, accepted []string) ([]string
 	return values, nil
 }
 
-// matchEnumValue canonicalizes one value and names both the rejected input and
-// the accepted values when no match exists.
-func matchEnumValue(name string, raw string, accepted []string) (string, error) {
+// match canonicalizes one value and names both the rejected input and every
+// accepted value when no match exists.
+func (flag enumFlag) match(raw string) (string, error) {
 	canonical := strings.ToLower(raw)
-	if slices.Contains(accepted, canonical) {
+	if slices.Contains(flag.accepted, canonical) {
 		return canonical, nil
 	}
 
 	return "", fmt.Errorf(
 		"invalid --%s value %q: accepted values are %s",
-		name,
+		flag.name,
 		raw,
-		strings.Join(accepted, ", "),
+		strings.Join(flag.accepted, ", "),
 	)
 }
+
+// Closed flag value sets, validated locally before any provider call. Values
+// are case-insensitive on input and canonical lowercase on output.
+var (
+	searchSafeSearchFlag = enumFlag{
+		name:     "safe",
+		label:    "safe-search mode",
+		accepted: []string{"off", "moderate", "strict"},
+	}
+	youtubeSafeSearchFlag = enumFlag{
+		name:     "safe",
+		label:    "YouTube safe search",
+		accepted: []string{"none", "moderate", "strict"},
+	}
+	openAIResponseFormatFlag = enumFlag{
+		name:     "response-format",
+		label:    "OpenAI response format",
+		accepted: []string{"json", "text", "srt", "verbose_json", "vtt"},
+	}
+	timestampGranularityFlag = enumFlag{
+		name:     "timestamp-granularity",
+		label:    "OpenAI timestamp granularity",
+		accepted: []string{"word", "segment"},
+	}
+)

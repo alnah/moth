@@ -425,6 +425,13 @@ moth
 | `moth help [command]` | Print catalog help for a command path. |
 | `moth version` | Print the Moth version. |
 
+Flags with a closed value set (`--safe`, `--response-format`,
+`--timestamp-granularity`) accept values case-insensitively. Moth passes the
+canonical lowercase value to the provider and rejects an unknown value with
+exit code 2 before any provider call. `--safe` takes `off`, `moderate`, or
+`strict` for `web`, `images`, and `videos`, and `none`, `moderate`, or `strict`
+for `youtube`.
+
 Run help for details:
 
 ```sh

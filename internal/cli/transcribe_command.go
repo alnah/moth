@@ -24,6 +24,10 @@ type transcribeOptions struct {
 	TimestampGranularities []string
 }
 
+// transcribeModelFlagDescription documents the open model flag and the one
+// rejected case, so help and schema stay in sync.
+const transcribeModelFlagDescription = "transcription model (must be non-empty when set)"
+
 func addAudioCommands(root *cobra.Command, rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) {
 	audioCmd := newCommandGroup("audio", "Transcribe audio")
 	options := &transcribeOptions{}
@@ -62,29 +66,35 @@ func newTranscribeCommandSpec() CommandSpec {
 		InputSchema: json.RawMessage(
 			`{"type":"object","properties":{"file":{"type":"string"}},"required":["file"]}`,
 		),
-		Flags: []FlagSpec{
-			{
-				Name:        "provider",
-				Type:        "string",
-				Description: `transcription provider (default "assemblyai")`,
-			},
-			{Name: "language", Type: "string", Description: "transcription language"},
-			{Name: "model", Type: "string", Description: "transcription model (must be non-empty when set)"},
-			{Name: "diarization", Type: "bool", Description: "label speakers in the transcript"},
-			{Name: "speaker-name", Type: "stringArray", Description: "known speaker name"},
-			{Name: "capabilities", Type: "bool", Description: "print provider capabilities"},
-			{
-				Name:        "response-format",
-				Type:        "string",
-				Description: "OpenAI response format: json, text, srt, verbose_json, vtt",
-			},
-			{
-				Name:        "timestamp-granularity",
-				Type:        "stringArray",
-				Description: "OpenAI timestamp granularity: word, segment",
-			},
-		},
+		Flags:     transcribeFlagSpecs(),
 		ExitCodes: standardExitCodes(),
+	}
+}
+
+// transcribeFlagSpecs lists the provider and feature flags shared by audio and
+// podcast transcribe. Each call returns a fresh slice.
+func transcribeFlagSpecs() []FlagSpec {
+	return []FlagSpec{
+		{
+			Name:        "provider",
+			Type:        "string",
+			Description: `transcription provider (default "assemblyai")`,
+		},
+		{Name: "language", Type: "string", Description: "transcription language"},
+		{Name: "model", Type: "string", Description: transcribeModelFlagDescription},
+		{Name: "diarization", Type: "bool", Description: "label speakers in the transcript"},
+		{Name: "speaker-name", Type: "stringArray", Description: "known speaker name"},
+		{Name: "capabilities", Type: "bool", Description: "print provider capabilities"},
+		{
+			Name:        "response-format",
+			Type:        "string",
+			Description: openAIResponseFormatFlag.description(),
+		},
+		{
+			Name:        "timestamp-granularity",
+			Type:        "stringArray",
+			Description: timestampGranularityFlag.description(),
+		},
 	}
 }
 
@@ -93,7 +103,7 @@ func newTranscribeCommandSpec() CommandSpec {
 func addTranscribeFlags(flags *pflag.FlagSet, options *transcribeOptions) {
 	flags.StringVar(&options.Provider, "provider", string(transcription.ProviderAssemblyAI), "transcription provider")
 	flags.StringVar(&options.Language, "language", "", "transcription language")
-	flags.StringVar(&options.Model, "model", "", "transcription model (must be non-empty when set)")
+	flags.StringVar(&options.Model, "model", "", transcribeModelFlagDescription)
 	flags.BoolVar(&options.Diarization, "diarization", false, "label speakers in the transcript")
 	flags.StringArrayVar(&options.SpeakerNames, "speaker-name", nil, "known speaker name")
 	flags.BoolVar(&options.Capabilities, "capabilities", false, "print provider capabilities")
@@ -101,13 +111,13 @@ func addTranscribeFlags(flags *pflag.FlagSet, options *transcribeOptions) {
 		&options.ResponseFormat,
 		"response-format",
 		"",
-		"OpenAI response format: json, text, srt, verbose_json, vtt",
+		openAIResponseFormatFlag.description(),
 	)
 	flags.StringArrayVar(
 		&options.TimestampGranularities,
 		"timestamp-granularity",
 		nil,
-		"OpenAI timestamp granularity: word, segment",
+		timestampGranularityFlag.description(),
 	)
 }
 
@@ -203,21 +213,13 @@ func validateTranscribeOptions(
 		return errors.New("--model requires a non-empty value")
 	}
 
-	responseFormat, err := canonicalEnumValue(
-		"response-format",
-		options.ResponseFormat,
-		openAIResponseFormats,
-	)
+	responseFormat, err := openAIResponseFormatFlag.canonical(options.ResponseFormat)
 	if err != nil {
 		return err
 	}
 	options.ResponseFormat = responseFormat
 
-	granularities, err := canonicalEnumValues(
-		"timestamp-granularity",
-		options.TimestampGranularities,
-		timestampGranularityValues,
-	)
+	granularities, err := timestampGranularityFlag.canonicalAll(options.TimestampGranularities)
 	if err != nil {
 		return err
 	}

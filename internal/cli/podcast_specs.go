@@ -114,28 +114,7 @@ func newPodcastTranscribeCommandSpec() CommandSpec {
 				`"episode_guid":{"type":"string"}},` +
 				`"required":["feed_url","episode_guid"]}`,
 		),
-		Flags: []FlagSpec{
-			{
-				Name:        "provider",
-				Type:        "string",
-				Description: `transcription provider (default "assemblyai")`,
-			},
-			{Name: "language", Type: "string", Description: "transcription language"},
-			{Name: "model", Type: "string", Description: "transcription model (must be non-empty when set)"},
-			{Name: "diarization", Type: "bool", Description: "label speakers in the transcript"},
-			{Name: "speaker-name", Type: "stringArray", Description: "known speaker name"},
-			{Name: "capabilities", Type: "bool", Description: "print provider capabilities"},
-			{
-				Name:        "response-format",
-				Type:        "string",
-				Description: "OpenAI response format: json, text, srt, verbose_json, vtt",
-			},
-			{
-				Name:        "timestamp-granularity",
-				Type:        "stringArray",
-				Description: "OpenAI timestamp granularity: word, segment",
-			},
-		},
+		Flags:     transcribeFlagSpecs(),
 		ExitCodes: standardExitCodes(),
 	}
 }

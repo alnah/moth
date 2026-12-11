@@ -95,7 +95,7 @@ func newSearchCommand(group searchGroup, rootOptions *rootFlags, catalog *Catalo
 			if len(args) != 1 {
 				return newInvalidArgumentsError(fmt.Errorf("%s search accepts exactly one query", group.name))
 			}
-			safeSearch, err := canonicalEnumValue("safe", options.SafeSearch, searchSafeSearchValues)
+			safeSearch, err := searchSafeSearchFlag.canonical(options.SafeSearch)
 			if err != nil {
 				return newInvalidArgumentsError(err)
 			}
@@ -118,12 +118,7 @@ func newSearchCommand(group searchGroup, rootOptions *rootFlags, catalog *Catalo
 	}
 	command.Flags().StringVar(&options.Country, "country", "", "search country code")
 	command.Flags().StringVar(&options.Language, "lang", "", "search language code")
-	command.Flags().StringVar(
-		&options.SafeSearch,
-		"safe",
-		"",
-		"safe-search mode: off, moderate, strict",
-	)
+	command.Flags().StringVar(&options.SafeSearch, "safe", "", searchSafeSearchFlag.description())
 	command.Flags().IntVar(&options.Offset, "offset", 0, "search result offset")
 
 	attachCommandSpec(catalog, command, newSearchCommandSpec(group))
@@ -149,7 +144,7 @@ func newSearchCommandSpec(group searchGroup) CommandSpec {
 		Flags: []FlagSpec{
 			{Name: "country", Type: "string", Description: "search country code"},
 			{Name: "lang", Type: "string", Description: "search language code"},
-			{Name: "safe", Type: "string", Description: "safe-search mode: off, moderate, strict"},
+			{Name: "safe", Type: "string", Description: searchSafeSearchFlag.description()},
 			{Name: "offset", Type: "int", Description: "search result offset"},
 		},
 		ExitCodes: standardExitCodes(),
