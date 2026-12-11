@@ -42,7 +42,7 @@ func newDaemonStopCommandSpec() CommandSpec {
 		OutputKind:       OutputJSON,
 		OutputSchema:     "daemon_status",
 		InputSchema:      json.RawMessage(`{"type":"object"}`),
-		Flags:            []FlagSpec{interactionDryRunFlag, approvalYesFlag},
+		Flags:            []FlagSpec{interactionDryRunFlag},
 		ExitCodes:        standardExitCodes(),
 	}
 }

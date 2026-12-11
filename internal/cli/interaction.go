@@ -9,20 +9,10 @@ import (
 	"github.com/alnah/moth/internal/audit"
 )
 
-// interactionFlags holds the planning and explicit consent flags of a
-// destructive command: --dry-run skips the mutation, and --yes satisfies the
-// pre-run approval gate.
+// interactionFlags holds the planning flag of a destructive command: --dry-run
+// skips the mutation. Explicit consent comes from the global --yes flag.
 type interactionFlags struct {
 	DryRun bool
-	Yes    bool
-}
-
-// approvalFlags holds the explicit consent flag of a command that may trigger
-// an approval prompt without being destructive. It never registers --dry-run,
-// and --yes marks the command context so approvers accept the action without a
-// TTY prompt.
-type approvalFlags struct {
-	Yes bool
 }
 
 // Interaction flag specs document the same contract the commands register.
@@ -39,21 +29,15 @@ var (
 	}
 )
 
-// addInteractionFlags registers --dry-run and --yes on a destructive command.
+// addInteractionFlags registers --dry-run on a destructive command.
 func addInteractionFlags(cmd *cobra.Command, flags *interactionFlags) {
 	addBoolFlag(cmd.Flags(), &flags.DryRun, interactionDryRunFlag)
-	addBoolFlag(cmd.Flags(), &flags.Yes, approvalYesFlag)
 }
 
-// addApprovalFlag registers --yes on a command that may prompt for approval.
-func addApprovalFlag(cmd *cobra.Command, flags *approvalFlags) {
-	addBoolFlag(cmd.Flags(), &flags.Yes, approvalYesFlag)
-}
-
-// requireApproval rejects a destructive mutation without --yes and reports
-// approval_required. A dry run never changes state and needs no approval.
-func (flags interactionFlags) requireApproval(label string) error {
-	if flags.DryRun || flags.Yes {
+// requireApproval rejects a destructive mutation without the global --yes and
+// reports approval_required. A dry run never changes state and needs no approval.
+func (flags terminalFlags) requireApproval(dryRun bool, label string) error {
+	if dryRun || flags.Yes {
 		return nil
 	}
 	message := label + " requires --yes"
@@ -65,10 +49,10 @@ func (flags interactionFlags) requireApproval(label string) error {
 	)
 }
 
-// approveContext marks ctx with explicit scripted consent when --yes is set.
-// Approvers then accept the action without prompting. Without --yes, ctx is
-// returned unchanged.
-func (flags approvalFlags) approveContext(ctx context.Context) context.Context {
+// approveContext marks ctx with explicit scripted consent when the global --yes
+// is set. Approvers then accept the action without prompting. Without --yes, ctx
+// is returned unchanged.
+func (flags terminalFlags) approveContext(ctx context.Context) context.Context {
 	if !flags.Yes {
 		return ctx
 	}

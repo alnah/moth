@@ -29,7 +29,6 @@ func newBrowserPageGroup(rootOptions *rootFlags, deps *Dependencies, catalog *Ca
 
 func newBrowserPageOpenCommand(rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) *cobra.Command {
 	flags := browserSessionFlags{}
-	approval := approvalFlags{}
 	scope := browserScopeAuto
 	return newBrowserCommand(rootOptions, catalog, browserCommand{
 		id:            browserPageOpenID,
@@ -40,7 +39,7 @@ func newBrowserPageOpenCommand(rootOptions *rootFlags, deps *Dependencies, catal
 		navigationURL: true,
 		profile:       &flags.Profile,
 		scope:         func() string { return scope },
-		approval:      &approval,
+		approval:      true,
 		flags: func(cmd *cobra.Command) {
 			addBrowserScopeFlag(cmd, &scope)
 			addBrowserSessionFlags(cmd, &flags)

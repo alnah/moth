@@ -17,9 +17,9 @@ import (
 // flag check. validate rejects invalid flag values or combinations before any
 // service call; nil skips validation. scope is nil for commands without the
 // state scope flag. interaction is non-nil for destructive commands that need
-// explicit approval. approval is non-nil for commands that may prompt for
-// approval without being destructive. navigationURL marks commands whose first
-// argument is a page navigation target.
+// explicit approval. approval reports whether the command may prompt for
+// approval without being destructive; both read the global --yes flag.
+// navigationURL marks commands whose first argument is a page navigation target.
 type browserCommand struct {
 	id            CommandID
 	use           string
@@ -31,7 +31,7 @@ type browserCommand struct {
 	navigationURL bool
 	scope         func() string
 	interaction   *interactionFlags
-	approval      *approvalFlags
+	approval      bool
 	flags         func(*cobra.Command)
 	run           func(context.Context, []string) (any, error)
 }
@@ -68,9 +68,6 @@ func newBrowserCommand(
 	}
 	if config.flags != nil {
 		config.flags(cmd)
-	}
-	if config.approval != nil {
-		addApprovalFlag(cmd, config.approval)
 	}
 	if config.interaction != nil {
 		addInteractionFlags(cmd, config.interaction)
@@ -114,11 +111,11 @@ func runBrowserCommand(
 	ctx, cancel := commandContext(cmd, options)
 	defer cancel()
 
-	if config.approval != nil {
-		ctx = config.approval.approveContext(ctx)
+	if config.approval {
+		ctx = options.Terminal.approveContext(ctx)
 	}
 	if config.interaction != nil {
-		if err := config.interaction.requireApproval(browserCommandLabel(config.id)); err != nil {
+		if err := options.Terminal.requireApproval(config.interaction.DryRun, browserCommandLabel(config.id)); err != nil {
 			return err
 		}
 	}

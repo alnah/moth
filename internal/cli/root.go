@@ -30,9 +30,11 @@ type rootFlags struct {
 	Verbose       bool
 }
 
-// terminalFlags holds global terminal interaction flags.
+// terminalFlags holds global interaction flags: --no-input disables prompts,
+// and --yes approves destructive or approval-gated actions.
 type terminalFlags struct {
 	NoInput bool
+	Yes     bool
 }
 
 // errorDocument is the JSON failure document written to standard error.
@@ -152,6 +154,7 @@ func NewRootCommand(deps Dependencies) *cobra.Command {
 		&options.Output.OutputDir, artifactFlagName(ArtifactDirectory), "", artifactFlagDescription(ArtifactDirectory),
 	)
 	flags.BoolVar(&options.Terminal.NoInput, "no-input", false, "disable interactive approval prompts")
+	addBoolFlag(flags, &options.Terminal.Yes, approvalYesFlag)
 	flags.StringVar(&options.ConfigPath, "config", "", "config path")
 	flags.BoolVar(&options.Verbose, "verbose", false, "enable verbose logs")
 	flags.IntVar(&limitOptions.Retries, "retries", limitOptions.Retries, retriesFlagUsage)
