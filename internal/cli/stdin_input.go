@@ -6,6 +6,7 @@ import (
 	"io"
 	"math"
 	"os"
+	"path/filepath"
 	"slices"
 
 	"github.com/spf13/cobra"
@@ -20,11 +21,30 @@ const stdinArgument = "-"
 // leftover recognisable.
 const stdinBufferPattern = "moth-stdin-*"
 
+// errLocalInputUnavailable marks a local input that exists but is not a
+// regular file, so commands reject it before any pipeline work.
+var errLocalInputUnavailable = errors.New("local input unavailable")
+
 // localInput is one resolved local file path plus the cleanup that removes the
 // buffer created for stdin. Cleanup is a no-op for a caller-supplied path.
 type localInput struct {
 	Path    string
 	cleanup func() error
+}
+
+// validate reports whether the input is a readable regular file. A missing or
+// unreadable path returns the wrapped filesystem cause, and any other
+// non-regular path returns errLocalInputUnavailable.
+func (input localInput) validate() error {
+	info, err := os.Stat(input.Path)
+	if err != nil {
+		return fmt.Errorf("local input %q: %w", input.Path, err)
+	}
+	if !info.Mode().IsRegular() {
+		return fmt.Errorf("local input %q: %w", input.Path, errLocalInputUnavailable)
+	}
+
+	return nil
 }
 
 // Cleanup removes the stdin buffer. It is a no-op on a caller-supplied path.
@@ -37,14 +57,22 @@ func (input localInput) Cleanup() error {
 
 // resolveLocalInput maps one local input argument onto a readable file path.
 //
-// A regular path is returned unchanged. The "-" placeholder copies standard
-// input into one owner-only temporary file bounded by maxBytes, so services keep
-// reading regular files. Empty stdin is an invalid argument naming stdin; a
-// payload over maxBytes is a file_too_large error. Callers must always run
-// Cleanup, on success and on failure.
+// An absolute path is validated as a readable regular file before any pipeline
+// work; a relative path stays with the service adapter, which resolves it
+// against the working directory. The "-" placeholder copies standard input into
+// one owner-only temporary file bounded by maxBytes, so services keep reading
+// regular files. Empty stdin is an invalid argument naming stdin; a payload over
+// maxBytes is a file_too_large error. Callers must always run Cleanup, on
+// success and on failure.
 func resolveLocalInput(cmd *cobra.Command, path string, maxBytes int64) (localInput, error) {
 	if path != stdinArgument {
-		return localInput{Path: path}, nil
+		input := localInput{Path: path}
+		if filepath.IsAbs(path) {
+			if err := input.validate(); err != nil {
+				return localInput{}, err
+			}
+		}
+		return input, nil
 	}
 	return bufferStdin(cmd.InOrStdin(), maxBytes)
 }

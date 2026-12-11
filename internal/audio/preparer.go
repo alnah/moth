@@ -3,6 +3,7 @@ package audio
 import (
 	"context"
 	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
 	"time"
@@ -85,9 +86,18 @@ func defaultToolPath(name tools.ToolName) string {
 }
 
 // Prepare returns the source when already mono, or a temporary mono copy
-// generated with ffmpeg. The source file is never modified. The returned
-// cleanup removes only generated audio.
+// generated with ffmpeg. The source file is never modified. A missing or
+// non-regular source fails before ffprobe runs. The returned cleanup removes
+// only generated audio.
 func (preparer *Preparer) Prepare(ctx context.Context, sourcePath string) (Prepared, error) {
+	info, err := os.Stat(sourcePath)
+	if err != nil {
+		return Prepared{}, fmt.Errorf("audio prepare %q: %w", sourcePath, err)
+	}
+	if !info.Mode().IsRegular() {
+		return Prepared{}, fmt.Errorf("audio prepare %q: %w", sourcePath, fs.ErrInvalid)
+	}
+
 	probe, err := preparer.Probe(ctx, sourcePath)
 	if err != nil {
 		return Prepared{}, err

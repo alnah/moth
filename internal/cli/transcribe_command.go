@@ -49,11 +49,12 @@ func addAudioCommands(root *cobra.Command, rootOptions *rootFlags, deps *Depende
 // newTranscribeCommandSpec describes audio transcribe in the catalog.
 func newTranscribeCommandSpec() CommandSpec {
 	return CommandSpec{
-		ID:          "audio.transcribe",
-		Path:        []string{"audio", "transcribe"},
-		Summary:     "Transcribe one audio file",
-		Description: "Prepare one local audio file and transcribe it through one provider.",
-		Usage:       "moth audio transcribe <file> [flags]",
+		ID:      "audio.transcribe",
+		Path:    []string{"audio", "transcribe"},
+		Summary: "Transcribe one audio file",
+		Description: "Prepare one local audio file and transcribe it through one provider. " +
+			"A missing or unreadable local input fails with exit code 3 before any audio or provider work.",
+		Usage: "moth audio transcribe <file> [flags]",
 		Examples: []string{
 			"moth audio transcribe talk.mp3 --provider assemblyai --diarization",
 			"moth audio transcribe talk.mp3 --provider openai",

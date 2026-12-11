@@ -344,9 +344,10 @@ Agent contract:
   `items`. `youtube search` keeps `metadata.total_results`, a provider estimate
   of all matching videos, and sets `metadata.has_more` to true when
   `metadata.next_page_token` is present.
-- `moth pdf extract-text` stats the input before any external tool runs: a
-  missing or unreadable local path fails with exit code 3, and no tool runs.
-  It reports extraction metadata. `metadata.source` echoes
+- `moth pdf extract-text` and `moth audio transcribe` stat their local input
+  before any external tool or provider runs: a missing, unreadable, or
+  non-regular local path fails with exit code 3, and no tool or provider runs.
+  `moth pdf extract-text` reports extraction metadata. `metadata.source` echoes
   the local path as given, `metadata.ocr_used` is true only when the OCR pass
   produced the returned text, and `metadata.pages` counts pdftotext pages from
   form feed separators, omitted when the text is blank. Blank text also adds

@@ -105,12 +105,20 @@ func isPolicyRefusal(err error) bool {
 		errors.Is(err, audit.ErrApprovalDenied)
 }
 
-// isLocalFailure reports whether err stems from local state: filesystem access,
-// browser or daemon state, or an unavailable local tool. Filesystem causes match
-// through wrapping, so a wrapped os error stays local even with added context.
-func isLocalFailure(err error) bool {
+// isLocalInputFailure reports whether err stems from a local input path that is
+// missing, unreadable, or not a regular file. Causes match through wrapping, so
+// a wrapped os error stays local even with added context.
+func isLocalInputFailure(err error) bool {
 	return errors.Is(err, fs.ErrNotExist) ||
 		errors.Is(err, fs.ErrPermission) ||
+		errors.Is(err, fs.ErrInvalid) ||
+		errors.Is(err, errLocalInputUnavailable)
+}
+
+// isLocalFailure reports whether err stems from local state: filesystem access,
+// browser or daemon state, or an unavailable local tool.
+func isLocalFailure(err error) bool {
+	return isLocalInputFailure(err) ||
 		errors.Is(err, errArtifactDestinationUnavailable) ||
 		errors.Is(err, browser.ErrBrowserStateUnavailable) ||
 		errors.Is(err, browser.ErrBrowserStateCorrupt) ||
