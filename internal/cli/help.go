@@ -37,16 +37,10 @@ func installCommandHelpFuncs(command *cobra.Command, catalog *Catalog) {
 	}
 }
 
-// jsonFlagSpec documents the --json flag that switches help to the CLI schema document.
-var jsonFlagSpec = FlagSpec{
-	Name:        "json",
-	Type:        "bool",
-	Description: "print the CLI schema document instead of text help",
-}
-
-// newHelpCommand builds the help command that resolves a command path below root.
-// With --json it prints the same cli_schema document as schema, for the same selection.
-// It never loads configuration or dependencies.
+// newHelpCommand builds the help command that resolves a command path below
+// root and prints its catalog help. With --json it prints the cli_schema
+// document for the same selection as schema, indented with --pretty. It never
+// loads configuration or dependencies.
 func newHelpCommand(root *cobra.Command, catalog *Catalog) *cobra.Command {
 	var jsonOutput bool
 	var pretty bool
@@ -57,7 +51,7 @@ func newHelpCommand(root *cobra.Command, catalog *Catalog) *cobra.Command {
 		Args:  cobra.ArbitraryArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if jsonOutput {
-				return writeSchemaSelection(cmd, catalog, args, pretty, "write help")
+				return writeSchemaSelection(cmd, catalog, args, pretty)
 			}
 			target, remaining, err := root.Find(args)
 			if err != nil || len(remaining) > 0 {
@@ -66,14 +60,15 @@ func newHelpCommand(root *cobra.Command, catalog *Catalog) *cobra.Command {
 			return target.Help()
 		},
 	}
-	command.Flags().BoolVar(&jsonOutput, jsonFlagSpec.Name, false, jsonFlagSpec.Description)
-	command.Flags().BoolVar(&pretty, prettyFlagSpec.Name, false, prettyFlagSpec.Description)
+	addBoolFlag(command.Flags(), &jsonOutput, jsonFlagSpec)
+	addBoolFlag(command.Flags(), &pretty, prettyFlagSpec)
 	attachCommandSpec(catalog, command, newHelpCommandSpec())
 	markWithoutDependencies(command)
 	return command
 }
 
-// newHelpCommandSpec describes help in the catalog.
+// newHelpCommandSpec describes the help command in the catalog. The spec keeps
+// the text help output schema; --json emits the cli_schema document instead.
 func newHelpCommandSpec() CommandSpec {
 	return CommandSpec{
 		ID:          "help",

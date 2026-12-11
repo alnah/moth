@@ -247,11 +247,12 @@ Agent contract:
   write: `file` for `--output-file`, `directory` for `--output-dir`, and empty
   when the command writes none. `moth schema web.fetch --pretty` prints one
   command entry.
-- `moth help [command]` prints human-readable catalog help.
-  `moth help browser page open` shows one command. `moth help --json [command]`
-  prints the same `cli_schema` document as `moth schema`, with the same
-  selection rules, and `--pretty` indents it. Without `--json`, help stays text.
-  `moth help --json` needs no configuration and no runtime dependency.
+- `moth help [command]` prints human-readable catalog help, such as
+  `moth help browser page open` for one command; without `--json`, help stays
+  text. `moth help --json [command]` is equivalent to `moth schema [command]`:
+  it prints the same `cli_schema` document for the same selection, and
+  `--pretty` indents it. `--json` needs no configuration and no runtime
+  dependency.
 - `--limit N` bounds provider-backed result lists to 1-20 inclusive and
   defaults to 10. Values outside the range fail with an invalid arguments error
   before any provider call. Use `--offset` for pagination where the command
@@ -431,7 +432,7 @@ moth
 | `moth browser maintenance prune`, `moth browser maintenance reap` | Remove dead browser state and stale owned browsers. |
 | `moth tools check` | Report external tool availability. |
 | `moth schema [command-path]` | Print the machine-readable command schema, or one command ID or group path. |
-| `moth help [command]` | Print catalog help for a command path, or the `cli_schema` document with `--json`. |
+| `moth help [command]` | Print catalog help for a command path; `--json` prints the `cli_schema` document. |
 | `moth version`, `moth --version` | Print the Moth version. |
 
 Flags with a closed value set (`--safe`, `--response-format`,

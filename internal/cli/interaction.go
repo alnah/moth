@@ -28,8 +28,8 @@ var (
 
 // addInteractionFlags registers the dry-run and explicit approval flags.
 func addInteractionFlags(cmd *cobra.Command, flags *interactionFlags) {
-	cmd.Flags().BoolVar(&flags.DryRun, interactionDryRunFlag.Name, false, interactionDryRunFlag.Description)
-	cmd.Flags().BoolVar(&flags.Yes, interactionYesFlag.Name, false, interactionYesFlag.Description)
+	addBoolFlag(cmd.Flags(), &flags.DryRun, interactionDryRunFlag)
+	addBoolFlag(cmd.Flags(), &flags.Yes, interactionYesFlag)
 }
 
 // requireApproval rejects a destructive mutation without --yes.

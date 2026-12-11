@@ -53,7 +53,8 @@ type schemaExitCode struct {
 }
 
 // newSchemaCommand builds the schema command, optionally filtered by an exact
-// command ID or a command path prefix. It never loads configuration or dependencies.
+// command ID or a command path prefix. The root wiring registers its catalog
+// spec. It never loads configuration or dependencies.
 func newSchemaCommand(catalog *Catalog) *cobra.Command {
 	var pretty bool
 	command := &cobra.Command{
@@ -62,15 +63,15 @@ func newSchemaCommand(catalog *Catalog) *cobra.Command {
 		Long:  "Print the machine-readable CLI schema, optionally for one exact command ID or one command path prefix.",
 		Args:  cobra.ArbitraryArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return writeSchemaSelection(cmd, catalog, args, pretty, "write schema")
+			return writeSchemaSelection(cmd, catalog, args, pretty)
 		},
 	}
-	command.Flags().BoolVar(&pretty, prettyFlagSpec.Name, false, prettyFlagSpec.Description)
+	addBoolFlag(command.Flags(), &pretty, prettyFlagSpec)
 	markWithoutDependencies(command)
 	return command
 }
 
-// newCLISchemaCommandSpec describes schema in the catalog.
+// newCLISchemaCommandSpec describes the schema command in the catalog.
 func newCLISchemaCommandSpec() CommandSpec {
 	return CommandSpec{
 		ID:          "schema",
@@ -94,18 +95,19 @@ func newCLISchemaCommandSpec() CommandSpec {
 	}
 }
 
-// writeSchemaSelection writes the cli_schema document for selectors to the command output,
-// indented when pretty is set. Schema and help --json share it so both publish the same
-// document and the same selection. It never loads configuration or dependencies.
+// writeSchemaSelection writes the cli_schema document for selectors to the
+// command output, indented when pretty is set. The command name prefixes write
+// failures. Schema and help --json share it so both publish the same document
+// and the same selection. It never loads configuration or dependencies.
 func writeSchemaSelection(
-	cmd *cobra.Command, catalog *Catalog, selectors []string, pretty bool, writeContext string,
+	cmd *cobra.Command, catalog *Catalog, selectors []string, pretty bool,
 ) error {
 	document, err := newSchemaDocument(catalog, cmd.Root().PersistentFlags(), selectors)
 	if err != nil {
 		return err
 	}
 	if err := writeJSON(cmd.OutOrStdout(), pretty, document); err != nil {
-		return fmt.Errorf("%s: %w", writeContext, err)
+		return fmt.Errorf("write %s: %w", cmd.Name(), err)
 	}
 	return nil
 }

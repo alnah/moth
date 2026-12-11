@@ -29,14 +29,6 @@ type rootFlags struct {
 	Verbose       bool
 }
 
-// prettyFlagSpec documents the --pretty flag shared by the root command and
-// the schema command, whose local flag shadows the global one.
-var prettyFlagSpec = FlagSpec{
-	Name:        "pretty",
-	Type:        "bool",
-	Description: "pretty-print JSON output",
-}
-
 // terminalFlags holds global terminal interaction flags.
 type terminalFlags struct {
 	NoInput bool
@@ -149,7 +141,7 @@ func NewRootCommand(deps Dependencies) *cobra.Command {
 
 	flags := cmd.PersistentFlags()
 	limitOptions := &options.Runtime.Limits
-	flags.BoolVar(&options.Output.Pretty, prettyFlagSpec.Name, false, prettyFlagSpec.Description)
+	addBoolFlag(flags, &options.Output.Pretty, prettyFlagSpec)
 	flags.DurationVar(&limitOptions.Timeout, "timeout", limitOptions.Timeout, "command timeout")
 	flags.IntVar(&limitOptions.Limit, limitFlagName, limitOptions.Limit, limitFlagUsage())
 	flags.Int64Var(&limitOptions.MaxBytes, "max-bytes", limitOptions.MaxBytes, "maximum downloaded bytes")
