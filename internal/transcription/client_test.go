@@ -96,7 +96,7 @@ func TestTranscribeSendsWhisperVerboseJSONForTimestampGranularities(t *testing.T
 			"provider":         "openai",
 			"model":            "whisper-1",
 			"language":         "en",
-			"duration_seconds": 0.0,
+			"duration_seconds": 2.5,
 			"chunks":           1,
 		},
 	})
