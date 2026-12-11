@@ -27,7 +27,11 @@ func TestSearchImagesSendsDocumentedRequestAndMapsResults(t *testing.T) {
 					"title": "Blue gopher",
 					"url": "https://example.com/gopher-page",
 					"description": "A blue gopher mascot.",
-					"thumbnail": {"src": "https://cdn.example.com/gopher-thumb.jpg"},
+					"thumbnail": {
+						"src": "https://cdn.example.com/gopher-thumb.jpg",
+						"width": 320,
+						"height": 240
+					},
 					"properties": {
 						"url": "https://cdn.example.com/gopher-full.jpg",
 						"width": 640,
@@ -62,10 +66,13 @@ func TestSearchImagesSendsDocumentedRequestAndMapsResults(t *testing.T) {
 				Title: "Blue gopher",
 				Text:  "A blue gopher mascot.",
 				Metadata: map[string]any{
-					"page_url":      "https://example.com/gopher-page",
-					"thumbnail_url": "https://cdn.example.com/gopher-thumb.jpg",
-					"width":         640,
-					"height":        480,
+					"page_url":         "https://example.com/gopher-page",
+					"thumbnail_url":    "https://cdn.example.com/gopher-thumb.jpg",
+					"thumbnail_width":  320,
+					"thumbnail_height": 240,
+					"width":            640,
+					"height":           480,
+					"format":           "image/jpeg",
 				},
 			},
 		},
@@ -114,6 +121,10 @@ func TestSearchImagesOmitsEmptyOptionalMediaMetadata(t *testing.T) {
 	}
 	assertMetadataString(t, item.Metadata, "page_url", "https://example.com/image-page")
 	assertMetadataKeyMissing(t, item.Metadata, "thumbnail_url")
+	assertMetadataKeyMissing(t, item.Metadata, "thumbnail_width")
+	assertMetadataKeyMissing(t, item.Metadata, "thumbnail_height")
 	assertMetadataKeyMissing(t, item.Metadata, "width")
 	assertMetadataKeyMissing(t, item.Metadata, "height")
+	assertMetadataKeyMissing(t, item.Metadata, "format")
+	assertMetadataKeyMissing(t, item.Metadata, "bytes")
 }
