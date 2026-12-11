@@ -2,6 +2,7 @@ package transcription
 
 import (
 	"context"
+	"encoding/json"
 	"time"
 )
 
@@ -73,9 +74,30 @@ type Result struct {
 }
 
 // Segment is one timed transcript fragment.
+// Start and End keep nanosecond precision in memory, while MarshalJSON exposes
+// whole milliseconds so the JSON contract stays integer and stable.
 type Segment struct {
-	Start   time.Duration `json:"start"`
-	End     time.Duration `json:"end"`
+	Start   time.Duration `json:"-"`
+	End     time.Duration `json:"-"`
 	Text    string        `json:"text"`
 	Speaker string        `json:"speaker,omitempty"`
+}
+
+// segmentJSON is the wire form of Segment: millisecond bounds plus the text.
+type segmentJSON struct {
+	StartMilliseconds int64  `json:"start_ms"`
+	EndMilliseconds   int64  `json:"end_ms"`
+	Text              string `json:"text"`
+	Speaker           string `json:"speaker,omitempty"`
+}
+
+// MarshalJSON writes the segment with integer millisecond bounds.
+// Sub-millisecond precision is truncated, matching the provider granularity.
+func (segment Segment) MarshalJSON() ([]byte, error) {
+	return json.Marshal(segmentJSON{
+		StartMilliseconds: segment.Start.Milliseconds(),
+		EndMilliseconds:   segment.End.Milliseconds(),
+		Text:              segment.Text,
+		Speaker:           segment.Speaker,
+	})
 }

@@ -586,6 +586,13 @@ Generated mono audio is written owner-only (`0600`) and removed after
 transcription, including on failure. Podcast transcription also downloads the
 episode into an owner-only temporary file (`0600`) and removes it afterwards.
 
+Transcription JSON keeps one `audio` item. `metadata.segments` lists timed
+segments with integer `start_ms` and `end_ms` millisecond bounds, plus `text`
+and an optional `speaker`. Provider metadata sits at the same level as
+`segments`: AssemblyAI reports `audio_duration_seconds` in seconds, `model`,
+`language_code`, `speaker_labels`, and `speaker_identification`. Provider keys
+never override `segments`.
+
 Podcast transcripts:
 
 ```sh

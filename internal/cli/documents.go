@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"maps"
+
 	"github.com/alnah/moth/internal/browser"
 	"github.com/alnah/moth/internal/content"
 	"github.com/alnah/moth/internal/podcast"
@@ -263,14 +265,18 @@ func transcriptionCapabilitiesResult(
 	}
 }
 
+// transcriptionPack builds the audio content pack. Provider metadata is
+// flattened into item.metadata next to the reserved segments key, which always
+// carries the normalized segments and ignores any provider value of that name.
 func transcriptionPack(result transcription.Result) content.Pack {
+	metadata := make(map[string]any, len(result.Metadata)+1)
+	maps.Copy(metadata, result.Metadata)
+	metadata["segments"] = result.Segments
+
 	return contentPack(content.Item{
 		Kind:       content.KindAudio,
 		Transcript: result.Text,
-		Metadata: map[string]any{
-			"segments": result.Segments,
-			"metadata": result.Metadata,
-		},
+		Metadata:   metadata,
 	})
 }
 

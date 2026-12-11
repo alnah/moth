@@ -11,7 +11,7 @@ func assemblyAIResult(model string, features Features, transcript assemblyAITran
 			"provider":               string(ProviderAssemblyAI),
 			"model":                  model,
 			"language_code":          transcript.LanguageCode,
-			"audio_duration":         transcript.AudioDuration,
+			"audio_duration_seconds": transcript.AudioDuration,
 			"speaker_labels":         assemblyAIWantsSpeakerLabels(features),
 			"speaker_identification": len(features.SpeakerNames) > 0,
 		},
