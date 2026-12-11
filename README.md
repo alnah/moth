@@ -260,6 +260,11 @@ Agent contract:
   defaults to 10. Values outside the range fail with an invalid arguments error
   before any provider call. Use `--offset` for pagination where the command
   exposes it.
+- Provider-backed lists report what the provider returned. `podcast search` and
+  `podcast episodes` set `metadata.count` to the exact number of returned
+  `items`. `youtube search` keeps `metadata.total_results`, a provider estimate
+  of all matching videos, and sets `metadata.has_more` to true when
+  `metadata.next_page_token` is present.
 - `--profile NAME` selects a browser profile. Names are 1-64 characters from
   `A-Z`, `a-z`, `0-9`, `.`, `-`, and `_`, and must not start with a dot. An
   explicit empty or invalid name fails with an invalid arguments error before

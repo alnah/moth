@@ -115,10 +115,12 @@ func (client *Client) Search(ctx context.Context, options SearchOptions) (conten
 		return content.Pack{}, err
 	}
 
+	items := mapPodcastFeeds(response.Feeds)
+
 	return content.Pack{
 		Type:     content.TypeContentPack,
-		Items:    mapPodcastFeeds(response.Feeds),
-		Metadata: map[string]any{"total_results": response.Count},
+		Items:    items,
+		Metadata: map[string]any{"count": len(items)},
 	}, nil
 }
 
@@ -141,10 +143,12 @@ func (client *Client) EpisodesByFeedID(ctx context.Context, options EpisodesByFe
 		return content.Pack{}, err
 	}
 
+	items := mapPodcastEpisodes(response.Items)
+
 	return content.Pack{
 		Type:     content.TypeContentPack,
-		Items:    mapPodcastEpisodes(response.Items),
-		Metadata: map[string]any{"total_results": response.Count},
+		Items:    items,
+		Metadata: map[string]any{"count": len(items)},
 	}, nil
 }
 

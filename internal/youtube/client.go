@@ -91,7 +91,10 @@ func (client *Client) SearchVideos(ctx context.Context, options SearchOptions) (
 		return content.Pack{}, err
 	}
 
-	metadata := map[string]any{"quota_cost": 100}
+	metadata := map[string]any{
+		"quota_cost": 100,
+		"has_more":   response.NextPageToken != "",
+	}
 	addStringMetadata(metadata, "next_page_token", response.NextPageToken)
 	addIntMetadata(metadata, "total_results", response.PageInfo.TotalResults)
 
