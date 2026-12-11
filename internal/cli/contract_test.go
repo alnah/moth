@@ -15,6 +15,7 @@ import (
 type contractSchemaDocument struct {
 	Type          string                  `json:"type"`
 	SchemaVersion string                  `json:"schema_version"`
+	GlobalFlags   []contractSchemaFlag    `json:"global_flags"`
 	Commands      []contractSchemaCommand `json:"commands"`
 }
 
@@ -461,7 +462,23 @@ See also:
 // contractVersionSchemaGolden is the stable machine schema for version.
 // It is split into concatenated literals only to keep every line short;
 // the golden content is one compact JSON document followed by a newline.
-const contractVersionSchemaGolden = `{"type":"cli_schema","schema_version":"1","commands":[` +
+const contractVersionSchemaGolden = `{"type":"cli_schema","schema_version":"1","global_flags":[` +
+	`{"name":"config","type":"string","required":false,"description":"config path"},` +
+	`{"name":"limit","type":"int","required":false,"description":"maximum result count (1-20 inclusive, default 10)"},` +
+	`{"name":"max-bytes","type":"int64","required":false,"description":"maximum downloaded bytes"},` +
+	`{"name":"no-color","type":"bool","required":false,"description":"disable colored output"},` +
+	`{"name":"no-input","type":"bool","required":false,"description":"disable interactive approval prompts"},` +
+	`{"name":"output","type":"string","required":false,"description":"output JSON document path"},` +
+	`{"name":"output-dir","type":"string","required":false,"description":"write the command artifacts to a directory"},` +
+	`{"name":"output-file","type":"string","required":false,"description":"write the command artifact to a file"},` +
+	`{"name":"pretty","type":"bool","required":false,"description":"pretty-print JSON output"},` +
+	`{"name":"quiet","type":"bool","required":false,"description":"suppress non-essential output"},` +
+	`{"name":"retries","type":"int","required":false,"description":"retry count"},` +
+	`{"name":"retry-base","type":"duration","required":false,"description":"base retry delay"},` +
+	`{"name":"retry-max","type":"duration","required":false,"description":"maximum retry delay"},` +
+	`{"name":"timeout","type":"duration","required":false,"description":"command timeout"},` +
+	`{"name":"verbose","type":"bool","required":false,"description":"enable verbose logs"}],` +
+	`"commands":[` +
 	`{"id":"version","path":["version"],"description":"Print Moth version",` +
 	`"usage":"moth version","effects":["read_only"],` +
 	`"input_schema":{"type":"object"},"output_schema":"version","flags":[],` +
