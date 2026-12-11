@@ -38,7 +38,7 @@ type Options struct {
 	Country    string // Country filters results by country code.
 	Language   string // Language filters results by language code.
 	SafeSearch string // SafeSearch selects the provider safe-search mode.
-	Freshness  string // Freshness limits results to a provider window; empty omits the parameter.
+	Freshness  string // Freshness is the Brave window token (pd, pw, pm, py); empty omits the parameter.
 	Offset     int    // Offset skips results for pagination.
 }
 

@@ -16,6 +16,8 @@ import (
 	"github.com/alnah/moth/internal/websearch"
 )
 
+// searchFlags holds the provider filters and pagination of one group search
+// command. Freshness stays empty unless the group exposes the filter.
 type searchFlags struct {
 	Country    string
 	Language   string
@@ -31,13 +33,16 @@ type fetchFlags struct {
 	Raw         bool
 }
 
+// searchGroup describes one discovery search group: its help text, the
+// optional capabilities it exposes, and the provider call behind its search
+// command.
 type searchGroup struct {
 	name           string
 	groupSummary   string
 	commandSummary string
 	description    string
-	withFetch      bool
-	withFreshness  bool
+	withFetch      bool      // withFetch adds the web fetch command to the group.
+	freshness      *enumFlag // freshness is the optional --freshness filter; nil hides it.
 	search         func(context.Context, websearch.Options) (content.Pack, error)
 }
 
@@ -61,7 +66,7 @@ func newSearchGroups(deps *Dependencies) []searchGroup {
 			commandSummary: "Search the web",
 			description:    "Search a web provider and return ranked page results.",
 			withFetch:      true,
-			withFreshness:  true,
+			freshness:      &searchFreshnessFlag,
 			search: func(ctx context.Context, options websearch.Options) (content.Pack, error) {
 				return deps.WebSearch.SearchWeb(ctx, options)
 			},
@@ -102,9 +107,12 @@ func newSearchCommand(group searchGroup, rootOptions *rootFlags, catalog *Catalo
 			if err != nil {
 				return newInvalidArgumentsError(err)
 			}
-			freshness, err := searchFreshnessFlag.canonical(options.Freshness)
-			if err != nil {
-				return newInvalidArgumentsError(err)
+			freshness := ""
+			if group.freshness != nil {
+				freshness, err = group.freshness.canonical(options.Freshness)
+				if err != nil {
+					return newInvalidArgumentsError(err)
+				}
 			}
 			ctx, cancel := commandContext(cmd, rootOptions)
 			defer cancel()
@@ -126,9 +134,14 @@ func newSearchCommand(group searchGroup, rootOptions *rootFlags, catalog *Catalo
 	}
 	command.Flags().StringVar(&options.Country, "country", "", "search country code")
 	command.Flags().StringVar(&options.Language, "lang", "", "search language code")
-	command.Flags().StringVar(&options.SafeSearch, "safe", "", searchSafeSearchFlag.description())
-	if group.withFreshness {
-		command.Flags().StringVar(&options.Freshness, "freshness", "", searchFreshnessFlag.description())
+	command.Flags().StringVar(&options.SafeSearch, searchSafeSearchFlag.name, "", searchSafeSearchFlag.description())
+	if group.freshness != nil {
+		command.Flags().StringVar(
+			&options.Freshness,
+			group.freshness.name,
+			"",
+			group.freshness.description(),
+		)
 	}
 	command.Flags().IntVar(&options.Offset, "offset", 0, "search result offset")
 
@@ -141,13 +154,13 @@ func newSearchCommandSpec(group searchGroup) CommandSpec {
 	flags := []FlagSpec{
 		{Name: "country", Type: "string", Description: "search country code"},
 		{Name: "lang", Type: "string", Description: "search language code"},
-		{Name: "safe", Type: "string", Description: searchSafeSearchFlag.description()},
+		{Name: searchSafeSearchFlag.name, Type: "string", Description: searchSafeSearchFlag.description()},
 	}
-	if group.withFreshness {
+	if group.freshness != nil {
 		flags = append(flags, FlagSpec{
-			Name:        "freshness",
+			Name:        group.freshness.name,
 			Type:        "string",
-			Description: searchFreshnessFlag.description(),
+			Description: group.freshness.description(),
 		})
 	}
 	flags = append(flags, FlagSpec{Name: "offset", Type: "int", Description: "search result offset"})

@@ -77,6 +77,8 @@ var (
 		label:    "safe-search mode",
 		accepted: []string{"off", "moderate", "strict"},
 	}
+	// searchFreshnessFlag holds the Brave freshness tokens for past day,
+	// week, month, and year.
 	searchFreshnessFlag = enumFlag{
 		name:     "freshness",
 		label:    "freshness window (past day, week, month, year)",
