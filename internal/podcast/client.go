@@ -164,7 +164,8 @@ func (client *Client) get(ctx context.Context, path string, query url.Values, ta
 }
 
 // fetch performs one authenticated Podcast Index GET and returns the document
-// body, after rejecting non-2xx responses and provider failures.
+// body. Missing credentials, non-2xx statuses, and provider failures report an
+// error instead of a body.
 func (client *Client) fetch(ctx context.Context, path string, query url.Values) ([]byte, error) {
 	apiKey := strings.TrimSpace(client.credentials.PodcastIndexAPIKey)
 	apiSecret := strings.TrimSpace(client.credentials.PodcastIndexAPISecret)

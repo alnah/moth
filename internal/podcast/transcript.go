@@ -85,7 +85,7 @@ func (client *Client) EpisodeTranscript(
 }
 
 // lookupTranscriptEpisode fetches one Podcast Index episode and verifies that
-// it belongs to the requested feed.
+// it belongs to the requested feed. An unknown GUID reports a not-found error.
 func (client *Client) lookupTranscriptEpisode(
 	ctx context.Context,
 	request TranscriptRequest,
@@ -97,28 +97,14 @@ func (client *Client) lookupTranscriptEpisode(
 		query.Set("feedid", strconv.Itoa(request.FeedID))
 	}
 
-	var response podcastEpisodeResponse
 	body, err := client.fetch(ctx, transcriptEpisodePath, query)
 	if err != nil {
 		return podcastEpisode{}, err
 	}
-	// An empty body means the provider had nothing for this GUID.
-	if len(bytes.TrimSpace(body)) == 0 {
-		return podcastEpisode{}, episodeNotFoundError(request.EpisodeGUID)
-	}
-	if err = decodeDocument(transcriptEpisodePath, body, &response); err != nil {
-		return podcastEpisode{}, err
-	}
 
-	episode, found, err := decodeEpisodePayload(response.Episode)
+	episode, err := decodeEpisodeDocument(body, request.EpisodeGUID)
 	if err != nil {
 		return podcastEpisode{}, err
-	}
-	if !found {
-		return podcastEpisode{}, episodeNotFoundError(request.EpisodeGUID)
-	}
-	if episode.ID == 0 || episode.GUID == "" {
-		return podcastEpisode{}, episodeNotFoundError(request.EpisodeGUID)
 	}
 	if episode.FeedID != request.FeedID {
 		return podcastEpisode{}, fmt.Errorf(
@@ -139,21 +125,47 @@ func (client *Client) lookupTranscriptEpisode(
 	return episode, nil
 }
 
-// decodeEpisodePayload decodes the /episodes/byguid episode field. The provider
-// returns an empty array, null, or no field at all for an unknown GUID, so those
-// report found=false instead of a decode error.
-func decodeEpisodePayload(raw json.RawMessage) (podcastEpisode, bool, error) {
+// decodeEpisodeDocument decodes one /episodes/byguid document into its episode.
+// An empty body, or an episode payload that is empty, null, or absent, means the
+// provider does not know the GUID, so it reports a not-found error instead of a
+// decode error. Malformed JSON still reports the decode error.
+func decodeEpisodeDocument(body []byte, guid string) (podcastEpisode, error) {
+	// An empty body carries no document to decode.
+	if len(bytes.TrimSpace(body)) == 0 {
+		return podcastEpisode{}, episodeNotFoundError(guid)
+	}
+
+	var response podcastEpisodeResponse
+	if err := decodeDocument(transcriptEpisodePath, body, &response); err != nil {
+		return podcastEpisode{}, err
+	}
+
+	episode, err := decodeEpisodePayload(response.Episode)
+	if err != nil {
+		return podcastEpisode{}, err
+	}
+	if episode.ID == 0 || episode.GUID == "" {
+		return podcastEpisode{}, episodeNotFoundError(guid)
+	}
+
+	return episode, nil
+}
+
+// decodeEpisodePayload decodes the /episodes/byguid episode field. Podcast Index
+// answers an unknown GUID with an empty array, null, or no field at all, so those
+// decode to the zero episode that decodeEpisodeDocument reports as not found.
+func decodeEpisodePayload(raw json.RawMessage) (podcastEpisode, error) {
 	payload := bytes.TrimSpace(raw)
 	if len(payload) == 0 || bytes.Equal(payload, []byte("null")) || bytes.Equal(payload, []byte("[]")) {
-		return podcastEpisode{}, false, nil
+		return podcastEpisode{}, nil
 	}
 
 	var episode podcastEpisode
 	if err := decodeDocument(transcriptEpisodePath, payload, &episode); err != nil {
-		return podcastEpisode{}, false, err
+		return podcastEpisode{}, err
 	}
 
-	return episode, true, nil
+	return episode, nil
 }
 
 // episodeNotFoundError reports a GUID that Podcast Index does not know.
