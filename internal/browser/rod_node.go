@@ -104,7 +104,7 @@ func elementFromBackendNode(
 	if err != nil {
 		return nil, fmt.Errorf("resolve backend node %d: %w", int(id), err)
 	}
-	return element, nil
+	return element.Context(ctx), nil
 }
 
 // accessibilityBounds returns the DOM content rect of one AX node in CSS
