@@ -114,9 +114,55 @@ func TestSearchVideosSendsDocumentedRequestAndMapsVideoItems(t *testing.T) {
 			"quota_cost":      100,
 			"next_page_token": "next-search-page",
 			"total_results":   2,
+			"has_more":        true,
 		},
 	})
 	assertYouTubeContentPackJSONWarningsAreArrays(t, result)
+}
+
+func TestSearchVideosReportsHasMoreFromNextPageToken(t *testing.T) {
+	tests := []struct {
+		name          string
+		nextPageToken string
+		wantHasMore   bool
+	}{
+		{name: "next page available", nextPageToken: "next-page", wantHasMore: true},
+		{name: "last page", nextPageToken: "", wantHasMore: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				assertYouTubeSearchRequest(t, r, youtubeSearchRequest{query: "has more"})
+				response := map[string]any{
+					"pageInfo": map[string]any{"totalResults": 7},
+					"items":    []any{},
+				}
+				if tt.nextPageToken != "" {
+					response["nextPageToken"] = tt.nextPageToken
+				}
+				writeYouTubeJSONValue(t, w, response)
+			}))
+			defer server.Close()
+
+			client := newYouTubeTestClient(server.URL)
+
+			result, err := client.SearchVideos(context.Background(), SearchOptions{Query: "has more"})
+			if err != nil {
+				t.Fatalf("SearchVideos error = %v, want nil", err)
+			}
+			hasMore, ok := result.Metadata["has_more"].(bool)
+			if !ok {
+				t.Fatalf("metadata.has_more = %#v, want bool", result.Metadata["has_more"])
+			}
+			if hasMore != tt.wantHasMore {
+				t.Fatalf("metadata.has_more = %t, want %t", hasMore, tt.wantHasMore)
+			}
+			if got := result.Metadata["total_results"]; got != 7 {
+				t.Fatalf("metadata.total_results = %#v, want provider estimate 7", got)
+			}
+		})
+	}
 }
 
 func TestVideoDetailsSendsDocumentedRequestAndMapsDurationChannelDate(t *testing.T) {

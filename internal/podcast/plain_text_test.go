@@ -162,7 +162,7 @@ func TestSearchReturnsPlainTextTitlesAndDescriptions(t *testing.T) {
 				},
 			},
 		},
-		Metadata: map[string]any{"total_results": 5},
+		Metadata: map[string]any{"count": 5},
 	})
 	assertPodcastPlainTextFields(t, pack.Items)
 }
@@ -291,7 +291,7 @@ func TestEpisodesByFeedIDReturnsPlainTextTitlesAndDescriptions(t *testing.T) {
 				},
 			},
 		},
-		Metadata: map[string]any{"total_results": 3},
+		Metadata: map[string]any{"count": 3},
 	})
 	assertPodcastPlainTextFields(t, pack.Items)
 }

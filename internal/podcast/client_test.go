@@ -89,8 +89,9 @@ func TestSearchSendsPodcastIndexAuthHeadersAndMapsPodcasts(t *testing.T) {
 				},
 			},
 		},
-		Metadata: map[string]any{"total_results": 2},
+		Metadata: map[string]any{"count": 1},
 	})
+	assertPodcastMetadataCountMatchesItems(t, pack)
 	assertPodcastContentPackJSONWarningsAreArrays(t, pack)
 }
 
@@ -155,9 +156,94 @@ func TestEpisodesByFeedIDSendsDocumentedRequestAndMapsEpisodes(t *testing.T) {
 				},
 			},
 		},
-		Metadata: map[string]any{"total_results": 1},
+		Metadata: map[string]any{"count": 1},
 	})
+	assertPodcastMetadataCountMatchesItems(t, pack)
 	assertPodcastContentPackJSONWarningsAreArrays(t, pack)
+}
+
+func TestSearchReportsReturnedItemCountWhenProviderCountIsMisleading(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		assertPodcastIndexAuthRequest(t, r, "/search/byterm")
+		writePodcastIndexJSON(t, w, `{
+			"status":"true",
+			"count":823466,
+			"feeds":[
+				{"id":101,"title":"First","url":"https://podcasts.example/first/feed.xml"},
+				{"id":102,"title":"Second","url":"https://podcasts.example/second/feed.xml"}
+			]
+		}`)
+	}))
+	defer server.Close()
+
+	client := newPodcastIndexTestClient(server.URL)
+
+	pack, err := client.Search(context.Background(), SearchOptions{Query: "count contract"})
+	if err != nil {
+		t.Fatalf("Search error = %v, want nil", err)
+	}
+
+	assertPodcastMetadataCountMatchesItems(t, pack)
+}
+
+func TestEpisodesByFeedIDReportsReturnedItemCountWhenProviderCountIsMisleading(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		assertPodcastIndexAuthRequest(t, r, "/episodes/byfeedid")
+		writePodcastIndexJSON(t, w, `{
+			"status":"true",
+			"count":823466,
+			"items":[
+				{"id":9001,"feedId":101,"title":"Episode 1","enclosureUrl":"https://cdn.example/1.mp3"},
+				{"id":9002,"feedId":101,"title":"Episode 2","enclosureUrl":"https://cdn.example/2.mp3"}
+			]
+		}`)
+	}))
+	defer server.Close()
+
+	client := newPodcastIndexTestClient(server.URL)
+
+	pack, err := client.EpisodesByFeedID(context.Background(), EpisodesByFeedIDOptions{FeedID: 101})
+	if err != nil {
+		t.Fatalf("EpisodesByFeedID error = %v, want nil", err)
+	}
+
+	assertPodcastMetadataCountMatchesItems(t, pack)
+}
+
+func TestResultMetadataCountIsPresentForEmptyResults(t *testing.T) {
+	t.Run("search", func(t *testing.T) {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			assertPodcastIndexAuthRequest(t, r, "/search/byterm")
+			writePodcastIndexJSON(t, w, `{"status":"true","count":0,"feeds":[]}`)
+		}))
+		defer server.Close()
+
+		client := newPodcastIndexTestClient(server.URL)
+
+		pack, err := client.Search(context.Background(), SearchOptions{Query: "empty"})
+		if err != nil {
+			t.Fatalf("Search error = %v, want nil", err)
+		}
+
+		assertPodcastMetadataCountMatchesItems(t, pack)
+	})
+
+	t.Run("episodes", func(t *testing.T) {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			assertPodcastIndexAuthRequest(t, r, "/episodes/byfeedid")
+			writePodcastIndexJSON(t, w, `{"status":"true","count":0,"items":[]}`)
+		}))
+		defer server.Close()
+
+		client := newPodcastIndexTestClient(server.URL)
+
+		pack, err := client.EpisodesByFeedID(context.Background(), EpisodesByFeedIDOptions{FeedID: 101})
+		if err != nil {
+			t.Fatalf("EpisodesByFeedID error = %v, want nil", err)
+		}
+
+		assertPodcastMetadataCountMatchesItems(t, pack)
+	})
 }
 
 func TestSearchReturnsProviderErrorForBadSignatureWithoutLeakingSecrets(t *testing.T) {
@@ -365,6 +451,23 @@ func assertPodcastContentPack(t *testing.T, got content.Pack, want content.Pack)
 
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Fatalf("content pack mismatch (-want +got):\n%s", diff)
+	}
+}
+
+// assertPodcastMetadataCountMatchesItems pins the result-count contract:
+// metadata.count is the exact number of returned items and total_results is gone.
+func assertPodcastMetadataCountMatchesItems(t *testing.T, pack content.Pack) {
+	t.Helper()
+
+	if _, ok := pack.Metadata["total_results"]; ok {
+		t.Fatal("metadata.total_results is present, want metadata.count only")
+	}
+	count, ok := pack.Metadata["count"].(int)
+	if !ok {
+		t.Fatalf("metadata.count = %#v, want int", pack.Metadata["count"])
+	}
+	if count != len(pack.Items) {
+		t.Fatalf("metadata.count = %d, want returned item count %d", count, len(pack.Items))
 	}
 }
 
