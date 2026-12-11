@@ -71,12 +71,13 @@ type TimeRange struct {
 	End   time.Duration
 }
 
-// SubtitleFiles lists subtitle files confirmed on disk after the yt-dlp run.
+// SubtitleFiles lists the absolute subtitle file paths confirmed on disk after
+// the yt-dlp run.
 type SubtitleFiles struct {
 	Paths []string
 }
 
-// AudioFile is the final audio file path printed by yt-dlp.
+// AudioFile is the absolute final audio file path printed by yt-dlp.
 type AudioFile struct {
 	Path string
 }
@@ -117,12 +118,13 @@ func (client *Client) Metadata(ctx context.Context, request MetadataRequest) (co
 	return parseMetadataItem(result.Stdout)
 }
 
-// DownloadSubtitles writes subtitles and returns the subtitle files that exist
-// inside OutputDir: files discovered from the video ID, requested languages, and
-// format extensions, unioned with the printed paths that name existing regular
-// files. When OutputDir is empty, yt-dlp writes to the working directory, no
-// file is discovered, and every printed path that names an existing regular file
-// is kept.
+// DownloadSubtitles writes subtitles and returns the absolute subtitle files
+// that exist inside OutputDir: files discovered from the video ID, requested
+// languages, and format extensions, unioned with the printed paths that name
+// existing regular files. OutputDir is resolved against the working directory
+// before yt-dlp runs. When OutputDir is empty, yt-dlp writes to the working
+// directory, no file is discovered, and every printed path that names an
+// existing regular file is kept.
 // A positive MaxBytes rejects the request with ErrFileTooLarge when any produced
 // subtitle exceeds it, removing every produced subtitle.
 // Missing subtitles return ErrSubtitlesMissing. Known yt-dlp stderr failures
@@ -142,8 +144,8 @@ func (client *Client) DownloadSubtitles(ctx context.Context, request SubtitleReq
 		if failure := operationFailure(subtitlesOperation, result.Stderr, request.Format); failure != nil {
 			return SubtitleFiles{}, failure
 		}
-		if remoteBytes, refused := detectMaxFilesizeRefusal(result.Stdout, result.Stderr); refused {
-			return SubtitleFiles{}, maxFilesizeRefusalError(subtitlesOperation, remoteBytes, request.MaxBytes)
+		if failure := maxFilesizeFailure(subtitlesOperation, result.Stdout, result.Stderr, request.MaxBytes); failure != nil {
+			return SubtitleFiles{}, failure
 		}
 		if reportsMissingSubtitles(result.Stderr) {
 			return SubtitleFiles{}, fmt.Errorf("%s: %w", subtitlesOperation, ErrSubtitlesMissing)
@@ -167,13 +169,15 @@ func (client *Client) DownloadSubtitles(ctx context.Context, request SubtitleReq
 	return SubtitleFiles{Paths: paths}, nil
 }
 
-// ExtractAudio writes audio and returns the last printed path inside OutputDir.
-// When OutputDir is empty, the last printed path is returned as is.
-// The path is trusted as printed and is only checked on disk when MaxBytes is
-// positive. A positive MaxBytes rejects the request with ErrFileTooLarge when
-// the produced file exceeds it, removing the produced file, or when yt-dlp
-// refuses the remote file over --max-filesize. Known yt-dlp stderr failures
-// return ErrFormatUnavailable or ErrVideoUnavailable.
+// ExtractAudio writes audio and returns the last printed absolute path inside
+// OutputDir. OutputDir is resolved against the working directory before yt-dlp
+// runs. When OutputDir is empty, yt-dlp writes to the working directory and the
+// last printed path is resolved from there.
+// The returned path is only checked on disk when MaxBytes is positive. A
+// positive MaxBytes rejects the request with ErrFileTooLarge when the produced
+// file exceeds it, removing the produced file, or when yt-dlp refuses the remote
+// file over --max-filesize. Known yt-dlp stderr failures return
+// ErrFormatUnavailable or ErrVideoUnavailable.
 func (client *Client) ExtractAudio(ctx context.Context, request AudioRequest) (AudioFile, error) {
 	if err := validateRequestURL(request.URL); err != nil {
 		return AudioFile{}, err
@@ -191,8 +195,8 @@ func (client *Client) ExtractAudio(ctx context.Context, request AudioRequest) (A
 		if failure := operationFailure(audioOperation, result.Stderr, request.Format); failure != nil {
 			return AudioFile{}, failure
 		}
-		if remoteBytes, refused := detectMaxFilesizeRefusal(result.Stdout, result.Stderr); refused {
-			return AudioFile{}, maxFilesizeRefusalError(audioOperation, remoteBytes, request.MaxBytes)
+		if failure := maxFilesizeFailure(audioOperation, result.Stdout, result.Stderr, request.MaxBytes); failure != nil {
+			return AudioFile{}, failure
 		}
 		return AudioFile{}, err
 	}

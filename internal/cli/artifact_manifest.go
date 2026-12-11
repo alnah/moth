@@ -45,7 +45,7 @@ func describeArtifact(path string, fallbackContentType string) (artifactFile, bo
 	if cleanPath == "" {
 		return artifactFile{}, false
 	}
-	absolutePath, err := filepath.Abs(cleanPath)
+	absolutePath, err := absoluteArtifactPath(cleanPath)
 	if err != nil {
 		return artifactFile{}, false
 	}

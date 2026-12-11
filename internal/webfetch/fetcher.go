@@ -199,10 +199,7 @@ func (fetcher *Fetcher) normalizeHTTPItem(
 		return fetcher.normalizePage(ctx, request, page)
 	}
 
-	warnings := []content.Warning{}
-	if request.IncludeText {
-		warnings = append(warnings, content.WarningTextUnsupported)
-	}
+	warnings := fileWarnings(request)
 
 	return content.Item{
 		Kind:     content.KindFile,
@@ -210,6 +207,17 @@ func (fetcher *Fetcher) normalizeHTTPItem(
 		Metadata: pageMetadata(page),
 		Warnings: warnings,
 	}, nil
+}
+
+// fileWarnings reports why a non-HTML file yielded no text. --text asks for
+// extracted text, which the file kind cannot provide, so the warning tells the
+// caller to read the artifact instead. Without --text the file stays silent.
+func fileWarnings(request Request) []content.Warning {
+	if !request.IncludeText {
+		return []content.Warning{}
+	}
+
+	return []content.Warning{content.WarningTextUnsupported}
 }
 
 // newBrowserPage converts a rendered response into a page ready for normalization.

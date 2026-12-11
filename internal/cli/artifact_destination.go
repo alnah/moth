@@ -51,9 +51,9 @@ func prepareArtifactFile(path string) (string, error) {
 	if path == "" {
 		return "", nil
 	}
-	absolute, err := filepath.Abs(path)
+	absolute, err := absoluteArtifactPath(path)
 	if err != nil {
-		return "", fmt.Errorf("resolve artifact file %q: %w", path, err)
+		return "", err
 	}
 	if _, err := prepareArtifactDirectory(filepath.Dir(absolute)); err != nil {
 		return "", err
@@ -71,9 +71,9 @@ func prepareArtifactDirectory(path string) (string, error) {
 	if path == "" {
 		return "", nil
 	}
-	dir, err := filepath.Abs(path)
+	dir, err := absoluteArtifactPath(path)
 	if err != nil {
-		return "", fmt.Errorf("resolve artifact directory %q: %w", path, err)
+		return "", err
 	}
 	if err := requireDirectoryAncestor(dir); err != nil {
 		return "", err
@@ -82,6 +82,18 @@ func prepareArtifactDirectory(path string) (string, error) {
 		return "", fmt.Errorf("create artifact directory %q: %w", dir, err)
 	}
 	return dir, nil
+}
+
+// absoluteArtifactPath returns the absolute form of path and reports the
+// resolution error. It is the single resolution point for artifact destinations
+// and manifest paths, so no relative path reaches a producer or a manifest.
+func absoluteArtifactPath(path string) (string, error) {
+	absolute, err := filepath.Abs(path)
+	if err != nil {
+		return "", fmt.Errorf("resolve artifact path %q: %w", path, err)
+	}
+
+	return absolute, nil
 }
 
 // requireDirectoryAncestor returns an error naming the nearest existing ancestor of dir

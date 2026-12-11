@@ -158,11 +158,13 @@ moth web fetch https://example.com/data.json --raw --output-file data.json
 ```
 
 `--raw` performs one HTTP download and writes the exact server bytes with
-owner-only permissions. It accepts exactly one URL, requires `--output-file`,
+owner-only permissions to `--output-file`, or to standard output with
+`--output -`. It accepts exactly one URL, requires one of those destinations,
 and rejects `--render` and `--text`: raw mode never renders and never extracts
-text, and `--extractor` does not apply. The manifest is a `content_pack` with
-one `file` item whose `metadata.artifacts` entry records the server
-`content_type`, or `application/octet-stream` when the server omits one.
+text, and `--extractor` does not apply. A file destination prints a
+`content_pack` manifest with one `file` item whose `metadata.artifacts` entry
+records the server `content_type`, or `application/octet-stream` when the server
+omits one. `--output -` writes the bytes alone, with no manifest.
 
 Search the web, images, and videos:
 
@@ -261,7 +263,8 @@ Agent contract:
   `metadata`, and `podcast search` and `episodes` report empty `items` with the
   `no_results` warning; `podcast transcript` reports `no_transcript_found` when
   no transcript matches; `youtube subtitles` reports `language_unavailable`
-  when at least one requested `--language` has no subtitle file.
+  when at least one requested `--language` has no subtitle file; `web fetch`
+  reports `text_unsupported` when `--text` targets a non-HTML file.
 - `moth schema [command-path]` prints the versioned `cli_schema` document.
   Pass an exact command ID such as `web.search`, or a command path such as
   `web`, `browser page`, or `browser.capture` at any depth, to print that
@@ -377,13 +380,16 @@ Agent contract:
   the user cache directory `moth/artifacts`, such as `~/.cache/moth/artifacts`
   on Linux, `~/Library/Caches/moth/artifacts` on macOS, or
   `%LocalAppData%\moth\artifacts` on Windows; Moth creates it with private
-  permissions. `web fetch --raw` requires `--output-file`. Commands writing an
-  artifact print a `content_pack` manifest on stdout while the artifact files
-  are written to disk. The manifest holds one item whose `metadata.artifacts`
-  list names every file on disk in command order, with `path`, `bytes`, and
-  `content_type`; `--output` writes the manifest to a file instead. Legacy
-  `metadata.path` and `metadata.paths` fields remain for compatibility, and
-  missing files are omitted. Commands that do not declare an artifact
+  permissions. `web fetch --raw` requires `--output-file` or `--output -`.
+  Every artifact destination and manifest `path` is absolute, and `bytes` is
+  measured after the write. Commands writing an artifact print a `content_pack`
+  manifest on stdout while the artifact files are written to disk. The manifest
+  holds one item whose `metadata.artifacts` list names every file on disk in
+  command order, with `path`, `bytes`, and `content_type`; `--output` writes the
+  manifest to a file instead. Legacy `metadata.path` and `metadata.paths` fields
+  remain for compatibility, and missing files are omitted. A file over
+  `limits.max_bytes` is removed and fails with `file_too_large`, never a missing
+  path. Commands that do not declare an artifact
   destination reject these flags. `--output-file -` and `--output-dir -` are
   rejected too: only `--output -` selects standard output.
 - `--no-input` disables interactive approval prompts. A non-TTY run never waits
@@ -535,7 +541,7 @@ moth
 | Command group | Purpose |
 | --- | --- |
 | `moth web search <query>` | Search web pages. |
-| `moth web fetch <url>...` | Retrieve 1 to 20 URLs sequentially into one `content_pack`. `--text` extracts text, `--render` uses the browser and fails with `egress_blocked` when the rendered page is the egress refusal, `--extractor` selects auto, trafilatura, or visible, and `--raw --output-file <path>` writes the exact response body of one URL while rejecting `--text` and `--render`. |
+| `moth web fetch <url>...` | Retrieve 1 to 20 URLs sequentially into one `content_pack`. `--text` extracts text, `--render` uses the browser and fails with `egress_blocked` when the rendered page is the egress refusal, `--extractor` selects auto, trafilatura, or visible, and `--raw --output-file <path>` writes the exact response body of one URL, or `--raw --output -` streams it to stdout, while rejecting `--text` and `--render`. |
 | `moth images search <query>` | Search images. |
 | `moth videos search <query>` | Search videos. |
 | `moth audio transcribe <file>` | Transcribe one local audio file through AssemblyAI or OpenAI. |

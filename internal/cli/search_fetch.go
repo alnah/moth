@@ -284,12 +284,12 @@ func newFetchCommandSpec() CommandSpec {
 			{
 				Name:        "raw",
 				Type:        "bool",
-				Description: "write the exact HTTP response body; requires --output-file and excludes --render and --text",
+				Description: "write the exact HTTP response body to --output-file or --output -; excludes --render and --text",
 			},
 			{
 				Name:        "output-file",
 				Type:        "string",
-				Description: "write the raw response body to a file (required with --raw)",
+				Description: "write the raw response body to a file; omit it and pass --output - to write to standard output",
 			},
 		},
 		ExitCodes: standardExitCodes(),
@@ -418,16 +418,16 @@ func registerFetchFlags(cmd *cobra.Command, options *fetchFlags) {
 		&options.Raw,
 		"raw",
 		false,
-		"write the exact HTTP response body; requires --output-file and excludes --render and --text",
+		"write the exact HTTP response body; requires --output-file or --output - and excludes --render and --text",
 	)
 }
 
 // validateFetchFlags rejects the flag combinations the fetch command cannot
 // honor. Raw mode writes the exact server body, so it rejects --render and
-// --text and requires --output-file; every other mode writes no artifact, so it
-// rejects --output-file rather than silently ignoring it. Conflicts are
-// reported before the output file requirement, so one call names the flags to
-// drop instead of a file a conflicted call could never write.
+// --text and requires --output-file or --output -; every other mode writes no
+// artifact, so it rejects --output-file rather than silently ignoring it.
+// Conflicts are reported before the destination requirement, so one call names
+// the flags to drop instead of a destination a conflicted call could never use.
 func validateFetchFlags(options fetchFlags, output outputFlags) error {
 	if !options.Raw {
 		if output.OutputFile != "" {
@@ -477,7 +477,8 @@ func runRawFetch(
 	}
 
 	path := ""
-	if !rawOutputToStdout(rootOptions.Output) {
+	toStdout := rawOutputToStdout(rootOptions.Output)
+	if !toStdout {
 		var err error
 		path, err = prepareArtifactFile(rootOptions.Output.OutputFile)
 		if err != nil {
@@ -497,16 +498,24 @@ func runRawFetch(
 		return fetchError(url, err)
 	}
 
-	if path == "" {
-		if _, err := cmd.OutOrStdout().Write(body); err != nil {
-			return fetchError(url, fmt.Errorf("write raw fetch body to stdout: %w", err))
-		}
-		return nil
+	if toStdout {
+		return writeRawFetchStdout(cmd, url, body)
 	}
 	if err := writeRawFetchBody(path, body); err != nil {
 		return fetchError(url, err)
 	}
 	return renderResult(cmd, rootOptions.Output, rawFetchPack(url, path, contentType, int64(len(body))))
+}
+
+// writeRawFetchStdout writes the exact raw body to the command standard output
+// and reports a write failure as a fetch error. Raw stdout publishes no
+// manifest: the body is the whole output.
+func writeRawFetchStdout(cmd *cobra.Command, url string, body []byte) error {
+	if _, err := cmd.OutOrStdout().Write(body); err != nil {
+		return fetchError(url, fmt.Errorf("write raw fetch body to stdout: %w", err))
+	}
+
+	return nil
 }
 
 // writeRawFetchBody writes the raw response body to path with owner-only permissions.
