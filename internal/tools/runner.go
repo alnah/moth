@@ -52,8 +52,9 @@ func Run(ctx context.Context, command Command) (Result, error) {
 }
 
 // Run executes a command with context cancellation and captured output. Errors
-// name the tool and exit code plus a bounded stderr excerpt, never the command
-// line, so arguments and temporary paths stay out of user-visible messages.
+// name the tool and, for failed exits, the exit code plus a bounded stderr
+// excerpt; the command line itself never appears, so arguments and temporary
+// paths stay out of user-visible messages.
 func (LocalRunner) Run(ctx context.Context, command Command) (Result, error) {
 	result := Result{ExitCode: -1}
 	toolName := commandToolName(command)
@@ -62,7 +63,7 @@ func (LocalRunner) Run(ctx context.Context, command Command) (Result, error) {
 		return result, fmt.Errorf("run %s: %w", toolName, err)
 	}
 	if err := validateExecutablePath(command.Path); err != nil {
-		return result, commandFailure(toolName, ErrToolMissing, command, err)
+		return result, commandFailure(command, ErrToolMissing, err)
 	}
 
 	//nolint:gosec // External tools are explicit executable paths, never shell strings.
@@ -88,7 +89,7 @@ func (LocalRunner) Run(ctx context.Context, command Command) (Result, error) {
 		return result, nil
 	}
 	if isMissingExecutableError(err) {
-		return result, commandFailure(toolName, ErrToolMissing, command, err)
+		return result, commandFailure(command, ErrToolMissing, err)
 	}
 	if _, ok := errors.AsType[*exec.ExitError](err); ok {
 		return result, fmt.Errorf(
@@ -100,28 +101,38 @@ func (LocalRunner) Run(ctx context.Context, command Command) (Result, error) {
 		)
 	}
 
-	return result, commandFailure(toolName, ErrToolFailed, command, err)
+	return result, commandFailure(command, ErrToolFailed, err)
 }
 
 // commandFailure reports a failed command with its tool name and a redacted
-// one-line diagnostic, keeping the cause chain for errors.Is.
-func commandFailure(toolName string, sentinel error, command Command, cause error) error {
-	return fmt.Errorf("run %s: %w: %w", toolName, sentinel, redactedError{
-		cause:   cause,
-		message: commandDiagnostic(command, cause.Error()),
-	})
+// one-line diagnostic, keeping the semantic sentinel and cause reachable
+// through errors.Is.
+func commandFailure(command Command, sentinel, cause error) error {
+	return fmt.Errorf("run %s: %w: %w", commandToolName(command), sentinel, newRedactedError(command, cause))
 }
 
-// redactedError hides command line parts while keeping the cause reachable.
+// newRedactedError wraps cause with a command-redacted, one-line, bounded
+// diagnostic; the cause stays reachable for errors.Is and errors.As.
+func newRedactedError(command Command, cause error) redactedError {
+	return redactedError{
+		cause:   cause,
+		message: commandDiagnostic(command, cause.Error()),
+	}
+}
+
+// redactedError hides command line parts in a cause's message while preserving
+// the cause chain.
 type redactedError struct {
 	cause   error
 	message string
 }
 
+// Error returns the redacted diagnostic.
 func (err redactedError) Error() string {
 	return err.message
 }
 
+// Unwrap exposes the original cause to errors.Is and errors.As.
 func (err redactedError) Unwrap() error {
 	return err.cause
 }
@@ -158,6 +169,16 @@ func commandDiagnostic(command Command, text string) string {
 // redactCommandParts replaces the executable path and each argument with a
 // neutral token so diagnostics never expose argv or filesystem layout.
 func redactCommandParts(text string, command Command) string {
+	for _, token := range commandTokens(command) {
+		text = strings.ReplaceAll(text, token, redactedCommandPart)
+	}
+
+	return text
+}
+
+// commandTokens lists the executable path and non-empty arguments, longest
+// first so a short token never leaves a longer one partially visible.
+func commandTokens(command Command) []string {
 	tokens := make([]string, 0, 1+len(command.Args))
 	if command.Path != "" {
 		tokens = append(tokens, command.Path)
@@ -167,23 +188,19 @@ func redactCommandParts(text string, command Command) string {
 			tokens = append(tokens, arg)
 		}
 	}
-	// Longer tokens first, so a short argument never leaves a path partially visible.
 	slices.SortFunc(tokens, func(left string, right string) int { return len(right) - len(left) })
 
-	for _, token := range tokens {
-		text = strings.ReplaceAll(text, token, redactedCommandPart)
-	}
-
-	return text
+	return tokens
 }
 
-// truncateUTF8 cuts text at limit bytes without splitting a rune.
-func truncateUTF8(text string, limit int) string {
-	if len(text) <= limit {
+// truncateUTF8 cuts text at maxBytes without splitting a rune and trims the
+// whitespace left by the cut.
+func truncateUTF8(text string, maxBytes int) string {
+	if len(text) <= maxBytes {
 		return text
 	}
 
-	cut := limit
+	cut := maxBytes
 	for cut > 0 && !utf8.RuneStart(text[cut]) {
 		cut--
 	}
