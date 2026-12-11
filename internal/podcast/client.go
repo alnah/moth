@@ -6,7 +6,6 @@ import (
 	"crypto/sha1" //nolint:gosec // Podcast Index documents SHA1 for request authentication.
 	"encoding/hex"
 	"fmt"
-	"io"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -22,7 +21,6 @@ import (
 const (
 	defaultPodcastIndexBaseURL   = "https://api.podcastindex.org/api/1.0"
 	defaultPodcastIndexUserAgent = "moth/1.0"
-	podcastResponseBodyMax       = 4096
 )
 
 // Config contains Podcast Index client dependencies and credentials.
@@ -173,10 +171,10 @@ func (client *Client) get(ctx context.Context, path string, query url.Values, ta
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
-		return client.statusError(resp, apiKey, apiSecret)
+		return statusError(resp, apiKey, apiSecret)
 	}
 
-	body, err := readPodcastDocument(resp.Body)
+	body, err := readDocument(resp.Body)
 	if err != nil {
 		return fmt.Errorf("podcast index read response: %w", err)
 	}
@@ -184,7 +182,7 @@ func (client *Client) get(ctx context.Context, path string, query url.Values, ta
 		return fmt.Errorf("podcast index %s: %s", path, scrubSecrets(message, apiKey, apiSecret))
 	}
 
-	return decodePodcastDocument(path, body, target)
+	return decodeDocument(path, body, target)
 }
 
 func (client *Client) sign(req *http.Request, apiKey string, apiSecret string) {
@@ -198,13 +196,8 @@ func (client *Client) sign(req *http.Request, apiKey string, apiSecret string) {
 	req.Header.Set("Authorization", hex.EncodeToString(sum[:]))
 }
 
-func (client *Client) statusError(resp *http.Response, secrets ...string) error {
-	body, _ := io.ReadAll(io.LimitReader(resp.Body, podcastResponseBodyMax))
-	responseText := scrubSecrets(strings.TrimSpace(string(body)), secrets...)
-
-	return fmt.Errorf("podcast index failed: status %d: %s", resp.StatusCode, responseText)
-}
-
+// scrubSecrets replaces every non-empty secret found in text with a redaction
+// mark so provider messages can be reported safely.
 func scrubSecrets(text string, secrets ...string) string {
 	for _, secret := range secrets {
 		if secret == "" {
