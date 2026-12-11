@@ -437,8 +437,11 @@ Examples:
 
 Exit codes:
   0	success
-  1	command failed
+  1	negative result
   2	invalid arguments
+  3	local failure
+  4	remote failure
+  5	policy refusal
 
 See also:
   moth audio
@@ -462,7 +465,8 @@ const contractVersionSchemaGolden = `{"type":"cli_schema","schema_version":"1","
 	`{"id":"version","path":["version"],"description":"Print Moth version",` +
 	`"usage":"moth version","effects":["read_only"],` +
 	`"input_schema":{"type":"object"},"output_schema":"version","flags":[],` +
-	`"exit_codes":[{"code":0,"meaning":"success"},{"code":1,"meaning":"command failed"},` +
-	`{"code":2,"meaning":"invalid arguments"}],` +
+	`"exit_codes":[{"code":0,"meaning":"success"},{"code":1,"meaning":"negative result"},` +
+	`{"code":2,"meaning":"invalid arguments"},{"code":3,"meaning":"local failure"},` +
+	`{"code":4,"meaning":"remote failure"},{"code":5,"meaning":"policy refusal"}],` +
 	`"examples":["moth version","moth version --pretty"]}]}
 `
