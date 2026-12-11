@@ -149,7 +149,7 @@ moth web fetch https://example.com/data.json --raw --output-file data.json
 
 `--raw` performs one HTTP download and writes the exact server bytes with
 owner-only permissions. It requires `--output-file` and rejects `--render`;
-`--text` and `--extractor` do not apply. The stdout manifest is a `content_pack`
+`--text` and `--extractor` do not apply. The manifest is a `content_pack`
 with one `file` item whose `metadata.artifacts` entry records the server
 `content_type`, or `application/octet-stream` when the server omits one.
 
@@ -226,18 +226,21 @@ moth browser session stop --profile research --yes
 Agent contract:
 
 - Data commands print exactly one JSON document per run. Without `--output`,
-  that document goes to standard output and stderr is empty.
+  that document goes to standard output; in a non-interactive run, stderr is empty.
 - Failures are JSON documents too: the error document goes to standard error
-  and stdout is empty, with a non-zero exit code. Error documents carry
-  `code`, `message`, `hint`, and `docs` fields.
-- Command result documents always include a `warnings` array,
-  present even when empty. Read warnings even when the exit code is 0:
-  an empty result can be a success with warnings, such as
-  `no_transcript_found` from `podcast transcript`.
+  and stdout is empty, with a non-zero exit code. Error documents carry `code`
+  and `message`, plus `hint` and `docs` when the CLI can offer guidance. They
+  also carry a `warnings` array.
+- Content, browser, daemon, and tools result documents always include a
+  `warnings` array, present even when empty. `version`, `schema`, and
+  `--capabilities` documents carry no warnings.
+- Read warnings even when the exit code is 0: an empty result can be a success
+  with warnings, such as `no_transcript_found` from `podcast transcript`.
 - `moth schema [command-id]` prints the versioned `cli_schema` document.
-  `global_flags` lists the root flags; command `flags` mark required
-  destinations. The `artifacts` array names the destination kinds a command
-  writes: `file` for `--output-file`, `directory` for `--output-dir`, and empty
+  `global_flags` lists the root flags; command `flags` set `required: true`
+  only for flags every run needs and describe conditional requirements in the
+  flag text. The `artifacts` array names the destination kinds a command can
+  write: `file` for `--output-file`, `directory` for `--output-dir`, and empty
   when the command writes none. `moth schema web.fetch --pretty` prints one
   command entry.
 - `moth help [command]` prints human-readable catalog help.
@@ -246,20 +249,20 @@ Agent contract:
   defaults to 10. Values outside the range fail with an invalid arguments error
   before any provider call. Use `--offset` for pagination where the command
   exposes it.
-- `--output PATH` writes the JSON command document to a file instead of standard
-  output.
+- `--output PATH` writes the success JSON command document to a file instead
+  of standard output. `moth help` and `moth schema` ignore `--output`.
 - `--output-file PATH` and `--output-dir DIR` write command artifacts such as
   screenshots, PDFs, browser downloads, raw fetch bodies, YouTube audio and
   subtitles, podcast episode audio, and extracted PDF text. YouTube audio and
   subtitles use `--output-dir`; the other artifact commands use `--output-file`.
-  `web fetch --raw` requires `--output-file`. Artifact commands print a
-  `content_pack` manifest on stdout while the artifact file itself is written
-  to disk. The manifest holds one item whose `metadata.artifacts` list names
-  every file on disk in command order, with
-  `path`, `bytes`, and `content_type`; `--output` writes the manifest to a file
-  instead. Legacy `metadata.path` and `metadata.paths` fields remain for
-  compatibility, and missing files are omitted. Commands that do not declare an
-  artifact destination reject these flags.
+  `web fetch --raw` requires `--output-file`. Commands writing an artifact
+  print a `content_pack` manifest on stdout while the artifact files are
+  written to disk. The manifest holds one item whose `metadata.artifacts` list
+  names every file on disk in command order, with `path`, `bytes`, and
+  `content_type`; `--output` writes the manifest to a file instead. Legacy
+  `metadata.path` and `metadata.paths` fields remain for compatibility, and
+  missing files are omitted. Commands that do not declare an artifact
+  destination reject these flags.
 - `--no-input` disables interactive approval prompts. A non-TTY run never waits
   for input.
 - Destructive commands support `--dry-run` to report decisions without changing
@@ -279,7 +282,7 @@ Exit codes:
 | 2 | Invalid arguments: unknown command, bad flag, bad input, or unsupported option. |
 | 3 | Local failure: browser state, daemon, extraction tool, or local resource unavailable. |
 | 4 | Remote failure: provider, network, or remote operation failed. |
-| 5 | Approval required or policy refusal: destructive action not approved, or browser policy denied. |
+| 5 | Policy refusal, including approval required: destructive action not approved, browser policy denied, or egress destination blocked. |
 
 ## Output
 
@@ -327,9 +330,12 @@ Errors are JSON too:
 }
 ```
 
-Use `--pretty` for indented JSON and `--output PATH` to write the JSON command
-document to a file instead of stdout. Artifact commands use the global
-`--output-file PATH` or `--output-dir DIR` to write the artifact and print a
+`hint` and `docs` are omitted when the CLI has no guidance; `warnings` is
+always present.
+
+Use `--pretty` for indented JSON and `--output PATH` to write the success JSON
+command document to a file instead of stdout. Artifact commands use the global
+`--output-file PATH` or `--output-dir DIR` to write the artifacts and print a
 `content_pack` manifest on stdout. `--output` writes the manifest to a file
 instead. Other commands reject `--output-file` and `--output-dir` with
 `invalid_arguments`.

@@ -136,13 +136,13 @@ func outputFlagsFromCommand(cmd *cobra.Command) outputFlags {
 	}
 }
 
-// renderResult writes the command JSON document to stdout or --output.
+// renderResult writes one command JSON document to stdout or --output.
 // Artifact commands pass their manifest through the same destination contract.
 func renderResult(cmd *cobra.Command, output outputFlags, value any) error {
 	return renderDocument(cmd.OutOrStdout(), output, value)
 }
 
-// renderDocument resolves the JSON document destination once.
+// renderDocument writes value to stdout unless output.OutputPath selects a file.
 func renderDocument(stdout io.Writer, output outputFlags, value any) error {
 	if output.OutputPath != "" {
 		return writeResultDocument(output, value)
@@ -153,7 +153,7 @@ func renderDocument(stdout io.Writer, output outputFlags, value any) error {
 	return nil
 }
 
-// writeResultDocument encodes one command JSON document into the output path.
+// writeResultDocument encodes value into output.OutputPath and creates parent directories.
 func writeResultDocument(output outputFlags, value any) error {
 	var data bytes.Buffer
 	if err := writeJSON(&data, output.Pretty, value); err != nil {

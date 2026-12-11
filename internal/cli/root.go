@@ -46,6 +46,8 @@ type terminalFlags struct {
 	NoColor bool
 }
 
+// errorDocument is the JSON failure document written to standard error.
+// Hint and docs are omitted when the CLI has no guidance; warnings is always present.
 type errorDocument struct {
 	Type     string            `json:"type"`
 	Error    errorDocumentBody `json:"error"`
@@ -146,8 +148,10 @@ func NewRootCommand(deps Dependencies) *cobra.Command {
 	flags.IntVar(&limitOptions.Limit, limitFlagName, limitOptions.Limit, limitFlagUsage())
 	flags.Int64Var(&limitOptions.MaxBytes, "max-bytes", limitOptions.MaxBytes, "maximum downloaded bytes")
 	flags.StringVar(&options.Output.OutputPath, "output", "", "output JSON document path")
-	flags.StringVar(&options.Output.OutputFile, "output-file", "", "write the command artifact to a file")
-	flags.StringVar(&options.Output.OutputDir, "output-dir", "", "write the command artifacts to a directory")
+	flags.StringVar(&options.Output.OutputFile, artifactFlagName(ArtifactFile), "", artifactFlagDescription(ArtifactFile))
+	flags.StringVar(
+		&options.Output.OutputDir, artifactFlagName(ArtifactDirectory), "", artifactFlagDescription(ArtifactDirectory),
+	)
 	flags.BoolVar(&options.Terminal.NoInput, "no-input", false, "disable interactive approval prompts")
 	flags.BoolVar(&options.Terminal.Quiet, "quiet", false, "suppress non-essential output")
 	flags.BoolVar(&options.Terminal.NoColor, "no-color", false, "disable colored output")
@@ -322,6 +326,8 @@ func renderCommandErrors(command *cobra.Command, output *outputFlags, cleanup fu
 	}
 }
 
+// renderCommandError writes one JSON error document to standard error and
+// marks err as rendered, so a wrapped handler does not write it twice.
 func renderCommandError(cmd *cobra.Command, output outputFlags, err error) error {
 	if _, ok := errors.AsType[renderedCommandError](err); ok {
 		return err
@@ -411,6 +417,7 @@ func commandErrorFields(err error) (string, string, string, string, string) {
 	return codeCommandFailed, err.Error(), "", "", "write command error"
 }
 
+// writeJSON encodes one JSON value followed by a newline, indented when pretty is set.
 func writeJSON(writer io.Writer, pretty bool, value any) error {
 	encoder := json.NewEncoder(writer)
 	if pretty {

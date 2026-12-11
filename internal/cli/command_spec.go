@@ -24,7 +24,7 @@ const (
 type OutputKind string
 
 const (
-	// OutputJSON reports JSON documents written to standard output.
+	// OutputJSON reports JSON documents written to standard output by default.
 	OutputJSON OutputKind = "json"
 	// OutputFile reports a file written to disk.
 	OutputFile OutputKind = "file"
