@@ -22,6 +22,9 @@ type daemonFlags struct {
 
 var runDaemon = supervisor.Run
 
+// daemonErrorMappings maps daemon sentinels to their stable error document
+// code. The first matching sentinel wins, so narrower errors precede broader
+// ones.
 var daemonErrorMappings = []struct {
 	err  error
 	code string
@@ -196,7 +199,9 @@ func (flags *daemonFlags) client() *supervisor.Client {
 	})
 }
 
-// daemonErrorMapping returns the stable code and sentinel label of err.
+// daemonErrorMapping returns the stable error code for err and the sentinel
+// label used to dedupe err's message. It reports false when no sentinel in
+// daemonErrorMappings matches err.
 func daemonErrorMapping(err error) (string, string, bool) {
 	for _, mapping := range daemonErrorMappings {
 		if errors.Is(err, mapping.err) {
