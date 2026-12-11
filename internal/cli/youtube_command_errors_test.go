@@ -17,19 +17,19 @@ func TestYouTubeCommandsWrapProviderFailures(t *testing.T) {
 	}{
 		{
 			name:   "metadata",
-			args:   []string{"youtube", "metadata", "video123"},
+			args:   []string{"youtube", "metadata", "dQw4w9WgXcQ"},
 			fail:   func(harness *commandHarness) { harness.youtube.err = providerErr },
 			prefix: "youtube metadata:",
 		},
 		{
 			name:   "subtitles",
-			args:   []string{"youtube", "subtitles", "video123"},
+			args:   []string{"youtube", "subtitles", "https://youtu.be/video123"},
 			fail:   func(harness *commandHarness) { harness.ytdlp.err = providerErr },
 			prefix: "youtube subtitles:",
 		},
 		{
 			name:   "audio",
-			args:   []string{"youtube", "audio", "video123"},
+			args:   []string{"youtube", "audio", "https://youtu.be/video123"},
 			fail:   func(harness *commandHarness) { harness.ytdlp.err = providerErr },
 			prefix: "youtube audio:",
 		},

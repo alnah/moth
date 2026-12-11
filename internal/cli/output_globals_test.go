@@ -211,7 +211,7 @@ func TestOutputDirRoutesYouTubeArtifactsAndEmitsManifest(t *testing.T) {
 		{
 			name: "audio",
 			args: func(dir string) []string {
-				return []string{"--output-dir", dir, "youtube", "audio", "video123"}
+				return []string{"--output-dir", dir, "youtube", "audio", "https://youtu.be/video123"}
 			},
 			outputDir: func(harness *commandHarness) string {
 				return harness.ytdlp.audio.OutputDir
@@ -223,7 +223,7 @@ func TestOutputDirRoutesYouTubeArtifactsAndEmitsManifest(t *testing.T) {
 		{
 			name: "subtitles",
 			args: func(dir string) []string {
-				return []string{"--output-dir", dir, "youtube", "subtitles", "video123", "--language", "fr"}
+				return []string{"--output-dir", dir, "youtube", "subtitles", "https://youtu.be/video123", "--language", "fr"}
 			},
 			outputDir: func(harness *commandHarness) string {
 				return harness.ytdlp.subtitles.OutputDir

@@ -181,10 +181,10 @@ func TestAcquisitionCommandsRouteFakesAndRenderOutputs(t *testing.T) {
 		},
 		{
 			name: "youtube metadata",
-			args: []string{"youtube", "metadata", "video123"},
+			args: []string{"youtube", "metadata", "dQw4w9WgXcQ"},
 			assert: func(t *testing.T, harness *commandHarness) {
 				t.Helper()
-				want := youtube.VideoDetailsOptions{IDs: []string{"video123"}}
+				want := youtube.VideoDetailsOptions{IDs: []string{"dQw4w9WgXcQ"}}
 				if !reflect.DeepEqual(harness.youtube.details, want) {
 					t.Fatalf("youtube metadata options = %#v, want %#v", harness.youtube.details, want)
 				}
@@ -752,10 +752,11 @@ func (fake *fakeWebFetch) Fetch(_ context.Context, request webfetch.Request) (co
 }
 
 type fakeYouTube struct {
-	search      youtube.SearchOptions
-	details     youtube.VideoDetailsOptions
-	searchCalls int
-	err         error
+	search       youtube.SearchOptions
+	details      youtube.VideoDetailsOptions
+	searchCalls  int
+	detailsCalls int
+	err          error
 }
 
 func (fake *fakeYouTube) SearchVideos(_ context.Context, options youtube.SearchOptions) (content.Pack, error) {
@@ -768,6 +769,7 @@ func (fake *fakeYouTube) SearchVideos(_ context.Context, options youtube.SearchO
 }
 
 func (fake *fakeYouTube) VideoDetails(_ context.Context, options youtube.VideoDetailsOptions) (content.Pack, error) {
+	fake.detailsCalls++
 	fake.details = options
 	if fake.err != nil {
 		return content.Pack{}, fake.err
@@ -778,8 +780,10 @@ func (fake *fakeYouTube) VideoDetails(_ context.Context, options youtube.VideoDe
 type fakeYTDLP struct {
 	subtitles     ytdlp.SubtitleRequest
 	subtitlePaths []string
+	subtitleCalls int
 	audio         ytdlp.AudioRequest
 	audioPath     string
+	audioCalls    int
 	err           error
 }
 
@@ -791,6 +795,7 @@ func (fake *fakeYTDLP) DownloadSubtitles(
 	_ context.Context,
 	request ytdlp.SubtitleRequest,
 ) (ytdlp.SubtitleFiles, error) {
+	fake.subtitleCalls++
 	fake.subtitles = request
 	if fake.err != nil {
 		return ytdlp.SubtitleFiles{}, fake.err
@@ -808,6 +813,7 @@ func (fake *fakeYTDLP) DownloadSubtitles(
 }
 
 func (fake *fakeYTDLP) ExtractAudio(_ context.Context, request ytdlp.AudioRequest) (ytdlp.AudioFile, error) {
+	fake.audioCalls++
 	fake.audio = request
 	if fake.err != nil {
 		return ytdlp.AudioFile{}, fake.err
