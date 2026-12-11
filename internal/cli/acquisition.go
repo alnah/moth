@@ -79,6 +79,7 @@ func newPDFExtractTextCommandSpec() CommandSpec {
 		Flags: []FlagSpec{
 			{Name: "ocr", Type: "bool", Description: "allow OCR fallback"},
 			{Name: "ocr-language", Type: "string", Description: "OCR language"},
+			artifactFlagSpec(ArtifactFile, false),
 		},
 		ExitCodes: standardExitCodes(),
 	}

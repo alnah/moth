@@ -188,10 +188,11 @@ func validateSpecPath(command *cobra.Command, spec CommandSpec, root *cobra.Comm
 	)
 }
 
-// validateCatalogFlagsExist checks that every catalog flag is a Cobra flag.
+// validateCatalogFlagsExist checks that every catalog flag is a Cobra flag,
+// including the inherited persistent flags the command accepts.
 func validateCatalogFlagsExist(command *cobra.Command, spec CommandSpec) error {
 	for _, flag := range spec.Flags {
-		if command.LocalFlags().Lookup(flag.Name) == nil {
+		if commandFlag(command, flag.Name) == nil {
 			return fmt.Errorf(
 				"command %q: catalog flag %q has no Cobra flag",
 				command.CommandPath(),
@@ -200,6 +201,14 @@ func validateCatalogFlagsExist(command *cobra.Command, spec CommandSpec) error {
 		}
 	}
 	return nil
+}
+
+// commandFlag returns the Cobra flag named name, local or inherited persistent.
+func commandFlag(command *cobra.Command, name string) *pflag.Flag {
+	if flag := command.LocalFlags().Lookup(name); flag != nil {
+		return flag
+	}
+	return command.InheritedFlags().Lookup(name)
 }
 
 // validateCobraFlagsAreCataloged checks that every Cobra flag has a catalog flag.

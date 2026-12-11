@@ -12,6 +12,17 @@ func limitFlagUsage() string {
 	return fmt.Sprintf("maximum result count (%d-%d inclusive)", limits.MinLimit, limits.MaxLimit)
 }
 
+// globalLimitFlagDescription documents the --limit bounds and default in the
+// schema, where Cobra cannot append the default value.
+func globalLimitFlagDescription() string {
+	return fmt.Sprintf(
+		"maximum result count (%d-%d inclusive, default %d)",
+		limits.MinLimit,
+		limits.MaxLimit,
+		limits.DefaultLimit,
+	)
+}
+
 // effectiveLimit returns the merged result limit shared by every
 // provider-backed command, after flags, config file, and defaults.
 func (options *rootFlags) effectiveLimit() int {

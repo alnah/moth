@@ -77,6 +77,7 @@ func newYouTubeSubtitlesCommandSpec() CommandSpec {
 			{Name: "language", Type: "stringArray", Description: "subtitle language"},
 			{Name: "format", Type: "string", Description: "subtitle format"},
 			{Name: "automatic", Type: "bool", Description: "include automatic subtitles"},
+			artifactFlagSpec(ArtifactDirectory, false),
 		},
 		ExitCodes: standardExitCodes(),
 	}
@@ -104,6 +105,7 @@ func newYouTubeAudioCommandSpec() CommandSpec {
 		),
 		Flags: []FlagSpec{
 			{Name: "format", Type: "string", Description: "audio format"},
+			artifactFlagSpec(ArtifactDirectory, false),
 		},
 		ExitCodes: standardExitCodes(),
 	}

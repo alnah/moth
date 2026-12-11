@@ -218,6 +218,7 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		InputSchema:  browserInputSchema("url"),
 		Flags: []FlagSpec{
 			{Name: "full-page", Type: "bool", Description: "capture full page"},
+			artifactFlagSpec(ArtifactFile, true),
 		},
 	},
 	"browser.capture.pdf": {
@@ -229,6 +230,7 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Artifacts:    []ArtifactKind{ArtifactFile},
 		OutputSchema: "content_pack",
 		InputSchema:  browserInputSchema("url"),
+		Flags:        []FlagSpec{artifactFlagSpec(ArtifactFile, true)},
 	},
 	"browser.capture.download": {
 		Summary:      "Capture a browser download",
@@ -239,7 +241,7 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Artifacts:    []ArtifactKind{ArtifactFile},
 		OutputSchema: "content_pack",
 		InputSchema:  browserInputSchema("selector"),
-		Flags:        []FlagSpec{browserPageFlag, browserHostFlag},
+		Flags:        []FlagSpec{browserPageFlag, browserHostFlag, artifactFlagSpec(ArtifactFile, true)},
 	},
 	"browser.inspect.accessibility": {
 		Summary:      "Extract the accessibility tree",

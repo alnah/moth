@@ -47,6 +47,29 @@ func artifactFlagName(kind ArtifactKind) string {
 	}
 }
 
+// artifactFlagSpec returns the catalog flag that selects kind.
+// required reports whether the command refuses to run without the destination.
+func artifactFlagSpec(kind ArtifactKind, required bool) FlagSpec {
+	return FlagSpec{
+		Name:        artifactFlagName(kind),
+		Type:        "string",
+		Required:    required,
+		Description: artifactFlagDescription(kind),
+	}
+}
+
+// artifactFlagDescription documents the artifact flag that selects kind.
+func artifactFlagDescription(kind ArtifactKind) string {
+	switch kind {
+	case ArtifactFile:
+		return "write the command artifact to a file"
+	case ArtifactDirectory:
+		return "write the command artifacts to a directory"
+	default:
+		return ""
+	}
+}
+
 // commandArtifacts returns the artifact destinations declared by command.
 func commandArtifacts(cmd *cobra.Command, catalog *Catalog) []ArtifactKind {
 	spec, found := lookupCommandSpec(cmd, catalog)

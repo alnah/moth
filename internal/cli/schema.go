@@ -22,7 +22,28 @@ var schemaPrettyFlag = FlagSpec{
 type schemaDocument struct {
 	Type          string          `json:"type"`
 	SchemaVersion string          `json:"schema_version"`
+	GlobalFlags   []schemaFlag    `json:"global_flags"`
 	Commands      []schemaCommand `json:"commands"`
+}
+
+// globalFlagSpecs lists the root persistent flags in ascending name order.
+// It is the single declarative source of the schema global_flags section.
+var globalFlagSpecs = []FlagSpec{
+	{Name: "config", Type: "string", Description: "config path"},
+	{Name: "limit", Type: "int", Description: globalLimitFlagDescription()},
+	{Name: "max-bytes", Type: "int64", Description: "maximum downloaded bytes"},
+	{Name: "no-color", Type: "bool", Description: "disable colored output"},
+	{Name: "no-input", Type: "bool", Description: "disable interactive approval prompts"},
+	{Name: "output", Type: "string", Description: "output JSON document path"},
+	{Name: "output-dir", Type: "string", Description: "write the command artifacts to a directory"},
+	{Name: "output-file", Type: "string", Description: "write the command artifact to a file"},
+	{Name: "pretty", Type: "bool", Description: "pretty-print JSON output"},
+	{Name: "quiet", Type: "bool", Description: "suppress non-essential output"},
+	{Name: "retries", Type: "int", Description: "retry count"},
+	{Name: "retry-base", Type: "duration", Description: "base retry delay"},
+	{Name: "retry-max", Type: "duration", Description: "maximum retry delay"},
+	{Name: "timeout", Type: "duration", Description: "command timeout"},
+	{Name: "verbose", Type: "bool", Description: "enable verbose logs"},
 }
 
 // schemaCommand is the stable JSON representation of one catalog command.
@@ -111,6 +132,7 @@ func newSchemaDocument(catalog *Catalog, ids []string) (schemaDocument, error) {
 	return schemaDocument{
 		Type:          "cli_schema",
 		SchemaVersion: cliSchemaVersion,
+		GlobalFlags:   newSchemaFlags(globalFlagSpecs),
 		Commands:      commands,
 	}, nil
 }
