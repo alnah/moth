@@ -117,10 +117,12 @@ func (client *Client) Metadata(ctx context.Context, request MetadataRequest) (co
 	return parseMetadataItem(result.Stdout)
 }
 
-// DownloadSubtitles writes subtitles and returns the printed paths that name
-// existing regular files inside OutputDir. When OutputDir is empty, yt-dlp
-// writes to the working directory and every printed path that names an existing
-// regular file is kept.
+// DownloadSubtitles writes subtitles and returns the subtitle files that exist
+// inside OutputDir: files discovered from the video ID, requested languages, and
+// format extensions, unioned with the printed paths that name existing regular
+// files. When OutputDir is empty, yt-dlp writes to the working directory, no
+// file is discovered, and every printed path that names an existing regular file
+// is kept.
 // A positive MaxBytes rejects the request with ErrFileTooLarge when any produced
 // subtitle exceeds it, removing every produced subtitle.
 // Missing subtitles return ErrSubtitlesMissing. Known yt-dlp stderr failures
@@ -142,11 +144,12 @@ func (client *Client) DownloadSubtitles(ctx context.Context, request SubtitleReq
 	}
 
 	files := parseSubtitleFiles(result.Stdout, request.OutputDir)
-	if err := enforceMaxBytes(subtitlesOperation, files.Paths, request.MaxBytes); err != nil {
+	paths := mergeSubtitlePaths(discoverSubtitleFiles(request), files.Paths)
+	if err := enforceMaxBytes(subtitlesOperation, paths, request.MaxBytes); err != nil {
 		return SubtitleFiles{}, err
 	}
 
-	return files, nil
+	return SubtitleFiles{Paths: paths}, nil
 }
 
 // ExtractAudio writes audio and returns the last printed path inside OutputDir.
