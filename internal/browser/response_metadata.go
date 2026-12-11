@@ -15,6 +15,13 @@ func normalizeResponseMetadata(metadata ResponseMetadata, request ResponseMetada
 	metadata.URL = urlWithoutFragment(metadata.URL)
 	metadata.ContentType = strings.TrimSpace(metadata.ContentType)
 	metadata.Headers = boundedHeaders(metadata.Headers, headerByteLimit(request.MaxHeaderBytes))
+	if len(metadata.Redirects) > 0 {
+		redirects := make([]string, len(metadata.Redirects))
+		for index, redirect := range metadata.Redirects {
+			redirects[index] = urlWithoutFragment(redirect)
+		}
+		metadata.Redirects = redirects
+	}
 	return metadata
 }
 

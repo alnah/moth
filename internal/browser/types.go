@@ -390,11 +390,20 @@ type ResponseMetadataRequest struct {
 }
 
 // ResponseMetadata is bounded network response metadata for JSON output.
+// BodyBytes reports the declared Content-Length when present, otherwise the
+// bytes drained within the read bound. BodyTruncated is true only when the
+// body exceeded the read bound without a declared length. Redirects lists the
+// followed hop URLs in order, final URL included. ElapsedMS covers the whole
+// exchange up to the end of the body read.
 type ResponseMetadata struct {
-	URL         string              `json:"url"`
-	Status      int                 `json:"status,omitempty"`
-	ContentType string              `json:"content_type,omitempty"`
-	Headers     map[string][]string `json:"headers,omitempty"`
+	URL           string              `json:"url"`
+	Status        int                 `json:"status,omitempty"`
+	ContentType   string              `json:"content_type,omitempty"`
+	Headers       map[string][]string `json:"headers,omitempty"`
+	BodyBytes     int64               `json:"body_bytes,omitempty"`
+	BodyTruncated bool                `json:"body_truncated,omitempty"`
+	Redirects     []string            `json:"redirects,omitempty"`
+	ElapsedMS     int64               `json:"elapsed_ms"`
 }
 
 // PDFRequest describes a browser PDF capture operation.

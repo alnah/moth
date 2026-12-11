@@ -92,10 +92,14 @@ func newBrowserChallengeResult(value browser.ManualChallengeResult) BrowserChall
 
 func newBrowserMetadataResult(value browser.ResponseMetadata) BrowserMetadataResult {
 	return BrowserMetadataResult{
-		URL:         value.URL,
-		Status:      value.Status,
-		ContentType: value.ContentType,
-		Headers:     value.Headers,
+		URL:           value.URL,
+		Status:        value.Status,
+		ContentType:   value.ContentType,
+		Headers:       value.Headers,
+		BodyBytes:     value.BodyBytes,
+		BodyTruncated: value.BodyTruncated,
+		Redirects:     value.Redirects,
+		ElapsedMS:     value.ElapsedMS,
 	}
 }
 

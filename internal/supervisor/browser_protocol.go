@@ -283,10 +283,14 @@ type BrowserChallengeResult struct {
 
 // BrowserMetadataResult contains bounded response metadata.
 type BrowserMetadataResult struct {
-	URL         string              `json:"url"`
-	Status      int                 `json:"status,omitempty"`
-	ContentType string              `json:"content_type,omitempty"`
-	Headers     map[string][]string `json:"headers,omitempty"`
+	URL           string              `json:"url"`
+	Status        int                 `json:"status,omitempty"`
+	ContentType   string              `json:"content_type,omitempty"`
+	Headers       map[string][]string `json:"headers,omitempty"`
+	BodyBytes     int64               `json:"body_bytes,omitempty"`
+	BodyTruncated bool                `json:"body_truncated,omitempty"`
+	Redirects     []string            `json:"redirects,omitempty"`
+	ElapsedMS     int64               `json:"elapsed_ms"`
 }
 
 // BrowserDownloadResult contains a captured download summary.

@@ -258,10 +258,14 @@ func (client *Client) ResponseMetadata(
 		return browser.ResponseMetadata{}, err
 	}
 	return browser.ResponseMetadata{
-		URL:         result.URL,
-		Status:      result.Status,
-		ContentType: result.ContentType,
-		Headers:     result.Headers,
+		URL:           result.URL,
+		Status:        result.Status,
+		ContentType:   result.ContentType,
+		Headers:       result.Headers,
+		BodyBytes:     result.BodyBytes,
+		BodyTruncated: result.BodyTruncated,
+		Redirects:     result.Redirects,
+		ElapsedMS:     result.ElapsedMS,
 	}, nil
 }
 
