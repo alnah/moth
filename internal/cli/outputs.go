@@ -94,6 +94,22 @@ func artifactFlagDescription(kind ArtifactKind) string {
 	}
 }
 
+// artifactOutputHelpLine documents whether the command accepts the artifact
+// flag that selects kind. A rejected flag is named explicitly so help never
+// promises a destination the command refuses.
+func artifactOutputHelpLine(kind ArtifactKind, accepted bool) string {
+	line := "flag --" + artifactFlagName(kind) + " string: "
+	if accepted {
+		return line + "accepted, writes the " + string(kind) + " artifact"
+	}
+	return line + "rejected, this command writes no " + string(kind) + " artifact"
+}
+
+// declaresArtifact reports whether spec honors the artifact destination kind.
+func declaresArtifact(spec CommandSpec, kind ArtifactKind) bool {
+	return slices.Contains(spec.Artifacts, kind)
+}
+
 // commandArtifacts returns the artifact destinations declared by command.
 func commandArtifacts(cmd *cobra.Command, catalog *Catalog) []ArtifactKind {
 	spec, found := lookupCommandSpec(cmd, catalog)

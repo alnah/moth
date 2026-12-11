@@ -55,6 +55,12 @@ func newHelpCommand(root *cobra.Command, catalog *Catalog) *cobra.Command {
 			if jsonOutput {
 				return writeSchemaSelection(cmd, catalog, args, pretty)
 			}
+			if len(args) == 1 && args[0] == configHelpTopic {
+				if _, err := fmt.Fprint(cmd.OutOrStdout(), newConfigHelp()); err != nil {
+					return fmt.Errorf("write help: %w", err)
+				}
+				return nil
+			}
 			target, remaining, err := root.Find(args)
 			if err != nil || len(remaining) > 0 {
 				return newInvalidHelpTopicError(args)
@@ -80,6 +86,7 @@ func newHelpCommandSpec() CommandSpec {
 		Usage:       "moth help [command] [flags]",
 		Examples: []string{
 			"moth help",
+			"moth help config",
 			"moth help browser page select",
 			"moth help --json browser page select --pretty",
 		},
@@ -192,8 +199,9 @@ func newExitCodeLine(exitCode ExitCodeSpec) string {
 	return fmt.Sprintf("%d\t%s", exitCode.Code, exitCode.Meaning)
 }
 
-// newOutputLines describes the schema, kind, and sorted artifact destinations
-// of the command output. Artifact lines appear only when the spec declares them.
+// newOutputLines describes the schema, kind, sorted artifact destinations, and
+// the accepted or rejected artifact flag of the command output. Every command
+// publishes both destination flags so a refusal is documented before a run.
 func newOutputLines(spec CommandSpec) []string {
 	lines := []string{"schema: " + spec.OutputSchema}
 	if spec.OutputKind != "" {
@@ -201,6 +209,9 @@ func newOutputLines(spec CommandSpec) []string {
 	}
 	for _, kind := range sortedArtifactKinds(spec.Artifacts) {
 		lines = append(lines, "artifacts: "+string(kind))
+	}
+	for _, kind := range artifactKinds {
+		lines = append(lines, artifactOutputHelpLine(kind, declaresArtifact(spec, kind)))
 	}
 	return lines
 }

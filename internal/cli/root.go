@@ -159,7 +159,7 @@ func NewRootCommand(deps Dependencies) *cobra.Command {
 	)
 	addBoolFlag(flags, &options.Terminal.NoInput, noInputFlagSpec)
 	addBoolFlag(flags, &options.Terminal.Yes, yesFlagSpec)
-	flags.StringVar(&options.ConfigPath, "config", "", "config path")
+	flags.StringVar(&options.ConfigPath, "config", "", "config file path; run moth help config for the file format")
 	flags.BoolVar(&options.Verbose, "verbose", false, "enable verbose logs")
 	flags.IntVar(&limitOptions.Retries, "retries", limitOptions.Retries, retriesFlagUsage)
 	flags.DurationVar(&limitOptions.RetryBase, "retry-base", limitOptions.RetryBase, retryBaseFlagUsage)

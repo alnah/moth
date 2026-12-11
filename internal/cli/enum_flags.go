@@ -120,6 +120,13 @@ var (
 		label:    "YouTube safe search",
 		accepted: []string{"none", "moderate", "strict"},
 	}
+	// youtubeLanguageFlag holds the ISO 639-1 codes the YouTube Data API
+	// accepts for --lang. Validation stays local, before any provider call.
+	youtubeLanguageFlag = enumFlag{
+		name:     "lang",
+		label:    "YouTube relevance language code (ISO 639-1)",
+		accepted: iso6391LanguageCodes,
+	}
 	openAIResponseFormatFlag = enumFlag{
 		name:  "response-format",
 		label: "OpenAI response format",

@@ -15,39 +15,81 @@ func TestHelpOutputDeclaresArtifactDestinations(t *testing.T) {
 		lines []string
 	}{
 		{
-			name:  "podcast audio",
-			args:  []string{"help", "podcast", "audio"},
-			lines: []string{"schema: content_pack", "kind: json", "artifacts: file"},
+			name: "podcast audio",
+			args: []string{"help", "podcast", "audio"},
+			lines: []string{
+				"schema: content_pack",
+				"kind: json",
+				"artifacts: file",
+				"flag --output-file string: accepted, writes the file artifact",
+				"flag --output-dir string: rejected, this command writes no directory artifact",
+			},
 		},
 		{
-			name:  "youtube audio",
-			args:  []string{"help", "youtube", "audio"},
-			lines: []string{"schema: content_pack", "kind: json", "artifacts: directory"},
+			name: "youtube audio",
+			args: []string{"help", "youtube", "audio"},
+			lines: []string{
+				"schema: content_pack",
+				"kind: json",
+				"artifacts: directory",
+				"flag --output-file string: rejected, this command writes no file artifact",
+				"flag --output-dir string: accepted, writes the directory artifact",
+			},
 		},
 		{
-			name:  "youtube subtitles",
-			args:  []string{"help", "youtube", "subtitles"},
-			lines: []string{"schema: content_pack", "kind: json", "artifacts: directory"},
+			name: "youtube subtitles",
+			args: []string{"help", "youtube", "subtitles"},
+			lines: []string{
+				"schema: content_pack",
+				"kind: json",
+				"artifacts: directory",
+				"flag --output-file string: rejected, this command writes no file artifact",
+				"flag --output-dir string: accepted, writes the directory artifact",
+			},
 		},
 		{
-			name:  "browser capture screenshot",
-			args:  []string{"help", "browser", "capture", "screenshot"},
-			lines: []string{"schema: content_pack", "kind: json", "artifacts: file"},
+			name: "browser capture screenshot",
+			args: []string{"help", "browser", "capture", "screenshot"},
+			lines: []string{
+				"schema: content_pack",
+				"kind: json",
+				"artifacts: file",
+				"flag --output-file string: accepted, writes the file artifact",
+				"flag --output-dir string: rejected, this command writes no directory artifact",
+			},
 		},
 		{
-			name:  "browser capture pdf",
-			args:  []string{"help", "browser", "capture", "pdf"},
-			lines: []string{"schema: content_pack", "kind: json", "artifacts: file"},
+			name: "browser capture pdf",
+			args: []string{"help", "browser", "capture", "pdf"},
+			lines: []string{
+				"schema: content_pack",
+				"kind: json",
+				"artifacts: file",
+				"flag --output-file string: accepted, writes the file artifact",
+				"flag --output-dir string: rejected, this command writes no directory artifact",
+			},
 		},
 		{
-			name:  "browser capture download",
-			args:  []string{"help", "browser", "capture", "download"},
-			lines: []string{"schema: content_pack", "kind: json", "artifacts: file"},
+			name: "browser capture download",
+			args: []string{"help", "browser", "capture", "download"},
+			lines: []string{
+				"schema: content_pack",
+				"kind: json",
+				"artifacts: file",
+				"flag --output-file string: accepted, writes the file artifact",
+				"flag --output-dir string: rejected, this command writes no directory artifact",
+			},
 		},
 		{
-			name:  "pdf extract-text",
-			args:  []string{"help", "pdf", "extract-text"},
-			lines: []string{"schema: content_pack", "kind: json", "artifacts: file"},
+			name: "pdf extract-text",
+			args: []string{"help", "pdf", "extract-text"},
+			lines: []string{
+				"schema: content_pack",
+				"kind: json",
+				"artifacts: file",
+				"flag --output-file string: accepted, writes the file artifact",
+				"flag --output-dir string: rejected, this command writes no directory artifact",
+			},
 		},
 	}
 
@@ -67,14 +109,24 @@ func TestHelpOutputOmitsArtifactDestinations(t *testing.T) {
 		lines []string
 	}{
 		{
-			name:  "web search",
-			args:  []string{"help", "web", "search"},
-			lines: []string{"schema: content_pack", "kind: json"},
+			name: "web search",
+			args: []string{"help", "web", "search"},
+			lines: []string{
+				"schema: content_pack",
+				"kind: json",
+				"flag --output-file string: rejected, this command writes no file artifact",
+				"flag --output-dir string: rejected, this command writes no directory artifact",
+			},
 		},
 		{
-			name:  "version",
-			args:  []string{"help", "version"},
-			lines: []string{"schema: version", "kind: json"},
+			name: "version",
+			args: []string{"help", "version"},
+			lines: []string{
+				"schema: version",
+				"kind: json",
+				"flag --output-file string: rejected, this command writes no file artifact",
+				"flag --output-dir string: rejected, this command writes no directory artifact",
+			},
 		},
 	}
 

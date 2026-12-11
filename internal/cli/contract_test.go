@@ -436,6 +436,8 @@ When to use:
 Output:
   schema: version
   kind: json
+  flag --output-file string: rejected, this command writes no file artifact
+  flag --output-dir string: rejected, this command writes no directory artifact
 
 Streams:
   stdout: one JSON document on success; stderr stays empty
@@ -481,7 +483,8 @@ See also:
 // It is split into concatenated literals only to keep every line short;
 // the golden content is one compact JSON document followed by a newline.
 const contractVersionSchemaGolden = `{"type":"cli_schema","schema_version":"1","global_flags":[` +
-	`{"name":"config","type":"string","required":false,"description":"config path"},` +
+	`{"name":"config","type":"string","required":false,"description":` +
+	`"config file path; run moth help config for the file format"},` +
 	`{"name":"limit","type":"int","required":false,"description":"maximum result count (1-20 inclusive, default 10)"},` +
 	`{"name":"max-bytes","type":"int64","required":false,"description":` +
 	`"maximum downloaded bytes (--max-bytes must be greater than 0)"},` +

@@ -23,7 +23,7 @@ type youtubeSearchFlags struct {
 // addYouTubeSearchFlags registers the youtube search provider filters.
 func addYouTubeSearchFlags(cmd *cobra.Command, flags *youtubeSearchFlags) {
 	cmd.Flags().StringVar(&flags.Region, "region", "", "YouTube region code")
-	cmd.Flags().StringVar(&flags.Lang, "lang", "", "YouTube relevance language")
+	cmd.Flags().StringVar(&flags.Lang, "lang", "", youtubeLanguageFlag.label)
 	cmd.Flags().StringVar(&flags.Safe, "safe", "", youtubeSafeSearchFlag.description())
 	cmd.Flags().StringVar(&flags.Cursor, "cursor", "", "YouTube pagination cursor")
 }
@@ -84,6 +84,10 @@ func newYouTubeSearchCommand(
 			if err != nil {
 				return newInvalidArgumentsError(err)
 			}
+			language, err := youtubeLanguageFlag.canonical(flags.Lang)
+			if err != nil {
+				return newInvalidArgumentsError(err)
+			}
 			return runProviderSearch(
 				cmd,
 				rootOptions,
@@ -94,7 +98,7 @@ func newYouTubeSearchCommand(
 						Query:             args[0],
 						MaxResults:        maxResults,
 						RegionCode:        flags.Region,
-						RelevanceLanguage: flags.Lang,
+						RelevanceLanguage: language,
 						SafeSearch:        safeSearch,
 						PageToken:         flags.Cursor,
 					})
