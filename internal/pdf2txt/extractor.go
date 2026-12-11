@@ -4,7 +4,6 @@ package pdf2txt
 import (
 	"context"
 	"path/filepath"
-	"strings"
 
 	"github.com/alnah/moth/internal/content"
 	"github.com/alnah/moth/internal/limits"
@@ -78,7 +77,8 @@ func New(options Options) *Extractor {
 }
 
 // Extract returns PDF text for a local PDF file path. It preserves weak non-empty
-// text when OCR tools are missing.
+// text when OCR tools are missing and reports no_text, always last, when the
+// returned text has no visible content.
 func (extractor *Extractor) Extract(ctx context.Context, inputPDF string) (content.Item, error) {
 	item := content.Item{Kind: content.KindPDF, Warnings: []content.Warning{}}
 	workDir, err := extractor.createWorkDir()
@@ -87,36 +87,42 @@ func (extractor *Extractor) Extract(ctx context.Context, inputPDF string) (conte
 	}
 	defer workDir.close()
 
-	firstTextPath := filepath.Join(workDir.path, "first.txt")
-	text, err := extractor.runPDFToText(ctx, inputPDF, firstTextPath)
+	firstText, err := extractor.runPDFToText(ctx, inputPDF, filepath.Join(workDir.path, "first.txt"))
 	if err != nil {
 		return item, err
 	}
-	item.Text = text
-	if isStrongText(text) || !extractor.ocrAllowed {
-		return appendNoTextWarning(item), nil
+	if isStrongText(firstText) || !extractor.ocrAllowed {
+		return withText(item, firstText), nil
 	}
+
+	// Keep first-pass text as fallback when OCR or its text pass fails.
+	item.Text = firstText
 
 	ocrPDFPath := filepath.Join(workDir.path, "ocr.pdf")
 	err = extractor.runOCRMyPDF(ctx, inputPDF, ocrPDFPath)
 	if err != nil {
-		return extractor.handleOCRError(item, err)
+		return handleOCRError(item, err)
 	}
 
-	secondTextPath := filepath.Join(workDir.path, "ocr.txt")
-	text, err = extractor.runPDFToText(ctx, ocrPDFPath, secondTextPath)
+	ocrText, err := extractor.runPDFToText(ctx, ocrPDFPath, filepath.Join(workDir.path, "ocr.txt"))
 	if err != nil {
 		return item, err
 	}
-	item.Text = text
 	item.Warnings = append(item.Warnings, content.WarningOCRUsed)
 
-	return appendNoTextWarning(item), nil
+	return withText(item, ocrText), nil
 }
 
-// appendNoTextWarning records the no_text warning when the final text is empty.
-func appendNoTextWarning(item content.Item) content.Item {
-	if strings.TrimSpace(item.Text) != "" {
+// withText stores the returned text and flags blank output with no_text.
+func withText(item content.Item, text string) content.Item {
+	item.Text = text
+
+	return withNoTextWarning(item)
+}
+
+// withNoTextWarning appends the no_text warning when item.Text has no visible content.
+func withNoTextWarning(item content.Item) content.Item {
+	if hasVisibleText(item.Text) {
 		return item
 	}
 

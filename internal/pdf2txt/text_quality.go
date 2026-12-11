@@ -12,6 +12,11 @@ const (
 	maxWeakRuneRatio   = 0.1
 )
 
+// hasVisibleText reports whether text contains characters other than whitespace.
+func hasVisibleText(text string) bool {
+	return strings.TrimSpace(text) != ""
+}
+
 // isStrongText accepts enough searchable text to skip OCR: at least 20 runes,
 // at least 50% letters or digits, and no more than 10% invalid/control runes.
 func isStrongText(text string) bool {
