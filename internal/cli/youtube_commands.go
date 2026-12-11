@@ -111,7 +111,9 @@ func newYouTubeSearchCommand(
 	return cmd
 }
 
-// newYouTubeMetadataCommand builds the youtube metadata leaf command.
+// newYouTubeMetadataCommand builds the youtube metadata leaf command. It
+// accepts one video ID or one single-video URL and resolves it to an ID before
+// the API call.
 func newYouTubeMetadataCommand(
 	rootOptions *rootFlags,
 	deps *Dependencies,

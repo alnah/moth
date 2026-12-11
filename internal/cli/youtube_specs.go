@@ -50,7 +50,7 @@ func newYouTubeMetadataCommandSpec() CommandSpec {
 		Path:    []string{"youtube", "metadata"},
 		Summary: "Fetch YouTube video metadata",
 		Description: "Fetch YouTube Data API metadata for one video, given an 11-character video ID " +
-			"or one single-video YouTube URL.",
+			"or one single-video YouTube URL. Playlist and channel URLs are rejected.",
 		Usage: "moth youtube metadata <video-id-or-url>",
 		Examples: []string{
 			"moth youtube metadata dQw4w9WgXcQ",
@@ -60,7 +60,7 @@ func newYouTubeMetadataCommandSpec() CommandSpec {
 		Idempotent:   true,
 		OutputKind:   OutputJSON,
 		OutputSchema: "content_pack",
-		InputSchema:  newVideoInputSchema("YouTube video ID or single-video URL, http or https"),
+		InputSchema:  newVideoInputSchema("YouTube video ID or single-video YouTube URL, http or https"),
 		ExitCodes:    standardExitCodes(),
 	}
 }
