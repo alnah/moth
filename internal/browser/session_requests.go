@@ -1,5 +1,10 @@
 package browser
 
+// sessionRequest names the browser session selected by key.
+func sessionRequest(key persistentSessionKey) SessionRequest {
+	return SessionRequest{ProfileName: key.ProfileName, SessionName: key.SessionName}
+}
+
 func selectionSession(request PageSelection) SessionRequest {
 	return SessionRequest{ProfileName: request.ProfileName, SessionName: request.SessionName}
 }

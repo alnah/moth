@@ -118,9 +118,9 @@ func (service *PersistentService) activatePage(
 }
 
 // resolveActivePage returns the page id commands target when no page is
-// selected explicitly. A live stored id is returned unchanged. A stale stored
-// id is repaired to the most recently used live page and saved. A session with
-// no live page reports ErrPageNotFound.
+// selected explicitly. A live stored id is returned unchanged and nothing is
+// saved. A stale stored id is repaired to the most recently used live page and
+// saved once. A session without a live page reports ErrPageNotFound.
 func (service *PersistentService) resolveActivePage(
 	ctx context.Context,
 	connection BrowserConnection,
@@ -140,14 +140,15 @@ func (service *PersistentService) resolveActivePage(
 }
 
 // repairActivePage saves the most recently used live page as the active page of
-// state and returns its id. It reports ErrPageNotFound when no live page exists.
+// state and returns its id. It reports ErrPageNotFound when the session has no
+// live page.
 func (service *PersistentService) repairActivePage(
 	ctx context.Context,
 	connection BrowserConnection,
 	key persistentSessionKey,
 	state *persistentBrowserState,
 ) (string, error) {
-	pageID, err := service.latestPageID(ctx, connection, key, *state)
+	pageID, err := service.mostRecentLivePageID(ctx, connection, key, *state)
 	if err != nil {
 		return "", err
 	}
@@ -158,10 +159,10 @@ func (service *PersistentService) repairActivePage(
 	return pageID, nil
 }
 
-// targetPageID resolves the page an inspection targets. An explicit page id is
-// verified against the live session and reported as ErrPageNotFound naming the
-// fallback page when it vanished. An empty id resolves and repairs the stored
-// active page.
+// targetPageID resolves the page an inspection targets. An empty id resolves
+// and repairs the stored active page. An explicit id must be live; a vanished
+// id reports ErrPageNotFound naming the id and, when one exists, the fallback
+// page.
 func (service *PersistentService) targetPageID(
 	ctx context.Context,
 	connection BrowserConnection,
@@ -179,16 +180,26 @@ func (service *PersistentService) targetPageID(
 	if live {
 		return explicit, nil
 	}
-	fallback, fallbackErr := service.latestPageID(ctx, connection, key, *state)
+	fallback, fallbackErr := service.mostRecentLivePageID(ctx, connection, key, *state)
 	if fallbackErr != nil {
-		return "", fmt.Errorf("page %q not found: %w", explicit, ErrPageNotFound)
+		return "", pageNotFoundError(explicit, "")
 	}
-	return "", fmt.Errorf("page %q not found; fallback page %q: %w", explicit, fallback, ErrPageNotFound)
+	return "", pageNotFoundError(explicit, fallback)
 }
 
-// latestPageID returns the most recently used live page id in key's session
-// without saving it. It reports ErrPageNotFound when no live page exists.
-func (service *PersistentService) latestPageID(
+// pageNotFoundError names a vanished page id and, when known, the fallback page
+// a caller can target instead.
+func pageNotFoundError(pageID string, fallback string) error {
+	if fallback == "" {
+		return fmt.Errorf("page %q not found: %w", pageID, ErrPageNotFound)
+	}
+	return fmt.Errorf("page %q not found; fallback page %q: %w", pageID, fallback, ErrPageNotFound)
+}
+
+// mostRecentLivePageID returns the live page used most recently according to
+// the session lifecycle, without saving it. It reports ErrPageNotFound when the
+// session has no live page.
+func (service *PersistentService) mostRecentLivePageID(
 	ctx context.Context,
 	connection BrowserConnection,
 	key persistentSessionKey,
@@ -200,13 +211,10 @@ func (service *PersistentService) latestPageID(
 	if err != nil {
 		return "", err
 	}
-	if !live || session == nil {
+	if !live || session == nil || len(session.Pages) == 0 {
 		return "", fmt.Errorf("no live page in session: %w", ErrPageNotFound)
 	}
 	pageIDs := sortedPageIDs(session.Pages)
-	if len(pageIDs) == 0 {
-		return "", fmt.Errorf("no live page in session: %w", ErrPageNotFound)
-	}
 	return pageIDs[len(pageIDs)-1], nil
 }
 
@@ -217,10 +225,7 @@ func (service *PersistentService) sessionPageExists(
 	key persistentSessionKey,
 	pageID string,
 ) (bool, error) {
-	pages, err := connection.ListPages(ctx, SessionRequest{
-		ProfileName: key.ProfileName,
-		SessionName: key.SessionName,
-	})
+	pages, err := connection.ListPages(ctx, sessionRequest(key))
 	if err != nil {
 		return false, err
 	}
@@ -258,7 +263,7 @@ func (service *PersistentService) ListPages(ctx context.Context, request Session
 		return nil, persistErr
 	}
 	service.markActivePage(pages, state.ActivePageID)
-	if active := activePageID(pages); active != "" && active != state.ActivePageID {
+	if active := reportedActivePageID(pages); active != "" && active != state.ActivePageID {
 		if err := service.saveActivePageID(state, active); err != nil {
 			return nil, err
 		}
@@ -316,7 +321,7 @@ func (service *PersistentService) ClosePage(ctx context.Context, request PageSel
 	if err != nil {
 		return err
 	}
-	return service.saveActivePageID(state, activePageID(pages))
+	return service.saveActivePageID(state, reportedActivePageID(pages))
 }
 
 // Click clicks a selector on the active or selected persistent page.

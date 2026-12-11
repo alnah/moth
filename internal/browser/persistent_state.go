@@ -44,6 +44,8 @@ func normalizedBrowserProfile(profile string) string {
 	return profile
 }
 
+// selectedPageID returns the explicit page id when set, otherwise the stored
+// active page id.
 func selectedPageID(explicit string, active string) string {
 	if explicit != "" {
 		return explicit
@@ -51,7 +53,11 @@ func selectedPageID(explicit string, active string) string {
 	return active
 }
 
-func activePageID(pages []PageInfo) string {
+// reportedActivePageID returns the id of the page a browser session reports
+// active. When the browser reports none, it falls back to the first listed page
+// so callers keep a usable target; it returns the empty string when the session
+// has no page.
+func reportedActivePageID(pages []PageInfo) string {
 	for _, page := range pages {
 		if page.Active {
 			return page.ID

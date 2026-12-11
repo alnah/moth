@@ -290,32 +290,37 @@ func callErrorCode(err error) string {
 }
 
 // sentinelCallErrorCode maps a dedicated browser or audit sentinel to its wire
-// code. The order is significant: corrupt state precedes unavailable state.
+// code. Rules are matched in declaration order.
 func sentinelCallErrorCode(err error) (string, bool) {
-	for _, mapping := range callErrorSentinels {
-		if errors.Is(err, mapping.err) {
-			return mapping.code, true
+	for _, rule := range callErrorSentinelRules {
+		if errors.Is(err, rule.sentinel) {
+			return rule.code, true
 		}
 	}
 	return "", false
 }
 
-// callErrorSentinels maps handler sentinels to their wire codes in match order.
-var callErrorSentinels = []struct {
-	err  error
-	code string
-}{
-	{err: browser.ErrPolicyDenied, code: CodePolicyDenied},
-	{err: browser.ErrApprovalRequired, code: CodeApprovalRequired},
-	{err: audit.ErrUnavailable, code: CodeAuditUnavailable},
-	{err: browser.ErrBrowserStateCorrupt, code: CodeBrowserStateCorrupt},
-	{err: browser.ErrBrowserStateUnavailable, code: CodeBrowserStateUnavailable},
-	{err: browser.ErrBrowserLifecycleCorrupt, code: CodeBrowserLifecycleCorrupt},
-	{err: browser.ErrBrowserLifecycleUnsupported, code: CodeBrowserLifecycleUnsupported},
-	{err: browser.ErrSelectorNotFound, code: CodeSelectorNotFound},
-	{err: browser.ErrElementNotInteractive, code: CodeElementNotInteractive},
-	{err: browser.ErrDownloadTimeout, code: CodeDownloadTimeout},
-	{err: browser.ErrPageNotFound, code: CodePageNotFound},
+// callErrorSentinelRule maps one handler sentinel to its daemon wire code.
+type callErrorSentinelRule struct {
+	sentinel error
+	code     string
+}
+
+// callErrorSentinelRules lists the sentinel rules in match order. Corrupt state
+// precedes unavailable state because connectFromState wraps the former in the
+// latter.
+var callErrorSentinelRules = [...]callErrorSentinelRule{
+	{sentinel: browser.ErrPolicyDenied, code: CodePolicyDenied},
+	{sentinel: browser.ErrApprovalRequired, code: CodeApprovalRequired},
+	{sentinel: audit.ErrUnavailable, code: CodeAuditUnavailable},
+	{sentinel: browser.ErrBrowserStateCorrupt, code: CodeBrowserStateCorrupt},
+	{sentinel: browser.ErrBrowserStateUnavailable, code: CodeBrowserStateUnavailable},
+	{sentinel: browser.ErrBrowserLifecycleCorrupt, code: CodeBrowserLifecycleCorrupt},
+	{sentinel: browser.ErrBrowserLifecycleUnsupported, code: CodeBrowserLifecycleUnsupported},
+	{sentinel: browser.ErrSelectorNotFound, code: CodeSelectorNotFound},
+	{sentinel: browser.ErrElementNotInteractive, code: CodeElementNotInteractive},
+	{sentinel: browser.ErrDownloadTimeout, code: CodeDownloadTimeout},
+	{sentinel: browser.ErrPageNotFound, code: CodePageNotFound},
 }
 
 func (server *Server) authorized(request *http.Request) bool {

@@ -159,14 +159,12 @@ func (worker *rodWorker) sessionLocked(profileName string, sessionName string) *
 }
 
 // selectedRodPageIndex returns the session index of pageID. An empty pageID
-// selects the session active page. A missing page or a stale active index
-// reports ErrPageNotFound, naming the requested id and the current active page.
+// selects the session active page. A missing page id or a stale active index
+// reports ErrPageNotFound; a missing explicit id also names the page the
+// session currently considers active.
 func selectedRodPageIndex(session *rodSession, pageID string) (int, error) {
 	if pageID == "" {
-		if session.active < 0 || session.active >= len(session.pages) {
-			return -1, fmt.Errorf("no active page in session: %w", ErrPageNotFound)
-		}
-		return session.active, nil
+		return activeRodPageIndex(session)
 	}
 	for index, page := range session.pages {
 		if page.id == pageID {
@@ -181,13 +179,23 @@ func selectedRodPageIndex(session *rodSession, pageID string) (int, error) {
 	)
 }
 
+// activeRodPageIndex returns the session index of the active page. It reports
+// ErrPageNotFound when the session has no page or its active index is stale.
+func activeRodPageIndex(session *rodSession) (int, error) {
+	if session.active < 0 || session.active >= len(session.pages) {
+		return -1, fmt.Errorf("no active page in session: %w", ErrPageNotFound)
+	}
+	return session.active, nil
+}
+
 // activeRodPageID names the page the session considers active, or the empty
 // string when the active index is stale.
 func activeRodPageID(session *rodSession) string {
-	if session.active < 0 || session.active >= len(session.pages) {
+	index, err := activeRodPageIndex(session)
+	if err != nil {
 		return ""
 	}
-	return session.pages[session.active].id
+	return session.pages[index].id
 }
 
 func pageInfo(

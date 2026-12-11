@@ -311,6 +311,10 @@ Agent contract:
   explicit empty or invalid name fails with an invalid arguments error before
   any browser call or approval prompt. Omit the flag to use the default
   profile.
+- `--page PAGE_ID` targets one page; omitting it targets the active page
+  recorded in browser state. Inspection commands and `page close` repair a
+  stale recorded id to the most recently used live page, and a named id that no
+  longer exists fails with `page_not_found` and exit 1.
 - `moth browser inspect accessibility` prints `tree.nodes`, one entry per
   unignored accessibility node. `role`, `name`, and `value` hold the
   accessibility values. `id` is the decimal backend DOM node id, or the
@@ -806,6 +810,23 @@ omitted `--profile` uses the default profile. A status reports the resolved
 scope and the requested profile, while `data_dir` points at the state that was
 found. Treat browser state as local operational data. Do not share it across
 machines or users.
+
+Commands that omit `--page` target the active page recorded in state, so a page
+opened by one command is inspected by the next:
+
+```sh
+moth browser session start --scope local
+moth browser page open https://example.com --scope local
+moth browser inspect accessibility --max-depth 3 --scope local
+```
+
+`moth browser inspect accessibility`, `moth browser inspect challenge`, and
+`moth browser page close` check the recorded id against the live session first.
+A vanished id is repaired to the most recently used live page and saved before
+the command runs. A named `--page` id that no longer exists fails with
+`page_not_found`, names the stale id and the fallback or active page, and exits
+1 instead of surfacing a raw context cancellation. A fresh session records no
+active page and adopts the most recently used live page on the first command.
 
 `moth browser maintenance prune` removes dead state and expired pages.
 `moth browser maintenance reap` closes expired resources and verified stale
