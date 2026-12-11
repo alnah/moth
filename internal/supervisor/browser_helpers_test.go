@@ -66,14 +66,16 @@ func (connector *browserTestConnector) ConnectBrowser(
 type browserTestConnection struct {
 	mu sync.Mutex
 
-	pages       []browser.PageInfo
-	tree        browser.AccessibilityTree
-	challenge   browser.ManualChallengeResult
-	openRequest browser.OpenPageRequest
-	openErr     error
-	downloads   []browser.DownloadRequest
-	openStarted chan struct{}
-	openRelease chan struct{}
+	pages        []browser.PageInfo
+	tree         browser.AccessibilityTree
+	challenge    browser.ManualChallengeResult
+	openRequest  browser.OpenPageRequest
+	clickRequest browser.InteractionRequest
+	inputRequest browser.InputRequest
+	openErr      error
+	downloads    []browser.DownloadRequest
+	openStarted  chan struct{}
+	openRelease  chan struct{}
 
 	pings         int
 	pingErr       error
@@ -158,11 +160,17 @@ func (connection *browserTestConnection) ClosePage(_ context.Context, request br
 	return os.ErrNotExist
 }
 
-func (connection *browserTestConnection) Click(context.Context, browser.InteractionRequest) error {
+func (connection *browserTestConnection) Click(_ context.Context, request browser.InteractionRequest) error {
+	connection.mu.Lock()
+	defer connection.mu.Unlock()
+	connection.clickRequest = request
 	return nil
 }
 
-func (connection *browserTestConnection) Input(context.Context, browser.InputRequest) error {
+func (connection *browserTestConnection) Input(_ context.Context, request browser.InputRequest) error {
+	connection.mu.Lock()
+	defer connection.mu.Unlock()
+	connection.inputRequest = request
 	return nil
 }
 

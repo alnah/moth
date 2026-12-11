@@ -5,6 +5,7 @@ package supervisor_test
 
 import (
 	"context"
+	"encoding/json"
 	"testing"
 
 	"github.com/alnah/moth/internal/browser"
@@ -144,5 +145,123 @@ func TestClientBrowserPersistentCommandsRoundTrip(t *testing.T) {
 	challenge, err := client.DetectManualChallenge(context.Background(), browser.ManualChallengeRequest{})
 	if err != nil || !challenge.ManualRequired || len(challenge.Warnings) != 1 {
 		t.Fatalf("DetectManualChallenge() = %#v, %v", challenge, err)
+	}
+}
+
+func TestClientBrowserAccessibilityValueStateAndA11yIDRoundTrip(t *testing.T) {
+	client, daemon := newBrowserClient(t, func(call browserClientCall) supervisor.Reply {
+		if call.method == supervisor.MethodBrowserAccessibility {
+			return browserClientReply(t, supervisor.BrowserAccessibilityResult{
+				Nodes: []supervisor.BrowserAccessibilityNode{{
+					ID:    "42",
+					Role:  "checkbox",
+					Name:  "Terms",
+					Value: "accepted",
+					State: supervisor.BrowserAccessibilityState{Checked: true, Required: true},
+				}},
+			})
+		}
+		return browserClientReply(t, struct{}{})
+	})
+
+	tree, err := client.AccessibilityTree(context.Background(), browser.AccessibilityRequest{})
+	if err != nil {
+		t.Fatalf("AccessibilityTree() error = %v", err)
+	}
+	if len(tree.Nodes) != 1 {
+		t.Fatalf("AccessibilityTree() = %#v, want one node", tree)
+	}
+	if tree.Nodes[0].Value != "accepted" || !tree.Nodes[0].State.Checked || !tree.Nodes[0].State.Required {
+		t.Fatalf("accessibility node = %#v, want value and checked/required state", tree.Nodes[0])
+	}
+
+	if err := client.Click(context.Background(), browser.InteractionRequest{A11yID: "27"}); err != nil {
+		t.Fatalf("Click(A11yID) error = %v", err)
+	}
+	if err := client.Input(context.Background(), browser.InputRequest{A11yID: "28", Text: "moth"}); err != nil {
+		t.Fatalf("Input(A11yID) error = %v", err)
+	}
+
+	daemon.mu.Lock()
+	calls := append([]browserClientCall(nil), daemon.calls...)
+	daemon.mu.Unlock()
+
+	seenClick := false
+	seenInput := false
+	for _, call := range calls {
+		switch call.method {
+		case supervisor.MethodBrowserClick:
+			var params supervisor.BrowserInteractionParams
+			if err := json.Unmarshal(call.params, &params); err != nil {
+				t.Fatalf("decode click params: %v", err)
+			}
+			if params.A11yID != "27" {
+				t.Fatalf("click params = %#v, want a11y_id 27", params)
+			}
+			seenClick = true
+		case supervisor.MethodBrowserInput:
+			var params supervisor.BrowserInputParams
+			if err := json.Unmarshal(call.params, &params); err != nil {
+				t.Fatalf("decode input params: %v", err)
+			}
+			if params.A11yID != "28" || params.Text != "moth" {
+				t.Fatalf("input params = %#v, want a11y_id 28 and text moth", params)
+			}
+			seenInput = true
+		}
+	}
+	if !seenClick || !seenInput {
+		t.Fatalf("calls = %#v, want click and input calls", calls)
+	}
+}
+
+func TestServerBrowserAccessibilityIDAndValueStateRoundTrip(t *testing.T) {
+	cwd, dirs := browserTestStateDirs(t)
+	launcher := &browserTestLauncher{result: browser.LaunchResult{DebugURL: "ws://owned", ChromePID: 4242}}
+	connection := newBrowserTestConnection()
+	connection.tree = browser.AccessibilityTree{Nodes: []browser.AccessibilityNode{{
+		ID:    "42",
+		Role:  "checkbox",
+		Name:  "Terms",
+		Value: "accepted",
+		State: browser.AccessibilityState{Checked: true, Required: true},
+	}}}
+	connector := newBrowserTestConnector(map[string]*browserTestConnection{"ws://owned": connection})
+	_, httpServer := newBrowserTestServer(t, supervisor.ServerOptions{
+		PersistentServiceFactory: newBrowserTestFactory(launcher, connector, nil),
+	})
+	headers := browserRequestMetadata(t, cwd, dirs.Local, dirs.Global)
+
+	decodeBrowserResult[supervisor.BrowserStatusResult](t, callBrowserServer(
+		t, httpServer, supervisor.MethodBrowserStart, supervisor.BrowserStartParams{Scope: "local"}, headers,
+	))
+	decodeBrowserResult[supervisor.BrowserPageResult](t, callBrowserServer(
+		t, httpServer, supervisor.MethodBrowserOpen,
+		supervisor.BrowserOpenParams{URL: "https://example.test/page"}, headers,
+	))
+	decodeBrowserResult[struct{}](t, callBrowserServer(
+		t, httpServer, supervisor.MethodBrowserClick,
+		supervisor.BrowserInteractionParams{A11yID: "27"}, headers,
+	))
+	decodeBrowserResult[struct{}](t, callBrowserServer(
+		t, httpServer, supervisor.MethodBrowserInput,
+		supervisor.BrowserInputParams{A11yID: "28", Text: "moth"}, headers,
+	))
+	tree := decodeBrowserResult[supervisor.BrowserAccessibilityResult](t, callBrowserServer(
+		t, httpServer, supervisor.MethodBrowserAccessibility,
+		supervisor.BrowserAccessibilityParams{}, headers,
+	))
+	if len(tree.Nodes) != 1 || tree.Nodes[0].Value != "accepted" ||
+		!tree.Nodes[0].State.Checked || !tree.Nodes[0].State.Required {
+		t.Fatalf("browser.accessibility = %#v, want value and checked/required state", tree)
+	}
+
+	connection.mu.Lock()
+	defer connection.mu.Unlock()
+	if connection.clickRequest.A11yID != "27" {
+		t.Fatalf("connection click request = %#v, want a11y_id 27", connection.clickRequest)
+	}
+	if connection.inputRequest.A11yID != "28" || connection.inputRequest.Text != "moth" {
+		t.Fatalf("connection input request = %#v, want a11y_id 28 and text moth", connection.inputRequest)
 	}
 }
