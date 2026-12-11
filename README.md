@@ -167,6 +167,8 @@ moth pdf extract-text document.pdf --pretty
 moth pdf extract-text scan.pdf --ocr --ocr-language fra --output-file scan.txt
 ```
 
+Remote PDFs are not fetched: download the file first, then pass its local path.
+
 Start a persistent browser, open a page, and inspect it:
 
 ```sh

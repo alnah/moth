@@ -24,9 +24,9 @@ func addPDFCommands(root *cobra.Command, rootOptions *rootFlags, deps *Dependenc
 			if len(args) != 1 {
 				return newInvalidArgumentsError(errors.New("pdf extract-text accepts exactly one local PDF file"))
 			}
-			if isRemotePDFInput(args[0]) {
+			if isHTTPURL(args[0]) {
 				return newInvalidArgumentsError(errors.New(
-					"pdf extract-text does not accept URL input: remote URLs are not supported; download the PDF first and pass the local file path",
+					"pdf extract-text URL input is not supported: download the PDF first and pass its local path",
 				))
 			}
 			ctx, cancel := commandContext(cmd, rootOptions)
@@ -61,7 +61,7 @@ func newPDFExtractTextCommandSpec() CommandSpec {
 		ID:          "pdf.extract-text",
 		Path:        []string{"pdf", "extract-text"},
 		Summary:     "Extract text from a local PDF",
-		Description: "Extract text from a local PDF file with optional OCR fallback; download remote PDFs first.",
+		Description: "Extract text from a local PDF file with optional OCR fallback. Download remote PDFs first.",
 		Usage:       "moth pdf extract-text <file> [flags]",
 		Examples: []string{
 			"moth pdf extract-text document.pdf",
@@ -83,8 +83,8 @@ func newPDFExtractTextCommandSpec() CommandSpec {
 	}
 }
 
-// isRemotePDFInput reports whether value addresses a remote PDF over HTTP(S).
-func isRemotePDFInput(value string) bool {
+// isHTTPURL reports whether value begins with an HTTP or HTTPS URL scheme, ignoring case.
+func isHTTPURL(value string) bool {
 	lower := strings.ToLower(value)
 	return strings.HasPrefix(lower, "http://") || strings.HasPrefix(lower, "https://")
 }

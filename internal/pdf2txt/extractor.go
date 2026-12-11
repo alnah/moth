@@ -76,7 +76,8 @@ func New(options Options) *Extractor {
 	}
 }
 
-// Extract returns PDF text. It preserves weak non-empty text when OCR tools are missing.
+// Extract returns PDF text for a local PDF file path. It preserves weak non-empty
+// text when OCR tools are missing.
 func (extractor *Extractor) Extract(ctx context.Context, inputPDF string) (content.Item, error) {
 	item := content.Item{Kind: content.KindPDF, Warnings: []content.Warning{}}
 	workDir, err := extractor.createWorkDir()
