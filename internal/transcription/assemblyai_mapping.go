@@ -7,7 +7,13 @@ func assemblyAIResult(model string, transcript assemblyAITranscript) Result {
 	return Result{
 		Text:     transcript.Text,
 		Segments: assemblyAISegments(transcript.Utterances),
-		Metadata: newMetadata(ProviderAssemblyAI, model, transcript.LanguageCode, transcript.AudioDuration, 1),
+		Metadata: newMetadata(
+			ProviderAssemblyAI,
+			model,
+			transcript.LanguageCode,
+			positiveDurationSeconds(transcript.AudioDuration),
+			1,
+		),
 	}
 }
 

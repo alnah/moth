@@ -22,7 +22,13 @@ func mergeChunkResults(request normalizedRequest, chunks []Chunk, results []Resu
 	return Result{
 		Text:     strings.Join(texts, " "),
 		Segments: segments,
-		Metadata: newMetadata(ProviderOpenAI, request.Model, request.Language, chunkPlanDuration(chunks), len(chunks)),
+		Metadata: newMetadata(
+			ProviderOpenAI,
+			request.Model,
+			request.Language,
+			positiveDurationSeconds(chunkPlanDuration(chunks)),
+			len(chunks),
+		),
 	}
 }
 

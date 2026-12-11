@@ -739,13 +739,14 @@ segments in normalized units: integer `start_ms` and `end_ms` millisecond
 bounds, truncated toward zero, plus `text` and an optional `speaker`. Provider
 metadata sits at the same level as `segments`, never nested in a `metadata`
 object, and provider keys never override `segments`. Every provider publishes
-the same five keys: `provider`, `model`, `language`, `duration_seconds` in
-seconds, and `chunks`. AssemblyAI maps its `language_code` to `language`, its
-`audio_duration_seconds` to `duration_seconds`, and reports `chunks` 1;
-OpenAI maps the response `duration` and detected `language`, falling back to the
-last segment end when `duration` is absent or zero and to the request language
-hint when the response carries none; chunked OpenAI uploads report the covered
-audio duration and the chunk count.
+`provider`, `model`, and `chunks`. `language` is optional and `duration_seconds`
+is optional too: each key is omitted when the provider reports no value, so a
+consumer never reads a fake zero. AssemblyAI maps its `language_code` to
+`language`, its `audio_duration_seconds` to `duration_seconds`, and reports
+`chunks` 1; OpenAI maps the response `duration` and detected `language`,
+falling back to the last segment end when `duration` is absent or zero and to
+the request language hint when the response carries none; chunked OpenAI
+uploads report the covered audio duration and the chunk count.
 
 Podcast transcripts:
 

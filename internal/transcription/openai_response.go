@@ -18,7 +18,7 @@ type openAITranscriptionResponse struct {
 // timing and language facts the metadata contract publishes.
 type openAIResult struct {
 	Result
-	DurationSeconds float64
+	DurationSeconds *float64
 	Language        string
 }
 
@@ -73,7 +73,7 @@ func readPlainTextResponse(body io.Reader) (string, error) {
 // mapOpenAIResponse converts one decoded JSON body into an openAIResult. An
 // empty segment list stays nil so the JSON contract omits segments. A missing
 // or zero duration falls back to the last segment end, so a timed response
-// never reports a silent zero.
+// never reports a silent zero; an untimed response keeps the duration unknown.
 func mapOpenAIResponse(response openAITranscriptionResponse) openAIResult {
 	segments := make([]Segment, 0, len(response.Segments))
 	for _, segment := range response.Segments {
@@ -113,14 +113,14 @@ func (result openAIResult) withMetadata(request normalizedRequest) Result {
 
 // durationSeconds returns the response-level duration, or the end of the last
 // timed segment when the provider omits it or reports zero. An untimed
-// response keeps zero.
-func (response openAITranscriptionResponse) durationSeconds() float64 {
+// response keeps the duration unknown, so metadata omits the key.
+func (response openAITranscriptionResponse) durationSeconds() *float64 {
 	durationSeconds := response.Duration
 	if durationSeconds <= 0 && len(response.Segments) > 0 {
 		durationSeconds = response.Segments[len(response.Segments)-1].End
 	}
 
-	return durationSeconds
+	return positiveDurationSeconds(durationSeconds)
 }
 
 func secondsToDuration(seconds float64) time.Duration {
