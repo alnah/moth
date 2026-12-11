@@ -34,17 +34,17 @@ func TestCommandArgumentErrorsRenderStableJSON(t *testing.T) {
 		{
 			name:            "youtube metadata extra ID",
 			args:            []string{"youtube", "metadata", "one", "two"},
-			wantMessagePart: "youtube metadata accepts exactly one URL or ID",
+			wantMessagePart: "youtube metadata accepts exactly one video ID",
 		},
 		{
-			name:            "youtube subtitles missing ID",
+			name:            "youtube subtitles missing URL",
 			args:            []string{"youtube", "subtitles"},
-			wantMessagePart: "youtube subtitles accepts exactly one URL or ID",
+			wantMessagePart: "youtube subtitles accepts exactly one URL",
 		},
 		{
-			name:            "youtube audio extra ID",
+			name:            "youtube audio extra URL",
 			args:            []string{"youtube", "audio", "one", "two"},
-			wantMessagePart: "youtube audio accepts exactly one URL or ID",
+			wantMessagePart: "youtube audio accepts exactly one URL",
 		},
 		{
 			name:            "podcast search missing query",

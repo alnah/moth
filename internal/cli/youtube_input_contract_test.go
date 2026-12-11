@@ -107,6 +107,56 @@ func TestYouTubeDownloadCommandsRejectNonHTTPInputs(t *testing.T) {
 	}
 }
 
+// TestYouTubeArgumentErrorsDocumentInputKinds requires the arity errors to
+// name only the input kind the command accepts, so an agent never retries a
+// metadata URL or a download command with a bare video ID.
+func TestYouTubeArgumentErrorsDocumentInputKinds(t *testing.T) {
+	tests := []struct {
+		name      string
+		args      []string
+		wantToken string
+		forbidden []string
+	}{
+		{
+			name:      "metadata",
+			args:      []string{"youtube", "metadata", "one", "two"},
+			wantToken: "video id",
+			forbidden: []string{"url or id", "url or video id", "url"},
+		},
+		{
+			name:      "subtitles",
+			args:      []string{"youtube", "subtitles"},
+			wantToken: "url",
+			forbidden: []string{"url or id", "video id"},
+		},
+		{
+			name:      "audio",
+			args:      []string{"youtube", "audio", "one", "two"},
+			wantToken: "url",
+			forbidden: []string{"url or id", "video id"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			harness := newCommandHarness()
+
+			stdout, stderr, err := harness.execute(tt.args...)
+			assertYouTubeInvalidArguments(t, stdout, stderr, err)
+
+			message := normalizeInputKindText(decodeSingleJSONErrorDocument(t, stderr).Error.Message)
+			if !strings.Contains(message, tt.wantToken) {
+				t.Fatalf("error.message = %q, want it to name %q", message, tt.wantToken)
+			}
+			for _, forbidden := range tt.forbidden {
+				if strings.Contains(message, forbidden) {
+					t.Fatalf("error.message = %q, want it to stop advertising %q", message, forbidden)
+				}
+			}
+		})
+	}
+}
+
 func TestYouTubeHelpDocumentsInputKinds(t *testing.T) {
 	tests := []struct {
 		name       string
