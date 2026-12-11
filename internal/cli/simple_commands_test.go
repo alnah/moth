@@ -23,7 +23,7 @@ func TestWebImagesVideosSearchRouteOptions(t *testing.T) {
 			name: "web",
 			args: []string{
 				"web", "search", "golang testing",
-				"--country", "fr", "--lang", "fr", "--safe", "active", "--offset", "20",
+				"--country", "fr", "--lang", "fr", "--safe", "moderate", "--offset", "20",
 			},
 			wantMethod: "web",
 			want: websearch.Options{
@@ -31,7 +31,7 @@ func TestWebImagesVideosSearchRouteOptions(t *testing.T) {
 				Count:      limits.DefaultLimit,
 				Country:    "fr",
 				Language:   "fr",
-				SafeSearch: "active",
+				SafeSearch: "moderate",
 				Offset:     20,
 			},
 		},
