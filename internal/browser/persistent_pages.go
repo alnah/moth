@@ -7,6 +7,9 @@ import (
 
 // OpenPage opens a page in the stored persistent browser and records it active.
 func (service *PersistentService) OpenPage(ctx context.Context, request OpenPageRequest) (PageInfo, error) {
+	if err := ValidateNavigationURL(request.URL); err != nil {
+		return PageInfo{}, err
+	}
 	if err := service.allow(ctx, ActionOpen, policyHostFromURL(request.URL)); err != nil {
 		return PageInfo{}, err
 	}

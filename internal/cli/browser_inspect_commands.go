@@ -98,6 +98,9 @@ func newBrowserInspectMetadataCommand(
 			cmd.Flags().IntVar(&maxHeaderBytes, "max-header-bytes", 0, "maximum header bytes")
 		},
 		run: func(ctx context.Context, args []string) (any, error) {
+			if err := browser.ValidateNavigationURL(args[0]); err != nil {
+				return nil, err
+			}
 			metadata, err := deps.Browser.ResponseMetadata(ctx, browser.ResponseMetadataRequest{
 				URL:            args[0],
 				MaxHeaderBytes: maxHeaderBytes,

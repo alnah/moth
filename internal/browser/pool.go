@@ -183,6 +183,9 @@ func (pool *Pool) Screenshot(ctx context.Context, request ScreenshotRequest) err
 
 // OpenPage opens a persistent browser page and makes it active for its session.
 func (pool *Pool) OpenPage(ctx context.Context, request OpenPageRequest) (PageInfo, error) {
+	if err := ValidateNavigationURL(request.URL); err != nil {
+		return PageInfo{}, err
+	}
 	releaseDomain, err := pool.domains.acquire(ctx, request.URL)
 	if err != nil {
 		return PageInfo{}, err

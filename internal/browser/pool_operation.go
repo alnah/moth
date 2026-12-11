@@ -3,6 +3,9 @@ package browser
 import "context"
 
 func (pool *Pool) withDomainWorker(ctx context.Context, rawURL string, use func(Worker) error) error {
+	if err := ValidateNavigationURL(rawURL); err != nil {
+		return err
+	}
 	releaseDomain, err := pool.domains.acquire(ctx, rawURL)
 	if err != nil {
 		return err

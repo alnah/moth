@@ -42,6 +42,9 @@ func newBrowserPageOpenCommand(rootOptions *rootFlags, deps *Dependencies, catal
 			addBrowserSessionFlags(cmd, &flags)
 		},
 		run: func(ctx context.Context, args []string) (any, error) {
+			if err := browser.ValidateNavigationURL(args[0]); err != nil {
+				return nil, err
+			}
 			page, err := deps.Browser.OpenPage(ctx, browser.OpenPageRequest{
 				URL:         args[0],
 				ProfileName: flags.Profile,

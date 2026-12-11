@@ -8,6 +8,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/alnah/moth/internal/browser"
 	"github.com/alnah/moth/internal/content"
 	"github.com/alnah/moth/internal/extract"
 	"github.com/alnah/moth/internal/webfetch"
@@ -152,6 +153,11 @@ func addFetchCommand(webCmd *cobra.Command, rootOptions *rootFlags, deps *Depend
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) != 1 {
 				return newInvalidArgumentsError(errors.New("fetch accepts exactly one URL"))
+			}
+			if options.Render {
+				if err := browser.ValidateNavigationURL(args[0]); err != nil {
+					return fmt.Errorf("fetch URL: %w", err)
+				}
 			}
 			extractorMode, err := parseFetchExtractor(options.Extractor)
 			if err != nil {
