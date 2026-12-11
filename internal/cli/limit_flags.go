@@ -3,8 +3,6 @@ package cli
 import (
 	"fmt"
 
-	"github.com/spf13/cobra"
-
 	"github.com/alnah/moth/internal/limits"
 )
 
@@ -27,13 +25,4 @@ func validateLimitBounds(options *rootFlags) error {
 		limit,
 	)
 	return newCommandError(codeInvalidArguments, cause.Error(), cause, "write limit error")
-}
-
-// changedLimit returns the merged limit when flags or config set it, or 0 for
-// provider defaults.
-func changedLimit(cmd *cobra.Command, options *rootFlags) int {
-	if persistentFlagChanged(cmd.Root(), "limit") || options.AppliedConfig.Limit {
-		return options.Runtime.Limits.Limit
-	}
-	return 0
 }

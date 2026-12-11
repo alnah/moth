@@ -10,7 +10,8 @@ import (
 )
 
 // runProviderSearch validates one provider search query, opens the command
-// context, and renders the content pack. provider prefixes both error messages.
+// context, passes the effective limit, and renders the content pack. provider
+// prefixes both error messages.
 func runProviderSearch(
 	cmd *cobra.Command,
 	rootOptions *rootFlags,
@@ -25,7 +26,7 @@ func runProviderSearch(
 	ctx, cancel := commandContext(cmd, rootOptions)
 	defer cancel()
 
-	pack, err := search(ctx, changedLimit(cmd, rootOptions))
+	pack, err := search(ctx, rootOptions.Runtime.Limits.Limit)
 	if err != nil {
 		return fmt.Errorf("%s search: %w", provider, err)
 	}
