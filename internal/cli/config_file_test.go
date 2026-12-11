@@ -97,9 +97,10 @@ func TestConfigMaxBytesAppliesToBoundedAcquisitionCommands(t *testing.T) {
 			assert: func(t *testing.T, harness *commandHarness) {
 				t.Helper()
 				want := webfetch.Request{
-					URL:       "https://example.test",
-					Extractor: extract.ModeAuto,
-					MaxBytes:  8192,
+					URL:         "https://example.test",
+					IncludeText: true,
+					Extractor:   extract.ModeAuto,
+					MaxBytes:    8192,
 				}
 				if !reflect.DeepEqual(harness.webFetch.request, want) {
 					t.Fatalf("fetch request = %#v, want %#v", harness.webFetch.request, want)
@@ -143,7 +144,12 @@ func TestConfigMaxBytesAppliesToBoundedAcquisitionCommands(t *testing.T) {
 			},
 			assert: func(t *testing.T, harness *commandHarness) {
 				t.Helper()
-				want := browser.ScreenshotRequest{URL: "https://example.test", Path: screenshotPath, MaxBytes: 8192}
+				want := browser.ScreenshotRequest{
+					URL:      "https://example.test",
+					Path:     screenshotPath,
+					Scale:    browser.DefaultScreenshotScale,
+					MaxBytes: 8192,
+				}
 				if !reflect.DeepEqual(harness.browser.screenshot, want) {
 					t.Fatalf("screenshot request = %#v, want %#v", harness.browser.screenshot, want)
 				}

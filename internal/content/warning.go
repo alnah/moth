@@ -19,4 +19,6 @@ const (
 	WarningOCRUsed             Warning = "ocr_used"
 	WarningOCRFailed           Warning = "ocr_failed"
 	WarningLanguageUnavailable Warning = "language_unavailable"
+	WarningTruncated           Warning = "truncated"
+	WarningFetchFailed         Warning = "fetch_failed"
 )

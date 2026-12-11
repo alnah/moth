@@ -257,6 +257,7 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Usage:       "moth browser capture screenshot <url> --output-file <path> [flags]",
 		Examples: []string{
 			"moth browser capture screenshot https://example.com --output-file shot.png",
+			"moth browser capture screenshot https://example.com --output-file half.png --scale 0.5 --yes",
 			"moth browser capture screenshot https://example.com --output-file full.png --full-page --yes",
 		},
 		Effects:      []Effect{EffectLocalState, EffectLocalWrite},
@@ -265,6 +266,11 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		InputSchema:  browserInputSchema("url"),
 		Flags: []FlagSpec{
 			{Name: "full-page", Type: "bool", Description: "capture full page"},
+			{
+				Name:        "scale",
+				Type:        "float",
+				Description: "capture scale from 0.1 through 1",
+			},
 			artifactFlagSpec(ArtifactFile, true),
 		},
 	},

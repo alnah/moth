@@ -25,6 +25,7 @@ type Item struct {
 	URL        string         `json:"url,omitempty"`
 	Title      string         `json:"title,omitempty"`
 	Text       string         `json:"text,omitempty"`
+	Truncated  bool           `json:"truncated,omitempty"`
 	Transcript string         `json:"transcript,omitempty"`
 	Links      []Link         `json:"links"`
 	Metadata   map[string]any `json:"metadata,omitempty"`

@@ -155,11 +155,20 @@ type LoadedPage struct {
 	HTML string
 }
 
+// Screenshot scale bounds. Scale 1 captures at full size, and lower values
+// shrink the PNG so a heavy capture stays manageable.
+const (
+	MinScreenshotScale     = 0.1
+	MaxScreenshotScale     = 1.0
+	DefaultScreenshotScale = 1.0
+)
+
 // ScreenshotRequest describes a rendered page screenshot operation.
 type ScreenshotRequest struct {
 	URL       string
 	Path      string
 	FullPage  bool
+	Scale     float64 // Scale shrinks the capture; values outside the bounds fall back to 1.
 	MaxBytes  int64
 	Headers   map[string]string
 	UserAgent string

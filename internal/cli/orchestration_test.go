@@ -135,11 +135,12 @@ func TestFetchRoutesUseCaseLimitsBrowserModeAndOutputFile(t *testing.T) {
 	assertContentPackJSON(t, string(payload))
 
 	want := webfetch.Request{
-		URL:        "https://example.test/page",
-		UseBrowser: true,
-		Extractor:  extract.ModeAuto,
-		MaxBytes:   4096,
-		Timeout:    2 * time.Second,
+		URL:         "https://example.test/page",
+		UseBrowser:  true,
+		IncludeText: true,
+		Extractor:   extract.ModeAuto,
+		MaxBytes:    4096,
+		Timeout:     2 * time.Second,
 	}
 	if !reflect.DeepEqual(harness.webFetch.request, want) {
 		t.Fatalf("webfetch request = %#v, want %#v", harness.webFetch.request, want)
@@ -537,6 +538,7 @@ func TestBrowserCommandsRouteRequestsAndRenderExpectedOutputs(t *testing.T) {
 					URL:      "https://example.test",
 					Path:     screenshotPath,
 					FullPage: true,
+					Scale:    browser.DefaultScreenshotScale,
 					MaxBytes: 1000,
 				}
 				if !reflect.DeepEqual(harness.browser.screenshot, want) {

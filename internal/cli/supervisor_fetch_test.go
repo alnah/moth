@@ -91,7 +91,7 @@ func TestFetchBrowserUsesSupervisorAdapter(t *testing.T) {
 	client := &fakeBrowserClient{
 		page: browser.LoadedPage{
 			URL:  "https://example.test/page",
-			HTML: `<html><title>adapter</title></html>`,
+			HTML: `<html><title>adapter</title><body>adapter text</body></html>`,
 		},
 	}
 	harness.deps.WebFetch = webfetch.New(webfetch.Options{

@@ -129,8 +129,16 @@ moth web fetch https://example.com https://example.org --text --pretty
 One call accepts 1 to 20 URLs and fetches them sequentially in argument
 order, so a batch costs one process instead of one per URL. The result is one
 `content_pack` whose items are concatenated and whose warnings are merged once
-in first-seen order, item warnings included. A failing URL fails the whole call
-and names that URL without printing partial output.
+in first-seen order, item warnings included. A failing URL keeps its successful
+siblings: the pack carries one `fetch_failed` warning, lists the failed URL
+under `metadata.failed_urls`, and the command still exits 0. Only a call where
+every URL fails exits non-zero, names the failing URLs, and prints no partial
+output.
+
+Page text is extracted by default, so `--text` is optional and
+`--text=false` skips extraction. One item's text stops at 64 KiB on a whole
+word, then the item sets `truncated` to true and both the item and the pack
+carry the `truncated` warning.
 
 Select the extractor explicitly:
 
@@ -148,8 +156,21 @@ Extractor modes:
   of falling back.
 - `visible` uses local visible HTML text only and never starts Python.
 
-Page links are always extracted from HTML, with or without `--text`, and never
+Page links are always extracted from HTML, with or without text, and never
 depend on the selected extractor.
+
+Cache HTTP responses across runs:
+
+```sh
+moth web fetch https://example.com --cache-dir .moth-cache
+moth web fetch https://example.com --no-cache
+```
+
+Caching stays off unless `--cache-dir` names a directory. Entries are keyed by
+URL, written with owner-only permissions, and reused by later runs until the
+directory is removed. A cached body larger than the request byte limit counts
+as a miss, so the cache never bypasses a bound. `--no-cache` turns caching off
+explicitly and excludes `--cache-dir`.
 
 Download one raw response body without extraction:
 
@@ -160,9 +181,9 @@ moth web fetch https://example.com/data.json --raw --output-file data.json
 `--raw` performs one HTTP download and writes the exact server bytes with
 owner-only permissions to `--output-file`, or to standard output with
 `--output -`. It accepts exactly one URL, requires one of those destinations,
-and rejects `--render` and `--text`: raw mode never renders and never extracts
-text, and `--extractor` does not apply. A file destination prints a
-`content_pack` manifest with one `file` item whose `metadata.artifacts` entry
+and rejects `--render` and an explicit `--text`: raw mode never renders and
+never extracts text, and `--extractor` does not apply. A file destination prints
+a `content_pack` manifest with one `file` item whose `metadata.artifacts` entry
 records the server `content_type`, or `application/octet-stream` when the server
 omits one. `--output -` writes the bytes alone, with no manifest.
 
@@ -209,6 +230,7 @@ moth browser page list --scope local --profile research --pretty
 moth browser interact click '#accept' --page PAGE_ID
 moth browser interact click --a11y-id 27 --page PAGE_ID
 moth browser capture screenshot https://example.com --output-file shot.png
+moth browser capture screenshot https://example.com --output-file half.png --scale 0.5
 moth browser inspect accessibility --page PAGE_ID --max-depth 3
 moth browser session stop --scope local --profile research --yes
 moth browser maintenance prune --scope local --dry-run
@@ -264,7 +286,9 @@ Agent contract:
   `no_results` warning; `podcast transcript` reports `no_transcript_found` when
   no transcript matches; `youtube subtitles` reports `language_unavailable`
   when at least one requested `--language` has no subtitle file; `web fetch`
-  reports `text_unsupported` when `--text` targets a non-HTML file.
+  reports `text_unsupported` when text extraction targets a non-HTML file,
+  `truncated` when item text reaches the 64 KiB budget, and `fetch_failed`
+  when at least one URL of a batch fails.
 - `moth schema [command-path]` prints the versioned `cli_schema` document.
   Pass an exact command ID such as `web.search`, or a command path such as
   `web`, `browser page`, or `browser.capture` at any depth, to print that
@@ -453,8 +477,8 @@ Data commands return JSON. The default normalized payload is a `content_pack`:
 }
 ```
 
-Command-specific fields include `url`, `title`, `text`, `transcript`, `links`,
-`metadata`, and `warnings`.
+Command-specific fields include `url`, `title`, `text`, `truncated`,
+`transcript`, `links`, `metadata`, and `warnings`.
 
 Page items always carry `links`, an array in document order. Each link has an
 absolute `url` resolved against the final page URL and a whitespace-compacted
@@ -556,7 +580,7 @@ moth
 | Command group | Purpose |
 | --- | --- |
 | `moth web search <query>` | Search web pages. |
-| `moth web fetch <url>...` | Retrieve 1 to 20 URLs sequentially into one `content_pack`. `--text` extracts text, `--render` uses the browser and fails with `egress_blocked` when the rendered page is the egress refusal, `--extractor` selects auto, trafilatura, or visible, and `--raw --output-file <path>` writes the exact response body of one URL, or `--raw --output -` streams it to stdout, while rejecting `--text` and `--render`. |
+| `moth web fetch <url>...` | Retrieve 1 to 20 URLs sequentially into one `content_pack`. Page text is extracted by default; `--text=false` skips it. Text stops at 64 KiB on a whole word with `truncated`. A failing URL keeps the other items, adds `fetch_failed`, and exits 0. `--render` uses the browser and fails with `egress_blocked` when the rendered page is the egress refusal, `--extractor` selects auto, trafilatura, or visible, `--cache-dir` reuses stored HTTP responses, `--no-cache` disables caching, and `--raw --output-file <path>` writes the exact response body of one URL, or `--raw --output -` streams it to stdout, while rejecting `--text` and `--render`. |
 | `moth images search <query>` | Search images. |
 | `moth videos search <query>` | Search videos. |
 | `moth audio transcribe <file>` | Transcribe one local audio file through AssemblyAI or OpenAI. |
@@ -574,7 +598,7 @@ moth
 | `moth browser page open` | Open a URL in the persistent session. Reuses and activates an existing page whose URL matches after normalization, instead of opening a new page. Normalization trims surrounding whitespace, lowercases the scheme and host, drops default ports and fragments, and ignores one trailing slash; path case and query order still distinguish pages. A page that is the egress refusal fails with `egress_blocked` and is never registered. |
 | `moth browser page list`, `moth browser page select`, `moth browser page close` | List, select, or close pages in the persistent session. |
 | `moth browser interact click`, `moth browser interact type`, `moth browser interact wait` | Interact with the selected page. |
-| `moth browser capture screenshot`, `moth browser capture pdf`, `moth browser capture download` | Write browser artifacts through `--output-file`. |
+| `moth browser capture screenshot`, `moth browser capture pdf`, `moth browser capture download` | Write browser artifacts through `--output-file`. `browser capture screenshot` accepts `--scale` from 0.1 through 1, default 1, to shrink the PNG, and `--full-page` to capture the whole page. |
 | `moth browser inspect accessibility`, `moth browser inspect challenge`, `moth browser inspect metadata` | Inspect page structure, challenge state, and response metadata. |
 | `moth browser maintenance prune`, `moth browser maintenance reap` | Remove dead browser state and stale owned browsers. |
 | `moth tools check` | Report external tool availability. `--tool NAME` narrows the report to named tools. |

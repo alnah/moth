@@ -72,6 +72,7 @@ type Fetcher struct {
 	browserFetcher BrowserFetcher
 	extractor      extract.Extractor
 	fallback       extract.Extractor
+	cache          httpdownload.Cache
 }
 
 // New creates a Fetcher using default bounded HTTP download when no downloader is provided.
@@ -122,17 +123,43 @@ func (fetcher *Fetcher) FetchRaw(ctx context.Context, request Request) ([]byte, 
 	return response.Bytes, response.ContentType, nil
 }
 
+// SetCache attaches a response cache to the fetcher. A nil cache disables
+// caching, so callers opt in explicitly. The fetcher keeps the cache for every
+// later download and reports cache read or write failures as fetch errors.
+func (fetcher *Fetcher) SetCache(cache httpdownload.Cache) {
+	fetcher.cache = cache
+}
+
 // download performs one bounded HTTP download for request and wraps acquisition
 // failures with the request URL.
 func (fetcher *Fetcher) download(ctx context.Context, request Request) (httpdownload.Response, error) {
-	response, err := fetcher.downloader.Download(ctx, httpdownload.Request{
+	downloadRequest := httpdownload.Request{
 		URL:                 request.URL,
 		AllowedContentTypes: nil,
 		MaxBytes:            request.MaxBytes,
 		Timeout:             request.Timeout,
-	})
+	}
+
+	if fetcher.cache != nil {
+		response, found, err := fetcher.cache.Load(downloadRequest)
+		if err != nil {
+			return httpdownload.Response{}, fmt.Errorf("fetch %s: read cached response: %w", request.URL, err)
+		}
+		if found {
+			return response, nil
+		}
+	}
+
+	response, err := fetcher.downloader.Download(ctx, downloadRequest)
 	if err != nil {
 		return httpdownload.Response{}, fmt.Errorf("fetch %s: %w", request.URL, err)
+	}
+
+	if fetcher.cache != nil {
+		err = fetcher.cache.Store(downloadRequest, response)
+		if err != nil {
+			return httpdownload.Response{}, fmt.Errorf("fetch %s: store cached response: %w", request.URL, err)
+		}
 	}
 
 	return response, nil
@@ -287,6 +314,11 @@ func (fetcher *Fetcher) pageItem(
 		return content.Item{}, err
 	}
 	item.Text = extraction.result.Text
+	if bounded, truncated := boundText(item.Text, TextBudgetBytes); truncated {
+		item.Text = bounded
+		item.Truncated = true
+		item.Warnings = append(item.Warnings, content.WarningTruncated)
+	}
 	if !emptyExtractedText(extraction.result.Title) {
 		item.Title = extraction.result.Title
 	}
@@ -296,10 +328,15 @@ func (fetcher *Fetcher) pageItem(
 }
 
 func packWithItem(item content.Item) content.Pack {
+	warnings := []content.Warning{}
+	if item.Truncated {
+		warnings = append(warnings, content.WarningTruncated)
+	}
+
 	return content.Pack{
 		Type:     content.TypeContentPack,
 		Items:    []content.Item{item},
-		Warnings: []content.Warning{},
+		Warnings: warnings,
 	}
 }
 

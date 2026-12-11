@@ -14,6 +14,7 @@ import (
 	"github.com/alnah/moth/internal/browser"
 	"github.com/alnah/moth/internal/content"
 	"github.com/alnah/moth/internal/extract"
+	"github.com/alnah/moth/internal/httpdownload"
 	"github.com/alnah/moth/internal/webfetch"
 	"github.com/alnah/moth/internal/websearch"
 )
@@ -29,13 +30,16 @@ type searchFlags struct {
 }
 
 // fetchFlags holds the acquisition options shared by every fetched URL. Raw
-// selects one exact-body download and rejects Render and IncludeText; the
-// extractor only applies to normalized fetches.
+// selects one exact-body download and rejects Render and an explicit IncludeText;
+// the extractor only applies to normalized fetches. CacheDir enables a response
+// cache and NoCache turns caching off explicitly; both are opt-in.
 type fetchFlags struct {
 	Render      bool
 	IncludeText bool
 	Extractor   string
 	Raw         bool
+	CacheDir    string
+	NoCache     bool
 }
 
 // maxFetchURLs bounds one web fetch invocation: a batch stays small enough to
@@ -282,7 +286,15 @@ func addFetchCommand(webCmd *cobra.Command, rootOptions *rootFlags, deps *Depend
 					"web fetch does not accept --limit: fetch returns one item per URL",
 				))
 			}
-			if err := validateFetchRequest(args, options, rootOptions.Output); err != nil {
+			if err := validateFetchRequest(
+				args,
+				options,
+				rootOptions.Output,
+				cmd.Flags().Changed("text"),
+			); err != nil {
+				return err
+			}
+			if err := configureFetchCache(deps.WebFetch, options); err != nil {
 				return err
 			}
 			if options.Raw {
@@ -295,12 +307,13 @@ func addFetchCommand(webCmd *cobra.Command, rootOptions *rootFlags, deps *Depend
 			ctx, cancel := commandContext(cmd, rootOptions)
 			defer cancel()
 
+			includeText := fetchIncludesText(options, cmd.Flags().Changed("text"))
 			requests := make([]webfetch.Request, len(args))
 			for index, url := range args {
 				requests[index] = webfetch.Request{
 					URL:         url,
 					UseBrowser:  options.Render,
-					IncludeText: options.IncludeText,
+					IncludeText: includeText,
 					Extractor:   extractorMode,
 					MaxBytes:    rootOptions.Runtime.Limits.MaxBytes,
 					Timeout:     requestTimeout(cmd, rootOptions),
@@ -325,12 +338,13 @@ func newFetchCommandSpec() CommandSpec {
 		Path:    []string{"web", "fetch"},
 		Summary: "Fetch one or more URLs",
 		Description: "Fetch one to twenty URLs sequentially, optionally rendering them, " +
-			"extracting page text, or writing the raw body of one URL.",
+			"extracting page text by default, or writing the raw body of one URL.",
 		Usage: "moth web fetch <url>... [flags]",
 		Examples: []string{
-			"moth web fetch https://example.com --text",
+			"moth web fetch https://example.com",
 			"moth web fetch https://example.com https://example.org --text",
-			"moth web fetch https://example.com --text --render --extractor trafilatura",
+			"moth web fetch https://example.com --render --extractor trafilatura",
+			"moth web fetch https://example.com --cache-dir .moth-cache",
 			"moth web fetch https://example.com/data.json --raw --output-file data.json",
 		},
 		Effects:      []Effect{EffectRemoteRead, EffectLocalWrite},
@@ -345,11 +359,25 @@ func newFetchCommandSpec() CommandSpec {
 		),
 		Flags: []FlagSpec{
 			{Name: "render", Type: "bool", Description: "fetch with browser rendering"},
-			{Name: "text", Type: "bool", Description: "include extracted text"},
+			{
+				Name:        "text",
+				Type:        "bool",
+				Description: "include extracted text, on by default; pass --text=false to omit it",
+			},
 			{
 				Name:        "extractor",
 				Type:        "string",
 				Description: "text extractor: auto, trafilatura, visible",
+			},
+			{
+				Name:        "cache-dir",
+				Type:        "string",
+				Description: "reuse HTTP responses stored in this directory across runs",
+			},
+			{
+				Name:        "no-cache",
+				Type:        "bool",
+				Description: "disable HTTP response caching; excludes --cache-dir",
 			},
 			{
 				Name:        "raw",
@@ -389,16 +417,22 @@ func validateFetchArguments(args []string, options fetchFlags) error {
 // validateFetchRequest checks, in order, the positional URLs, the stdin
 // placeholder, the flag combinations, and the render targets. The first failure
 // wins, so one call names one fix, and every check runs before any network call
-// or artifact write. The function reads no command state: the caller passes the
-// already parsed flags.
-func validateFetchRequest(args []string, options fetchFlags, output outputFlags) error {
+// or artifact write. textExplicit reports whether the caller passed --text
+// itself, because text extraction is on by default. The function reads no
+// command state: the caller passes the already parsed flags.
+func validateFetchRequest(
+	args []string,
+	options fetchFlags,
+	output outputFlags,
+	textExplicit bool,
+) error {
 	if err := validateFetchArguments(args, options); err != nil {
 		return err
 	}
 	if err := rejectStdinPlaceholder(args, `web fetch URL "-" is invalid: fetch reads URLs, not stdin`); err != nil {
 		return err
 	}
-	if err := validateFetchFlags(options, output); err != nil {
+	if err := validateFetchFlags(options, output, textExplicit); err != nil {
 		return err
 	}
 	if !options.Render {
@@ -420,8 +454,10 @@ func validateRenderURLs(args []string) error {
 
 // fetchPacks fetches the requests sequentially in argument order and merges the
 // resulting packs into one: items stay concatenated, and warnings keep
-// first-seen order without duplicates. A failing URL fails the whole call
-// before any output, so callers never render a partial pack.
+// first-seen order without duplicates. A failing URL keeps its successful
+// siblings, reports one fetch_failed warning, and records the URL under
+// metadata.failed_urls. Only a call where every URL fails returns an error, so
+// callers never lose a partial success.
 func fetchPacks(
 	ctx context.Context,
 	fetcher WebFetchService,
@@ -432,12 +468,25 @@ func fetchPacks(
 		Items:    []content.Item{},
 		Warnings: []content.Warning{},
 	}
+	failures := make([]error, 0, len(requests))
+	failedURLs := make([]string, 0, len(requests))
 	for _, request := range requests {
 		pack, err := fetcher.Fetch(ctx, request)
 		if err != nil {
-			return content.Pack{}, fetchError(request.URL, err)
+			failures = append(failures, fetchError(request.URL, err))
+			failedURLs = append(failedURLs, request.URL)
+			if !slices.Contains(merged.Warnings, content.WarningFetchFailed) {
+				merged.Warnings = append(merged.Warnings, content.WarningFetchFailed)
+			}
+			continue
 		}
 		merged = mergePacks(merged, pack)
+	}
+	if len(failedURLs) == len(requests) {
+		return content.Pack{}, errors.Join(failures...)
+	}
+	if len(failedURLs) > 0 {
+		merged.Metadata = map[string]any{"failed_urls": failedURLs}
 	}
 	return merged, nil
 }
@@ -474,10 +523,12 @@ func parseFetchExtractor(raw string) (extract.Mode, error) {
 	return mode, nil
 }
 
-// registerFetchFlags binds the fetch acquisition flags to options.
+// registerFetchFlags binds the fetch acquisition flags to options. --text stays
+// off at the flag level because extraction is the default for normalized
+// fetches; callers use fetchIncludesText to resolve the effective value.
 func registerFetchFlags(cmd *cobra.Command, options *fetchFlags) {
 	cmd.Flags().BoolVar(&options.Render, "render", false, "fetch with browser rendering")
-	cmd.Flags().BoolVar(&options.IncludeText, "text", false, "include extracted text")
+	cmd.Flags().BoolVar(&options.IncludeText, "text", false, "include extracted text (default true)")
 	cmd.Flags().StringVar(
 		&options.Extractor,
 		"extractor",
@@ -490,15 +541,72 @@ func registerFetchFlags(cmd *cobra.Command, options *fetchFlags) {
 		false,
 		"write the exact HTTP response body; requires --output-file or --output - and excludes --render and --text",
 	)
+	cmd.Flags().StringVar(
+		&options.CacheDir,
+		"cache-dir",
+		"",
+		"reuse HTTP responses stored in this directory across runs",
+	)
+	cmd.Flags().BoolVar(
+		&options.NoCache,
+		"no-cache",
+		false,
+		"disable HTTP response caching; excludes --cache-dir",
+	)
+}
+
+// fetchIncludesText resolves the effective text extraction flag: an explicit
+// --text or --text=false wins, and normalized fetches extract text by default.
+func fetchIncludesText(options fetchFlags, textExplicit bool) bool {
+	if textExplicit {
+		return options.IncludeText
+	}
+	return true
+}
+
+// responseCacheFetcher is the optional capability that lets --cache-dir attach a
+// response cache to the configured fetch service.
+type responseCacheFetcher interface {
+	SetCache(httpdownload.Cache)
+}
+
+// configureFetchCache applies the explicit cache flags to the fetch service.
+// Without --cache-dir or --no-cache nothing changes, so caching stays opt-in.
+// --no-cache detaches any cache the service already carries.
+func configureFetchCache(fetcher WebFetchService, options fetchFlags) error {
+	if options.CacheDir == "" && !options.NoCache {
+		return nil
+	}
+	cacheFetcher, ok := fetcher.(responseCacheFetcher)
+	if !ok {
+		return errors.New("web fetch: the configured fetch service does not support response caching")
+	}
+	if options.NoCache {
+		cacheFetcher.SetCache(nil)
+		return nil
+	}
+	cache, err := httpdownload.NewFileCache(options.CacheDir)
+	if err != nil {
+		return fmt.Errorf("web fetch --cache-dir: %w", err)
+	}
+	cacheFetcher.SetCache(cache)
+
+	return nil
 }
 
 // validateFetchFlags rejects the flag combinations the fetch command cannot
-// honor. Raw mode writes the exact server body, so it rejects --render and
-// --text and requires --output-file or --output -; every other mode writes no
-// artifact, so it rejects --output-file rather than silently ignoring it.
-// Conflicts are reported before the destination requirement, so one call names
-// the flags to drop instead of a destination a conflicted call could never use.
-func validateFetchFlags(options fetchFlags, output outputFlags) error {
+// honor. Raw mode writes the exact server body, so it rejects --render and an
+// explicit --text and requires --output-file or --output -; every other mode
+// writes no artifact, so it rejects --output-file rather than silently ignoring
+// it. --cache-dir and --no-cache are mutually exclusive. Conflicts are reported
+// before the destination requirement, so one call names the flags to drop
+// instead of a destination a conflicted call could never use.
+func validateFetchFlags(options fetchFlags, output outputFlags, textExplicit bool) error {
+	if options.CacheDir != "" && options.NoCache {
+		return newInvalidArgumentsError(errors.New(
+			"web fetch --cache-dir and --no-cache are mutually exclusive: pick one cache mode",
+		))
+	}
 	if !options.Raw {
 		if output.OutputFile != "" {
 			return newInvalidArgumentsError(errors.New(
@@ -512,7 +620,7 @@ func validateFetchFlags(options fetchFlags, output outputFlags) error {
 		return newInvalidArgumentsError(errors.New(
 			"web fetch --raw and --render are mutually exclusive: raw mode never renders",
 		))
-	case options.IncludeText:
+	case textExplicit && options.IncludeText:
 		return newInvalidArgumentsError(errors.New(
 			"web fetch --raw and --text are mutually exclusive: raw mode writes the exact response body, not extracted text",
 		))

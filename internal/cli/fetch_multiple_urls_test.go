@@ -334,14 +334,19 @@ func TestWebFetchRawRequiresExactlyOneURL(t *testing.T) {
 	})
 }
 
-// TestWebFetchFailureNamesURLAndWritesNoPartialOutput pins the failure
-// contract: one failing URL fails the whole call, names that URL, and leaves
-// stdout empty.
+// TestWebFetchFailureNamesURLAndWritesNoPartialOutput pins the all-fail
+// contract: when every URL fails the whole call fails, names a failing URL, and
+// leaves stdout empty. A partial failure keeps its successful items instead.
 func TestWebFetchFailureNamesURLAndWritesNoPartialOutput(t *testing.T) {
 	failingURL := "https://example.test/broken"
 	harness := newCommandHarness()
+	failure := errors.New("connection refused")
 	fetch := &multiURLWebFetch{
-		failures: map[string]error{failingURL: errors.New("connection refused")},
+		failures: map[string]error{
+			"https://example.test/one":   failure,
+			failingURL:                   failure,
+			"https://example.test/three": failure,
+		},
 	}
 	harness.deps.WebFetch = fetch
 

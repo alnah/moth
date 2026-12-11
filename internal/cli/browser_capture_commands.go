@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/spf13/cobra"
 
@@ -32,6 +33,7 @@ func newBrowserCaptureScreenshotCommand(
 	catalog *Catalog,
 ) *cobra.Command {
 	var fullPage bool
+	var scale float64
 	return newBrowserCommand(rootOptions, catalog, browserCommand{
 		id:            browserCaptureScreenshotID,
 		use:           "screenshot <url>",
@@ -41,10 +43,22 @@ func newBrowserCaptureScreenshotCommand(
 		navigationURL: true,
 		approval:      true,
 		validate: func(*cobra.Command) error {
-			return requireBrowserOutputFile(browserCaptureScreenshotID, rootOptions.Output.OutputFile)
+			if err := requireBrowserOutputFile(
+				browserCaptureScreenshotID,
+				rootOptions.Output.OutputFile,
+			); err != nil {
+				return err
+			}
+			return validateScreenshotScale(scale)
 		},
 		flags: func(cmd *cobra.Command) {
 			cmd.Flags().BoolVar(&fullPage, "full-page", false, "capture full page")
+			cmd.Flags().Float64Var(
+				&scale,
+				"scale",
+				browser.DefaultScreenshotScale,
+				"capture scale from 0.1 through 1",
+			)
 		},
 		run: func(ctx context.Context, args []string) (any, error) {
 			path, err := prepareArtifactFile(rootOptions.Output.OutputFile)
@@ -55,6 +69,7 @@ func newBrowserCaptureScreenshotCommand(
 				URL:      args[0],
 				Path:     path,
 				FullPage: fullPage,
+				Scale:    scale,
 				MaxBytes: rootOptions.Runtime.Limits.MaxBytes,
 			}
 			if err := deps.Browser.Screenshot(ctx, request); err != nil {
@@ -64,6 +79,20 @@ func newBrowserCaptureScreenshotCommand(
 			return withArtifactPath(pack, request.Path, "image/png"), nil
 		},
 	})
+}
+
+// validateScreenshotScale rejects a capture scale outside the documented bounds
+// before any browser call, naming the accepted range.
+func validateScreenshotScale(scale float64) error {
+	if !(scale >= browser.MinScreenshotScale && scale <= browser.MaxScreenshotScale) {
+		return newInvalidArgumentsError(fmt.Errorf(
+			"browser capture screenshot --scale %v: accepted values are %v through %v",
+			scale,
+			browser.MinScreenshotScale,
+			browser.MaxScreenshotScale,
+		))
+	}
+	return nil
 }
 
 func newBrowserCapturePDFCommand(rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) *cobra.Command {

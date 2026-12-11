@@ -130,11 +130,7 @@ func (worker *rodWorker) OpenPage(ctx context.Context, request PageRequest) (Loa
 func (worker *rodWorker) CaptureScreenshot(ctx context.Context, request ScreenshotRequest) ([]byte, error) {
 	var image []byte
 	err := worker.withStatelessPage(ctx, request.URL, request.Headers, request.UserAgent, func(page *rod.Page) error {
-		capturedImage, err := page.Screenshot(request.FullPage, &proto.PageCaptureScreenshot{
-			Format:                proto.PageCaptureScreenshotFormatPng,
-			FromSurface:           true,
-			CaptureBeyondViewport: request.FullPage,
-		})
+		capturedImage, err := capturePageScreenshot(page, request)
 		if err != nil {
 			if ctxErr := ctx.Err(); ctxErr != nil {
 				return ctxErr
@@ -148,6 +144,46 @@ func (worker *rodWorker) CaptureScreenshot(ctx context.Context, request Screensh
 		return nil
 	})
 	return image, err
+}
+
+// capturePageScreenshot captures the page PNG at the requested scale. A scale
+// below 1 clips the capture to the page content size and lets the compositor
+// shrink it, so both dimensions follow the scale.
+func capturePageScreenshot(page *rod.Page, request ScreenshotRequest) ([]byte, error) {
+	capture := &proto.PageCaptureScreenshot{
+		Format:                proto.PageCaptureScreenshotFormatPng,
+		FromSurface:           true,
+		CaptureBeyondViewport: request.FullPage,
+	}
+	fullPage := request.FullPage
+	scale := screenshotScale(request.Scale)
+	if scale != DefaultScreenshotScale {
+		metrics, err := proto.PageGetLayoutMetrics{}.Call(page)
+		if err != nil {
+			return nil, fmt.Errorf("read page layout metrics: %w", err)
+		}
+		if metrics.CSSContentSize == nil {
+			return nil, errors.New("read page layout metrics: missing content size")
+		}
+		capture.Clip = &proto.PageViewport{
+			Width:  metrics.CSSContentSize.Width,
+			Height: metrics.CSSContentSize.Height,
+			Scale:  scale,
+		}
+		capture.CaptureBeyondViewport = true
+		fullPage = false
+	}
+
+	return page.Screenshot(fullPage, capture)
+}
+
+// screenshotScale returns the accepted capture scale and falls back to 1 for an
+// unset or out-of-range value, so a worker never captures a distorted image.
+func screenshotScale(scale float64) float64 {
+	if !(scale >= MinScreenshotScale && scale <= MaxScreenshotScale) {
+		return DefaultScreenshotScale
+	}
+	return scale
 }
 
 func (worker *rodWorker) Close() error {
