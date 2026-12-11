@@ -115,7 +115,7 @@ func (downloader *Downloader) DownloadToWriter(
 	}
 	defer closeResponseBody(resp)
 
-	err = rejectStatus(resp.StatusCode)
+	err = statusError(resp.StatusCode)
 	if err != nil {
 		return Response{}, err
 	}

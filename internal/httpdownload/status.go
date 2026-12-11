@@ -5,14 +5,21 @@ import (
 	"net/http"
 )
 
-func rejectStatus(statusCode int) error {
+// statusTooLarge is the response status reporting a rejected payload size.
+const statusTooLarge = http.StatusRequestEntityTooLarge
+
+// statusError classifies a response status: nil for 2xx, ErrFileTooLarge for
+// an oversized payload, and ErrHTTPStatus for any other non-2xx status. The
+// rejected code is kept in the message for diagnostics.
+func statusError(statusCode int) error {
 	if statusCode >= http.StatusOK && statusCode < http.StatusMultipleChoices {
 		return nil
 	}
 
-	if statusCode == http.StatusRequestEntityTooLarge {
-		return fmt.Errorf("download HTTP status %d: %w", statusCode, ErrFileTooLarge)
+	err := ErrHTTPStatus
+	if statusCode == statusTooLarge {
+		err = ErrFileTooLarge
 	}
 
-	return fmt.Errorf("download HTTP status %d: %w", statusCode, ErrHTTPStatus)
+	return fmt.Errorf("download HTTP status %d: %w", statusCode, err)
 }
