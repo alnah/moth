@@ -30,7 +30,8 @@ const (
 	CodeMethodNotFound = "method_not_found"
 	// CodeMethodFailed reports a valid daemon method that failed.
 	CodeMethodFailed = "daemon_method_failed"
-	// CodeEgressBlocked reports a destination refused by egress policy.
+	// CodeEgressBlocked reports a destination refused by egress policy instead
+	// of the generic failure code.
 	CodeEgressBlocked = "egress_blocked"
 	// CodeUnauthorized reports a missing or invalid daemon token.
 	CodeUnauthorized = "daemon_unauthorized"

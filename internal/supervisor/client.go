@@ -449,6 +449,8 @@ func decodeCallReplyLimit(body io.Reader, limit int64, result any) error {
 	return nil
 }
 
+// callReplyError maps a daemon wire code to its client sentinel. Unknown codes
+// report ErrDaemonUnavailable so callers treat them as transport failures.
 func callReplyError(callErr *CallError) error {
 	switch callErr.Code {
 	case CodeUnauthorized:

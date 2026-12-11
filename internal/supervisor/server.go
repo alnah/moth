@@ -228,6 +228,9 @@ func (server *Server) handleCall(writer http.ResponseWriter, request *http.Reque
 	writeReply(writer, http.StatusOK, Reply{Result: result})
 }
 
+// callErrorCode maps a handler error to its daemon wire code. Dedicated
+// sentinels win over the generic failure code; corrupt state is checked before
+// unavailable state because connectFromState wraps the former in the latter.
 func callErrorCode(err error) string {
 	switch {
 	case errors.Is(err, errMethodNotFound):
