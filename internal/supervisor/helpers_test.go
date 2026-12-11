@@ -167,7 +167,7 @@ func postCall(
 		request.Header.Set("Authorization", "Bearer "+token)
 	}
 
-	response, err := client.Do(request) //nolint:gosec // Test client dials a local Unix socket.
+	response, err := client.Do(request)
 	if err != nil {
 		t.Fatalf("post call: %v", err)
 	}

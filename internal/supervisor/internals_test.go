@@ -558,7 +558,7 @@ func TestSetEndpointLockedKeepsSameEndpoint(t *testing.T) {
 
 func TestAuthorizedRejectsEmptyToken(t *testing.T) {
 	server := NewServer(ServerOptions{})
-	request := httptest.NewRequest(http.MethodPost, CallPath, strings.NewReader(`{}`))
+	request := httptest.NewRequestWithContext(context.Background(), http.MethodPost, CallPath, strings.NewReader(`{}`))
 	if server.authorized(request) {
 		t.Fatal("authorized(empty token) = true, want false")
 	}
@@ -567,7 +567,7 @@ func TestAuthorizedRejectsEmptyToken(t *testing.T) {
 func TestHandleCallRejectsMissingMethod(t *testing.T) {
 	server := NewServer(ServerOptions{Version: "v1", Token: "token"})
 	recorder := httptest.NewRecorder()
-	request := httptest.NewRequest(http.MethodPost, CallPath, strings.NewReader(`{}`))
+	request := httptest.NewRequestWithContext(context.Background(), http.MethodPost, CallPath, strings.NewReader(`{}`))
 	request.Header.Set("Authorization", "Bearer token")
 	server.Handler().ServeHTTP(recorder, request)
 	if recorder.Code != http.StatusBadRequest {
@@ -599,7 +599,10 @@ func TestRunUsesDefaultRuntimeDir(t *testing.T) {
 	t.Cleanup(func() {
 		cancel()
 		select {
-		case <-done:
+		case err := <-done:
+			if err != nil {
+				t.Errorf("daemon stopped with error: %v", err)
+			}
 		case <-time.After(2 * time.Second):
 			t.Error("daemon did not stop")
 		}

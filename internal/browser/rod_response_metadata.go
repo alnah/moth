@@ -46,7 +46,6 @@ func (worker *rodWorker) ResponseMetadata(
 	client.CheckRedirect = redirects.check
 
 	started := time.Now()
-	//nolint:gosec // G704: request URL is validated by the egress policy before transport use.
 	response, err := client.Do(httpRequest)
 	if err != nil {
 		return ResponseMetadata{}, fmt.Errorf("fetch response metadata: %w", err)

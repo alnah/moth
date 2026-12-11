@@ -157,7 +157,9 @@ func TestRemovedGlobalFlagsLeaveDocumentationSurfaces(t *testing.T) {
 func helpMentionsFlag(help string, name string) bool {
 	for line := range strings.SplitSeq(help, "\n") {
 		trimmed := strings.TrimSpace(line)
-		if trimmed == "--"+name || strings.HasPrefix(trimmed, "--"+name+" ") {
+		if trimmed == "--"+name ||
+			strings.HasPrefix(trimmed, "--"+name+" ") ||
+			strings.HasPrefix(trimmed, "--"+name+"[") {
 			return true
 		}
 	}

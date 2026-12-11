@@ -25,7 +25,6 @@ const (
 // every three seconds. Transcribe validates the API key before touching the
 // filesystem or the network.
 type AssemblyAIClient struct {
-	//nolint:gosec // The API key is required public configuration supplied by the caller.
 	APIKey           string
 	BaseURL          string
 	HTTP             *httpclient.Client

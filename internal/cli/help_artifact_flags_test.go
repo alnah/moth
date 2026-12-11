@@ -84,10 +84,12 @@ func TestHelpMarksArtifactFlags(t *testing.T) {
 func findHelpFlagLine(t *testing.T, output string, name string) string {
 	t.Helper()
 
-	prefix := "  --" + name + " "
+	prefixes := []string{"  --" + name + " ", "  --" + name + "["}
 	for line := range strings.SplitSeq(output, "\n") {
-		if strings.HasPrefix(line, prefix) {
-			return line
+		for _, prefix := range prefixes {
+			if strings.HasPrefix(line, prefix) {
+				return line
+			}
 		}
 	}
 	t.Fatalf("help output has no --%s flag line:\n%s", name, output)

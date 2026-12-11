@@ -1,6 +1,6 @@
 //go:build !windows
 
-//nolint:gosec,lll,unparam // Test doubles mirror the browser interface and HTTP harness.
+//nolint:lll,unparam // Test doubles mirror the browser interface and HTTP harness.
 package supervisor_test
 
 import (

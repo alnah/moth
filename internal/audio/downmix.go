@@ -17,7 +17,7 @@ func (preparer *Preparer) downmix(ctx context.Context, sourcePath string) (strin
 	}
 	tempPath := tempFile.Name()
 	if closeErr := tempFile.Close(); closeErr != nil {
-		_ = os.Remove(tempPath) //nolint:gosec // tempPath comes from os.CreateTemp under TempDir.
+		_ = os.Remove(tempPath)
 		return "", fmt.Errorf("audio prepare %q close temp: %w", sourcePath, closeErr)
 	}
 
@@ -29,12 +29,12 @@ func (preparer *Preparer) downmix(ctx context.Context, sourcePath string) (strin
 		StderrLimitBytes: toolOutputLimitBytes,
 	})
 	if runErr != nil {
-		_ = os.Remove(tempPath) //nolint:gosec // tempPath comes from os.CreateTemp under TempDir.
+		_ = os.Remove(tempPath)
 		return "", fmt.Errorf("audio prepare %q downmix: %w", sourcePath, runErr)
 	}
-	chmodErr := os.Chmod(tempPath, downmixedFileMode) //nolint:gosec // tempPath comes from os.CreateTemp under TempDir.
+	chmodErr := os.Chmod(tempPath, downmixedFileMode)
 	if chmodErr != nil {
-		_ = os.Remove(tempPath) //nolint:gosec // tempPath comes from os.CreateTemp under TempDir.
+		_ = os.Remove(tempPath)
 		return "", fmt.Errorf("audio prepare %q chmod: %w", sourcePath, chmodErr)
 	}
 

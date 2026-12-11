@@ -379,7 +379,6 @@ func (launcher *ContainerLauncher) fetchDebugURL(ctx context.Context, host strin
 	if err != nil {
 		return "", err
 	}
-	//nolint:gosec // G704: loopback CDP endpoint derived from inspected loopback port binding.
 	response, err := launcher.httpClient.Do(request)
 	if err != nil {
 		return "", err

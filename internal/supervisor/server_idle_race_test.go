@@ -42,7 +42,7 @@ func TestServerCloseCancelsAcceptedCall(t *testing.T) {
 		}
 	}
 
-	request := httptest.NewRequest(
+	request := httptest.NewRequestWithContext(context.Background(),
 		http.MethodPost,
 		CallPath,
 		strings.NewReader(`{"method":"test.block"}`),

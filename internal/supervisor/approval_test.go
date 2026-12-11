@@ -339,7 +339,7 @@ func postApprovalCall(t *testing.T, httpServer *httptest.Server, call Call) Repl
 	}
 	request.Header.Set("Content-Type", "application/json")
 	request.Header.Set("Authorization", "Bearer "+approvalTestToken)
-	response, err := httpServer.Client().Do(request) //nolint:gosec // Local httptest server.
+	response, err := httpServer.Client().Do(request)
 	if err != nil {
 		t.Fatalf("post request: %v", err)
 	}

@@ -59,7 +59,7 @@ func TestDaemonShutdownCancelsActiveRequest(t *testing.T) {
 	}
 
 	select {
-	case <-fetchDone:
+	case <-fetchDone: //nolint:errcheck // Shutdown cancels the active request by design.
 	case <-time.After(2 * time.Second):
 		t.Fatal("active fetch did not return after shutdown")
 	}

@@ -23,7 +23,6 @@ func acquireRuntimeLock(runtimeDir string) (*runtimeLock, error) {
 	if err != nil {
 		return nil, fmt.Errorf("open daemon lock: %w", err)
 	}
-	//nolint:gosec // File descriptors fit int on supported platforms.
 	if err := syscall.Flock(int(file.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
 		_ = file.Close()
 		if errors.Is(err, syscall.EWOULDBLOCK) || errors.Is(err, syscall.EAGAIN) {
@@ -38,7 +37,6 @@ func (lock *runtimeLock) Close() error {
 	if lock == nil || lock.file == nil {
 		return nil
 	}
-	//nolint:gosec // File descriptors fit int on supported platforms.
 	_ = syscall.Flock(int(lock.file.Fd()), syscall.LOCK_UN)
 	err := lock.file.Close()
 	lock.file = nil

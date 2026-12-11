@@ -204,7 +204,9 @@ func helpFlagLine(t *testing.T, help string, name string) string {
 
 	for line := range strings.SplitSeq(help, "\n") {
 		trimmed := strings.TrimSpace(line)
-		if trimmed == "--"+name || strings.HasPrefix(trimmed, "--"+name+" ") {
+		if trimmed == "--"+name ||
+			strings.HasPrefix(trimmed, "--"+name+" ") ||
+			strings.HasPrefix(trimmed, "--"+name+"[") {
 			return trimmed
 		}
 	}

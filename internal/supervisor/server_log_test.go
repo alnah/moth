@@ -4,6 +4,7 @@ package supervisor_test
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"log/slog"
 	"net/http"
@@ -110,7 +111,9 @@ func newLoggingHandler(t *testing.T) (http.Handler, *bytes.Buffer) {
 func postLogCall(t *testing.T, handler http.Handler, token string, body string) *httptest.ResponseRecorder {
 	t.Helper()
 
-	request := httptest.NewRequest(http.MethodPost, supervisor.CallPath, strings.NewReader(body))
+	request := httptest.NewRequestWithContext(
+		context.Background(), http.MethodPost, supervisor.CallPath, strings.NewReader(body),
+	)
 	request.Header.Set("Content-Type", "application/json")
 	if token != "" {
 		request.Header.Set("Authorization", "Bearer "+token)

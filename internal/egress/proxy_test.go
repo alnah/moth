@@ -65,7 +65,6 @@ func TestProxyForwardsHTTPAndCleansHeaders(t *testing.T) {
 	request.Header.Set("Proxy-Connection", "keep-alive")
 	request.Header.Set("Connection", "X-Hop")
 	request.Header.Set("X-Hop", "remove-me")
-	//nolint:gosec // Test target is a controlled httptest URL reached through the proxy.
 	response, err := client.Do(request)
 	if err != nil {
 		t.Fatalf("Do() error = %v", err)
@@ -108,7 +107,6 @@ func TestProxyBlocksPrivateDestinationWithoutHit(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewRequest(blocked) error = %v", err)
 	}
-	//nolint:gosec // Test target is a controlled httptest URL reached through the proxy.
 	response, err := client.Do(blockedRequest)
 	if err != nil {
 		t.Fatalf("Get() error = %v", err)
@@ -134,7 +132,7 @@ func TestProxyRejectsMissingTargetAndBadScheme(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			request := httptest.NewRequest(http.MethodGet, tt.target, nil)
+			request := httptest.NewRequestWithContext(context.Background(), http.MethodGet, tt.target, nil)
 			recorder := httptest.NewRecorder()
 			proxy.ServeHTTP(recorder, request)
 			if recorder.Code != tt.status {
@@ -147,7 +145,8 @@ func TestProxyRejectsMissingTargetAndBadScheme(t *testing.T) {
 func TestProxyCanceledContext(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	request := httptest.NewRequest(http.MethodGet, "http://example.test/", nil).WithContext(ctx)
+	request := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "http://example.test/", nil)
+	request = request.WithContext(ctx)
 	recorder := httptest.NewRecorder()
 	(&Proxy{Policy: DefaultPolicy()}).ServeHTTP(recorder, request)
 	if recorder.Code != http.StatusRequestTimeout {
@@ -163,7 +162,6 @@ func TestProxyUpstreamError(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewRequest(unavailable) error = %v", err)
 	}
-	//nolint:gosec // Test target is a controlled loopback URL reached through the proxy.
 	response, err := client.Do(request)
 	if err != nil {
 		t.Fatalf("Get() error = %v", err)
@@ -300,7 +298,7 @@ func TestProxyCONNECTErrors(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			request := httptest.NewRequest(http.MethodConnect, "http://proxy", nil)
+			request := httptest.NewRequestWithContext(context.Background(), http.MethodConnect, "http://proxy", nil)
 			request.Host = tt.host
 			request.URL.Host = ""
 			recorder := httptest.NewRecorder()
@@ -314,7 +312,7 @@ func TestProxyCONNECTErrors(t *testing.T) {
 
 func TestProxyCONNECTRequiresHijacker(t *testing.T) {
 	target, _ := startEchoServer(t)
-	request := httptest.NewRequest(http.MethodConnect, "http://proxy", nil)
+	request := httptest.NewRequestWithContext(context.Background(), http.MethodConnect, "http://proxy", nil)
 	request.Host = target
 	request.URL.Host = ""
 	recorder := httptest.NewRecorder()
@@ -383,7 +381,6 @@ func TestProxyForwardsPublicHostWithTestPolicy(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewRequest() error = %v", err)
 	}
-	//nolint:gosec // Controlled fake dialer target, public host contract only.
 	response, err := client.Do(request)
 	if err != nil {
 		t.Fatalf("Do() error = %v", err)

@@ -234,7 +234,6 @@ func (service *PersistentService) lookupDebuggerURL(ctx context.Context, hostPor
 	if err != nil {
 		return "", fmt.Errorf("create browser version request: %w", err)
 	}
-	//nolint:gosec // User-requested debugger host:port is the command contract.
 	response, err := service.httpClient.Do(req)
 	if err != nil {
 		return "", fmt.Errorf("fetch browser version: %w", err)

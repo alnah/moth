@@ -7,7 +7,7 @@ import (
 )
 
 func replaceFile(oldPath string, newPath string) error {
-	return os.Rename(oldPath, newPath) //nolint:gosec // Paths are validated state paths.
+	return os.Rename(oldPath, newPath)
 }
 
 func syncDir(path string) error {

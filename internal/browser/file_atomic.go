@@ -38,11 +38,11 @@ func writeFileAtomic(path string, data []byte, perm os.FileMode) error {
 		return fmt.Errorf("sync state temporary file: %w", err)
 	}
 	if err := temp.Close(); err != nil {
-		_ = os.Remove(tempPath) //nolint:gosec // tempPath is created below the validated state directory.
+		_ = os.Remove(tempPath)
 		return fmt.Errorf("close state temporary file: %w", err)
 	}
 	if err := replaceFile(tempPath, path); err != nil {
-		_ = os.Remove(tempPath) //nolint:gosec // tempPath is created below the validated state directory.
+		_ = os.Remove(tempPath)
 		return fmt.Errorf("replace state file: %w", err)
 	}
 	if err := syncDir(dir); err != nil {

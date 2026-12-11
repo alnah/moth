@@ -361,7 +361,7 @@ func (client *Client) sendCallLocked(
 		request.Header.Set(name, value)
 	}
 
-	response, err := client.httpClient.Do(request) //nolint:gosec // Endpoint is a local daemon, not user-controlled SSRF.
+	response, err := client.httpClient.Do(request)
 	if err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return ctxErr

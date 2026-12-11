@@ -92,7 +92,7 @@ func createPodcastAudioTempFile() (string, func(), error) {
 	}
 	path := file.Name()
 	if closeErr := file.Close(); closeErr != nil {
-		_ = os.Remove(path) //nolint:gosec // path comes from os.CreateTemp.
+		_ = os.Remove(path)
 		return "", nil, fmt.Errorf("podcast transcribe close temporary audio: %w", closeErr)
 	}
 

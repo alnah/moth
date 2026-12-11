@@ -131,7 +131,7 @@ func TestServerHealthRequiresPost(t *testing.T) {
 	}
 	request.Header.Set("Authorization", "Bearer "+runtime.Token)
 
-	response, err := client.Do(request) //nolint:gosec // Test client dials a local Unix socket.
+	response, err := client.Do(request)
 	if err != nil {
 		t.Fatalf("GET health: %v", err)
 	}

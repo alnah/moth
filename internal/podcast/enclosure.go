@@ -53,7 +53,6 @@ func (downloader *AudioDownloader) fetchFeed(ctx context.Context, feedURL string
 		return rssfeed.Feed{}, fmt.Errorf("podcast feed request: %w", err)
 	}
 	client := egress.GuardedClient(downloader.httpClient, policy)
-	//nolint:gosec // G704: feed URL is validated by the egress policy before transport use.
 	resp, err := client.Do(req)
 	if err != nil {
 		return rssfeed.Feed{}, fmt.Errorf("podcast feed download: %w", err)

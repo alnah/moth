@@ -207,6 +207,7 @@ func ensureDir(dir string) error {
 	if err := os.MkdirAll(dir, auditDirMode); err != nil {
 		return fmt.Errorf("%w: create audit dir: %w", ErrUnavailable, err)
 	}
+	//nolint:gosec // The audit directory needs the owner execute bit; it is not a file.
 	if err := os.Chmod(dir, auditDirMode); err != nil {
 		return fmt.Errorf("%w: secure audit dir: %w", ErrUnavailable, err)
 	}
