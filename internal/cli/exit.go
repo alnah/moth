@@ -29,6 +29,7 @@ const (
 	codeSelectorNotFound            = "selector_not_found"
 	codeElementNotInteractive       = "element_not_interactive"
 	codeDownloadTimeout             = "download_timeout"
+	codePageNotFound                = "page_not_found"
 	codeFormatUnavailable           = "format_unavailable"
 	codeVideoUnavailable            = "video_unavailable"
 )
@@ -54,6 +55,7 @@ func ExitCode(err error) int {
 		errors.Is(err, browser.ErrSelectorNotFound) ||
 		errors.Is(err, browser.ErrElementNotInteractive) ||
 		errors.Is(err, browser.ErrDownloadTimeout) ||
+		errors.Is(err, browser.ErrPageNotFound) ||
 		errors.Is(err, ytdlp.ErrFormatUnavailable) ||
 		errors.Is(err, ytdlp.ErrVideoUnavailable) {
 		return exitNegativeResult

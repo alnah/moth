@@ -58,6 +58,8 @@ const (
 	CodeSelectorNotFound = "selector_not_found"
 	// CodeElementNotInteractive reports a matched selector that rejected the action.
 	CodeElementNotInteractive = "element_not_interactive"
+	// CodePageNotFound reports a page id that no longer exists in the session.
+	CodePageNotFound = "page_not_found"
 )
 
 // BrowserStartParams describes a persistent browser start.

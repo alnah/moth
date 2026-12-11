@@ -53,6 +53,9 @@ var ErrElementNotInteractive = errors.New("element not interactive")
 // within the caller wait window.
 var ErrDownloadTimeout = errors.New("download timeout")
 
+// ErrPageNotFound reports a page id that no longer exists in the browser session.
+var ErrPageNotFound = errors.New("page not found")
+
 // WorkerFactory creates a browser worker for a pool slot.
 type WorkerFactory func(context.Context) (Worker, error)
 

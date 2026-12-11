@@ -3,6 +3,7 @@ package browser
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 )
 
@@ -116,6 +117,121 @@ func (service *PersistentService) activatePage(
 	return page, nil
 }
 
+// resolveActivePage returns the page id commands target when no page is
+// selected explicitly. A live stored id is returned unchanged. A stale stored
+// id is repaired to the most recently used live page and saved. A session with
+// no live page reports ErrPageNotFound.
+func (service *PersistentService) resolveActivePage(
+	ctx context.Context,
+	connection BrowserConnection,
+	key persistentSessionKey,
+	state *persistentBrowserState,
+) (string, error) {
+	if state.ActivePageID != "" {
+		live, err := service.sessionPageExists(ctx, connection, key, state.ActivePageID)
+		if err != nil {
+			return "", err
+		}
+		if live {
+			return state.ActivePageID, nil
+		}
+	}
+	return service.repairActivePage(ctx, connection, key, state)
+}
+
+// repairActivePage saves the most recently used live page as the active page of
+// state and returns its id. It reports ErrPageNotFound when no live page exists.
+func (service *PersistentService) repairActivePage(
+	ctx context.Context,
+	connection BrowserConnection,
+	key persistentSessionKey,
+	state *persistentBrowserState,
+) (string, error) {
+	pageID, err := service.latestPageID(ctx, connection, key, *state)
+	if err != nil {
+		return "", err
+	}
+	if err := service.saveActivePageID(*state, pageID); err != nil {
+		return "", err
+	}
+	state.ActivePageID = pageID
+	return pageID, nil
+}
+
+// targetPageID resolves the page an inspection targets. An explicit page id is
+// verified against the live session and reported as ErrPageNotFound naming the
+// fallback page when it vanished. An empty id resolves and repairs the stored
+// active page.
+func (service *PersistentService) targetPageID(
+	ctx context.Context,
+	connection BrowserConnection,
+	key persistentSessionKey,
+	state *persistentBrowserState,
+	explicit string,
+) (string, error) {
+	if explicit == "" {
+		return service.resolveActivePage(ctx, connection, key, state)
+	}
+	live, err := service.sessionPageExists(ctx, connection, key, explicit)
+	if err != nil {
+		return "", err
+	}
+	if live {
+		return explicit, nil
+	}
+	fallback, fallbackErr := service.latestPageID(ctx, connection, key, *state)
+	if fallbackErr != nil {
+		return "", fmt.Errorf("page %q not found: %w", explicit, ErrPageNotFound)
+	}
+	return "", fmt.Errorf("page %q not found; fallback page %q: %w", explicit, fallback, ErrPageNotFound)
+}
+
+// latestPageID returns the most recently used live page id in key's session
+// without saving it. It reports ErrPageNotFound when no live page exists.
+func (service *PersistentService) latestPageID(
+	ctx context.Context,
+	connection BrowserConnection,
+	key persistentSessionKey,
+	state persistentBrowserState,
+) (string, error) {
+	now := service.clock()
+	service.ensureBrowser(key.Scope, now, state.Owned)
+	session, live, err := service.syncSessionPages(ctx, key.Scope, connection, key, now)
+	if err != nil {
+		return "", err
+	}
+	if !live || session == nil {
+		return "", fmt.Errorf("no live page in session: %w", ErrPageNotFound)
+	}
+	pageIDs := sortedPageIDs(session.Pages)
+	if len(pageIDs) == 0 {
+		return "", fmt.Errorf("no live page in session: %w", ErrPageNotFound)
+	}
+	return pageIDs[len(pageIDs)-1], nil
+}
+
+// sessionPageExists reports whether pageID is present in the live session.
+func (service *PersistentService) sessionPageExists(
+	ctx context.Context,
+	connection BrowserConnection,
+	key persistentSessionKey,
+	pageID string,
+) (bool, error) {
+	pages, err := connection.ListPages(ctx, SessionRequest{
+		ProfileName: key.ProfileName,
+		SessionName: key.SessionName,
+	})
+	if err != nil {
+		return false, err
+	}
+	for _, page := range pages {
+		if page.ID == pageID {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 // ListPages lists the pages tracked by the stored persistent browser. It
 // synchronizes the lifecycle, marks the active page, and saves the active page
 // reported by the browser.
@@ -171,7 +287,8 @@ func (service *PersistentService) SwitchPage(ctx context.Context, request PageSe
 }
 
 // ClosePage closes request.PageID, removes it from the lifecycle, and saves
-// the page the browser reports active afterwards.
+// the page the browser reports active afterwards. An empty page id closes the
+// resolved active page.
 func (service *PersistentService) ClosePage(ctx context.Context, request PageSelection) error {
 	state, connection, err := service.connectFromState(ctx)
 	if err != nil {
@@ -180,7 +297,13 @@ func (service *PersistentService) ClosePage(ctx context.Context, request PageSel
 	now := service.clock()
 	service.ensureBrowser(state.Scope, now, state.Owned)
 	key := newPersistentSessionKey(state.Scope, request.ProfileName, request.SessionName)
-	request.PageID = selectedPageID(request.PageID, state.ActivePageID)
+	if request.PageID == "" {
+		activePageID, resolveErr := service.resolveActivePage(ctx, connection, key, &state)
+		if resolveErr != nil {
+			return resolveErr
+		}
+		request.PageID = activePageID
+	}
 	if closeErr := connection.ClosePage(ctx, request); closeErr != nil {
 		return closeErr
 	}
@@ -246,7 +369,8 @@ func (service *PersistentService) Wait(ctx context.Context, request WaitRequest)
 	return service.persistLifecycle(state.Scope)
 }
 
-// AccessibilityTree extracts accessibility data from the active or selected persistent page.
+// AccessibilityTree extracts accessibility data from the active or selected
+// persistent page, repairing a stale active page id first.
 func (service *PersistentService) AccessibilityTree(
 	ctx context.Context,
 	request AccessibilityRequest,
@@ -255,7 +379,12 @@ func (service *PersistentService) AccessibilityTree(
 	if err != nil {
 		return AccessibilityTree{}, err
 	}
-	request.PageID = selectedPageID(request.PageID, state.ActivePageID)
+	key := newPersistentSessionKey(state.Scope, request.ProfileName, request.SessionName)
+	pageID, err := service.targetPageID(ctx, connection, key, &state, request.PageID)
+	if err != nil {
+		return AccessibilityTree{}, err
+	}
+	request.PageID = pageID
 	tree, err := connection.AccessibilityTree(ctx, request)
 	if err != nil {
 		return AccessibilityTree{}, err
@@ -267,7 +396,8 @@ func (service *PersistentService) AccessibilityTree(
 	return tree, nil
 }
 
-// DetectManualChallenge reports manual challenge state for the active or selected persistent page.
+// DetectManualChallenge reports manual challenge state for the active or
+// selected persistent page, repairing a stale active page id first.
 func (service *PersistentService) DetectManualChallenge(
 	ctx context.Context,
 	request ManualChallengeRequest,
@@ -276,7 +406,12 @@ func (service *PersistentService) DetectManualChallenge(
 	if err != nil {
 		return ManualChallengeResult{}, err
 	}
-	request.PageID = selectedPageID(request.PageID, state.ActivePageID)
+	key := newPersistentSessionKey(state.Scope, request.ProfileName, request.SessionName)
+	pageID, err := service.targetPageID(ctx, connection, key, &state, request.PageID)
+	if err != nil {
+		return ManualChallengeResult{}, err
+	}
+	request.PageID = pageID
 	result, err := connection.DetectManualChallenge(ctx, request)
 	if err != nil {
 		return ManualChallengeResult{}, err

@@ -405,6 +405,11 @@ var commandErrorMappings = []struct {
 		writeContext: "write download timeout error",
 	},
 	{
+		err:          browser.ErrPageNotFound,
+		code:         codePageNotFound,
+		writeContext: "write page not found error",
+	},
+	{
 		err:          ytdlp.ErrFileTooLarge,
 		code:         codeFileTooLarge,
 		writeContext: "write yt-dlp error",

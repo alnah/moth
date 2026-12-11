@@ -82,7 +82,14 @@ func newPageResolutionFixture(
 	t *testing.T,
 	activePageID string,
 	withPages bool,
-) (*PersistentService, *fakePersistentBrowser, StateDirs, context.Context, persistentBrowserState, persistentSessionKey) {
+) (
+	*PersistentService,
+	*fakePersistentBrowser,
+	StateDirs,
+	context.Context,
+	persistentBrowserState,
+	persistentSessionKey,
+) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	t.Cleanup(cancel)
