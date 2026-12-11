@@ -84,7 +84,8 @@ func NewClient(cfg Config) *Client {
 	}
 }
 
-// SearchVideos returns normalized video search results.
+// SearchVideos returns normalized video search results. Metadata reports the
+// provider total_results estimate and has_more for an available next page.
 func (client *Client) SearchVideos(ctx context.Context, options SearchOptions) (content.Pack, error) {
 	var response youtubeSearchResponse
 	if err := client.get(ctx, "/search", searchQuery(options), "search", &response); err != nil {
@@ -93,7 +94,7 @@ func (client *Client) SearchVideos(ctx context.Context, options SearchOptions) (
 
 	metadata := map[string]any{
 		"quota_cost": 100,
-		"has_more":   response.NextPageToken != "",
+		"has_more":   hasMore(response.NextPageToken),
 	}
 	addStringMetadata(metadata, "next_page_token", response.NextPageToken)
 	addIntMetadata(metadata, "total_results", response.PageInfo.TotalResults)
@@ -121,6 +122,12 @@ func (client *Client) VideoDetails(ctx context.Context, options VideoDetailsOpti
 		Items:    mapVideoItems(response.Items),
 		Metadata: map[string]any{"quota_cost": 1},
 	}, nil
+}
+
+// hasMore reports whether the provider returned a token for the next result
+// page; an empty token means the current page is the last.
+func hasMore(nextPageToken string) bool {
+	return nextPageToken != ""
 }
 
 func (client *Client) get(ctx context.Context, path string, query url.Values, operation string, target any) error {

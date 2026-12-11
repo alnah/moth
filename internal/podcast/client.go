@@ -96,7 +96,8 @@ func NewClient(cfg Config) *Client {
 	}
 }
 
-// Search returns normalized podcast results from Podcast Index.
+// Search returns normalized podcast results from Podcast Index. Metadata reports
+// the exact number of returned items, not the provider count.
 func (client *Client) Search(ctx context.Context, options SearchOptions) (content.Pack, error) {
 	query := url.Values{}
 	query.Set("q", options.Query)
@@ -115,16 +116,12 @@ func (client *Client) Search(ctx context.Context, options SearchOptions) (conten
 		return content.Pack{}, err
 	}
 
-	items := mapPodcastFeeds(response.Feeds)
-
-	return content.Pack{
-		Type:     content.TypeContentPack,
-		Items:    items,
-		Metadata: map[string]any{"count": len(items)},
-	}, nil
+	return countedPack(mapPodcastFeeds(response.Feeds)), nil
 }
 
-// EpisodesByFeedID returns normalized episode results for one Podcast Index feed.
+// EpisodesByFeedID returns normalized episode results for one Podcast Index
+// feed. Metadata reports the exact number of returned items, not the provider
+// count.
 func (client *Client) EpisodesByFeedID(ctx context.Context, options EpisodesByFeedIDOptions) (content.Pack, error) {
 	query := url.Values{}
 	query.Set("id", strconv.Itoa(options.FeedID))
@@ -143,13 +140,17 @@ func (client *Client) EpisodesByFeedID(ctx context.Context, options EpisodesByFe
 		return content.Pack{}, err
 	}
 
-	items := mapPodcastEpisodes(response.Items)
+	return countedPack(mapPodcastEpisodes(response.Items)), nil
+}
 
+// countedPack builds a content pack whose metadata count is the exact number of
+// returned items.
+func countedPack(items []content.Item) content.Pack {
 	return content.Pack{
 		Type:     content.TypeContentPack,
 		Items:    items,
 		Metadata: map[string]any{"count": len(items)},
-	}, nil
+	}
 }
 
 func (client *Client) get(ctx context.Context, path string, query url.Values, target any) error {
