@@ -77,9 +77,14 @@ func browserWaitStateUsage() string {
 	return "wait state: " + strings.Join(browserWaitStates, ", ")
 }
 
-// browserModes lists the browser.mode config values every browser command
-// honors. Help and schema document them next to the global approval flags.
-var browserModes = []string{"readonly", "interactive", "approval"}
+// browserModes lists the browser.mode policy values every browser command
+// honors, in display order. Help and schema document them next to the global
+// approval flags.
+var browserModes = []string{
+	string(browser.ModeReadOnly),
+	string(browser.ModeInteractive),
+	string(browser.ModeApproval),
+}
 
 // browserA11yIDFlag targets one accessibility node instead of a selector.
 var browserA11yIDFlag = FlagSpec{
@@ -458,7 +463,7 @@ func newBrowserCommandSpec(id CommandID) CommandSpec {
 		Path:             strings.Split(string(id), "."),
 		Summary:          data.Summary,
 		Description:      data.Description,
-		Modes:            browserModes,
+		Modes:            slices.Clone(browserModes),
 		Usage:            data.Usage,
 		Examples:         data.Examples,
 		Effects:          data.Effects,

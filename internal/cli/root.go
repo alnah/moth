@@ -304,8 +304,8 @@ func commandErrorGuidance(code string) (string, string) {
 	case codeApprovalRequired:
 		return "rerun with --yes to approve the destructive action", "moth help"
 	case codePolicyDenied:
-		return "rerun with --yes to approve the action, or review browser.mode and " +
-			"browser.approval_hosts", "moth help browser"
+		return "review browser.mode and browser.approval_hosts, then rerun with " +
+			"--yes when the mode requires approval", "moth help browser"
 	case codeBrowserStateUnavailable:
 		return `run "moth browser session start" to launch the persistent browser`, "moth help browser session start"
 	case codeEgressBlocked:

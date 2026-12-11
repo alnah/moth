@@ -36,12 +36,27 @@ func (worker *rodWorker) resolveAccessibilityNode(
 	if err != nil {
 		return nil, newAccessibilityTargetError(ctx, target, stateInteractable, err)
 	}
-	element, err := elementFromBackendNode(ctx, page, backendID)
+	element, err := attachedElementFromBackendNode(ctx, page, backendID)
 	if err != nil {
 		return nil, newAccessibilityTargetError(ctx, target, stateInteractable, err)
 	}
+	return element, nil
+}
+
+// attachedElementFromBackendNode resolves a backend node id and requires the
+// element to still be connected to the document. Resolution and attachment
+// form one contract: a stale id never reaches an interaction.
+func attachedElementFromBackendNode(
+	ctx context.Context,
+	page *rod.Page,
+	id proto.DOMBackendNodeID,
+) (*rod.Element, error) {
+	element, err := elementFromBackendNode(ctx, page, id)
+	if err != nil {
+		return nil, err
+	}
 	if err := requireAttachedElement(element); err != nil {
-		return nil, newAccessibilityTargetError(ctx, target, stateInteractable, err)
+		return nil, err
 	}
 	return element, nil
 }
@@ -49,6 +64,7 @@ func (worker *rodWorker) resolveAccessibilityNode(
 // requireAttachedElement reports whether element is still connected to the
 // document. A backend node id outlives its node, so without this check a stale
 // id would resolve to a detached element and fail later as an action timeout.
+// It probes the document once and wraps a failed probe.
 func requireAttachedElement(element *rod.Element) error {
 	connected, err := element.Eval("() => this.isConnected")
 	if err != nil {

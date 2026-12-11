@@ -130,14 +130,14 @@ func newHelpSections(command *cobra.Command, spec CommandSpec) []helpSection {
 	)
 }
 
-// newModesSection documents the browser modes and the global flags that gate
-// approval-capable browser commands.
+// newModesSection documents the browser.mode values and the global flags that
+// gate approval-capable browser commands.
 func newModesSection(modes []string) helpSection {
 	return helpSection{
 		title: "Modes",
 		lines: []string{
-			strings.Join(modes, ", ") + ": browser.mode config values",
-			"approve with --yes; disable prompts with --no-input",
+			"browser.mode: " + strings.Join(modes, ", "),
+			"--yes approves a prompt; --no-input disables prompts",
 		},
 	}
 }

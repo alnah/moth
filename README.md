@@ -336,7 +336,10 @@ Agent contract:
   selector. Only decimal backend DOM node ids are targetable: an empty,
   non-decimal, or unknown id fails with `selector_not_found` and names the id.
   Pair `--a11y-id` with the flags of the selected page, and pass no selector to
-  `click` and no selector with the text to `type`.
+  `click` and no selector with the text to `type`. A backend node id outlives
+  its node: an id that no longer resolves to an attached element after a
+  navigation fails with `selector_not_found`, names the id, and never reports
+  `element_not_interactive`.
 - `moth browser inspect metadata` prints `response` with the final `url`,
   `status`, `content_type`, bounded `headers`, `body_bytes`, `body_truncated`,
   `redirects`, and `elapsed_ms`. URL fragments are removed from `url` and from
@@ -394,6 +397,11 @@ Agent contract:
   rejected too: only `--output -` selects standard output.
 - `--no-input` disables interactive approval prompts. A non-TTY run never waits
   for input. `--no-input` never grants approval: only `--yes` does.
+- `browser.mode` accepts `readonly`, `interactive`, and `approval`. `readonly`
+  denies mutating actions, `interactive` allows local mutation without prompts,
+  and `approval` prompts for configured hosts and critical actions. `--yes`
+  cannot override a `readonly` denial; review `browser.mode` and
+  `browser.approval_hosts` before retrying.
 - Destructive commands support `--dry-run` to report decisions without changing
   state, and require the global `--yes` to approve the action. Without `--yes`,
   the command fails with an approval error before changing state.
@@ -472,7 +480,10 @@ Errors are JSON too:
 ```
 
 `hint` and `docs` are omitted when the CLI has no guidance; `warnings` is
-always present.
+always present. Policy refusals, unavailable browser state, and unnamed command
+failures carry a hint: `policy_denied` points at `browser.mode` and `--yes`,
+`browser_state_unavailable` points at `moth browser session start`, and
+`command_failed` points at `--verbose`.
 
 Use `--pretty` for indented JSON and `--output PATH` to write the success JSON
 command document to a file instead of stdout; `--output -` writes to stdout
@@ -757,6 +768,10 @@ lists the accepted names.
 Run `moth tools check --pretty` to inspect Python resolution, the Trafilatura
 version, and the module status. The report uses `ok`, `missing`, or `outdated`
 status and adds actionable warnings such as `tool_missing`.
+
+An external tool failure keeps the executable basename and hides its directory
+and every argument, so the diagnostic names the failing tool without exposing
+argv or filesystem layout.
 
 ## Browser isolation
 

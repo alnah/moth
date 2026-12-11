@@ -54,7 +54,7 @@ type CommandSpec struct {
 	// Documentation.
 	Summary     string
 	Description string
-	Modes       []string // Modes lists the browser approval modes the command honors.
+	Modes       []string // Modes lists the browser.mode policy values the command honors.
 	Usage       string
 	Examples    []string
 

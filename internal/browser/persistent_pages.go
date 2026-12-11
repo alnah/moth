@@ -229,12 +229,7 @@ func (service *PersistentService) sessionPageExists(
 	if err != nil {
 		return false, err
 	}
-	for _, page := range pages {
-		if page.ID == pageID {
-			return true, nil
-		}
-	}
-	return false, nil
+	return hasPageID(pages, pageID), nil
 }
 
 // ListPages lists the pages tracked by the stored persistent browser. It
@@ -270,16 +265,17 @@ func (service *PersistentService) ListPages(ctx context.Context, request Session
 	return pages, nil
 }
 
-// activePageForListing returns the page id a listing must mark active. A stored
-// id that names a listed page wins. A stale stored id falls back to the page
-// the browser reports active, and the repaired id is saved once, so a listing
-// never comes back without an active page.
+// activePageForListing returns the page id ListPages marks active and repairs
+// state. A stored id that names a listed page wins. A stale stored id falls back
+// to the page the browser reports active and is saved once. An empty session
+// returns an empty id and leaves state untouched, so a listing never invents a
+// page.
 func (service *PersistentService) activePageForListing(
 	pages []PageInfo,
 	state *persistentBrowserState,
 ) (string, error) {
 	activeID := state.ActivePageID
-	if !listsPageID(pages, activeID) {
+	if !hasPageID(pages, activeID) {
 		activeID = reportedActivePageID(pages)
 	}
 	if activeID == "" || activeID == state.ActivePageID {
@@ -292,8 +288,8 @@ func (service *PersistentService) activePageForListing(
 	return activeID, nil
 }
 
-// listsPageID reports whether pages contains pageID.
-func listsPageID(pages []PageInfo, pageID string) bool {
+// hasPageID reports whether pages lists pageID.
+func hasPageID(pages []PageInfo, pageID string) bool {
 	for _, page := range pages {
 		if page.ID == pageID {
 			return true
