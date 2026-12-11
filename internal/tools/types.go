@@ -17,21 +17,21 @@ const (
 	ToolTrafilatura ToolName = "trafilatura"
 )
 
-// AllToolNames lists every external tool the doctor can check.
+// AllToolNames lists every external tool the doctor can check, in probe order.
+// It derives from the doctor tool specs so --tool accepts exactly what the
+// doctor probes.
 func AllToolNames() []ToolName {
-	return []ToolName{
-		ToolYTDLP,
-		ToolFFmpeg,
-		ToolFFprobe,
-		ToolPDFToText,
-		ToolOCRMyPDF,
-		ToolTesseract,
-		ToolTrafilatura,
-		ToolChromium,
+	specs := requiredToolSpecs()
+	names := make([]ToolName, 0, len(specs)+2)
+	for _, spec := range specs {
+		names = append(names, spec.name)
 	}
+	return append(names, ToolTrafilatura, ToolChromium)
 }
 
-// ParseToolName returns the canonical tool name matching name.
+// ParseToolName returns the canonical tool name for name and reports whether
+// name is a known external tool. Matching is exact: no trimming, no case
+// folding.
 func ParseToolName(name string) (ToolName, bool) {
 	for _, tool := range AllToolNames() {
 		if tool == ToolName(name) {

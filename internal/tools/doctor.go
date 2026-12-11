@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"runtime"
+	"slices"
 	"strings"
 	"time"
 
@@ -37,10 +38,13 @@ type BrowserDoctorOptions struct {
 type DoctorOptions struct {
 	ToolsDir                   string
 	RequiredTesseractLanguages []string
-	OnlyTools                  []ToolName
 	Browser                    BrowserDoctorOptions
 	Platform                   Platform
 	Runner                     Runner
+
+	// OnlyTools restricts probes to the listed tools; an empty list probes
+	// every tool.
+	OnlyTools []ToolName
 }
 
 // Doctor checks required external tools and returns a JSON-ready report.
@@ -54,14 +58,16 @@ func Doctor(ctx context.Context, options DoctorOptions) (DoctorReport, error) {
 	if runner == nil {
 		runner = LocalRunner{}
 	}
-	selection := newToolSelection(options.OnlyTools)
+	includesTool := func(name ToolName) bool {
+		return len(options.OnlyTools) == 0 || slices.Contains(options.OnlyTools, name)
+	}
 	report := DoctorReport{
 		Type:     typeToolDoctor,
 		Tools:    make([]ToolStatus, 0, len(requiredToolSpecs())+2),
 		Warnings: []content.Warning{},
 	}
 	for _, spec := range requiredToolSpecs() {
-		if !selection.includes(spec.name) {
+		if !includesTool(spec.name) {
 			continue
 		}
 		if err := ctx.Err(); err != nil {
@@ -74,44 +80,19 @@ func Doctor(ctx context.Context, options DoctorOptions) (DoctorReport, error) {
 		report.Tools = append(report.Tools, status)
 	}
 
-	if selection.includes(ToolTrafilatura) {
+	if includesTool(ToolTrafilatura) {
 		if err := ctx.Err(); err != nil {
 			return report, fmt.Errorf("run tools check: %w", err)
 		}
 		report.Tools = append(report.Tools, checkTrafilatura(ctx, runner, platform))
 	}
 
-	if selection.includes(ToolChromium) {
+	if includesTool(ToolChromium) {
 		browserStatus := checkBrowser(ctx, options.Browser, browserDiscoveryPlatform, platform, runner)
 		report.Tools = append(report.Tools, browserStatus)
 	}
 
 	return report, nil
-}
-
-// toolSelection limits doctor probes to a set of tool names.
-type toolSelection map[ToolName]struct{}
-
-// newToolSelection returns a selection, or nil when names is empty.
-func newToolSelection(names []ToolName) toolSelection {
-	if len(names) == 0 {
-		return nil
-	}
-
-	selection := make(toolSelection, len(names))
-	for _, name := range names {
-		selection[name] = struct{}{}
-	}
-	return selection
-}
-
-// includes reports whether the selection probes name; nil selects every tool.
-func (selection toolSelection) includes(name ToolName) bool {
-	if selection == nil {
-		return true
-	}
-	_, ok := selection[name]
-	return ok
 }
 
 type toolSpec struct {

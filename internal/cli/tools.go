@@ -67,7 +67,9 @@ func addToolsCommands(root *cobra.Command, rootOptions *rootFlags, deps *Depende
 	root.AddCommand(toolsCmd)
 }
 
-// parseSelectedTools validates --tool names and returns them as tool names.
+// parseSelectedTools converts repeated --tool values into canonical tool names.
+// No value means no filter. An unknown value fails with invalid_arguments and
+// lists every accepted name.
 func parseSelectedTools(names []string) ([]tools.ToolName, error) {
 	if len(names) == 0 {
 		return nil, nil
@@ -80,7 +82,7 @@ func parseSelectedTools(names []string) ([]tools.ToolName, error) {
 			return nil, newInvalidArgumentsError(fmt.Errorf(
 				"unknown tool %q: valid tools are %s",
 				name,
-				strings.Join(toolNamesText(tools.AllToolNames()), ", "),
+				validToolsText(),
 			))
 		}
 		selected = append(selected, toolName)
@@ -88,13 +90,14 @@ func parseSelectedTools(names []string) ([]tools.ToolName, error) {
 	return selected, nil
 }
 
-// toolNamesText renders tool names for user-facing messages.
-func toolNamesText(names []tools.ToolName) []string {
+// validToolsText lists accepted tool names for user-facing error messages.
+func validToolsText() string {
+	names := tools.AllToolNames()
 	texts := make([]string, 0, len(names))
 	for _, name := range names {
 		texts = append(texts, string(name))
 	}
-	return texts
+	return strings.Join(texts, ", ")
 }
 
 // newToolsCheckCommandSpec describes tools check in the catalog.

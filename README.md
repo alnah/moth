@@ -116,6 +116,7 @@ Inspect required and optional external tools:
 
 ```sh
 moth tools check --pretty
+moth tools check --tool ffmpeg --tool tesseract --pretty
 ```
 
 Retrieve and extract one or more URLs:
@@ -535,7 +536,7 @@ moth
 | `moth browser capture screenshot`, `moth browser capture pdf`, `moth browser capture download` | Write browser artifacts through `--output-file`. |
 | `moth browser inspect accessibility`, `moth browser inspect challenge`, `moth browser inspect metadata` | Inspect page structure, challenge state, and response metadata. |
 | `moth browser maintenance prune`, `moth browser maintenance reap` | Remove dead browser state and stale owned browsers. |
-| `moth tools check` | Report external tool availability. |
+| `moth tools check` | Report external tool availability. `--tool NAME` narrows the report to named tools. |
 | `moth schema [command-path]` | Print the machine-readable command schema, or one command ID or group path at any depth. |
 | `moth help [command]` | Print catalog help for a command path; `--json` prints the `cli_schema` document. |
 | `moth version`, `moth --version` | Print the Moth version. |
@@ -709,6 +710,12 @@ available.
 `moth tools check --tools-dir DIR` restricts discovery to one directory of
 user-local binaries. A missing path, or a path that is not a directory, fails
 with `invalid_arguments` before any tool is probed.
+
+`moth tools check --tool NAME` probes only the named tool and may be repeated
+for several tools. Accepted names are `yt-dlp`, `ffmpeg`, `ffprobe`,
+`pdftotext`, `ocrmypdf`, `tesseract`, `trafilatura`, and `chromium`. An unknown
+name fails with `invalid_arguments` before any tool is probed, and the message
+lists the accepted names.
 
 | Tool | Used by |
 | --- | --- |
