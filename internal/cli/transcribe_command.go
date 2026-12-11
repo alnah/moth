@@ -147,12 +147,14 @@ func runTranscribe(
 	ctx, cancel := commandContext(cmd, rootOptions)
 	defer cancel()
 
-	result, err := runTranscriptionPipeline(ctx, "transcribe", deps, args[0], provider, options)
-	if err != nil {
-		return err
-	}
+	return withLocalInput(cmd, args[0], rootOptions.Runtime.Limits.MaxBytes, func(inputPath string) error {
+		result, err := runTranscriptionPipeline(ctx, "transcribe", deps, inputPath, provider, options)
+		if err != nil {
+			return err
+		}
 
-	return renderResult(cmd, rootOptions.Output, transcriptionPack(result))
+		return renderResult(cmd, rootOptions.Output, transcriptionPack(result))
+	})
 }
 
 // runTranscriptionPipeline prepares sourcePath, transcribes the prepared file,

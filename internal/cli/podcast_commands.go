@@ -158,6 +158,11 @@ func newPodcastAudioCommand(
 			if len(args) != 2 {
 				return newInvalidArgumentsError(errors.New("podcast audio accepts feed URL and episode GUID"))
 			}
+			if args[0] == stdinArgument || args[1] == stdinArgument {
+				return newInvalidArgumentsError(errors.New(
+					`podcast audio feed URL and episode GUID must not be "-": podcast audio reads no stdin`,
+				))
+			}
 			outputFile := rootOptions.Output.OutputFile
 			if outputFile == "" {
 				return newInvalidArgumentsError(errors.New("podcast audio requires --output-file"))

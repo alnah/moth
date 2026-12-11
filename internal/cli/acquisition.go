@@ -29,28 +29,31 @@ func addPDFCommands(root *cobra.Command, rootOptions *rootFlags, deps *Dependenc
 					"pdf extract-text URL input is not supported: download the PDF first and pass its local path",
 				))
 			}
-			outputFile := rootOptions.Output.OutputFile
-			if err := prepareArtifactFile(outputFile); err != nil {
-				return err
-			}
 			ctx, cancel := commandContext(cmd, rootOptions)
 			defer cancel()
-			item, err := deps.PDF2Text.Extract(ctx, args[0], pdf2txt.Options{
-				OCRAllowed:   options.OCRAllowed,
-				OCRLanguage:  options.OCRLanguage,
-				MaxTextBytes: rootOptions.Runtime.Limits.MaxBytes,
-			})
-			if err != nil {
-				return fmt.Errorf("pdf extract-text: %w", err)
-			}
-			if outputFile != "" {
-				if err := writeOutputFile(outputFile, []byte(item.Text)); err != nil {
-					return fmt.Errorf("write pdf text: %w", err)
+
+			return withLocalInput(cmd, args[0], rootOptions.Runtime.Limits.MaxBytes, func(inputPDF string) error {
+				outputFile := rootOptions.Output.OutputFile
+				if err := prepareArtifactFile(outputFile); err != nil {
+					return err
 				}
-				pack := withArtifacts(contentPack(item), describeArtifacts([]string{outputFile}, "text/plain"))
-				return renderResult(cmd, rootOptions.Output, pack)
-			}
-			return renderResult(cmd, rootOptions.Output, contentPack(item))
+				item, err := deps.PDF2Text.Extract(ctx, inputPDF, pdf2txt.Options{
+					OCRAllowed:   options.OCRAllowed,
+					OCRLanguage:  options.OCRLanguage,
+					MaxTextBytes: rootOptions.Runtime.Limits.MaxBytes,
+				})
+				if err != nil {
+					return fmt.Errorf("pdf extract-text: %w", err)
+				}
+				if outputFile != "" {
+					if err := writeOutputFile(outputFile, []byte(item.Text)); err != nil {
+						return fmt.Errorf("write pdf text: %w", err)
+					}
+					pack := withArtifacts(contentPack(item), describeArtifacts([]string{outputFile}, "text/plain"))
+					return renderResult(cmd, rootOptions.Output, pack)
+				}
+				return renderResult(cmd, rootOptions.Output, contentPack(item))
+			})
 		},
 	}
 	cmd.Flags().BoolVar(&options.OCRAllowed, "ocr", false, "allow OCR fallback")
