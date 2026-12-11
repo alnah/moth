@@ -208,7 +208,7 @@ func (server *Server) handleCall(writer http.ResponseWriter, request *http.Reque
 	if err != nil {
 		errorCode = callErrorCode(err)
 		writeReply(writer, http.StatusOK, Reply{
-			Error: &CallError{Code: errorCode, Message: err.Error()},
+			Error: newCallError(err),
 		})
 		return
 	}
@@ -217,15 +217,43 @@ func (server *Server) handleCall(writer http.ResponseWriter, request *http.Reque
 	if err != nil {
 		errorCode = callErrorCode(err)
 		writeReply(writer, http.StatusOK, Reply{
-			Error: &CallError{
-				Code:    errorCode,
-				Message: err.Error(),
-			},
+			Error: newCallError(err),
 		})
 		return
 	}
 	errorCode = ""
 	writeReply(writer, http.StatusOK, Reply{Result: result})
+}
+
+// newCallError maps one handler error to its wire error. Chromium navigation
+// failures carry a short net::ERR_ message so raw CDP dumps never reach callers.
+func newCallError(err error) *CallError {
+	code := callErrorCode(err)
+	message := err.Error()
+	if code == CodeNavigationFailed {
+		message = "navigation failed: " + chromiumNetworkCode(message)
+	}
+	return &CallError{Code: code, Message: message}
+}
+
+// chromiumNetworkCode returns the first Chromium net::ERR_ code in message, or
+// the empty string when message carries none.
+func chromiumNetworkCode(message string) string {
+	const prefix = "net::ERR_"
+	start := strings.Index(message, prefix)
+	if start < 0 {
+		return ""
+	}
+	code := message[start:]
+	end := len(prefix)
+	for end < len(code) {
+		character := code[end]
+		if character != '_' && (character < 'A' || character > 'Z') && (character < '0' || character > '9') {
+			break
+		}
+		end++
+	}
+	return code[:end]
 }
 
 // callErrorCode maps a handler error to its daemon wire code. Dedicated
@@ -259,6 +287,8 @@ func callErrorCode(err error) string {
 		return CodeElementNotInteractive
 	case errors.Is(err, browser.ErrDownloadTimeout):
 		return CodeDownloadTimeout
+	case chromiumNetworkCode(err.Error()) != "":
+		return CodeNavigationFailed
 	default:
 		return CodeMethodFailed
 	}

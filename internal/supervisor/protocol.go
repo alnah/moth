@@ -38,6 +38,9 @@ const (
 	// CodeDownloadTimeout reports a browser download that produced no file
 	// before the caller deadline.
 	CodeDownloadTimeout = "download_timeout"
+	// CodeNavigationFailed reports a Chromium navigation failure such as a
+	// refused connection, DNS error, or failed tunnel.
+	CodeNavigationFailed = "navigation_failed"
 
 	daemonProbeAttempts = 2
 	maxRequestBody      = 1 << 20
@@ -61,6 +64,8 @@ var (
 	ErrDaemonProtocol = errors.New("daemon protocol error")
 	// ErrDaemonMethod reports a valid daemon method that failed.
 	ErrDaemonMethod = errors.New("daemon method failed")
+	// ErrNavigationFailed reports a Chromium navigation failure.
+	ErrNavigationFailed = errors.New("navigation failed")
 	// ErrBrowserIsolationUnavailable reports a missing or unusable container runtime.
 	ErrBrowserIsolationUnavailable = errors.New("browser isolation unavailable")
 

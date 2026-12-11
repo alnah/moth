@@ -39,6 +39,7 @@ var daemonErrorMappings = []struct {
 	{err: supervisor.ErrDaemonVersion, code: "daemon_version_mismatch"},
 	{err: supervisor.ErrDaemonAuth, code: "daemon_unauthorized"},
 	{err: supervisor.ErrDaemonProtocol, code: "daemon_protocol_error"},
+	{err: supervisor.ErrNavigationFailed, code: "navigation_failed"},
 	{err: supervisor.ErrDaemonMethod, code: "daemon_method_failed"},
 	{err: supervisor.ErrDaemonAlreadyRunning, code: "daemon_already_running"},
 }

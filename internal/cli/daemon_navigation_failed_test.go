@@ -84,7 +84,7 @@ func TestDaemonMethodFailureKeepsCLIContract(t *testing.T) {
 func newDaemonErrorClient(t *testing.T, code string, message string) *supervisor.Client {
 	t.Helper()
 
-	const token = "daemon-error-token" //nolint:gosec // Test fixture token.
+	const token = "daemon-error-token" // Test fixture token.
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		if request.Header.Get("Authorization") != "Bearer "+token {
 			writer.WriteHeader(http.StatusUnauthorized)

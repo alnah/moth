@@ -459,6 +459,8 @@ func callReplyError(callErr *CallError) error {
 		return fmt.Errorf("%w: %s", ErrDaemonProtocol, callErr.Message)
 	case CodeMethodFailed:
 		return fmt.Errorf("%w: %s", ErrDaemonMethod, callErr.Message)
+	case CodeNavigationFailed:
+		return fmt.Errorf("%w: %s", ErrNavigationFailed, callErr.Message)
 	case CodeEgressBlocked:
 		return fmt.Errorf("%w: %s", egress.ErrBlockedDestination, callErr.Message)
 	case CodePolicyDenied:
