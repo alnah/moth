@@ -344,10 +344,13 @@ Agent contract:
   `items`. `youtube search` keeps `metadata.total_results`, a provider estimate
   of all matching videos, and sets `metadata.has_more` to true when
   `metadata.next_page_token` is present.
-- `moth pdf extract-text` and `moth audio transcribe` stat their local input
-  before any external tool or provider runs: a missing, unreadable, or
-  non-regular local path fails with exit code 3, and no tool or provider runs.
-  `moth pdf extract-text` reports extraction metadata. `metadata.source` echoes
+- `moth pdf extract-text` and `moth audio transcribe` validate their local
+  input before any external tool or provider runs: a missing or unreadable
+  path, and a non-regular absolute path, fail with exit code 3, and no tool or
+  provider runs. A relative path is passed unchanged to the command adapter,
+  which stats it against the working directory before tool or provider work;
+  its filesystem causes also keep exit code 3. `moth pdf extract-text` reports
+  extraction metadata. `metadata.source` echoes
   the local path as given, `metadata.ocr_used` is true only when the OCR pass
   produced the returned text, and `metadata.pages` counts pdftotext pages from
   form feed separators, omitted when the text is blank. Blank text also adds
@@ -425,7 +428,8 @@ Agent contract:
 - `moth pdf extract-text -` and `moth audio transcribe -` read their payload
   from standard input. Moth copies stdin into one owner-only temporary file,
   applies `--max-bytes`, rejects an empty payload with `invalid_arguments`, and
-  removes the file before exiting. `web fetch` and `podcast audio` read no
+  removes the file before exiting. The `-` placeholder is not a path, so path
+  validation does not apply to it. `web fetch` and `podcast audio` read no
   stdin and reject `-`.
 - `--retries N` retries transient HTTP failures with exponential backoff
   derived from `--retry-base` and capped by `--retry-max`. Retryable failures
@@ -491,7 +495,7 @@ Exit codes:
 | 0 | Success. |
 | 1 | Negative result: the command completed but reported no usable result. |
 | 2 | Invalid arguments: unknown command, bad flag, bad input, or unsupported option. |
-| 3 | Local failure: missing local file, permission denied, browser state, daemon, extraction tool, or local resource unavailable. |
+| 3 | Local failure: missing or unreadable local file, non-regular absolute local path, permission denied, browser state, daemon, extraction tool, or local resource unavailable. |
 | 4 | Remote failure: provider, network, or remote operation failed. |
 | 5 | Policy refusal, including approval required: destructive action not approved, browser policy denied, or egress destination blocked. |
 

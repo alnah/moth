@@ -22,7 +22,8 @@ const stdinArgument = "-"
 const stdinBufferPattern = "moth-stdin-*"
 
 // errLocalInputUnavailable marks a local input that exists but is not a
-// regular file, so commands reject it before any pipeline work.
+// regular file, so commands reject it before any pipeline work. ExitCode maps
+// it to a local failure.
 var errLocalInputUnavailable = errors.New("local input unavailable")
 
 // localInput is one resolved local file path plus the cleanup that removes the
@@ -32,9 +33,10 @@ type localInput struct {
 	cleanup func() error
 }
 
-// validate reports whether the input is a readable regular file. A missing or
-// unreadable path returns the wrapped filesystem cause, and any other
-// non-regular path returns errLocalInputUnavailable.
+// validate reports whether Path names an existing regular file. A stat failure
+// returns the wrapped filesystem cause, so ExitCode keeps a missing or
+// unreachable path local; any other non-regular path returns
+// errLocalInputUnavailable. It does not open or read the file.
 func (input localInput) validate() error {
 	info, err := os.Stat(input.Path)
 	if err != nil {
@@ -55,15 +57,16 @@ func (input localInput) Cleanup() error {
 	return input.cleanup()
 }
 
-// resolveLocalInput maps one local input argument onto a readable file path.
+// resolveLocalInput maps one local input argument onto a usable file path.
 //
-// An absolute path is validated as a readable regular file before any pipeline
-// work; a relative path stays with the service adapter, which resolves it
-// against the working directory. The "-" placeholder copies standard input into
-// one owner-only temporary file bounded by maxBytes, so services keep reading
-// regular files. Empty stdin is an invalid argument naming stdin; a payload over
-// maxBytes is a file_too_large error. Callers must always run Cleanup, on
-// success and on failure.
+// An absolute path is validated as an existing regular file before any pipeline
+// work. A relative path is passed unchanged to the service adapter, which
+// resolves it against the process working directory and must wrap filesystem
+// causes so ExitCode keeps them local. The "-" placeholder copies standard
+// input into one owner-only temporary file bounded by maxBytes, so services
+// keep reading regular files. Empty stdin is an invalid argument naming stdin;
+// a payload over maxBytes is a file_too_large error. Callers must always run
+// Cleanup, on success and on failure.
 func resolveLocalInput(cmd *cobra.Command, path string, maxBytes int64) (localInput, error) {
 	if path != stdinArgument {
 		input := localInput{Path: path}
@@ -89,8 +92,8 @@ func rejectStdinPlaceholder(args []string, message string) error {
 }
 
 // withLocalInput resolves path, runs run on the resolved path, and always
-// removes the stdin buffer. A run failure stays primary while a cleanup failure
-// is joined to it.
+// removes the stdin buffer. A resolution failure returns before run. A run
+// failure stays primary while a cleanup failure is joined to it.
 func withLocalInput(
 	cmd *cobra.Command,
 	path string,

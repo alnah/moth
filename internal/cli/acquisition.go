@@ -66,11 +66,12 @@ func addPDFCommands(root *cobra.Command, rootOptions *rootFlags, deps *Dependenc
 // newPDFExtractTextCommandSpec describes pdf extract-text in the catalog.
 func newPDFExtractTextCommandSpec() CommandSpec {
 	return CommandSpec{
-		ID:          "pdf.extract-text",
-		Path:        []string{"pdf", "extract-text"},
-		Summary:     "Extract text from a local PDF",
-		Description: "Extract text from a local PDF file with optional OCR fallback. Download remote PDFs first.",
-		Usage:       "moth pdf extract-text <file> [flags]",
+		ID:      "pdf.extract-text",
+		Path:    []string{"pdf", "extract-text"},
+		Summary: "Extract text from a local PDF",
+		Description: "Extract text from a local PDF file with optional OCR fallback. Download remote PDFs first. " +
+			"A missing or unreadable local input fails with exit code 3 before any tool runs.",
+		Usage: "moth pdf extract-text <file> [flags]",
 		Examples: []string{
 			"moth pdf extract-text document.pdf",
 			"moth pdf extract-text scan.pdf --ocr --ocr-language fra --output-file scan.txt",

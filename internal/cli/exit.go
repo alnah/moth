@@ -106,8 +106,10 @@ func isPolicyRefusal(err error) bool {
 }
 
 // isLocalInputFailure reports whether err stems from a local input path that is
-// missing, unreadable, or not a regular file. Causes match through wrapping, so
-// a wrapped os error stays local even with added context.
+// missing, unreadable, or not a regular file. fs.ErrInvalid covers a non-regular
+// path reported by a service adapter, and errLocalInputUnavailable covers one
+// rejected by the CLI. Causes match through wrapping, so a wrapped os error
+// stays local even with added context.
 func isLocalInputFailure(err error) bool {
 	return errors.Is(err, fs.ErrNotExist) ||
 		errors.Is(err, fs.ErrPermission) ||
@@ -115,8 +117,9 @@ func isLocalInputFailure(err error) bool {
 		errors.Is(err, errLocalInputUnavailable)
 }
 
-// isLocalFailure reports whether err stems from local state: filesystem access,
-// browser or daemon state, or an unavailable local tool.
+// isLocalFailure reports whether err stems from local state: a local input path,
+// other filesystem access, browser or daemon state, or an unavailable local
+// tool.
 func isLocalFailure(err error) bool {
 	return isLocalInputFailure(err) ||
 		errors.Is(err, errArtifactDestinationUnavailable) ||
