@@ -271,6 +271,16 @@ Agent contract:
   produced the returned text, and `metadata.pages` counts pdftotext pages from
   form feed separators, omitted when the text is blank. Blank text also adds
   the `no_text` warning.
+- `moth images search` reports image metadata. `metadata.format` is the MIME
+  type derived from the image URL extension, case-insensitively and ignoring
+  query strings and fragments: `.jpg` and `.jpeg` map to `image/jpeg`, and
+  `.png`, `.webp`, `.gif`, `.avif`, and `.svg` map to `image/png`,
+  `image/webp`, `image/gif`, `image/avif`, and `image/svg+xml`. The field is
+  absent when the extension is unknown. `metadata.width` and `metadata.height`
+  hold the full image dimensions, while `metadata.thumbnail_width` and
+  `metadata.thumbnail_height` hold the thumbnail dimensions, each omitted when
+  the provider does not report it. Image byte size is not reported by the
+  provider, so image metadata carries no bytes field.
 - `--profile NAME` selects a browser profile. Names are 1-64 characters from
   `A-Z`, `a-z`, `0-9`, `.`, `-`, and `_`, and must not start with a dot. An
   explicit empty or invalid name fails with an invalid arguments error before

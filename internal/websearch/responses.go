@@ -21,7 +21,9 @@ type braveImageResult struct {
 	URL         string `json:"url"`
 	Description string `json:"description"`
 	Thumbnail   struct {
-		Src string `json:"src"`
+		Src    string `json:"src"`
+		Width  int    `json:"width"`
+		Height int    `json:"height"`
 	} `json:"thumbnail"`
 	Properties struct {
 		URL    string `json:"url"`

@@ -157,6 +157,7 @@ func TestSearchImagesReturnsPlainTextTitlesAndSnippets(t *testing.T) {
 			Metadata: map[string]any{
 				"page_url":      "https://example.com/page?a=1&amp;b=2&#39;c",
 				"thumbnail_url": "https://cdn.example.com/thumb.jpg?x=1&amp;y=2",
+				"format":        "image/jpeg",
 				"width":         640,
 				"height":        480,
 			},
