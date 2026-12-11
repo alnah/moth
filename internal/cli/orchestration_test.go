@@ -336,14 +336,15 @@ func TestAcquisitionCommandsRouteFakesAndRenderOutputs(t *testing.T) {
 
 func TestToolsDoctorUsesInjectedDependencyAndTimeout(t *testing.T) {
 	harness := newCommandHarness()
+	toolsDir := t.TempDir()
 
-	stdout, stderr, err := harness.execute("--timeout", "3s", "tools", "check", "--tools-dir", "/opt/moth-tools")
+	stdout, stderr, err := harness.execute("--timeout", "3s", "tools", "check", "--tools-dir", toolsDir)
 	if err != nil {
 		t.Fatalf("execute tools check: %v\nstderr: %s", err, stderr)
 	}
 	assertJSONType(t, stdout, "tool_doctor")
-	if harness.tools.options.ToolsDir != "/opt/moth-tools" {
-		t.Fatalf("tools dir = %q, want /opt/moth-tools", harness.tools.options.ToolsDir)
+	if harness.tools.options.ToolsDir != toolsDir {
+		t.Fatalf("tools dir = %q, want %q", harness.tools.options.ToolsDir, toolsDir)
 	}
 	if !harness.tools.hadDeadline {
 		t.Fatal("tools check context had no deadline, want timeout propagated")

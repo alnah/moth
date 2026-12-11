@@ -17,7 +17,10 @@ type recordingToolsDoctor struct {
 	options tools.DoctorOptions
 }
 
-func (recorder *recordingToolsDoctor) Doctor(_ context.Context, options tools.DoctorOptions) (tools.DoctorReport, error) {
+func (recorder *recordingToolsDoctor) Doctor(
+	_ context.Context,
+	options tools.DoctorOptions,
+) (tools.DoctorReport, error) {
 	recorder.calls++
 	recorder.options = options
 	return tools.DoctorReport{Type: "tool_doctor"}, nil
