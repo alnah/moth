@@ -80,9 +80,9 @@ func TestSearchWebSendsDocumentedRequestAndMapsResults(t *testing.T) {
 			},
 		},
 		Metadata: map[string]any{
-			"rate_limit_limit":     "2000",
-			"rate_limit_remaining": "1998",
-			"rate_limit_reset":     "1710000000",
+			"rate_limit_limit":     2000,
+			"rate_limit_remaining": 1998,
+			"rate_limit_reset":     1710000000,
 		},
 	})
 	assertContentPackJSONWarningsAreArrays(t, result)
