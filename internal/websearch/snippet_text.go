@@ -6,25 +6,28 @@ import (
 	"golang.org/x/net/html"
 )
 
-// plainText converts an HTML fragment from a search result into plain text.
-// Tags become spaces, character references are decoded, and whitespace runs
-// collapse to a single space. Empty input returns an empty string.
+// plainText flattens a search result HTML fragment into plain text. Text runs
+// are kept, character references are decoded, every markup token becomes a
+// space, and whitespace collapses to one space without leading or trailing
+// spaces. A '<' that cannot start a tag stays literal; empty input yields "".
+//
+// Unlike extract.Visible, element contents are kept, script and style included:
+// a snippet has no page structure to prune and no links to resolve.
 func plainText(fragment string) string {
 	if fragment == "" {
 		return ""
 	}
 
-	tokenizer := html.NewTokenizer(strings.NewReader(fragment))
 	var text strings.Builder
+	tokenizer := html.NewTokenizer(strings.NewReader(fragment))
 	for {
-		tokenType := tokenizer.Next()
-		if tokenType == html.ErrorToken {
+		switch tokenizer.Next() {
+		case html.ErrorToken:
 			return strings.Join(strings.Fields(text.String()), " ")
-		}
-		if tokenType == html.TextToken {
+		case html.TextToken:
 			text.Write(tokenizer.Text())
-			continue
+		default:
+			text.WriteByte(' ')
 		}
-		text.WriteByte(' ')
 	}
 }
