@@ -18,14 +18,14 @@ type Jitter func(delay time.Duration) time.Duration
 
 // Options configures a retrying HTTP client.
 type Options struct {
-	HTTPClient        *http.Client
-	Attempts          int
-	RetryBase         time.Duration
-	RetryFactor       float64
-	RetryMax          time.Duration
-	Jitter            Jitter
-	Sleeper           Sleeper
-	MaxRetryBodyBytes int64
+	HTTPClient        *http.Client  // HTTPClient sends each attempt; nil uses http.DefaultClient.
+	Attempts          int           // Attempts is the total number of tries; non-positive uses the default.
+	RetryBase         time.Duration // RetryBase is the first retry delay; non-positive uses the default.
+	RetryFactor       float64       // RetryFactor multiplies each retry delay; non-positive uses the default.
+	RetryMax          time.Duration // RetryMax caps each retry delay; non-positive uses the default.
+	Jitter            Jitter        // Jitter adjusts each retry delay; nil uses the default.
+	Sleeper           Sleeper       // Sleeper waits between attempts; nil uses a timer.
+	MaxRetryBodyBytes int64         // MaxRetryBodyBytes bounds drained retry bodies; non-positive uses the default.
 }
 
 // Client wraps net/http.Client with retry behavior.

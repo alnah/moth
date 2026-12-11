@@ -293,6 +293,13 @@ Agent contract:
   than 0, and `--retry-base` must not exceed `--retry-max`. `--retries` must be
   at least 0. Out-of-range values, from flags or config, fail with an invalid
   arguments error before any provider call.
+- `--retries N` retries transient HTTP failures with exponential backoff
+  derived from `--retry-base` and capped by `--retry-max`. Retryable failures
+  are connection timeouts, connection resets, and HTTP 408, 409, 425, 429,
+  500, 502, 503, and 504. A `Retry-After` response header overrides the
+  computed delay. `web fetch` HTTP downloads make N+1 attempts, so
+  `--retries 0` makes one attempt. Provider API clients make three attempts
+  by default; a positive `--retries` sets their total attempts to N+1.
 - `--output PATH` writes the success JSON command document to a file instead
   of standard output. `--output -` keeps the document on standard output, the
   default. `moth help` and `moth schema` ignore `--output`.

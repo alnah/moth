@@ -1,4 +1,9 @@
 // Package httpdownload downloads bounded HTTP resources.
+//
+// Every download validates its destination through the egress policy, then
+// rejects disallowed content types, non-2xx statuses, timeouts, and oversized
+// bodies. A Downloader can retry transient failures through the shared
+// httpclient retry policy.
 package httpdownload
 
 import (
@@ -11,7 +16,6 @@ import (
 	"time"
 
 	"github.com/alnah/moth/internal/egress"
-	"github.com/alnah/moth/internal/httpclient"
 	"github.com/alnah/moth/internal/limits"
 )
 
@@ -24,44 +28,44 @@ var (
 )
 
 // Options configures a Downloader.
-// Attempts is the total number of tries, so zero and one both mean a single
-// attempt. RetryBase and RetryMax bound the backoff between retries.
+//
+// A nil HTTPClient uses http.DefaultClient, a nil Policy uses the default
+// egress policy, and a non-positive Attempts disables retries. Attempts is the
+// total number of tries, so two means one retry. Non-positive RetryBase and
+// RetryMax use the httpclient defaults.
 type Options struct {
-	HTTPClient *http.Client
-	Policy     *egress.Policy
-	Attempts   int
-	RetryBase  time.Duration
-	RetryMax   time.Duration
+	HTTPClient *http.Client   // HTTPClient sends each attempt; nil uses http.DefaultClient.
+	Policy     *egress.Policy // Policy validates every destination; nil uses the default policy.
+	Attempts   int            // Attempts is the total number of tries; one or less means one attempt.
+	RetryBase  time.Duration  // RetryBase is the first retry delay; non-positive uses the httpclient default.
+	RetryMax   time.Duration  // RetryMax caps the retry delay; non-positive uses the httpclient default.
 }
 
 // Request describes one bounded HTTP download.
 type Request struct {
-	URL                 string
-	AllowedContentTypes []string
-	MaxBytes            int64
-	Timeout             time.Duration
+	URL                 string        // URL is the HTTP destination.
+	AllowedContentTypes []string      // AllowedContentTypes limits response media types; empty accepts every type.
+	MaxBytes            int64         // MaxBytes bounds the body; zero or less uses limits.DefaultMaxBytes.
+	Timeout             time.Duration // Timeout bounds the download; zero or less keeps the caller deadline.
 }
 
 // Response describes one accepted HTTP download.
-// Bytes holds the body for Download and stays nil for DownloadToWriter.
 type Response struct {
-	URL         string
-	ContentType string
-	Bytes       []byte
+	URL         string // URL echoes the request URL.
+	ContentType string // ContentType is the normalized response media type.
+	Bytes       []byte // Bytes holds the body for Download and stays nil for DownloadToWriter.
 }
 
-// httpDoer sends one HTTP request. Both *http.Client and httpclient.Client fit.
-type httpDoer interface {
-	Do(*http.Request) (*http.Response, error)
-}
-
-// Downloader fetches one URL with type and byte limits.
+// Downloader fetches one URL with type and byte limits. It is safe for
+// concurrent use.
 type Downloader struct {
 	httpClient httpDoer
 	policy     egress.Policy
 }
 
-// New creates a Downloader using defaults for unset options.
+// New creates a Downloader using defaults for unset options. A nil HTTPClient
+// uses http.DefaultClient, a nil Policy uses the default egress policy, and
+// Attempts one or less disables retries.
 func New(options Options) *Downloader {
 	policy := egress.PolicyOrDefault(options.Policy)
 	return &Downloader{
@@ -70,25 +74,9 @@ func New(options Options) *Downloader {
 	}
 }
 
-// newDownloadClient guards every destination and, when more than one attempt
-// is allowed, retries through the shared transient policy. Guarding wraps the
-// base client, so each retry is revalidated by the egress transport.
-func newDownloadClient(options Options, policy egress.Policy) httpDoer {
-	guarded := egress.GuardedClient(options.HTTPClient, policy)
-	if options.Attempts <= 1 {
-		return guarded
-	}
-
-	return httpclient.New(httpclient.Options{
-		HTTPClient: guarded,
-		Attempts:   options.Attempts,
-		RetryBase:  options.RetryBase,
-		RetryMax:   options.RetryMax,
-	})
-}
-
 // Download fetches a URL into memory and rejects disallowed content types,
-// statuses, timeouts, and oversized bodies.
+// statuses, timeouts, and oversized bodies. When retries are enabled, each
+// attempt is a new HTTP request revalidated by the egress policy.
 func (downloader *Downloader) Download(ctx context.Context, request Request) (Response, error) {
 	var body bytes.Buffer
 	response, err := downloader.DownloadToWriter(ctx, request, &body)
@@ -102,7 +90,8 @@ func (downloader *Downloader) Download(ctx context.Context, request Request) (Re
 
 // DownloadToWriter streams a bounded response body into writer.
 // Status, content type, and declared length are rejected before any write.
-// Response.Bytes stays nil, and writer errors stop the download.
+// Response.Bytes stays nil, and writer errors stop the download. When retries
+// are enabled, each attempt is revalidated by the egress transport.
 func (downloader *Downloader) DownloadToWriter(
 	ctx context.Context,
 	request Request,
@@ -150,8 +139,4 @@ func (downloader *Downloader) DownloadToWriter(
 	}
 
 	return Response{URL: request.URL, ContentType: contentType}, nil
-}
-
-func closeResponseBody(resp *http.Response) {
-	_ = resp.Body.Close()
 }

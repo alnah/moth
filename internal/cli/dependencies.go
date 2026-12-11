@@ -360,6 +360,10 @@ func resolvedYTDLPPath() string {
 	return resolved.Path
 }
 
+// defaultRetryingHTTPClient builds the retrying client shared by provider API
+// calls. Zero attempts and default delay bounds stay zero so httpclient applies
+// its own defaults; the bounded downloader maps the same limits explicitly in
+// newDownloaderFromLimits.
 func defaultRetryingHTTPClient(options limits.Options) *httpclient.Client {
 	httpOptions := httpclient.Options{}
 	if options.Retries > 0 {
@@ -375,8 +379,9 @@ func defaultRetryingHTTPClient(options limits.Options) *httpclient.Client {
 }
 
 // newDownloaderFromLimits builds the bounded HTTP downloader used by fetch.
-// --retries counts retries, so total attempts are retries+1. It stays a
-// package variable so tests can observe the limits wired by dependencies.
+// --retries counts retries, so total attempts are retries+1, and the retry
+// delays are always forwarded. It stays a package variable so tests can
+// observe the limits wired by dependencies.
 var newDownloaderFromLimits = func(options limits.Options, policy *egress.Policy) *httpdownload.Downloader {
 	return httpdownload.New(httpdownload.Options{
 		Policy:    policy,
