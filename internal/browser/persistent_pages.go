@@ -3,15 +3,14 @@ package browser
 import (
 	"context"
 	"errors"
-	"strings"
 	"time"
 )
 
 // OpenPage opens request.URL in the stored persistent browser and returns the
 // active page. When the session already tracks a page whose URL matches after
-// trimming surrounding space, OpenPage reuses that page instead of opening a
-// new one and switches to it unless it is already active. A new page is
-// recorded in the lifecycle before the active page is saved.
+// normalization, OpenPage reuses that page instead of opening a new one and
+// switches to it unless it is already active. A new page is recorded in the
+// lifecycle before the active page is saved.
 func (service *PersistentService) OpenPage(ctx context.Context, request OpenPageRequest) (PageInfo, error) {
 	if err := ValidateNavigationURL(request.URL); err != nil {
 		return PageInfo{}, err
@@ -54,21 +53,21 @@ func (service *PersistentService) OpenPage(ctx context.Context, request OpenPage
 	return page, nil
 }
 
-// findReusablePage returns the tracked session page whose URL equals rawURL
-// after trimming surrounding space. It prefers the active page and reports
-// whether that page is active.
+// findReusablePage returns the tracked session page whose URL matches rawURL
+// after normalizePageURL. It prefers the active page and reports whether that
+// page is active. The returned page keeps its tracked URL.
 func findReusablePage(session *sessionRecord, rawURL string, activePageID string) (PageInfo, bool) {
 	if session == nil {
 		return PageInfo{}, false
 	}
-	target := strings.TrimSpace(rawURL)
+	target := normalizePageURL(rawURL)
 	pageIDs := sortedPageIDs(session.Pages)
 	if session.Pages[activePageID] != nil {
 		pageIDs = append([]string{activePageID}, pageIDs...)
 	}
 	for _, pageID := range pageIDs {
 		page := session.Pages[pageID]
-		if page.URL == target {
+		if normalizePageURL(page.URL) == target {
 			return PageInfo{ID: pageID, URL: page.URL, Active: pageID == activePageID}, true
 		}
 	}
