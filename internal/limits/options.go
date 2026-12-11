@@ -2,6 +2,12 @@ package limits
 
 import "time"
 
+// Inclusive bounds for the global result count limit.
+const (
+	MinLimit = 1
+	MaxLimit = 20
+)
+
 // Default root command limits.
 const (
 	DefaultTimeout   = 30 * time.Second

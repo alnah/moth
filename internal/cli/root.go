@@ -96,6 +96,9 @@ func NewRootCommand(deps Dependencies) *cobra.Command {
 			if err := loadConfigBeforeExecution(cmd, options); err != nil {
 				return renderCommandError(cmd, options.Output, err)
 			}
+			if err := validateLimitBounds(options); err != nil {
+				return renderCommandError(cmd, options.Output, err)
+			}
 			if err := validateOutputTargets(cmd, options.Output, catalog); err != nil {
 				return renderCommandError(cmd, options.Output, err)
 			}
@@ -131,7 +134,7 @@ func NewRootCommand(deps Dependencies) *cobra.Command {
 	limitOptions := &options.Runtime.Limits
 	flags.BoolVar(&options.Output.Pretty, "pretty", false, "pretty-print JSON output")
 	flags.DurationVar(&limitOptions.Timeout, "timeout", limitOptions.Timeout, "command timeout")
-	flags.IntVar(&limitOptions.Limit, "limit", limitOptions.Limit, "maximum result count")
+	flags.IntVar(&limitOptions.Limit, "limit", limitOptions.Limit, limitFlagUsage())
 	flags.Int64Var(&limitOptions.MaxBytes, "max-bytes", limitOptions.MaxBytes, "maximum downloaded bytes")
 	flags.StringVar(&options.Output.OutputPath, "output", "", "output JSON document path")
 	flags.StringVar(&options.Output.OutputFile, "output-file", "", "write the command artifact to a file")
