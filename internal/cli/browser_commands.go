@@ -12,7 +12,8 @@ import (
 )
 
 // browserCommand describes one executable browser subcommand.
-// scope is nil for commands without the state scope flag.
+// validate rejects invalid flag values or combinations before any service call;
+// nil skips validation. scope is nil for commands without the state scope flag.
 // interaction is non-nil for destructive commands that need approval.
 // navigationURL marks commands whose first argument is a page navigation target.
 type browserCommand struct {

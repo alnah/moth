@@ -13,7 +13,11 @@ const (
 	browserInspectAccessibilityID CommandID = "browser.inspect.accessibility"
 	browserInspectChallengeID     CommandID = "browser.inspect.challenge"
 	browserInspectMetadataID      CommandID = "browser.inspect.metadata"
+)
 
+// Accessibility --max-depth flag name and inclusive bounds.
+const (
+	maxDepthFlagName         = "max-depth"
 	minAccessibilityMaxDepth = 1
 	maxAccessibilityMaxDepth = 100
 )
@@ -42,7 +46,7 @@ func newBrowserInspectAccessibilityCommand(
 		short: "Extract the accessibility tree",
 		flags: func(cmd *cobra.Command) {
 			addBrowserPageFlags(cmd, &flags)
-			cmd.Flags().IntVar(&maxDepth, "max-depth", 0, accessibilityMaxDepthUsage())
+			cmd.Flags().IntVar(&maxDepth, maxDepthFlagName, 0, accessibilityMaxDepthUsage())
 		},
 		validate: func(cmd *cobra.Command) error {
 			return validateAccessibilityMaxDepth(cmd, maxDepth)
@@ -75,19 +79,19 @@ func accessibilityMaxDepthUsage() string {
 // validateAccessibilityMaxDepth rejects an explicit --max-depth outside the
 // inclusive bounds before any browser call. An absent flag keeps the full tree.
 func validateAccessibilityMaxDepth(cmd *cobra.Command, maxDepth int) error {
-	if !cmd.Flags().Changed("max-depth") {
+	if !cmd.Flags().Changed(maxDepthFlagName) {
 		return nil
 	}
 	if maxDepth >= minAccessibilityMaxDepth && maxDepth <= maxAccessibilityMaxDepth {
 		return nil
 	}
-	cause := fmt.Errorf(
-		"--max-depth must be between %d and %d inclusive, got %d",
+	return newInvalidArgumentsError(fmt.Errorf(
+		"--%s must be between %d and %d inclusive, got %d",
+		maxDepthFlagName,
 		minAccessibilityMaxDepth,
 		maxAccessibilityMaxDepth,
 		maxDepth,
-	)
-	return newInvalidArgumentsError(cause)
+	))
 }
 
 func newBrowserInspectChallengeCommand(
