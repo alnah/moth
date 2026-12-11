@@ -23,6 +23,7 @@ func installHelp(root *cobra.Command, catalog *Catalog) {
 	root.SetHelpCommand(helpCommand)
 	root.AddCommand(helpCommand)
 	installCommandHelpFuncs(helpCommand, catalog)
+	installRootStreamHelp(root)
 }
 
 // installCommandHelpFuncs sets the catalog help renderer on commands with a registered spec.
@@ -114,6 +115,7 @@ func newHelpSections(command *cobra.Command, spec CommandSpec) []helpSection {
 		{title: "Usage", lines: []string{spec.Usage}},
 		{title: "When to use", lines: []string{spec.Description}},
 		{title: "Output", lines: newOutputLines(spec)},
+		newStreamsSection(),
 		{title: "Effects", lines: newHelpLines(spec.Effects, newEffectLine)},
 		{title: "Flags", lines: newHelpLines(spec.Flags, newFlagLine)},
 		{title: "Examples", lines: spec.Examples},
