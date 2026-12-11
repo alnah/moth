@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -17,11 +18,16 @@ func addPDFCommands(root *cobra.Command, rootOptions *rootFlags, deps *Dependenc
 		OCRLanguage string
 	}
 	cmd := &cobra.Command{
-		Use:   "extract-text <file-or-url>",
-		Short: "Extract text from a PDF",
+		Use:   "extract-text <file>",
+		Short: "Extract text from a local PDF",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) != 1 {
-				return newInvalidArgumentsError(errors.New("pdf extract-text accepts exactly one file or URL"))
+				return newInvalidArgumentsError(errors.New("pdf extract-text accepts exactly one local PDF file"))
+			}
+			if isRemotePDFInput(args[0]) {
+				return newInvalidArgumentsError(errors.New(
+					"pdf extract-text does not accept URL input: remote URLs are not supported; download the PDF first and pass the local file path",
+				))
 			}
 			ctx, cancel := commandContext(cmd, rootOptions)
 			defer cancel()
@@ -54,9 +60,9 @@ func newPDFExtractTextCommandSpec() CommandSpec {
 	return CommandSpec{
 		ID:          "pdf.extract-text",
 		Path:        []string{"pdf", "extract-text"},
-		Summary:     "Extract text from a PDF",
-		Description: "Extract text from a PDF file or URL with optional OCR fallback.",
-		Usage:       "moth pdf extract-text <file-or-url> [flags]",
+		Summary:     "Extract text from a local PDF",
+		Description: "Extract text from a local PDF file with optional OCR fallback; download remote PDFs first.",
+		Usage:       "moth pdf extract-text <file> [flags]",
 		Examples: []string{
 			"moth pdf extract-text document.pdf",
 			"moth pdf extract-text scan.pdf --ocr --ocr-language fra --output-file scan.txt",
@@ -67,7 +73,7 @@ func newPDFExtractTextCommandSpec() CommandSpec {
 		Artifacts:    []ArtifactKind{ArtifactFile},
 		OutputSchema: "content_pack",
 		InputSchema: json.RawMessage(
-			`{"type":"object","properties":{"input":{"type":"string"}},"required":["input"]}`,
+			`{"type":"object","properties":{"file":{"type":"string","description":"local PDF file path"}},"required":["file"]}`,
 		),
 		Flags: []FlagSpec{
 			{Name: "ocr", Type: "bool", Description: "allow OCR fallback"},
@@ -75,4 +81,10 @@ func newPDFExtractTextCommandSpec() CommandSpec {
 		},
 		ExitCodes: standardExitCodes(),
 	}
+}
+
+// isRemotePDFInput reports whether value addresses a remote PDF over HTTP(S).
+func isRemotePDFInput(value string) bool {
+	lower := strings.ToLower(value)
+	return strings.HasPrefix(lower, "http://") || strings.HasPrefix(lower, "https://")
 }

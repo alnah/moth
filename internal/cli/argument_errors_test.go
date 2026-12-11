@@ -64,7 +64,7 @@ func TestCommandArgumentErrorsRenderStableJSON(t *testing.T) {
 		{
 			name:            "pdf extract-text missing input",
 			args:            []string{"pdf", "extract-text"},
-			wantMessagePart: "pdf extract-text accepts exactly one file or URL",
+			wantMessagePart: "pdf extract-text accepts exactly one local PDF file",
 		},
 		{
 			name:            "audio transcribe extra file",

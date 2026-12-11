@@ -317,7 +317,7 @@ moth
     stop
   help [command]
   images search <query>
-  pdf extract-text <file-or-url>
+  pdf extract-text <file>
   podcast
     audio <feed-url> <episode-guid> --output-file <path>
     episodes --feed-id <feed-id>
@@ -345,7 +345,7 @@ moth
 | `moth images search <query>` | Search images. |
 | `moth videos search <query>` | Search videos. |
 | `moth audio transcribe <file>` | Transcribe one local audio file through AssemblyAI or OpenAI. |
-| `moth pdf extract-text <file-or-url>` | Extract PDF text with optional `--ocr` fallback. |
+| `moth pdf extract-text <file>` | Extract text from a local PDF with optional `--ocr` fallback. Download remote PDFs first. |
 | `moth youtube search <query>` | Search YouTube videos. `--cursor` or `--page-token` paginates results. |
 | `moth youtube metadata <url-or-id>` | Get YouTube video metadata. |
 | `moth youtube subtitles <url-or-id>` | Download YouTube subtitles. |
