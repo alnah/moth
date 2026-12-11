@@ -734,11 +734,16 @@ func (fake *fakeWebSearch) recordDeadline(ctx context.Context) {
 	fake.deadline, fake.hadDeadline = ctx.Deadline()
 }
 
-type fakeWebFetch struct{ request webfetch.Request }
+type fakeWebFetch struct {
+	request webfetch.Request
+	links   []content.Link
+}
 
 func (fake *fakeWebFetch) Fetch(_ context.Context, request webfetch.Request) (content.Pack, error) {
 	fake.request = request
-	return samplePack(content.KindPage), nil
+	pack := samplePack(content.KindPage)
+	pack.Items[0].Links = fake.links
+	return pack, nil
 }
 
 type fakeYouTube struct {
