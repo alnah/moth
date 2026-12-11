@@ -72,12 +72,16 @@ type CommandSpec struct {
 	ExitCodes []ExitCodeSpec
 }
 
-// standardExitCodes returns the exit statuses every simple command documents.
+// standardExitCodes returns the canonical exit statuses every command documents.
+// Help and schema render this single list, so both always agree.
 func standardExitCodes() []ExitCodeSpec {
 	return []ExitCodeSpec{
-		{Code: 0, Meaning: "success"},
-		{Code: 1, Meaning: "command failed"},
-		{Code: 2, Meaning: "invalid arguments"},
+		{Code: exitSuccess, Meaning: "success"},
+		{Code: exitNegativeResult, Meaning: "negative result"},
+		{Code: exitInvalidArgument, Meaning: "invalid arguments"},
+		{Code: exitLocalFailure, Meaning: "local failure"},
+		{Code: exitRemoteFailure, Meaning: "remote failure"},
+		{Code: exitPolicyRefused, Meaning: "policy refusal"},
 	}
 }
 
