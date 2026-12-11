@@ -136,3 +136,18 @@ func waitForAccessibilityText(
 		time.Sleep(50 * time.Millisecond)
 	}
 }
+
+// assertInteractionFailureNames requires one interaction failure to name both
+// the selector and the expected element state.
+func assertInteractionFailureNames(t *testing.T, label string, err error, selector string, expected string) {
+	t.Helper()
+	if err == nil {
+		t.Fatalf("%s error = nil, want named interaction failure", label)
+	}
+	if !strings.Contains(err.Error(), selector) {
+		t.Fatalf("%s error = %q, want selector %q named", label, err, selector)
+	}
+	if !strings.Contains(err.Error(), expected) {
+		t.Fatalf("%s error = %q, want expected state %q named", label, err, expected)
+	}
+}

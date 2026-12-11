@@ -4,6 +4,7 @@ package browser
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -64,46 +65,54 @@ func TestRodPoolReportsInteractionFailures(t *testing.T) {
 	if !ok {
 		t.Fatalf("Acquire(interaction failure worker) type = %T, want *rodWorker", worker)
 	}
-	missingCtx, cancelMissing := context.WithTimeout(ctx, 300*time.Millisecond)
-	defer cancelMissing()
-	if err := rodWorker.Click(missingCtx, InteractionRequest{
+	missingCtx := newBrowserTestContext(t, 10*time.Second)
+	clickErr := rodWorker.Click(missingCtx, InteractionRequest{
 		ProfileName: selection.ProfileName,
 		SessionName: selection.SessionName,
 		PageID:      selection.PageID,
 		Selector:    "#missing",
-	}); err == nil || !strings.Contains(err.Error(), "find click target") {
-		t.Fatalf("Click(missing selector) error = %v, want find click target", err)
+	})
+	if !errors.Is(clickErr, ErrSelectorNotFound) {
+		t.Fatalf("Click(missing selector) error = %v, want ErrSelectorNotFound", clickErr)
 	}
-	if err := rodWorker.Input(missingCtx, InputRequest{
+	assertInteractionFailureNames(t, "Click(missing selector)", clickErr, "#missing", "interactable")
+	inputErr := rodWorker.Input(missingCtx, InputRequest{
 		ProfileName: selection.ProfileName,
 		SessionName: selection.SessionName,
 		PageID:      selection.PageID,
 		Selector:    "#missing",
 		Text:        "text",
-	}); err == nil || !strings.Contains(err.Error(), "find input target") {
-		t.Fatalf("Input(missing selector) error = %v, want find input target", err)
+	})
+	if !errors.Is(inputErr, ErrSelectorNotFound) {
+		t.Fatalf("Input(missing selector) error = %v, want ErrSelectorNotFound", inputErr)
 	}
-	if err := rodWorker.Wait(missingCtx, WaitRequest{
+	assertInteractionFailureNames(t, "Input(missing selector)", inputErr, "#missing", "writable")
+	waitErr := rodWorker.Wait(missingCtx, WaitRequest{
 		ProfileName: selection.ProfileName,
 		SessionName: selection.SessionName,
 		PageID:      selection.PageID,
 		Selector:    "#missing",
 		State:       WaitVisible,
-	}); err == nil || !strings.Contains(err.Error(), "find wait target") {
-		t.Fatalf("Wait(missing visible selector) error = %v, want find wait target", err)
+	})
+	if !errors.Is(waitErr, ErrSelectorNotFound) {
+		t.Fatalf("Wait(missing visible selector) error = %v, want ErrSelectorNotFound", waitErr)
 	}
+	assertInteractionFailureNames(t, "Wait(missing visible selector)", waitErr, "#missing", "visible")
 	canceledWait, cancelWait := context.WithCancel(context.Background())
 	cancelWait()
-	if err := rodWorker.Wait(canceledWait, WaitRequest{
+	waitErr = rodWorker.Wait(canceledWait, WaitRequest{
 		ProfileName: selection.ProfileName,
 		SessionName: selection.SessionName,
 		PageID:      selection.PageID,
 		Selector:    "#missing",
 		State:       WaitAttached,
-	}); err == nil || !strings.Contains(err.Error(), "wait target attached") {
-		t.Fatalf("Wait(canceled attached selector) error = %v, want wait target attached", err)
+	})
+	if !errors.Is(waitErr, context.Canceled) {
+		t.Fatalf("Wait(canceled attached selector) error = %v, want context.Canceled preserved", waitErr)
 	}
-	if _, err := rodWorker.CaptureDownload(missingCtx, DownloadRequest{
+	downloadCtx, cancelDownload := context.WithTimeout(ctx, 300*time.Millisecond)
+	defer cancelDownload()
+	if _, err := rodWorker.CaptureDownload(downloadCtx, DownloadRequest{
 		ProfileName: selection.ProfileName,
 		SessionName: selection.SessionName,
 		PageID:      selection.PageID,

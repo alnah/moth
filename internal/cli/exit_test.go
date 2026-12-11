@@ -87,6 +87,16 @@ func TestExitCodeMapsCommandOutcomes(t *testing.T) {
 			err:  ErrNegativeResult,
 			want: 1,
 		},
+		{
+			name: "missing selector",
+			err:  fmt.Errorf("click: %w", browser.ErrSelectorNotFound),
+			want: 1,
+		},
+		{
+			name: "element not interactive",
+			err:  fmt.Errorf("type: %w", browser.ErrElementNotInteractive),
+			want: 1,
+		},
 	}
 
 	for _, tt := range tests {
