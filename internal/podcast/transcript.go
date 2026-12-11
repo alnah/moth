@@ -1,7 +1,9 @@
 package podcast
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/url"
 	"strconv"
@@ -9,6 +11,9 @@ import (
 
 	"github.com/alnah/moth/internal/content"
 )
+
+// transcriptEpisodePath is the Podcast Index endpoint for GUID lookups.
+const transcriptEpisodePath = "/episodes/byguid"
 
 // TranscriptRequest identifies one episode transcript to read.
 type TranscriptRequest struct {
@@ -93,15 +98,27 @@ func (client *Client) lookupTranscriptEpisode(
 	}
 
 	var response podcastEpisodeResponse
-	if err := client.get(ctx, "/episodes/byguid", query, &response); err != nil {
+	body, err := client.fetch(ctx, transcriptEpisodePath, query)
+	if err != nil {
 		return podcastEpisode{}, err
 	}
-	episode := response.Episode
+	// An empty body means the provider had nothing for this GUID.
+	if len(bytes.TrimSpace(body)) == 0 {
+		return podcastEpisode{}, episodeNotFoundError(request.EpisodeGUID)
+	}
+	if err = decodeDocument(transcriptEpisodePath, body, &response); err != nil {
+		return podcastEpisode{}, err
+	}
+
+	episode, found, err := decodeEpisodePayload(response.Episode)
+	if err != nil {
+		return podcastEpisode{}, err
+	}
+	if !found {
+		return podcastEpisode{}, episodeNotFoundError(request.EpisodeGUID)
+	}
 	if episode.ID == 0 || episode.GUID == "" {
-		return podcastEpisode{}, fmt.Errorf(
-			"podcast episode %q: episode not found",
-			request.EpisodeGUID,
-		)
+		return podcastEpisode{}, episodeNotFoundError(request.EpisodeGUID)
 	}
 	if episode.FeedID != request.FeedID {
 		return podcastEpisode{}, fmt.Errorf(
@@ -120,4 +137,26 @@ func (client *Client) lookupTranscriptEpisode(
 	}
 
 	return episode, nil
+}
+
+// decodeEpisodePayload decodes the /episodes/byguid episode field. The provider
+// returns an empty array, null, or no field at all for an unknown GUID, so those
+// report found=false instead of a decode error.
+func decodeEpisodePayload(raw json.RawMessage) (podcastEpisode, bool, error) {
+	payload := bytes.TrimSpace(raw)
+	if len(payload) == 0 || bytes.Equal(payload, []byte("null")) || bytes.Equal(payload, []byte("[]")) {
+		return podcastEpisode{}, false, nil
+	}
+
+	var episode podcastEpisode
+	if err := decodeDocument(transcriptEpisodePath, payload, &episode); err != nil {
+		return podcastEpisode{}, false, err
+	}
+
+	return episode, true, nil
+}
+
+// episodeNotFoundError reports a GUID that Podcast Index does not know.
+func episodeNotFoundError(guid string) error {
+	return fmt.Errorf("podcast episode %q: episode not found", guid)
 }

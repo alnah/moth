@@ -1,5 +1,7 @@
 package podcast
 
+import "encoding/json"
+
 type podcastSearchResponse struct {
 	Count int           `json:"count"`
 	Feeds []podcastFeed `json:"feeds"`
@@ -22,8 +24,10 @@ type podcastEpisodesResponse struct {
 	Items []podcastEpisode `json:"items"`
 }
 
+// podcastEpisodeResponse keeps the episode payload raw so callers can tell an
+// unknown-GUID placeholder from a malformed document.
 type podcastEpisodeResponse struct {
-	Episode podcastEpisode `json:"episode"`
+	Episode json.RawMessage `json:"episode"`
 }
 
 // Transcript describes one Podcast Index transcript URL.

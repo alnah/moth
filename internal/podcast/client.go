@@ -153,41 +153,53 @@ func countedPack(items []content.Item) content.Pack {
 	}
 }
 
+// get fetches one Podcast Index document and decodes it into target.
 func (client *Client) get(ctx context.Context, path string, query url.Values, target any) error {
+	body, err := client.fetch(ctx, path, query)
+	if err != nil {
+		return err
+	}
+
+	return decodeDocument(path, body, target)
+}
+
+// fetch performs one authenticated Podcast Index GET and returns the document
+// body, after rejecting non-2xx responses and provider failures.
+func (client *Client) fetch(ctx context.Context, path string, query url.Values) ([]byte, error) {
 	apiKey := strings.TrimSpace(client.credentials.PodcastIndexAPIKey)
 	apiSecret := strings.TrimSpace(client.credentials.PodcastIndexAPISecret)
 	if apiKey == "" {
-		return fmt.Errorf("podcast index: api key is required")
+		return nil, fmt.Errorf("podcast index: api key is required")
 	}
 	if apiSecret == "" {
-		return fmt.Errorf("podcast index: api secret is required")
+		return nil, fmt.Errorf("podcast index: api secret is required")
 	}
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, client.baseURL+path+"?"+query.Encode(), nil)
 	if err != nil {
-		return fmt.Errorf("podcast index: build request: %w", err)
+		return nil, fmt.Errorf("podcast index: build request: %w", err)
 	}
 	client.sign(req, apiKey, apiSecret)
 
 	resp, err := client.httpClient.Do(req)
 	if err != nil {
-		return fmt.Errorf("podcast index request: %w", err)
+		return nil, fmt.Errorf("podcast index request: %w", err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
-		return statusError(resp, apiKey, apiSecret)
+		return nil, statusError(resp, apiKey, apiSecret)
 	}
 
 	body, err := readDocument(resp.Body)
 	if err != nil {
-		return fmt.Errorf("podcast index read response: %w", err)
+		return nil, fmt.Errorf("podcast index read response: %w", err)
 	}
 	if message, failed := providerFailure(body); failed {
-		return fmt.Errorf("podcast index %s: %s", path, scrubSecrets(message, apiKey, apiSecret))
+		return nil, fmt.Errorf("podcast index %s: %s", path, scrubSecrets(message, apiKey, apiSecret))
 	}
 
-	return decodeDocument(path, body, target)
+	return body, nil
 }
 
 func (client *Client) sign(req *http.Request, apiKey string, apiSecret string) {
