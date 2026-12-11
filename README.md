@@ -224,6 +224,7 @@ exit codes without network access or credentials. Required flags, such as
 moth schema
 moth schema web.search --pretty
 moth schema web --pretty
+moth schema browser.capture --pretty
 
 # Search, then retrieve one result.
 moth web search "open data portals" --limit 5 --pretty
@@ -256,13 +257,16 @@ Agent contract:
   when at least one requested `--language` has no subtitle file.
 - `moth schema [command-path]` prints the versioned `cli_schema` document.
   Pass an exact command ID such as `web.search`, or a command path such as
-  `web` or `browser page`, to print that command or every command below it.
-  `global_flags` lists the root flags; command `flags` set `required: true`
-  only for flags every run needs and describe conditional requirements in the
-  flag text. The `artifacts` array names the destination kinds a command can
-  write: `file` for `--output-file`, `directory` for `--output-dir`, and empty
-  when the command writes none. `moth schema web.fetch --pretty` prints one
-  command entry.
+  `web`, `browser page`, or `browser.capture` at any depth, to print that
+  command or every command below it. Dots and spaces both separate path
+  segments, so `browser.capture` and `browser capture` select the same group.
+  An exact command ID wins over a group path; a selection that matches neither
+  fails with an invalid arguments error. `global_flags` lists the root flags;
+  command `flags` set `required: true` only for flags every run needs and
+  describe conditional requirements in the flag text. The `artifacts` array
+  names the destination kinds a command can write: `file` for `--output-file`,
+  `directory` for `--output-dir`, and empty when the command writes none.
+  `moth schema web.fetch --pretty` prints one command entry.
 - `moth help [command]` prints human-readable catalog help, such as
   `moth help browser page open` for one command; without `--json`, help stays
   text. `moth help --json [command]` is equivalent to `moth schema [command]`:
@@ -528,7 +532,7 @@ moth
 | `moth browser inspect accessibility`, `moth browser inspect challenge`, `moth browser inspect metadata` | Inspect page structure, challenge state, and response metadata. |
 | `moth browser maintenance prune`, `moth browser maintenance reap` | Remove dead browser state and stale owned browsers. |
 | `moth tools check` | Report external tool availability. |
-| `moth schema [command-path]` | Print the machine-readable command schema, or one command ID or group path. |
+| `moth schema [command-path]` | Print the machine-readable command schema, or one command ID or group path at any depth. |
 | `moth help [command]` | Print catalog help for a command path; `--json` prints the `cli_schema` document. |
 | `moth version`, `moth --version` | Print the Moth version. |
 

@@ -60,8 +60,10 @@ func newSchemaCommand(catalog *Catalog) *cobra.Command {
 	command := &cobra.Command{
 		Use:   "schema [command-path]",
 		Short: "Print the CLI command schema",
-		Long:  "Print the machine-readable CLI schema, optionally for one exact command ID or one command path prefix.",
-		Args:  cobra.ArbitraryArgs,
+		Long: "Print the machine-readable CLI schema, optionally for one exact command ID " +
+			"or one command path prefix. Dots and spaces both separate path segments, " +
+			"so browser.capture and browser capture select the same group.",
+		Args: cobra.ArbitraryArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return writeSchemaSelection(cmd, catalog, args, pretty)
 		},
@@ -77,11 +79,12 @@ func newCLISchemaCommandSpec() CommandSpec {
 		ID:          "schema",
 		Path:        []string{"schema"},
 		Summary:     "Print the CLI command schema",
-		Description: "Print the CLI schema for every command, one exact command ID, or one command path prefix.",
+		Description: "Print the CLI schema for every command, one exact command ID, or one command path prefix at any depth.",
 		Usage:       "moth schema [command-path] [flags]",
 		Examples: []string{
 			"moth schema",
 			"moth schema version --pretty",
+			"moth schema browser.capture --pretty",
 		},
 		Effects:      []Effect{EffectReadOnly},
 		Idempotent:   true,
@@ -158,25 +161,39 @@ func globalFlagDescription(flag *pflag.Flag) string {
 
 // newSchemaCommands builds the schema commands for all specs or for the selection in selectors.
 // Selectors are split on dots, then matched first as an exact command ID, then as a
-// command path prefix whose descendants are returned sorted by command ID.
+// command path prefix whose descendants are returned in ascending command ID order.
+// A selection that matches neither is invalid arguments.
 func newSchemaCommands(catalog *Catalog, selectors []string) ([]schemaCommand, error) {
 	if len(selectors) == 0 {
 		return newSchemaCatalogCommands(catalog), nil
 	}
 	segments := newSchemaSelectionSegments(selectors)
-	if spec, found := catalog.Lookup(CommandID(strings.Join(segments, "."))); found {
-		return []schemaCommand{newSchemaCommandSpec(spec)}, nil
-	}
-	if commands := newSchemaGroupCommands(catalog, segments); len(commands) > 0 {
+	if commands := newSchemaSelectionCommands(catalog, segments); len(commands) > 0 {
 		return commands, nil
 	}
 	return nil, newSchemaSelectionError(selectors)
 }
 
+// newSchemaSelectionCommands resolves segments to one exact command, else to every
+// command below segments as a group path. It returns an empty list when segments
+// match neither, leaving the invalid arguments error to the caller.
+func newSchemaSelectionCommands(catalog *Catalog, segments []string) []schemaCommand {
+	if spec, found := catalog.Lookup(CommandID(strings.Join(segments, "."))); found {
+		return []schemaCommand{newSchemaCommandSpec(spec)}
+	}
+	return newSchemaGroupCommands(catalog, segments)
+}
+
 // newSchemaSelectionSegments splits every selector on dots, so a selection accepts
-// both a dotted path and space-separated path segments.
+// both a dotted path and space-separated path segments. Empty segments stay literal,
+// so an empty or dotted-only selector never selects the whole catalog, and several
+// dotted selectors concatenate into one path instead of selecting each on its own.
 func newSchemaSelectionSegments(selectors []string) []string {
-	segments := make([]string, 0, len(selectors))
+	size := len(selectors)
+	for _, selector := range selectors {
+		size += strings.Count(selector, ".")
+	}
+	segments := make([]string, 0, size)
 	for _, selector := range selectors {
 		segments = append(segments, strings.Split(selector, ".")...)
 	}
@@ -184,7 +201,8 @@ func newSchemaSelectionSegments(selectors []string) []string {
 }
 
 // newSchemaGroupCommands returns every spec whose path starts with prefix, in
-// catalog order, which is ascending command ID order.
+// catalog order, which is ascending command ID order. It returns an empty list
+// when no spec matches.
 func newSchemaGroupCommands(catalog *Catalog, prefix []string) []schemaCommand {
 	commands := make([]schemaCommand, 0)
 	for _, spec := range catalog.List() {
@@ -197,6 +215,7 @@ func newSchemaGroupCommands(catalog *Catalog, prefix []string) []schemaCommand {
 }
 
 // hasCommandPathPrefix reports whether path starts with every prefix segment.
+// An empty prefix matches every path; schema selection never passes one.
 func hasCommandPathPrefix(path []string, prefix []string) bool {
 	return len(prefix) <= len(path) && slices.Equal(path[:len(prefix)], prefix)
 }
