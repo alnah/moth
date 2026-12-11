@@ -260,6 +260,11 @@ Agent contract:
   defaults to 10. Values outside the range fail with an invalid arguments error
   before any provider call. Use `--offset` for pagination where the command
   exposes it.
+- `--profile NAME` selects a browser profile. Names are 1-64 characters from
+  `A-Z`, `a-z`, `0-9`, `.`, `-`, and `_`, and must not start with a dot. An
+  explicit empty or invalid name fails with an invalid arguments error before
+  any browser call or approval prompt. Omit the flag to use the default
+  profile.
 - `--timeout D`, `--max-bytes N`, `--retries N`, `--retry-base D`, and
   `--retry-max D` bound runtime work. `--timeout 0` disables the command
   deadline. `--max-bytes`, `--retry-base`, and `--retry-max` must be greater

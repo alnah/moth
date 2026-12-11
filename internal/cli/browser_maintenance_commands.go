@@ -42,12 +42,11 @@ func newBrowserMaintenancePruneCommand(
 		id:          browserMaintenancePruneID,
 		use:         "prune",
 		short:       "Remove dead browser state and expired pages",
+		profile:     &profile,
 		scope:       func() string { return scope },
-		validate:    browserProfileValidator(&profile),
 		interaction: &interaction,
 		flags: func(cmd *cobra.Command) {
 			addBrowserScopeFlag(cmd, &scope)
-			addBrowserProfileFlag(cmd, &profile)
 			cmd.Flags().BoolVar(&strict, "strict", false, "fail when a resource cannot be maintained")
 		},
 		run: func(ctx context.Context, _ []string) (any, error) {
@@ -80,12 +79,11 @@ func newBrowserMaintenanceReapCommand(
 		id:          browserMaintenanceReapID,
 		use:         "reap",
 		short:       "Close expired browser resources",
+		profile:     &profile,
 		scope:       func() string { return scope },
-		validate:    browserProfileValidator(&profile),
 		interaction: &interaction,
 		flags: func(cmd *cobra.Command) {
 			addBrowserScopeFlag(cmd, &scope)
-			addBrowserProfileFlag(cmd, &profile)
 			cmd.Flags().BoolVar(&all, "all", false, "reap all scopes and kill verified stale owned browsers")
 			cmd.Flags().BoolVar(&strict, "strict", false, "fail when a resource cannot be maintained")
 		},

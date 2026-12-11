@@ -26,13 +26,13 @@ func addBrowserScopeFlag(cmd *cobra.Command, scope *string) {
 	cmd.Flags().StringVar(scope, "scope", browserScopeAuto, "state scope: auto, local, global")
 }
 
-// addBrowserSessionFlags registers the profile and session selection flags.
+// addBrowserSessionFlags registers the session selection flag. Profile-aware
+// commands bind --profile through browserCommand.profile instead.
 func addBrowserSessionFlags(cmd *cobra.Command, flags *browserSessionFlags) {
-	addBrowserProfileFlag(cmd, &flags.Profile)
 	cmd.Flags().StringVar(&flags.Session, "session", "", "browser session")
 }
 
-// addBrowserPageFlags registers profile, session, and page selection flags.
+// addBrowserPageFlags registers session and page selection flags.
 func addBrowserPageFlags(cmd *cobra.Command, flags *browserSessionFlags) {
 	addBrowserSessionFlags(cmd, flags)
 	addBrowserPageIDFlag(cmd, &flags.PageID)

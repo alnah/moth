@@ -30,7 +30,11 @@ var (
 		Type:        "string",
 		Description: "state scope: auto, local, global",
 	}
-	browserProfileFlag = FlagSpec{Name: "profile", Type: "string", Description: "browser profile"}
+	browserProfileFlag = FlagSpec{
+		Name:        browserProfileFlagName,
+		Type:        "string",
+		Description: browserProfileFlagUsage,
+	}
 	browserSessionFlag = FlagSpec{Name: "session", Type: "string", Description: "browser session"}
 	browserPageFlag    = FlagSpec{Name: "page", Type: "string", Description: "browser page ID"}
 	browserHostFlag    = FlagSpec{Name: "host", Type: "string", Description: "browser host:port"}

@@ -12,16 +12,19 @@ import (
 )
 
 // browserCommand describes one executable browser subcommand.
-// validate rejects invalid flag values or combinations before any service call;
-// nil skips validation. scope is nil for commands without the state scope flag.
-// interaction is non-nil for destructive commands that need approval.
-// navigationURL marks commands whose first argument is a page navigation target.
+// profile, when non-nil, binds --profile and validates it before any other
+// flag check. validate rejects invalid flag values or combinations before any
+// service call; nil skips validation. scope is nil for commands without the
+// state scope flag. interaction is non-nil for destructive commands that need
+// approval. navigationURL marks commands whose first argument is a page
+// navigation target.
 type browserCommand struct {
 	id            CommandID
 	use           string
 	short         string
 	args          int
 	expectation   string
+	profile       *string
 	validate      func(*cobra.Command) error
 	navigationURL bool
 	scope         func() string
@@ -57,6 +60,9 @@ func newBrowserCommand(
 			return runBrowserCommand(cmd, rootOptions, config, args)
 		},
 	}
+	if config.profile != nil {
+		cmd.Flags().StringVar(config.profile, browserProfileFlagName, "", browserProfileFlagUsage)
+	}
 	if config.flags != nil {
 		config.flags(cmd)
 	}
@@ -77,6 +83,11 @@ func runBrowserCommand(
 ) error {
 	if err := requireBrowserArguments(config.id, args, config.args, config.expectation); err != nil {
 		return err
+	}
+	if config.profile != nil {
+		if err := validateBrowserProfileName(cmd, *config.profile); err != nil {
+			return err
+		}
 	}
 	if config.validate != nil {
 		if err := config.validate(cmd); err != nil {
