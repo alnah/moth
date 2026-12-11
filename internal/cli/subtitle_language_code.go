@@ -40,10 +40,8 @@ func subtitleLanguageCode(language string) (string, error) {
 			"want a known ISO 639-1 code such as en or fr, optionally with a region suffix such as en-US",
 		)
 	}
-	for _, subtag := range parts[1:] {
-		if subtag == "" {
-			return "", invalidLanguageCodeError(language, "region subtags must not be empty")
-		}
+	if slices.Contains(parts[1:], "") {
+		return "", invalidLanguageCodeError(language, "region subtags must not be empty")
 	}
 
 	return tag, nil
