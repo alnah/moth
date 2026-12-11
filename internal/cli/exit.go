@@ -49,7 +49,9 @@ const (
 
 // ExitCode maps one command error to a stable process exit status.
 //
-// Unknown failures default to the remote failure status.
+// Classification is ordered: negative result, invalid arguments, policy
+// refusal, local failure, then remote failure. Unknown failures default to the
+// remote failure status.
 func ExitCode(err error) int {
 	if err == nil {
 		return exitSuccess
@@ -101,6 +103,9 @@ func isPolicyRefusal(err error) bool {
 		errors.Is(err, audit.ErrApprovalDenied)
 }
 
+// isLocalFailure reports whether err stems from local state: filesystem access,
+// browser or daemon state, or an unavailable local tool. Filesystem causes match
+// through wrapping, so a wrapped os error stays local even with added context.
 func isLocalFailure(err error) bool {
 	return errors.Is(err, fs.ErrNotExist) ||
 		errors.Is(err, fs.ErrPermission) ||

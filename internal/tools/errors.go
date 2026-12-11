@@ -8,5 +8,6 @@ var (
 	ErrToolFailed  = errors.New("tool_failed")
 )
 
-// ErrMissingRequiredTools reports at least one required external tool is absent.
+// ErrMissingRequiredTools marks a doctor report with at least one required
+// external tool absent. DoctorReport.Err wraps it, so errors.Is matches.
 var ErrMissingRequiredTools = errors.New("missing required tools")

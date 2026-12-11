@@ -774,8 +774,12 @@ lists the accepted names.
 | `tesseract` | OCR engine used by `ocrmypdf` |
 
 Run `moth tools check --pretty` to inspect Python resolution, the Trafilatura
-version, and the module status. The report uses `ok`, `missing`, or `outdated`
+version, and the module status. The report uses `ok`, `missing`, or `warning`
 status and adds actionable warnings such as `tool_missing`.
+
+When a probed tool is missing, `moth tools check` still writes the report to
+stdout and exits 1, so a script cannot mistake a broken host for a healthy one.
+Add `--verbose` for debug traces on stderr: `moth --verbose tools check --pretty`.
 
 An external tool failure keeps the executable basename and hides its directory
 and every argument, so the diagnostic names the failing tool without exposing

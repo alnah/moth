@@ -338,12 +338,13 @@ func renderCommandErrors(command *cobra.Command, output *outputFlags, cleanup fu
 }
 
 // instrumentCommandLogging wraps command execution with debug traces when
-// --verbose is set, leaving stdout and the default stderr contract untouched.
+// --verbose is set. Traces go to the command error stream, so stdout keeps the
+// JSON contract and a quiet run writes nothing.
 func instrumentCommandLogging(command *cobra.Command, options *rootFlags) {
 	if command.RunE != nil {
 		run := command.RunE
 		command.RunE = func(cmd *cobra.Command, args []string) error {
-			logger := newLogger(options.Verbose, cmd.ErrOrStderr())
+			logger := newVerboseLogger(options.Verbose, cmd.ErrOrStderr())
 			logger.Debug("command started", "command", cmd.CommandPath())
 			runErr := run(cmd, args)
 			logger.Debug("command finished", "command", cmd.CommandPath(), "exit_code", ExitCode(runErr))
@@ -356,9 +357,10 @@ func instrumentCommandLogging(command *cobra.Command, options *rootFlags) {
 	}
 }
 
-// newLogger returns a debug logger on writer when verbose, and a silent logger
-// otherwise, so stdout and the default stderr contract stay untouched.
-func newLogger(verbose bool, writer io.Writer) *slog.Logger {
+// newVerboseLogger returns a text debug logger writing to writer, or a logger
+// that discards every record when verbose is false. Logging never touches
+// stdout and never changes the bytes a quiet run writes to stderr.
+func newVerboseLogger(verbose bool, writer io.Writer) *slog.Logger {
 	if !verbose {
 		return slog.New(slog.DiscardHandler)
 	}

@@ -53,6 +53,8 @@ func addToolsCommands(root *cobra.Command, rootOptions *rootFlags, deps *Depende
 				return fmt.Errorf("run tools check: %w", err)
 			}
 
+			// Write the report before returning the diagnostic error: a missing
+			// tool is a negative result, not a reason to withhold stdout JSON.
 			if err := renderResult(cmd, rootOptions.Output, report); err != nil {
 				return fmt.Errorf("write tools check JSON: %w", err)
 			}
