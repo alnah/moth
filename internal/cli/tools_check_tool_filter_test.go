@@ -97,7 +97,8 @@ func runToolsCheckWithRealDoctor(t *testing.T, extraArgs ...string) []string {
 	args := append([]string{"tools", "check", "--tools-dir", t.TempDir()}, extraArgs...)
 	stdout, stderr, err := harness.execute(args...)
 	if err != nil {
-		t.Fatalf("execute %q: %v, want a completed check\nstdout: %s\nstderr: %s", strings.Join(args, " "), err, stdout, stderr)
+		t.Fatalf("execute %q: %v, want a completed check\nstdout: %s\nstderr: %s",
+			strings.Join(args, " "), err, stdout, stderr)
 	}
 	if stderr != "" {
 		t.Fatalf("execute %q stderr = %q, want empty stderr", strings.Join(args, " "), stderr)

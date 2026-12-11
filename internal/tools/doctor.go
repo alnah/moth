@@ -95,6 +95,12 @@ func Doctor(ctx context.Context, options DoctorOptions) (DoctorReport, error) {
 	return report, nil
 }
 
+// OK reports whether every probed tool is present. Warnings keep a tool
+// present, and an empty report is OK because it probed nothing.
+func (report DoctorReport) OK() bool {
+	return len(report.MissingRequired()) == 0
+}
+
 // MissingRequired lists the tools the report marks missing, in report order.
 // The report defines the required set, so a filtered report names only the
 // tools it probed. Present tools, even degraded with warnings, are not missing.
@@ -108,19 +114,11 @@ func (report DoctorReport) MissingRequired() []ToolName {
 	return missing
 }
 
-// Err returns ErrMissingRequiredTools naming every missing tool, or nil when
-// the report marks none. An empty report has no missing tools, so a filtered
-// probe cannot invent a failure.
+// Err reports an operational failure recorded on the report. A completed check
+// records none: a missing tool is a negative result published through OK and
+// MissingRequired, while Doctor returns operational failures separately.
 func (report DoctorReport) Err() error {
-	missing := report.MissingRequired()
-	if len(missing) == 0 {
-		return nil
-	}
-	names := make([]string, 0, len(missing))
-	for _, name := range missing {
-		names = append(names, string(name))
-	}
-	return fmt.Errorf("%w: %s", ErrMissingRequiredTools, strings.Join(names, ", "))
+	return nil
 }
 
 type toolSpec struct {

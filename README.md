@@ -281,9 +281,7 @@ Agent contract:
 - Data commands print exactly one JSON document per run. Without `--output`,
   that document goes to standard output; in a non-interactive run, stderr is empty.
 - Failures are JSON documents too: the error document goes to standard error
-  and stdout is empty, with a non-zero exit code. `moth tools check` is the
-  documented exception: it writes its report to stdout, the error document to
-  stderr, and exits 1 when a tool is missing. Error documents carry `code`
+  and stdout is empty, with a non-zero exit code. Error documents carry `code`
   and `message`, plus `hint` and `docs` when the CLI can offer guidance. They
   also carry a `warnings` array.
 - Content, browser, daemon, and tools result documents always include a
@@ -330,8 +328,7 @@ Agent contract:
 - `moth help [command]` prints human-readable catalog help, such as
   `moth help browser page open` for one command; without `--json`, help stays
   text. Each help page, root included, ends with a `Streams` section stating
-  where success, error, and warning output goes, including the `tools check`
-  stdout report exception. `moth help --json [command]`
+  where success, error, and warning output goes. `moth help --json [command]`
   is equivalent to `moth schema [command]`: it prints the same `cli_schema`
   document for the same selection, and `--pretty` indents it. `--json` needs no
   configuration and no runtime dependency.
@@ -851,8 +848,11 @@ version, and the module status. The report uses `ok`, `missing`, or `warning`
 status and adds actionable warnings such as `tool_missing`.
 
 When a probed tool is missing, `moth tools check` still writes the report to
-stdout and exits 1, so a script cannot mistake a broken host for a healthy one;
-the JSON error document goes to stderr.
+stdout and exits with exit code 0, so a completed check is never a command
+failure. The report carries `ok: false` and lists the missing tools in
+`missing_required`, so a script reads the result from one document. Only a
+check that cannot complete returns a JSON error document on stderr and exit
+code 1, with stdout empty.
 Add `--verbose` for debug traces on stderr: `moth --verbose tools check --pretty`.
 
 An external tool failure keeps the executable basename and the basename of any

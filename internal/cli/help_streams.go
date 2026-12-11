@@ -11,16 +11,13 @@ import (
 // It is the single source of the Streams text: catalog help places it after
 // Output, root help appends it through installStreamsHelpFallback. It states
 // where success, error, and warning output goes so callers can parse a run
-// without guessing, names the tools check exception where a negative result
-// still writes its report to stdout, and states what makes an exit code of 0
-// verifiable.
+// without guessing, and states what makes an exit code of 0 verifiable.
 func newStreamsSection() helpSection {
 	return helpSection{
 		title: "Streams",
 		lines: []string{
 			"stdout: one JSON document on success; stderr stays empty",
 			"stderr: one JSON error document and a non-zero exit code on failure",
-			"exception: tools check writes its report to stdout and exits with exit code 1, plus a JSON error on stderr",
 			"warnings: always present in the JSON document; read them even when the exit code is 0",
 			"invariant: exit code 0 implies items, warnings, or one artifact on disk",
 		},

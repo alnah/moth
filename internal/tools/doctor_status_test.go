@@ -79,8 +79,8 @@ func TestDoctorReportJSONPublishesStatus(t *testing.T) {
 		t.Fatalf("marshal missing doctor report: %v", err)
 	}
 	var missing reportStatus
-	if err := json.Unmarshal(encoded, &missing); err != nil {
-		t.Fatalf("decode missing doctor report %q: %v", encoded, err)
+	if decodeErr := json.Unmarshal(encoded, &missing); decodeErr != nil {
+		t.Fatalf("decode missing doctor report %q: %v", encoded, decodeErr)
 	}
 	if missing.OK == nil {
 		t.Fatalf("doctor report JSON has no ok field: %s", encoded)

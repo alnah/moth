@@ -50,17 +50,17 @@ func addToolsCommands(root *cobra.Command, rootOptions *rootFlags, deps *Depende
 			}
 			report, err := deps.Tools.Doctor(ctx, doctorOptions)
 			if err != nil {
-				return fmt.Errorf("run tools check: %w", err)
+				return fmt.Errorf("%w: run tools check: %w", ErrNegativeResult, err)
 			}
 
-			// Write the report before returning the diagnostic error: a missing
-			// tool is a negative result, not a reason to withhold stdout JSON.
-			// A caller therefore reads the report on stdout, the JSON error
-			// document on stderr, and exit code 1 together.
+			// A completed check is a result: one JSON document on stdout and
+			// exit code 0, even when the report marks a tool missing. The
+			// report carries ok and missing_required, so callers read the
+			// outcome from the document rather than the exit code.
 			if err := renderResult(cmd, rootOptions.Output, report); err != nil {
 				return fmt.Errorf("write tools check JSON: %w", err)
 			}
-			return report.Err()
+			return nil
 		},
 	}
 	checkCmd.Flags().StringVar(&options.ToolsDir, "tools-dir", "", "directory containing user-local tool binaries")
@@ -111,8 +111,9 @@ func newToolsCheckCommandSpec() CommandSpec {
 		Path:    []string{"tools", "check"},
 		Summary: "Report external tool status",
 		Description: "Inspect external tool availability and report actionable warnings. " +
-			"Writes the JSON report to stdout even when a tool is missing, then exits 1 " +
-			"with a JSON error document on stderr.",
+			"Writes one JSON report to stdout with an ok status and the missing_required list, " +
+			"and exits with exit code 0 even when a tool is missing. Only a check that cannot " +
+			"complete returns a JSON error document on stderr and exit code 1.",
 		Usage: "moth tools check [flags]",
 		Examples: []string{
 			"moth tools check --pretty",

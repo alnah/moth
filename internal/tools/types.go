@@ -1,6 +1,10 @@
 package tools
 
-import "github.com/alnah/moth/internal/content"
+import (
+	"encoding/json"
+
+	"github.com/alnah/moth/internal/content"
+)
 
 // ToolName identifies an external executable managed by Moth.
 type ToolName string
@@ -89,9 +93,29 @@ type ToolStatus struct {
 	MissingLanguages []string          `json:"missing_languages"`
 }
 
-// DoctorReport is the stable JSON document emitted by tools check.
+// DoctorReport is the stable JSON document emitted by tools check. The status
+// fields are derived from Tools, so every construction path publishes them.
 type DoctorReport struct {
 	Type     string            `json:"type"`
 	Tools    []ToolStatus      `json:"tools"`
 	Warnings []content.Warning `json:"warnings"`
+}
+
+// MarshalJSON adds the derived ok and missing_required fields to the report,
+// so a consumer reads the result from one document.
+func (report DoctorReport) MarshalJSON() ([]byte, error) {
+	document := struct {
+		Type            string            `json:"type"`
+		OK              bool              `json:"ok"`
+		MissingRequired []ToolName        `json:"missing_required"`
+		Tools           []ToolStatus      `json:"tools"`
+		Warnings        []content.Warning `json:"warnings"`
+	}{
+		Type:            report.Type,
+		OK:              report.OK(),
+		MissingRequired: report.MissingRequired(),
+		Tools:           report.Tools,
+		Warnings:        report.Warnings,
+	}
+	return json.Marshal(document)
 }
