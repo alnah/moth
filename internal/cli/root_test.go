@@ -267,6 +267,8 @@ type cliErrorJSON struct {
 type cliErrorJSONBody struct {
 	Code    string `json:"code"`
 	Message string `json:"message"`
+	Hint    string `json:"hint"`
+	Docs    string `json:"docs"`
 }
 
 func decodeSingleJSONErrorDocument(t *testing.T, payload string) cliErrorJSON {

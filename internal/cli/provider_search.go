@@ -25,7 +25,7 @@ func runProviderSearch(
 	ctx, cancel := commandContext(cmd, rootOptions)
 	defer cancel()
 
-	pack, err := search(ctx, changedMaxResults(cmd, rootOptions))
+	pack, err := search(ctx, changedLimit(cmd, rootOptions))
 	if err != nil {
 		return fmt.Errorf("%s search: %w", provider, err)
 	}

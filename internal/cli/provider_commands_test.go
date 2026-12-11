@@ -104,16 +104,20 @@ func TestPodcastEpisodesRejectsLegacyPositionalFeedID(t *testing.T) {
 func TestPodcastAudioStreamsToOutputFile(t *testing.T) {
 	harness := newCommandHarness()
 	outputPath := filepath.Join(t.TempDir(), "episode.mp3")
+	jsonPath := filepath.Join(t.TempDir(), "episode.json")
 
 	stdout, stderr, err := harness.execute(
 		"podcast", "audio", "https://feed.test/rss", "episode-17",
 		"--output-file", outputPath,
+		"--output", jsonPath,
 		"--max-bytes", "4096",
 	)
 	if err != nil {
 		t.Fatalf("execute podcast audio: %v\nstderr: %s", err, stderr)
 	}
-	assertContentPackJSON(t, stdout)
+	if stdout != "" {
+		t.Fatalf("stdout = %q, want empty stdout for artifact output", stdout)
+	}
 
 	if harness.podcastAudio.calls != 0 {
 		t.Fatalf("DownloadEpisodeAudio calls = %d, want 0 in-memory download", harness.podcastAudio.calls)
@@ -146,7 +150,11 @@ func TestPodcastAudioStreamsToOutputFile(t *testing.T) {
 		t.Fatalf("output artifact = %q, want downloaded audio payload", data)
 	}
 
-	document := decodeProviderArtifactPack(t, stdout)
+	payload, readErr := os.ReadFile(jsonPath) //nolint:gosec // Test reads the JSON document under t.TempDir().
+	if readErr != nil {
+		t.Fatalf("read output JSON %q: %v", jsonPath, readErr)
+	}
+	document := decodeProviderArtifactPack(t, string(payload))
 	if len(document.Items) != 1 {
 		t.Fatalf("artifact item count = %d, want 1", len(document.Items))
 	}
@@ -374,7 +382,9 @@ func TestYouTubeSubtitlesRoutesOutputDirectory(t *testing.T) {
 	if err != nil {
 		t.Fatalf("execute youtube subtitles: %v\nstderr: %s", err, stderr)
 	}
-	assertContentPackJSON(t, stdout)
+	if stdout != "" {
+		t.Fatalf("stdout = %q, want empty stdout for artifact output", stdout)
+	}
 
 	want := ytdlp.SubtitleRequest{
 		URL:              "https://www.youtube.com/watch?v=abc123",
@@ -400,7 +410,9 @@ func TestYouTubeAudioRoutesOutputDirectory(t *testing.T) {
 	if err != nil {
 		t.Fatalf("execute youtube audio: %v\nstderr: %s", err, stderr)
 	}
-	assertContentPackJSON(t, stdout)
+	if stdout != "" {
+		t.Fatalf("stdout = %q, want empty stdout for artifact output", stdout)
+	}
 
 	want := ytdlp.AudioRequest{
 		URL:       "https://www.youtube.com/watch?v=abc123",

@@ -54,7 +54,7 @@ func TestSearchCommandsRouteTypedOptionsAndRenderContentPack(t *testing.T) {
 		{
 			name: "web",
 			args: []string{
-				"--max-results", "7",
+				"--limit", "7",
 				"web", "search", "moth testing",
 				"--offset", "3",
 				"--country", "FR",
@@ -72,8 +72,8 @@ func TestSearchCommandsRouteTypedOptionsAndRenderContentPack(t *testing.T) {
 			},
 		},
 		{
-			name:       "images use global max results as count",
-			args:       []string{"--max-results", "5", "images", "search", "wing scales"},
+			name:       "images use global limit as count",
+			args:       []string{"--limit", "5", "images", "search", "wing scales"},
 			wantMethod: "images",
 			want: websearch.Options{
 				Query: "wing scales",
@@ -144,17 +144,18 @@ func TestFetchRoutesUseCaseLimitsBrowserModeAndOutputFile(t *testing.T) {
 	}
 }
 
-func TestAcquisitionCommandsRouteFakesAndRenderContentPack(t *testing.T) {
+func TestAcquisitionCommandsRouteFakesAndRenderOutputs(t *testing.T) {
 	podcastOutputPath := filepath.Join(t.TempDir(), "episode.mp3")
 	tests := []struct {
-		name   string
-		args   []string
-		assert func(*testing.T, *commandHarness)
+		name     string
+		args     []string
+		artifact bool
+		assert   func(*testing.T, *commandHarness)
 	}{
 		{
 			name: "youtube search",
 			args: []string{
-				"--max-results", "12",
+				"--limit", "12",
 				"youtube", "search", "lofi moths",
 				"--region", "CA",
 				"--lang", "fr",
@@ -194,6 +195,7 @@ func TestAcquisitionCommandsRouteFakesAndRenderContentPack(t *testing.T) {
 				"--format", "vtt",
 				"--automatic",
 			},
+			artifact: true,
 			assert: func(t *testing.T, harness *commandHarness) {
 				t.Helper()
 				want := ytdlp.SubtitleRequest{
@@ -209,8 +211,9 @@ func TestAcquisitionCommandsRouteFakesAndRenderContentPack(t *testing.T) {
 			},
 		},
 		{
-			name: "youtube audio",
-			args: []string{"youtube", "audio", "https://youtu.be/video123", "--output-dir", "/tmp/audio", "--format", "mp3"},
+			name:     "youtube audio",
+			args:     []string{"youtube", "audio", "https://youtu.be/video123", "--output-dir", "/tmp/audio", "--format", "mp3"},
+			artifact: true,
 			assert: func(t *testing.T, harness *commandHarness) {
 				t.Helper()
 				want := ytdlp.AudioRequest{URL: "https://youtu.be/video123", OutputDir: "/tmp/audio", Format: "mp3"}
@@ -221,7 +224,7 @@ func TestAcquisitionCommandsRouteFakesAndRenderContentPack(t *testing.T) {
 		},
 		{
 			name: "podcast search",
-			args: []string{"--max-results", "6", "podcast", "search", "biology", "--clean", "--fulltext"},
+			args: []string{"--limit", "6", "podcast", "search", "biology", "--clean", "--fulltext"},
 			assert: func(t *testing.T, harness *commandHarness) {
 				t.Helper()
 				want := podcast.SearchOptions{Query: "biology", MaxResults: 6, Clean: true, FullText: true}
@@ -232,7 +235,7 @@ func TestAcquisitionCommandsRouteFakesAndRenderContentPack(t *testing.T) {
 		},
 		{
 			name: "podcast episodes",
-			args: []string{"podcast", "episodes", "--feed-id", "12345", "--max-results", "4", "--fulltext"},
+			args: []string{"podcast", "episodes", "--feed-id", "12345", "--limit", "4", "--fulltext"},
 			assert: func(t *testing.T, harness *commandHarness) {
 				t.Helper()
 				want := podcast.EpisodesByFeedIDOptions{FeedID: 12345, MaxResults: 4, FullText: true}
@@ -249,6 +252,7 @@ func TestAcquisitionCommandsRouteFakesAndRenderContentPack(t *testing.T) {
 				"--content-type", "audio/mpeg",
 				"--output-file", podcastOutputPath,
 			},
+			artifact: true,
 			assert: func(t *testing.T, harness *commandHarness) {
 				t.Helper()
 				assertPodcastAudioDownload(t, harness, podcast.AudioDownloadOptions{
@@ -307,7 +311,13 @@ func TestAcquisitionCommandsRouteFakesAndRenderContentPack(t *testing.T) {
 			if err != nil {
 				t.Fatalf("execute %q: %v\nstderr: %s", strings.Join(tt.args, " "), err, stderr)
 			}
-			assertContentPackJSON(t, stdout)
+			if tt.artifact {
+				if stdout != "" {
+					t.Fatalf("stdout = %q, want empty stdout for artifact output", stdout)
+				}
+			} else {
+				assertContentPackJSON(t, stdout)
+			}
 			tt.assert(t, harness)
 		})
 	}
@@ -329,11 +339,12 @@ func TestToolsDoctorUsesInjectedDependencyAndTimeout(t *testing.T) {
 	}
 }
 
-func TestBrowserCommandsRouteRequestsAndRenderExpectedJSON(t *testing.T) {
+func TestBrowserCommandsRouteRequestsAndRenderExpectedOutputs(t *testing.T) {
 	tests := []struct {
 		name     string
 		args     []string
 		wantType string
+		artifact bool
 		assert   func(*testing.T, *commandHarness)
 	}{
 		{
@@ -504,6 +515,7 @@ func TestBrowserCommandsRouteRequestsAndRenderExpectedJSON(t *testing.T) {
 				"--full-page",
 			},
 			wantType: content.TypeContentPack,
+			artifact: true,
 			assert: func(t *testing.T, harness *commandHarness) {
 				t.Helper()
 				want := browser.ScreenshotRequest{
@@ -525,6 +537,7 @@ func TestBrowserCommandsRouteRequestsAndRenderExpectedJSON(t *testing.T) {
 				"--output-file", "page.pdf",
 			},
 			wantType: content.TypeContentPack,
+			artifact: true,
 			assert: func(t *testing.T, harness *commandHarness) {
 				t.Helper()
 				want := browser.PDFRequest{URL: "https://example.test", Path: "page.pdf", MaxBytes: 2000}
@@ -542,6 +555,7 @@ func TestBrowserCommandsRouteRequestsAndRenderExpectedJSON(t *testing.T) {
 				"--host", "127.0.0.1:9222",
 			},
 			wantType: content.TypeContentPack,
+			artifact: true,
 			assert: func(t *testing.T, harness *commandHarness) {
 				t.Helper()
 				want := browser.DownloadRequest{
@@ -564,7 +578,7 @@ func TestBrowserCommandsRouteRequestsAndRenderExpectedJSON(t *testing.T) {
 			if err != nil {
 				t.Fatalf("execute %q: %v\nstderr: %s", strings.Join(tt.args, " "), err, stderr)
 			}
-			assertJSONType(t, stdout, tt.wantType)
+			assertBrowserCommandOutput(t, stdout, tt.wantType, tt.artifact)
 			tt.assert(t, harness)
 		})
 	}
@@ -1105,6 +1119,17 @@ func samplePack(kind content.Kind) content.Pack {
 func assertContentPackJSON(t *testing.T, payload string) {
 	t.Helper()
 	assertJSONType(t, payload, content.TypeContentPack)
+}
+
+func assertBrowserCommandOutput(t *testing.T, payload string, wantType string, artifact bool) {
+	t.Helper()
+	if artifact {
+		if payload != "" {
+			t.Fatalf("stdout = %q, want empty stdout for artifact output", payload)
+		}
+		return
+	}
+	assertJSONType(t, payload, wantType)
 }
 
 func assertJSONType(t *testing.T, payload string, want string) {

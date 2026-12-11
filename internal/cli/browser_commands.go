@@ -19,6 +19,7 @@ type browserCommand struct {
 	expectation string
 	validate    func() error
 	scope       func() string
+	artifact    bool
 	flags       func(*cobra.Command)
 	run         func(context.Context, []string) (any, error)
 }
@@ -87,6 +88,9 @@ func runBrowserCommand(
 			return err
 		}
 		return fmt.Errorf("%s: %w", browserCommandLabel(config.id), err)
+	}
+	if config.artifact {
+		return renderArtifactResult(options.Output, payload)
 	}
 	return renderResult(cmd, options.Output, payload)
 }

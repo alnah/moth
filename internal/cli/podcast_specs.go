@@ -43,7 +43,7 @@ func newPodcastEpisodesCommandSpec() CommandSpec {
 		Usage:       "moth podcast episodes --feed-id <feed-id> [flags]",
 		Examples: []string{
 			"moth podcast episodes --feed-id 101",
-			"moth podcast episodes --feed-id 101 --fulltext --max-results 10",
+			"moth podcast episodes --feed-id 101 --fulltext --limit 10",
 		},
 		Effects:      []Effect{EffectRemoteRead},
 		Idempotent:   true,
@@ -79,13 +79,11 @@ func newPodcastAudioCommandSpec() CommandSpec {
 		InputSchema: json.RawMessage(
 			`{"type":"object","properties":{` +
 				`"feed_url":{"type":"string"},` +
-				`"episode_guid":{"type":"string"},` +
-				`"output_file":{"type":"string"}},` +
-				`"required":["feed_url","episode_guid","output_file"]}`,
+				`"episode_guid":{"type":"string"}},` +
+				`"required":["feed_url","episode_guid"]}`,
 		),
 		Flags: []FlagSpec{
 			{Name: "content-type", Type: "stringArray", Description: "allowed audio content type"},
-			{Name: "output-file", Type: "string", Required: true, Description: "write the audio to a file"},
 		},
 		ExitCodes: standardExitCodes(),
 	}

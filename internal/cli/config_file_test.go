@@ -17,8 +17,8 @@ import (
 	"github.com/alnah/moth/internal/websearch"
 )
 
-func TestConfigMaxResultsAppliesToSearchCommands(t *testing.T) {
-	configPath := writeCLIConfigFile(t, `{"limits": {"max_results": 13}}`)
+func TestConfigLimitAppliesToSearchCommands(t *testing.T) {
+	configPath := writeCLIConfigFile(t, `{"limits": {"limit": 13}}`)
 
 	tests := []struct {
 		name   string
@@ -31,7 +31,7 @@ func TestConfigMaxResultsAppliesToSearchCommands(t *testing.T) {
 			assert: func(t *testing.T, harness *commandHarness) {
 				t.Helper()
 				if harness.webSearch.options.Count != 13 {
-					t.Fatalf("web search count = %d, want config max_results", harness.webSearch.options.Count)
+					t.Fatalf("web search count = %d, want config limit", harness.webSearch.options.Count)
 				}
 			},
 		},
@@ -41,7 +41,7 @@ func TestConfigMaxResultsAppliesToSearchCommands(t *testing.T) {
 			assert: func(t *testing.T, harness *commandHarness) {
 				t.Helper()
 				if harness.youtube.search.MaxResults != 13 {
-					t.Fatalf("youtube max results = %d, want config max_results", harness.youtube.search.MaxResults)
+					t.Fatalf("youtube limit = %d, want config limit", harness.youtube.search.MaxResults)
 				}
 			},
 		},
@@ -51,7 +51,7 @@ func TestConfigMaxResultsAppliesToSearchCommands(t *testing.T) {
 			assert: func(t *testing.T, harness *commandHarness) {
 				t.Helper()
 				if harness.podcast.search.MaxResults != 13 {
-					t.Fatalf("podcast search max results = %d, want config max_results", harness.podcast.search.MaxResults)
+					t.Fatalf("podcast search limit = %d, want config limit", harness.podcast.search.MaxResults)
 				}
 			},
 		},
@@ -61,7 +61,7 @@ func TestConfigMaxResultsAppliesToSearchCommands(t *testing.T) {
 			assert: func(t *testing.T, harness *commandHarness) {
 				t.Helper()
 				if harness.podcast.episodes.MaxResults != 13 {
-					t.Fatalf("podcast episodes max results = %d, want config max_results", harness.podcast.episodes.MaxResults)
+					t.Fatalf("podcast episodes limit = %d, want config limit", harness.podcast.episodes.MaxResults)
 				}
 			},
 		},
@@ -171,7 +171,13 @@ func TestConfigMaxBytesAppliesToBoundedAcquisitionCommands(t *testing.T) {
 			if err != nil {
 				t.Fatalf("execute command: %v\nstderr: %s", err, stderr)
 			}
-			assertJSONType(t, stdout, stdoutTypeForConfigMaxBytesTest(tt.name))
+			if isArtifactOutputCommand(tt.name) {
+				if stdout != "" {
+					t.Fatalf("stdout = %q, want empty stdout for artifact output", stdout)
+				}
+			} else {
+				assertContentPackJSON(t, stdout)
+			}
 			tt.assert(t, harness)
 		})
 	}
@@ -198,13 +204,13 @@ func TestConfigFlagPrecedence(t *testing.T) {
 		assert func(*testing.T, *commandHarness, time.Time)
 	}{
 		{
-			name:   "max results flag overrides config",
-			config: `{"limits": {"max_results": 13}}`,
-			args:   []string{"--max-results", "5", "web", "search", "moth"},
+			name:   "limit flag overrides config",
+			config: `{"limits": {"limit": 13}}`,
+			args:   []string{"--limit", "5", "web", "search", "moth"},
 			assert: func(t *testing.T, harness *commandHarness, _ time.Time) {
 				t.Helper()
 				if harness.webSearch.options.Count != 5 {
-					t.Fatalf("web search count = %d, want flag max-results", harness.webSearch.options.Count)
+					t.Fatalf("web search count = %d, want flag limit", harness.webSearch.options.Count)
 				}
 			},
 		},
@@ -280,7 +286,7 @@ func TestConfigValuesFeedDefaultDependencyAssembly(t *testing.T) {
 		"browser": {"bin": "/opt/moth/chrome"},
 		"limits": {
 			"timeout": "9s",
-			"max_results": 13,
+			"limit": 13,
 			"max_bytes": 8192,
 			"retries": 1,
 			"retry_base": "250ms",
@@ -302,12 +308,12 @@ func TestConfigValuesFeedDefaultDependencyAssembly(t *testing.T) {
 		t.Fatalf("default dependency browser bin = %q, want config browser.bin", got.BrowserBin)
 	}
 	wantLimits := limits.Options{
-		Timeout:    9 * time.Second,
-		MaxResults: 13,
-		MaxBytes:   8192,
-		Retries:    5,
-		RetryBase:  time.Second,
-		RetryMax:   4 * time.Second,
+		Timeout:   9 * time.Second,
+		Limit:     13,
+		MaxBytes:  8192,
+		Retries:   5,
+		RetryBase: time.Second,
+		RetryMax:  4 * time.Second,
 	}
 	if !reflect.DeepEqual(got.Limits, wantLimits) {
 		t.Fatalf("default dependency limits = %#v, want %#v", got.Limits, wantLimits)
@@ -387,16 +393,16 @@ func TestConfigDoesNotAffectCommandsWhenFlagIsAbsent(t *testing.T) {
 	}
 	assertContentPackJSON(t, stdout)
 	if harness.webSearch.options != (websearch.Options{Query: "moth"}) {
-		t.Fatalf("websearch options = %#v, want no implicit config/default max_results override", harness.webSearch.options)
+		t.Fatalf("websearch options = %#v, want no implicit config/default limit override", harness.webSearch.options)
 	}
 }
 
-func stdoutTypeForConfigMaxBytesTest(name string) string {
+func isArtifactOutputCommand(name string) bool {
 	switch name {
-	case "browser screenshot", "browser pdf", "fetch", "podcast audio", "pdf2txt":
-		return "content_pack"
+	case "browser screenshot", "browser pdf", "podcast audio":
+		return true
 	default:
-		return ""
+		return false
 	}
 }
 

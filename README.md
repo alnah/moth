@@ -136,7 +136,7 @@ Modes:
 Search the web:
 
 ```sh
-BRAVE_API_KEY=... moth search web "open data portals" --max-results 5 --pretty
+BRAVE_API_KEY=... moth search web "open data portals" --limit 5 --pretty
 ```
 
 Fetch YouTube metadata:
@@ -254,14 +254,18 @@ Errors are JSON too:
   "type": "error",
   "error": {
     "code": "invalid_arguments",
-    "message": "unknown flag: --json"
+    "message": "unknown flag: --json",
+    "hint": "run \"moth --help\" to review command usage",
+    "docs": "moth help"
   },
   "warnings": []
 }
 ```
 
-Use `--pretty` for indented JSON and `--output PATH` to write command output to
-a file instead of stdout.
+Use `--pretty` for indented JSON and `--output PATH` to write the JSON command
+document to a file instead of stdout. Artifact commands use the global
+`--output-file PATH` or `--output-dir DIR`; they write the artifact without
+printing JSON to stdout. `--output` still writes their JSON document when set.
 
 ## Credentials
 
@@ -305,7 +309,7 @@ Example:
   },
   "limits": {
     "timeout": "30s",
-    "max_results": 10,
+    "limit": 10,
     "max_bytes": 26214400,
     "retries": 2,
     "retry_base": "500ms",

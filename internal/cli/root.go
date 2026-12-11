@@ -29,6 +29,11 @@ type rootFlags struct {
 type outputFlags struct {
 	Pretty     bool
 	OutputPath string
+	OutputFile string
+	OutputDir  string
+	NoInput    bool
+	Quiet      bool
+	NoColor    bool
 }
 
 type errorDocument struct {
@@ -40,12 +45,16 @@ type errorDocument struct {
 type errorDocumentBody struct {
 	Code    string `json:"code"`
 	Message string `json:"message"`
+	Hint    string `json:"hint,omitempty"`
+	Docs    string `json:"docs,omitempty"`
 }
 
 type commandError struct {
 	cause        error
 	code         string
 	message      string
+	hint         string
+	docs         string
 	writeContext string
 }
 
@@ -86,6 +95,9 @@ func NewRootCommand(deps Dependencies) *cobra.Command {
 			if err := loadConfigBeforeExecution(cmd, options); err != nil {
 				return renderCommandError(cmd, options.Output, err)
 			}
+			if err := validateOutputTargets(options.Output); err != nil {
+				return renderCommandError(cmd, options.Output, err)
+			}
 			if !commandSkipsDependencies(cmd) {
 				dependencyRuntime.fill(&deps)
 			}
@@ -115,9 +127,14 @@ func NewRootCommand(deps Dependencies) *cobra.Command {
 	limitOptions := &options.Runtime.Limits
 	flags.BoolVar(&options.Output.Pretty, "pretty", false, "pretty-print JSON output")
 	flags.DurationVar(&limitOptions.Timeout, "timeout", limitOptions.Timeout, "command timeout")
-	flags.IntVar(&limitOptions.MaxResults, "max-results", limitOptions.MaxResults, "maximum result count")
+	flags.IntVar(&limitOptions.Limit, "limit", limitOptions.Limit, "maximum result count")
 	flags.Int64Var(&limitOptions.MaxBytes, "max-bytes", limitOptions.MaxBytes, "maximum downloaded bytes")
-	flags.StringVar(&options.Output.OutputPath, "output", "", "output path")
+	flags.StringVar(&options.Output.OutputPath, "output", "", "output JSON document path")
+	flags.StringVar(&options.Output.OutputFile, "output-file", "", "write the command artifact to a file")
+	flags.StringVar(&options.Output.OutputDir, "output-dir", "", "write the command artifacts to a directory")
+	flags.BoolVar(&options.Output.NoInput, "no-input", false, "disable interactive approval prompts")
+	flags.BoolVar(&options.Output.Quiet, "quiet", false, "suppress non-essential output")
+	flags.BoolVar(&options.Output.NoColor, "no-color", false, "disable colored output")
 	flags.StringVar(&options.ConfigPath, "config", "", "config path")
 	flags.BoolVar(&options.Verbose, "verbose", false, "enable verbose logs")
 	flags.IntVar(&limitOptions.Retries, "retries", limitOptions.Retries, "retry count")
@@ -207,12 +224,12 @@ func applyConfigSettings(root *cobra.Command, options *rootFlags, fileConfig con
 
 func changedPersistentConfigFields(root *cobra.Command) config.FieldSet {
 	return config.FieldSet{
-		Timeout:    persistentFlagChanged(root, "timeout"),
-		MaxResults: persistentFlagChanged(root, "max-results"),
-		MaxBytes:   persistentFlagChanged(root, "max-bytes"),
-		Retries:    persistentFlagChanged(root, "retries"),
-		RetryBase:  persistentFlagChanged(root, "retry-base"),
-		RetryMax:   persistentFlagChanged(root, "retry-max"),
+		Timeout:   persistentFlagChanged(root, "timeout"),
+		Limit:     persistentFlagChanged(root, "limit"),
+		MaxBytes:  persistentFlagChanged(root, "max-bytes"),
+		Retries:   persistentFlagChanged(root, "retries"),
+		RetryBase: persistentFlagChanged(root, "retry-base"),
+		RetryMax:  persistentFlagChanged(root, "retry-max"),
 	}
 }
 
@@ -233,12 +250,37 @@ func markWithoutDependencies(command *cobra.Command) {
 }
 
 func newCommandError(code string, message string, cause error, writeContext string) error {
+	hint, docs := commandErrorGuidance(code)
 	return &commandError{
 		cause:        cause,
 		code:         code,
 		message:      message,
+		hint:         hint,
+		docs:         docs,
 		writeContext: writeContext,
 	}
+}
+
+// commandErrorGuidance returns actionable guidance for user-facing command errors.
+func commandErrorGuidance(code string) (string, string) {
+	switch code {
+	case "invalid_arguments":
+		return `run "moth --help" to review command usage`, "moth help"
+	case "unknown_command":
+		return `run "moth --help" to list available commands`, "moth help"
+	default:
+		return "", ""
+	}
+}
+
+// validateOutputTargets rejects ambiguous artifact destinations before any handler runs.
+func validateOutputTargets(output outputFlags) error {
+	if output.OutputFile == "" || output.OutputDir == "" {
+		return nil
+	}
+	return newInvalidArgumentsError(
+		errors.New("--output-file and --output-dir are mutually exclusive"),
+	)
 }
 
 func renderCommandErrors(command *cobra.Command, output *outputFlags, cleanup func() error) {
@@ -264,12 +306,14 @@ func renderCommandError(cmd *cobra.Command, output outputFlags, err error) error
 		return err
 	}
 
-	code, message, writeContext := commandErrorFields(err)
+	code, message, hint, docs, writeContext := commandErrorFields(err)
 	document := errorDocument{
 		Type: "error",
 		Error: errorDocumentBody{
 			Code:    code,
 			Message: message,
+			Hint:    hint,
+			Docs:    docs,
 		},
 		Warnings: []string{},
 	}
@@ -280,27 +324,27 @@ func renderCommandError(cmd *cobra.Command, output outputFlags, err error) error
 	return renderedCommandError{cause: err}
 }
 
-func commandErrorFields(err error) (string, string, string) {
+func commandErrorFields(err error) (string, string, string, string, string) {
 	if commandErr, ok := errors.AsType[*commandError](err); ok {
-		return commandErr.code, commandErr.message, commandErr.writeContext
+		return commandErr.code, commandErr.message, commandErr.hint, commandErr.docs, commandErr.writeContext
 	}
 	if code, ok := daemonErrorCode(err); ok {
-		return code, err.Error(), "write daemon error"
+		return code, err.Error(), "", "", "write daemon error"
 	}
 	if errors.Is(err, browser.ErrBrowserStateUnavailable) {
-		return "browser_state_unavailable", err.Error(), "write browser state error"
+		return "browser_state_unavailable", err.Error(), "", "", "write browser state error"
 	}
 	if errors.Is(err, browser.ErrBrowserStateCorrupt) {
-		return "browser_state_corrupt", err.Error(), "write browser state error"
+		return "browser_state_corrupt", err.Error(), "", "", "write browser state error"
 	}
 	if errors.Is(err, browser.ErrBrowserLifecycleCorrupt) {
-		return "browser_lifecycle_corrupt", err.Error(), "write browser lifecycle error"
+		return "browser_lifecycle_corrupt", err.Error(), "", "", "write browser lifecycle error"
 	}
 	if errors.Is(err, browser.ErrBrowserLifecycleUnsupported) {
-		return "browser_lifecycle_unsupported", err.Error(), "write browser lifecycle error"
+		return "browser_lifecycle_unsupported", err.Error(), "", "", "write browser lifecycle error"
 	}
 
-	return "command_failed", err.Error(), "write command error"
+	return "command_failed", err.Error(), "", "", "write command error"
 }
 
 func writeJSON(writer io.Writer, pretty bool, value any) error {

@@ -40,12 +40,6 @@ var (
 		Type:        "bool",
 		Description: "fail when a resource cannot be maintained",
 	}
-	browserOutputFileFlag = FlagSpec{
-		Name:        "output-file",
-		Type:        "string",
-		Required:    true,
-		Description: "write the artifact to a file",
-	}
 )
 
 // browserScopedSessionFlags lists the flags shared by scoped session and page commands.
@@ -215,7 +209,6 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		OutputSchema: "content_pack",
 		InputSchema:  browserInputSchema("url"),
 		Flags: []FlagSpec{
-			browserOutputFileFlag,
 			{Name: "full-page", Type: "bool", Description: "capture full page"},
 		},
 	},
@@ -227,7 +220,7 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Effects:      []Effect{EffectLocalState, EffectLocalWrite},
 		OutputSchema: "content_pack",
 		InputSchema:  browserInputSchema("url"),
-		Flags:        []FlagSpec{browserOutputFileFlag},
+		Flags:        []FlagSpec{},
 	},
 	"browser.capture.download": {
 		Summary:      "Capture a browser download",
@@ -237,7 +230,7 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Effects:      []Effect{EffectLocalState, EffectLocalWrite},
 		OutputSchema: "content_pack",
 		InputSchema:  browserInputSchema("selector"),
-		Flags:        []FlagSpec{browserOutputFileFlag, browserPageFlag, browserHostFlag},
+		Flags:        []FlagSpec{browserPageFlag, browserHostFlag},
 	},
 	"browser.inspect.accessibility": {
 		Summary:      "Extract the accessibility tree",

@@ -51,12 +51,12 @@ type FileConfigPresence struct {
 
 // LimitsConfigPresence reports limit fields explicitly present in the config file.
 type LimitsConfigPresence struct {
-	Timeout    bool
-	MaxResults bool
-	MaxBytes   bool
-	Retries    bool
-	RetryBase  bool
-	RetryMax   bool
+	Timeout   bool
+	Limit     bool
+	MaxBytes  bool
+	Retries   bool
+	RetryBase bool
+	RetryMax  bool
 }
 
 // LoadFile loads non-secret settings from an explicit JSON config file path.
@@ -180,12 +180,12 @@ func parseFileLimits(data json.RawMessage) (limits.Options, LimitsConfigPresence
 		return limits.Options{}, LimitsConfigPresence{}, fmt.Errorf("parse JSON config limits: must be an object")
 	}
 	allowed := map[string]struct{}{
-		"timeout":     {},
-		"max_results": {},
-		"max_bytes":   {},
-		"retries":     {},
-		"retry_base":  {},
-		"retry_max":   {},
+		"timeout":    {},
+		"limit":      {},
+		"max_bytes":  {},
+		"retries":    {},
+		"retry_base": {},
+		"retry_max":  {},
 	}
 	if err := rejectUnsupportedConfigFields(raw, allowed, "limits"); err != nil {
 		return limits.Options{}, LimitsConfigPresence{}, err
@@ -242,9 +242,9 @@ func parseNumericLimitValues(
 	present *LimitsConfigPresence,
 ) error {
 	var err error
-	if data, ok := raw["max_results"]; ok {
-		present.MaxResults = true
-		options.MaxResults, err = parseNonNegativeConfigInt(data, "limits.max_results")
+	if data, ok := raw["limit"]; ok {
+		present.Limit = true
+		options.Limit, err = parseNonNegativeConfigInt(data, "limits.limit")
 		if err != nil {
 			return err
 		}

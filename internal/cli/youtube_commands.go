@@ -40,7 +40,6 @@ func (flags *youtubeSearchFlags) pageToken() string {
 
 // youtubeSubtitleFlags holds the download options of youtube subtitles.
 type youtubeSubtitleFlags struct {
-	OutputDir string
 	Languages []string
 	Format    string
 	Automatic bool
@@ -48,7 +47,6 @@ type youtubeSubtitleFlags struct {
 
 // addYouTubeSubtitleFlags registers the youtube subtitles download options.
 func addYouTubeSubtitleFlags(cmd *cobra.Command, flags *youtubeSubtitleFlags) {
-	cmd.Flags().StringVar(&flags.OutputDir, "output-dir", "", "subtitle output directory")
 	cmd.Flags().StringArrayVar(&flags.Languages, "language", nil, "subtitle language")
 	cmd.Flags().StringVar(&flags.Format, "format", "", "subtitle format")
 	cmd.Flags().BoolVar(&flags.Automatic, "automatic", false, "include automatic subtitles")
@@ -56,13 +54,11 @@ func addYouTubeSubtitleFlags(cmd *cobra.Command, flags *youtubeSubtitleFlags) {
 
 // youtubeAudioFlags holds the download options of youtube audio.
 type youtubeAudioFlags struct {
-	OutputDir string
-	Format    string
+	Format string
 }
 
 // addYouTubeAudioFlags registers the youtube audio download options.
 func addYouTubeAudioFlags(cmd *cobra.Command, flags *youtubeAudioFlags) {
-	cmd.Flags().StringVar(&flags.OutputDir, "output-dir", "", "audio output directory")
 	cmd.Flags().StringVar(&flags.Format, "format", "", "audio format")
 }
 
@@ -161,7 +157,7 @@ func newYouTubeSubtitlesCommand(
 			defer cancel()
 			files, err := deps.YTDLP.DownloadSubtitles(ctx, ytdlp.SubtitleRequest{
 				URL:              args[0],
-				OutputDir:        flags.OutputDir,
+				OutputDir:        rootOptions.Output.OutputDir,
 				Languages:        flags.Languages,
 				Format:           flags.Format,
 				IncludeAutomatic: flags.Automatic,
@@ -169,7 +165,7 @@ func newYouTubeSubtitlesCommand(
 			if err != nil {
 				return fmt.Errorf("youtube subtitles: %w", err)
 			}
-			return renderResult(cmd, rootOptions.Output, subtitlePack(files))
+			return renderArtifactResult(rootOptions.Output, subtitlePack(files))
 		},
 	}
 	addYouTubeSubtitleFlags(cmd, &flags)
@@ -195,13 +191,13 @@ func newYouTubeAudioCommand(
 			defer cancel()
 			file, err := deps.YTDLP.ExtractAudio(ctx, ytdlp.AudioRequest{
 				URL:       args[0],
-				OutputDir: flags.OutputDir,
+				OutputDir: rootOptions.Output.OutputDir,
 				Format:    flags.Format,
 			})
 			if err != nil {
 				return fmt.Errorf("youtube audio: %w", err)
 			}
-			return renderResult(cmd, rootOptions.Output, audioPack(file))
+			return renderArtifactResult(rootOptions.Output, audioPack(file))
 		},
 	}
 	addYouTubeAudioFlags(cmd, &flags)

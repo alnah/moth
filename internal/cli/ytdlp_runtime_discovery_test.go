@@ -41,7 +41,9 @@ func TestDefaultDependenciesDiscoverYTDLPFromPATHForRuntimeCommands(t *testing.T
 			if stderr != "" {
 				t.Fatalf("stderr = %q, want empty stderr", stderr)
 			}
-			assertJSONType(t, stdout, "content_pack")
+			if stdout != "" {
+				t.Fatalf("stdout = %q, want empty stdout for artifact output", stdout)
+			}
 		})
 	}
 }

@@ -30,7 +30,7 @@ type FieldSet struct {
 	BrowserAllowHosts      bool
 	BrowserAllowPorts      bool
 	Timeout                bool
-	MaxResults             bool
+	Limit                  bool
 	MaxBytes               bool
 	Retries                bool
 	RetryBase              bool
@@ -100,9 +100,9 @@ func mergeLimitsConfig(
 		base.Timeout = file.Timeout
 		applied.Timeout = true
 	}
-	if filePresence.MaxResults && !flags.MaxResults {
-		base.MaxResults = file.MaxResults
-		applied.MaxResults = true
+	if filePresence.Limit && !flags.Limit {
+		base.Limit = file.Limit
+		applied.Limit = true
 	}
 	if filePresence.MaxBytes && !flags.MaxBytes {
 		base.MaxBytes = file.MaxBytes

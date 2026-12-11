@@ -2,6 +2,7 @@ package cli
 
 import (
 	"encoding/json"
+	"os"
 	"reflect"
 	"testing"
 
@@ -179,17 +180,27 @@ func TestAudioTranscribeRoutesRequestOptions(t *testing.T) {
 
 func TestPDFExtractTextRoutesOCRFlags(t *testing.T) {
 	harness := newCommandHarness()
+	outputPath := t.TempDir() + "/document.txt"
 
 	stdout, stderr, err := harness.execute(
 		"pdf", "extract-text", "document.pdf",
 		"--ocr",
 		"--ocr-language", "fra",
-		"--output-file", t.TempDir()+"/document.txt",
+		"--output-file", outputPath,
 	)
 	if err != nil {
 		t.Fatalf("execute pdf extract-text: %v\nstderr: %s", err, stderr)
 	}
-	assertContentPackJSON(t, stdout)
+	if stdout != "" {
+		t.Fatalf("stdout = %q, want empty stdout for artifact output", stdout)
+	}
+	payload, readErr := os.ReadFile(outputPath) //nolint:gosec // Test reads the artifact under t.TempDir().
+	if readErr != nil {
+		t.Fatalf("read PDF text artifact: %v", readErr)
+	}
+	if string(payload) != "pdf text" {
+		t.Fatalf("artifact content = %q, want extracted PDF text", payload)
+	}
 
 	if harness.pdf.input != "document.pdf" {
 		t.Fatalf("pdf input = %q, want document.pdf", harness.pdf.input)

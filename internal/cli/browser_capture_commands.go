@@ -31,7 +31,6 @@ func newBrowserCaptureScreenshotCommand(
 	deps *Dependencies,
 	catalog *Catalog,
 ) *cobra.Command {
-	var outputFile string
 	var fullPage bool
 	return newBrowserCommand(rootOptions, catalog, browserCommand{
 		id:          browserCaptureScreenshotID,
@@ -40,16 +39,16 @@ func newBrowserCaptureScreenshotCommand(
 		args:        1,
 		expectation: "exactly one URL",
 		validate: func() error {
-			return requireBrowserOutputFile(browserCaptureScreenshotID, outputFile)
+			return requireBrowserOutputFile(browserCaptureScreenshotID, rootOptions.Output.OutputFile)
 		},
+		artifact: true,
 		flags: func(cmd *cobra.Command) {
-			cmd.Flags().StringVar(&outputFile, "output-file", "", "write the screenshot to a file")
 			cmd.Flags().BoolVar(&fullPage, "full-page", false, "capture full page")
 		},
 		run: func(ctx context.Context, args []string) (any, error) {
 			request := browser.ScreenshotRequest{
 				URL:      args[0],
-				Path:     outputFile,
+				Path:     rootOptions.Output.OutputFile,
 				FullPage: fullPage,
 				MaxBytes: rootOptions.Runtime.Limits.MaxBytes,
 			}
@@ -64,7 +63,6 @@ func newBrowserCaptureScreenshotCommand(
 }
 
 func newBrowserCapturePDFCommand(rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) *cobra.Command {
-	var outputFile string
 	return newBrowserCommand(rootOptions, catalog, browserCommand{
 		id:          browserCapturePDFID,
 		use:         "pdf <url>",
@@ -72,15 +70,13 @@ func newBrowserCapturePDFCommand(rootOptions *rootFlags, deps *Dependencies, cat
 		args:        1,
 		expectation: "exactly one URL",
 		validate: func() error {
-			return requireBrowserOutputFile(browserCapturePDFID, outputFile)
+			return requireBrowserOutputFile(browserCapturePDFID, rootOptions.Output.OutputFile)
 		},
-		flags: func(cmd *cobra.Command) {
-			cmd.Flags().StringVar(&outputFile, "output-file", "", "write the PDF to a file")
-		},
+		artifact: true,
 		run: func(ctx context.Context, args []string) (any, error) {
 			request := browser.PDFRequest{
 				URL:      args[0],
-				Path:     outputFile,
+				Path:     rootOptions.Output.OutputFile,
 				MaxBytes: rootOptions.Runtime.Limits.MaxBytes,
 			}
 			if err := deps.Browser.PDF(ctx, request); err != nil {
@@ -98,7 +94,6 @@ func newBrowserCaptureDownloadCommand(
 	deps *Dependencies,
 	catalog *Catalog,
 ) *cobra.Command {
-	var outputFile string
 	var pageID string
 	var host string
 	return newBrowserCommand(rootOptions, catalog, browserCommand{
@@ -108,16 +103,16 @@ func newBrowserCaptureDownloadCommand(
 		args:        1,
 		expectation: "exactly one selector",
 		validate: func() error {
-			return requireBrowserOutputFile(browserCaptureDownloadID, outputFile)
+			return requireBrowserOutputFile(browserCaptureDownloadID, rootOptions.Output.OutputFile)
 		},
+		artifact: true,
 		flags: func(cmd *cobra.Command) {
-			cmd.Flags().StringVar(&outputFile, "output-file", "", "write the download to a file")
 			addBrowserPageIDFlag(cmd, &pageID)
 			addBrowserHostFlag(cmd, &host)
 		},
 		run: func(ctx context.Context, args []string) (any, error) {
 			result, err := deps.Browser.Download(ctx, browser.DownloadRequest{
-				PageID: pageID, Selector: args[0], Path: outputFile, Host: host,
+				PageID: pageID, Selector: args[0], Path: rootOptions.Output.OutputFile, Host: host,
 			})
 			if err != nil {
 				return nil, err

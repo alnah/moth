@@ -39,13 +39,11 @@ func addPodcastEpisodesFlags(cmd *cobra.Command, flags *podcastEpisodesFlags) {
 // podcastAudioFlags holds the download options of the podcast audio command.
 type podcastAudioFlags struct {
 	ContentTypes []string
-	OutputFile   string
 }
 
 // addPodcastAudioFlags registers the podcast audio download options.
 func addPodcastAudioFlags(cmd *cobra.Command, flags *podcastAudioFlags) {
 	cmd.Flags().StringArrayVar(&flags.ContentTypes, "content-type", nil, "allowed audio content type")
-	cmd.Flags().StringVar(&flags.OutputFile, "output-file", "", "write the audio to a file")
 }
 
 // addPodcastCommand wires the podcast command group below root.
@@ -120,7 +118,7 @@ func newPodcastEpisodesCommand(
 			defer cancel()
 			pack, err := deps.Podcast.EpisodesByFeedID(ctx, podcast.EpisodesByFeedIDOptions{
 				FeedID:     feedID,
-				MaxResults: changedMaxResults(cmd, rootOptions),
+				MaxResults: changedLimit(cmd, rootOptions),
 				FullText:   flags.FullText,
 			})
 			if err != nil {
@@ -160,7 +158,8 @@ func newPodcastAudioCommand(
 			if len(args) != 2 {
 				return newInvalidArgumentsError(errors.New("podcast audio accepts feed URL and episode GUID"))
 			}
-			if flags.OutputFile == "" {
+			outputFile := rootOptions.Output.OutputFile
+			if outputFile == "" {
 				return newInvalidArgumentsError(errors.New("podcast audio requires --output-file"))
 			}
 			ctx, cancel := commandContext(cmd, rootOptions)
@@ -170,11 +169,11 @@ func newPodcastAudioCommand(
 				EpisodeGUID:         args[1],
 				AllowedContentTypes: flags.ContentTypes,
 				MaxBytes:            rootOptions.Runtime.Limits.MaxBytes,
-			}, flags.OutputFile)
+			}, outputFile)
 			if err != nil {
 				return fmt.Errorf("podcast audio: %w", err)
 			}
-			return renderResult(cmd, rootOptions.Output, podcastAudioPack(file, flags.OutputFile))
+			return renderArtifactResult(rootOptions.Output, podcastAudioPack(file, outputFile))
 		},
 	}
 	addPodcastAudioFlags(cmd, &flags)

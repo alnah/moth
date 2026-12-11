@@ -143,7 +143,7 @@ func TestCLIErrorMapsDaemonErrors(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, _, _ := commandErrorFields(tt.err)
+			got, _, _, _, _ := commandErrorFields(tt.err)
 			if got != tt.want {
 				t.Fatalf("commandErrorFields() = %q, want %q", got, tt.want)
 			}

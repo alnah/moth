@@ -125,6 +125,7 @@ type BrowserService interface {
 
 type defaultDependencyOptions struct {
 	Limits                 limits.Options
+	NoInput                bool
 	BrowserBin             string
 	BrowserBackend         string
 	BrowserIsolation       string
@@ -158,6 +159,7 @@ func (runtime *defaultDependencyRuntime) fill(deps *Dependencies) {
 
 	runtime.set = defaultDependencyFactory(defaultDependencyOptions{
 		Limits:                 runtime.options.Runtime.Limits,
+		NoInput:                runtime.options.Output.NoInput,
 		BrowserBin:             runtime.options.Runtime.BrowserBin,
 		BrowserBackend:         runtime.options.Runtime.BrowserBackend,
 		BrowserIsolation:       runtime.options.Runtime.BrowserIsolation,
@@ -221,6 +223,13 @@ func defaultDependencies(options defaultDependencyOptions) defaultDependencySet 
 	if !isContainerIsolation(options.BrowserIsolation) {
 		browserBin = resolvedBrowserBin(options.BrowserBin, environmentSettings.RodBrowserBin)
 	}
+	var approver audit.Approver
+	if !options.NoInput {
+		approver = audit.NewTTYApprover(audit.TTYApproverOptions{
+			In:  os.Stdin,
+			Out: os.Stderr,
+		})
+	}
 	supervisorClient := supervisor.NewClient(supervisor.ClientOptions{
 		Version:                version,
 		BrowserBin:             browserBin,
@@ -233,11 +242,8 @@ func defaultDependencies(options defaultDependencyOptions) defaultDependencySet 
 		BrowserAllowPorts:      options.BrowserAllowPorts,
 		BrowserImage:           options.BrowserImage,
 		BrowserSeccompProfile:  options.BrowserSeccompProfile,
-		Approver: audit.NewTTYApprover(audit.TTYApproverOptions{
-			In:  os.Stdin,
-			Out: os.Stderr,
-		}),
-		CommandFunc: startDaemonProcess,
+		Approver:               approver,
+		CommandFunc:            startDaemonProcess,
 	})
 
 	ytdlpToolPath := resolvedYTDLPPath()

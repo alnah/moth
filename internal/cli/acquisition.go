@@ -15,7 +15,6 @@ func addPDFCommands(root *cobra.Command, rootOptions *rootFlags, deps *Dependenc
 	var options struct {
 		OCRAllowed  bool
 		OCRLanguage string
-		OutputFile  string
 	}
 	cmd := &cobra.Command{
 		Use:   "extract-text <file-or-url>",
@@ -34,17 +33,17 @@ func addPDFCommands(root *cobra.Command, rootOptions *rootFlags, deps *Dependenc
 			if err != nil {
 				return fmt.Errorf("pdf extract-text: %w", err)
 			}
-			if options.OutputFile != "" {
-				if err := writeOutputFile(options.OutputFile, []byte(item.Text)); err != nil {
+			if outputFile := rootOptions.Output.OutputFile; outputFile != "" {
+				if err := writeOutputFile(outputFile, []byte(item.Text)); err != nil {
 					return fmt.Errorf("write pdf text: %w", err)
 				}
+				return renderArtifactResult(rootOptions.Output, contentPack(item))
 			}
 			return renderResult(cmd, rootOptions.Output, contentPack(item))
 		},
 	}
 	cmd.Flags().BoolVar(&options.OCRAllowed, "ocr", false, "allow OCR fallback")
 	cmd.Flags().StringVar(&options.OCRLanguage, "ocr-language", "", "OCR language")
-	cmd.Flags().StringVar(&options.OutputFile, "output-file", "", "write extracted text to a file")
 	attachCommandSpec(catalog, cmd, newPDFExtractTextCommandSpec())
 	pdfCmd.AddCommand(cmd)
 	root.AddCommand(pdfCmd)
@@ -72,7 +71,6 @@ func newPDFExtractTextCommandSpec() CommandSpec {
 		Flags: []FlagSpec{
 			{Name: "ocr", Type: "bool", Description: "allow OCR fallback"},
 			{Name: "ocr-language", Type: "string", Description: "OCR language"},
-			{Name: "output-file", Type: "string", Description: "write extracted text to a file"},
 		},
 		ExitCodes: standardExitCodes(),
 	}

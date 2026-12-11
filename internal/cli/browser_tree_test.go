@@ -424,7 +424,9 @@ func TestBrowserCaptureCommandsRouteOutputFile(t *testing.T) {
 		if err != nil {
 			t.Fatalf("execute browser capture screenshot: %v\nstderr: %s", err, stderr)
 		}
-		assertJSONObject(t, stdout)
+		if stdout != "" {
+			t.Fatalf("stdout = %q, want empty stdout for artifact output", stdout)
+		}
 
 		request := harness.browser.screenshot
 		if request.Path != outputPath {
@@ -449,7 +451,9 @@ func TestBrowserCaptureCommandsRouteOutputFile(t *testing.T) {
 		if err != nil {
 			t.Fatalf("execute browser capture pdf: %v\nstderr: %s", err, stderr)
 		}
-		assertJSONObject(t, stdout)
+		if stdout != "" {
+			t.Fatalf("stdout = %q, want empty stdout for artifact output", stdout)
+		}
 
 		request := harness.browser.pdf
 		if request.Path != outputPath {
@@ -471,7 +475,9 @@ func TestBrowserCaptureCommandsRouteOutputFile(t *testing.T) {
 		if err != nil {
 			t.Fatalf("execute browser capture download: %v\nstderr: %s", err, stderr)
 		}
-		assertJSONObject(t, stdout)
+		if stdout != "" {
+			t.Fatalf("stdout = %q, want empty stdout for artifact output", stdout)
+		}
 
 		request := harness.browser.download
 		if request.Path != outputPath {
@@ -672,17 +678,5 @@ func assertBrowserCommandSucceeds(t *testing.T, args ...string) {
 	harness := newCommandHarness()
 	if _, stderr, err := harness.execute(args...); err != nil {
 		t.Fatalf("execute %q: %v\nstderr: %s", strings.Join(args, " "), err, stderr)
-	}
-}
-
-func assertJSONObject(t *testing.T, payload string) {
-	t.Helper()
-
-	var document map[string]any
-	if err := json.Unmarshal([]byte(payload), &document); err != nil {
-		t.Fatalf("decode JSON document %q: %v", payload, err)
-	}
-	if len(document) == 0 {
-		t.Fatalf("JSON document %q is empty", payload)
 	}
 }

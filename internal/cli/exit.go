@@ -1,0 +1,74 @@
+package cli
+
+import (
+	"errors"
+
+	"github.com/alnah/moth/internal/audit"
+	"github.com/alnah/moth/internal/browser"
+	"github.com/alnah/moth/internal/extract"
+	"github.com/alnah/moth/internal/supervisor"
+)
+
+// ErrNegativeResult reports a completed command whose result is negative.
+var ErrNegativeResult = errors.New("negative result")
+
+// Stable process exit statuses returned by ExitCode.
+const (
+	exitSuccess         = 0
+	exitNegativeResult  = 1
+	exitInvalidArgument = 2
+	exitLocalFailure    = 3
+	exitRemoteFailure   = 4
+	exitPolicyRefused   = 5
+)
+
+// ExitCode maps one command error to a stable process exit status.
+//
+// Unknown failures default to the remote failure status.
+func ExitCode(err error) int {
+	if err == nil {
+		return exitSuccess
+	}
+	if errors.Is(err, ErrNegativeResult) {
+		return exitNegativeResult
+	}
+	if isInvalidArguments(err) {
+		return exitInvalidArgument
+	}
+	if isPolicyRefusal(err) {
+		return exitPolicyRefused
+	}
+	if isLocalFailure(err) {
+		return exitLocalFailure
+	}
+	return exitRemoteFailure
+}
+
+func isInvalidArguments(err error) bool {
+	if errors.Is(err, ErrUnknownCommand) {
+		return true
+	}
+	commandErr, ok := errors.AsType[*commandError](err)
+	if !ok {
+		return false
+	}
+	return commandErr.code == "invalid_arguments" || commandErr.code == "unknown_command"
+}
+
+func isPolicyRefusal(err error) bool {
+	return errors.Is(err, browser.ErrPolicyDenied) ||
+		errors.Is(err, browser.ErrApprovalRequired) ||
+		errors.Is(err, audit.ErrApprovalNotTTY) ||
+		errors.Is(err, audit.ErrApprovalDenied)
+}
+
+func isLocalFailure(err error) bool {
+	return errors.Is(err, browser.ErrBrowserStateUnavailable) ||
+		errors.Is(err, browser.ErrBrowserStateCorrupt) ||
+		errors.Is(err, browser.ErrBrowserLifecycleCorrupt) ||
+		errors.Is(err, browser.ErrBrowserLifecycleUnsupported) ||
+		errors.Is(err, browser.ErrBrowserMissing) ||
+		errors.Is(err, extract.ErrUnavailable) ||
+		errors.Is(err, supervisor.ErrDaemonUnavailable) ||
+		errors.Is(err, audit.ErrUnavailable)
+}

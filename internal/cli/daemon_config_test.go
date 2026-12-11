@@ -133,7 +133,7 @@ func TestDaemonRunRejectsLegacyContainerFlags(t *testing.T) {
 }
 
 func TestCLIErrorMapsBrowserIsolationUnavailable(t *testing.T) {
-	code, _, _ := commandErrorFields(supervisor.ErrBrowserIsolationUnavailable)
+	code, _, _, _, _ := commandErrorFields(supervisor.ErrBrowserIsolationUnavailable)
 	if code != "browser_isolation_unavailable" {
 		t.Fatalf("commandErrorFields() = %q", code)
 	}

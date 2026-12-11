@@ -27,7 +27,7 @@ func TestLoadFileAcceptsValidSchema(t *testing.T) {
 				"browser": {"bin": "/opt/moth/chrome"},
 				"limits": {
 					"timeout": "30s",
-					"max_results": 10,
+					"limit": 10,
 					"max_bytes": 26214400,
 					"retries": 2,
 					"retry_base": "500ms",
@@ -37,12 +37,12 @@ func TestLoadFileAcceptsValidSchema(t *testing.T) {
 			want: FileConfig{
 				Browser: BrowserConfig{Bin: "/opt/moth/chrome"},
 				Limits: limits.Options{
-					Timeout:    30 * time.Second,
-					MaxResults: 10,
-					MaxBytes:   26_214_400,
-					Retries:    2,
-					RetryBase:  500 * time.Millisecond,
-					RetryMax:   5 * time.Second,
+					Timeout:   30 * time.Second,
+					Limit:     10,
+					MaxBytes:  26_214_400,
+					Retries:   2,
+					RetryBase: 500 * time.Millisecond,
+					RetryMax:  5 * time.Second,
 				},
 				Presence: allConfigFieldsPresent(),
 			},
@@ -62,7 +62,7 @@ func TestLoadFileAcceptsValidSchema(t *testing.T) {
 			json: `{
 				"limits": {
 					"timeout": "0s",
-					"max_results": 0,
+					"limit": 0,
 					"max_bytes": 0,
 					"retries": 0,
 					"retry_base": "0s",
@@ -131,9 +131,9 @@ func TestLoadFileRejectsInvalidSchema(t *testing.T) {
 		},
 		{name: "invalid retry_max", json: `{"limits": {"retry_max": "later"}}`, wantMessageParts: []string{"retry_max"}},
 		{
-			name:             "negative max_results",
-			json:             `{"limits": {"max_results": -1}}`,
-			wantMessageParts: []string{"max_results", "non-negative"},
+			name:             "negative limit",
+			json:             `{"limits": {"limit": -1}}`,
+			wantMessageParts: []string{"limit", "non-negative"},
 		},
 		{
 			name:             "negative max_bytes",
@@ -146,9 +146,9 @@ func TestLoadFileRejectsInvalidSchema(t *testing.T) {
 			wantMessageParts: []string{"retries", "non-negative"},
 		},
 		{
-			name:             "non-numeric max_results",
-			json:             `{"limits": {"max_results": "ten"}}`,
-			wantMessageParts: []string{"max_results"},
+			name:             "non-numeric limit",
+			json:             `{"limits": {"limit": "ten"}}`,
+			wantMessageParts: []string{"limit"},
 		},
 		{name: "non-numeric max_bytes", json: `{"limits": {"max_bytes": "big"}}`, wantMessageParts: []string{"max_bytes"}},
 		{name: "non-numeric retries", json: `{"limits": {"retries": "many"}}`, wantMessageParts: []string{"retries"}},
@@ -210,7 +210,7 @@ func TestLoadFileDoesNotReadProviderCredentialsFromEnvironment(t *testing.T) {
 		t.Setenv(name, value)
 	}
 
-	settings, err := LoadFile(writeConfigFile(t, `{"limits": {"max_results": 3}}`))
+	settings, err := LoadFile(writeConfigFile(t, `{"limits": {"limit": 3}}`))
 	if err != nil {
 		t.Fatalf("LoadFile() error = %v", err)
 	}
@@ -232,12 +232,12 @@ func allConfigFieldsPresent() FileConfigPresence {
 
 func allLimitFieldsPresent() LimitsConfigPresence {
 	return LimitsConfigPresence{
-		Timeout:    true,
-		MaxResults: true,
-		MaxBytes:   true,
-		Retries:    true,
-		RetryBase:  true,
-		RetryMax:   true,
+		Timeout:   true,
+		Limit:     true,
+		MaxBytes:  true,
+		Retries:   true,
+		RetryBase: true,
+		RetryMax:  true,
 	}
 }
 

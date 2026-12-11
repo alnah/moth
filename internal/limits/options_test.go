@@ -11,8 +11,8 @@ func TestDefaultOptionsUseConservativeRootLimits(t *testing.T) {
 	if options.Timeout != 30*time.Second {
 		t.Fatalf("timeout = %s, want 30s", options.Timeout)
 	}
-	if options.MaxResults != 10 {
-		t.Fatalf("max results = %d, want 10", options.MaxResults)
+	if options.Limit != 10 {
+		t.Fatalf("limit = %d, want 10", options.Limit)
 	}
 	if options.MaxBytes != 25*1024*1024 {
 		t.Fatalf("max bytes = %d, want 25 MiB", options.MaxBytes)

@@ -73,7 +73,6 @@ func newYouTubeSubtitlesCommandSpec() CommandSpec {
 			`{"type":"object","properties":{"video":{"type":"string"}},"required":["video"]}`,
 		),
 		Flags: []FlagSpec{
-			{Name: "output-dir", Type: "string", Description: "subtitle output directory"},
 			{Name: "language", Type: "stringArray", Description: "subtitle language"},
 			{Name: "format", Type: "string", Description: "subtitle format"},
 			{Name: "automatic", Type: "bool", Description: "include automatic subtitles"},
@@ -102,7 +101,6 @@ func newYouTubeAudioCommandSpec() CommandSpec {
 			`{"type":"object","properties":{"video":{"type":"string"}},"required":["video"]}`,
 		),
 		Flags: []FlagSpec{
-			{Name: "output-dir", Type: "string", Description: "audio output directory"},
 			{Name: "format", Type: "string", Description: "audio format"},
 		},
 		ExitCodes: standardExitCodes(),
