@@ -29,6 +29,7 @@ type contractSchemaCommand struct {
 	InputSchema  json.RawMessage          `json:"input_schema"`
 	OutputSchema string                   `json:"output_schema"`
 	Artifacts    []string                 `json:"artifacts"`
+	OutputModes  []string                 `json:"output_modes"`
 	Flags        []contractSchemaFlag     `json:"flags"`
 	ExitCodes    []contractSchemaExitCode `json:"exit_codes"`
 	Examples     []string                 `json:"examples"`
@@ -436,6 +437,8 @@ When to use:
 Output:
   schema: version
   kind: json
+  modes: json
+  flag --output string: accepted, writes the JSON document to a file; standard output by default
   flag --output-file string: rejected, this command writes no file artifact
   flag --output-dir string: rejected, this command writes no directory artifact
 
