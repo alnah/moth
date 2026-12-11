@@ -157,19 +157,30 @@ func globalFlagDescription(flag *pflag.Flag) string {
 }
 
 // newSchemaCommands builds the schema commands for all specs or for the selection in selectors.
-// A selection is first matched as an exact command ID, then as a command path prefix
-// whose descendants are returned sorted by command ID.
+// Selectors are split on dots, then matched first as an exact command ID, then as a
+// command path prefix whose descendants are returned sorted by command ID.
 func newSchemaCommands(catalog *Catalog, selectors []string) ([]schemaCommand, error) {
 	if len(selectors) == 0 {
 		return newSchemaCatalogCommands(catalog), nil
 	}
-	if spec, found := catalog.Lookup(CommandID(strings.Join(selectors, "."))); found {
+	segments := newSchemaSelectionSegments(selectors)
+	if spec, found := catalog.Lookup(CommandID(strings.Join(segments, "."))); found {
 		return []schemaCommand{newSchemaCommandSpec(spec)}, nil
 	}
-	if commands := newSchemaGroupCommands(catalog, selectors); len(commands) > 0 {
+	if commands := newSchemaGroupCommands(catalog, segments); len(commands) > 0 {
 		return commands, nil
 	}
 	return nil, newSchemaSelectionError(selectors)
+}
+
+// newSchemaSelectionSegments splits every selector on dots, so a selection accepts
+// both a dotted path and space-separated path segments.
+func newSchemaSelectionSegments(selectors []string) []string {
+	segments := make([]string, 0, len(selectors))
+	for _, selector := range selectors {
+		segments = append(segments, strings.Split(selector, ".")...)
+	}
+	return segments
 }
 
 // newSchemaGroupCommands returns every spec whose path starts with prefix, in
