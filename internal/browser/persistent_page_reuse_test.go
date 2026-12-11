@@ -112,7 +112,7 @@ func TestPersistentServiceOpenPageOpensNewPageWhenSessionHasNoPages(t *testing.T
 	}
 }
 
-func TestPersistentServiceOpenPageURLMatchIsExactAfterTrim(t *testing.T) {
+func TestPersistentServiceOpenPageURLMatchNormalizesURL(t *testing.T) {
 	existingURL := "https://example.test/one"
 	cases := []struct {
 		name      string
@@ -123,7 +123,7 @@ func TestPersistentServiceOpenPageURLMatchIsExactAfterTrim(t *testing.T) {
 		{name: "leading spaces", requested: "   " + existingURL, reused: true},
 		{name: "trailing newline", requested: existingURL + "\n", reused: true},
 		{name: "path case differs", requested: "https://example.test/ONE", reused: false},
-		{name: "trailing slash differs", requested: existingURL + "/", reused: false},
+		{name: "trailing slash equivalent", requested: existingURL + "/", reused: true},
 		{name: "different path", requested: "https://example.test/two", reused: false},
 	}
 	for _, testCase := range cases {
