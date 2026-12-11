@@ -48,7 +48,8 @@ func discoverSubtitleFiles(request SubtitleRequest) ([]string, error) {
 }
 
 // subtitleFileFilter selects the subtitle files yt-dlp names
-// "<videoID>.<language>.<ext>".
+// "<videoID>.<language>.<ext>", including automatic subtitles that repeat the
+// language as in "<videoID>.<language>.<language>.<ext>".
 type subtitleFileFilter struct {
 	videoID    string
 	extensions map[string]struct{}
@@ -73,22 +74,27 @@ func (filter subtitleFileFilter) firstMatch(outputDir string, entries []os.DirEn
 }
 
 // matches reports whether name follows the yt-dlp subtitle pattern for
-// language. Languages compare on their lowercased base tag; a nil extension set
-// matches any extension.
+// language. A name carries three or more segments, so automatic subtitles with
+// a repeated language still match. Languages compare on their lowercased base
+// tag; a nil extension set matches any extension.
 func (filter subtitleFileFilter) matches(name string, language string) bool {
 	parts := strings.Split(name, ".")
-	if len(parts) != 3 || parts[0] != filter.videoID {
+	if len(parts) < 3 || parts[0] != filter.videoID {
 		return false
 	}
-	if subtitleLanguageKey(parts[1]) != language {
-		return false
+	extension := strings.ToLower(parts[len(parts)-1])
+	if filter.extensions != nil {
+		if _, ok := filter.extensions[extension]; !ok {
+			return false
+		}
 	}
-	if filter.extensions == nil {
-		return true
+	for _, segment := range parts[1 : len(parts)-1] {
+		if subtitleLanguageKey(segment) == language {
+			return true
+		}
 	}
-	_, ok := filter.extensions[strings.ToLower(parts[2])]
 
-	return ok
+	return false
 }
 
 // requestedSubtitleLanguages returns the distinct comparison keys of the

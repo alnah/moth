@@ -153,6 +153,9 @@ func (client *Client) DownloadSubtitles(ctx context.Context, request SubtitleReq
 		return SubtitleFiles{}, err
 	}
 
+	if failure := maxFilesizeFailure(subtitlesOperation, result.Stdout, result.Stderr, request.MaxBytes); failure != nil {
+		return SubtitleFiles{}, failure
+	}
 	files, err := parseSubtitleFiles(result.Stdout, request.OutputDir)
 	if err != nil {
 		return SubtitleFiles{}, fmt.Errorf("%s: %w", subtitlesOperation, err)
@@ -201,6 +204,9 @@ func (client *Client) ExtractAudio(ctx context.Context, request AudioRequest) (A
 		return AudioFile{}, err
 	}
 
+	if failure := maxFilesizeFailure(audioOperation, result.Stdout, result.Stderr, request.MaxBytes); failure != nil {
+		return AudioFile{}, failure
+	}
 	file, err := parseAudioFile(result.Stdout, request.OutputDir)
 	if err != nil {
 		return AudioFile{}, err
