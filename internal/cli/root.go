@@ -38,12 +38,8 @@ var prettyFlagSpec = FlagSpec{
 }
 
 // terminalFlags holds global terminal interaction flags.
-// Quiet and NoColor are compatibility flags: current output is already minimal
-// and uncolored, so they never alter the JSON document or exit status.
 type terminalFlags struct {
 	NoInput bool
-	Quiet   bool
-	NoColor bool
 }
 
 // errorDocument is the JSON failure document written to standard error.
@@ -163,8 +159,6 @@ func NewRootCommand(deps Dependencies) *cobra.Command {
 		&options.Output.OutputDir, artifactFlagName(ArtifactDirectory), "", artifactFlagDescription(ArtifactDirectory),
 	)
 	flags.BoolVar(&options.Terminal.NoInput, "no-input", false, "disable interactive approval prompts")
-	flags.BoolVar(&options.Terminal.Quiet, "quiet", false, "suppress non-essential output")
-	flags.BoolVar(&options.Terminal.NoColor, "no-color", false, "disable colored output")
 	flags.StringVar(&options.ConfigPath, "config", "", "config path")
 	flags.BoolVar(&options.Verbose, "verbose", false, "enable verbose logs")
 	flags.IntVar(&limitOptions.Retries, "retries", limitOptions.Retries, "retry count")
