@@ -170,5 +170,5 @@ func writeResultDocument(output outputFlags, value any) error {
 
 // writeOutputFile writes one command artifact with owner-only permissions.
 func writeOutputFile(path string, data []byte) error {
-	return os.WriteFile(path, data, 0o600)
+	return os.WriteFile(path, data, artifactFileMode)
 }

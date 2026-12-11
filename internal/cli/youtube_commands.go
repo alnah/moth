@@ -163,6 +163,9 @@ func newYouTubeSubtitlesCommand(
 			if err := validateYouTubeURL(args[0]); err != nil {
 				return newInvalidArgumentsError(err)
 			}
+			if err := prepareArtifactDirectory(rootOptions.Output.OutputDir); err != nil {
+				return err
+			}
 			ctx, cancel := commandContext(cmd, rootOptions)
 			defer cancel()
 			files, err := deps.YTDLP.DownloadSubtitles(ctx, ytdlp.SubtitleRequest{
@@ -200,6 +203,9 @@ func newYouTubeAudioCommand(
 			}
 			if err := validateYouTubeURL(args[0]); err != nil {
 				return newInvalidArgumentsError(err)
+			}
+			if err := prepareArtifactDirectory(rootOptions.Output.OutputDir); err != nil {
+				return err
 			}
 			ctx, cancel := commandContext(cmd, rootOptions)
 			defer cancel()

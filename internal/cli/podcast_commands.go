@@ -162,6 +162,9 @@ func newPodcastAudioCommand(
 			if outputFile == "" {
 				return newInvalidArgumentsError(errors.New("podcast audio requires --output-file"))
 			}
+			if err := prepareArtifactFile(outputFile); err != nil {
+				return err
+			}
 			ctx, cancel := commandContext(cmd, rootOptions)
 			defer cancel()
 			file, err := deps.PodcastAudio.DownloadEpisodeAudioToFile(ctx, podcast.AudioDownloadOptions{

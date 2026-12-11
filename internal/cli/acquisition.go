@@ -29,6 +29,12 @@ func addPDFCommands(root *cobra.Command, rootOptions *rootFlags, deps *Dependenc
 					"pdf extract-text URL input is not supported: download the PDF first and pass its local path",
 				))
 			}
+			outputFile := rootOptions.Output.OutputFile
+			if outputFile != "" {
+				if err := prepareArtifactFile(outputFile); err != nil {
+					return err
+				}
+			}
 			ctx, cancel := commandContext(cmd, rootOptions)
 			defer cancel()
 			item, err := deps.PDF2Text.Extract(ctx, args[0], pdf2txt.Options{
@@ -39,7 +45,7 @@ func addPDFCommands(root *cobra.Command, rootOptions *rootFlags, deps *Dependenc
 			if err != nil {
 				return fmt.Errorf("pdf extract-text: %w", err)
 			}
-			if outputFile := rootOptions.Output.OutputFile; outputFile != "" {
+			if outputFile != "" {
 				if err := writeOutputFile(outputFile, []byte(item.Text)); err != nil {
 					return fmt.Errorf("write pdf text: %w", err)
 				}

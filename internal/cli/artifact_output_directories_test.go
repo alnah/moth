@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"syscall"
 	"testing"
 
 	"github.com/alnah/moth/internal/browser"
@@ -220,7 +221,10 @@ func TestArtifactOutputFileRejectsRegularFileParent(t *testing.T) {
 					calls,
 				)
 			}
-			if _, statErr := os.Stat(outputPath); !errors.Is(statErr, os.ErrNotExist) {
+			// A regular-file parent yields ENOTDIR on Unix, which is not os.ErrNotExist.
+			// Either way the artifact path must not resolve to a file.
+			if _, statErr := os.Stat(outputPath); !errors.Is(statErr, os.ErrNotExist) &&
+				!errors.Is(statErr, syscall.ENOTDIR) {
 				t.Fatalf("artifact %q after failure stat error = %v, want no file", outputPath, statErr)
 			}
 
