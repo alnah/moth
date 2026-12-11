@@ -5,7 +5,6 @@ import (
 	"context"
 	"crypto/sha1" //nolint:gosec // Podcast Index documents SHA1 for request authentication.
 	"encoding/hex"
-	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -176,11 +175,16 @@ func (client *Client) get(ctx context.Context, path string, query url.Values, ta
 	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
 		return client.statusError(resp, apiKey, apiSecret)
 	}
-	if err := json.NewDecoder(resp.Body).Decode(target); err != nil {
-		return fmt.Errorf("podcast index decode response: %w", err)
+
+	body, err := readPodcastDocument(resp.Body)
+	if err != nil {
+		return fmt.Errorf("podcast index read response: %w", err)
+	}
+	if message, failed := providerFailure(body); failed {
+		return fmt.Errorf("podcast index %s: %s", path, scrubSecrets(message, apiKey, apiSecret))
 	}
 
-	return nil
+	return decodePodcastDocument(path, body, target)
 }
 
 func (client *Client) sign(req *http.Request, apiKey string, apiSecret string) {
