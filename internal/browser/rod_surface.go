@@ -4,8 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/url"
-	"strings"
 
 	"github.com/go-rod/rod"
 
@@ -203,6 +201,9 @@ func activeRodPageID(session *rodSession) string {
 	return session.pages[index].id
 }
 
+// pageInfo reads the browser target and describes it as JSON output sees it.
+// fallbackURL is used when the browser reports no URL. Status is probed only for
+// a navigable page, so an internal target keeps a zero status.
 func pageInfo(
 	ctx context.Context,
 	page *rod.Page,
@@ -235,34 +236,21 @@ func pageInfo(
 	}, nil
 }
 
+// navigationStatusScript reads the HTTP status the browser recorded for the
+// current document navigation.
+const navigationStatusScript = `() => {
+	const entry = performance.getEntriesByType("navigation")[0]
+	return entry && entry.responseStatus ? entry.responseStatus : 0
+}`
+
 // navigationStatus returns the HTTP status of the page current document
 // navigation, or zero when the browser exposes none.
 func navigationStatus(ctx context.Context, page *rod.Page) int {
-	const script = `() => {
-		const entry = performance.getEntriesByType("navigation")[0]
-		return entry && entry.responseStatus ? entry.responseStatus : 0
-	}`
-	result, err := page.Context(ctx).Eval(script)
+	result, err := page.Context(ctx).Eval(navigationStatusScript)
 	if err != nil {
 		return 0
 	}
 	return result.Value.Int()
-}
-
-// navigablePageURL reports whether raw is a page URL a user can navigate. Only
-// absolute http and https URLs with a host qualify, so Chromium internal
-// targets, extension pages, and local or inline documents never reach a caller.
-func navigablePageURL(raw string) bool {
-	parsed, err := url.Parse(strings.TrimSpace(raw))
-	if err != nil {
-		return false
-	}
-	switch strings.ToLower(parsed.Scheme) {
-	case "http", "https":
-		return parsed.Hostname() != ""
-	default:
-		return false
-	}
 }
 
 // navigablePages returns the pages a user can navigate, preserving input order.

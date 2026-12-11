@@ -326,13 +326,15 @@ func (service *PersistentService) removePage(scope string, key persistentSession
 }
 
 // checkPageLimit reports ErrPageLimit when session already tracks the maximum
-// number of navigable pages. It names the configured cap and never closes an
-// existing page, so a refused open leaves the session untouched.
+// number of navigable pages. Only navigable pages are tracked, so internal
+// targets never consume the budget. A refused open closes no existing page, so
+// the session stays untouched.
 func (service *PersistentService) checkPageLimit(session *sessionRecord) error {
-	if session == nil || len(session.Pages) < service.lifecycle.MaxPages {
+	limit := service.lifecycle.MaxPages
+	if session == nil || len(session.Pages) < limit {
 		return nil
 	}
-	return fmt.Errorf("%w: limit %d pages", ErrPageLimit, service.lifecycle.MaxPages)
+	return fmt.Errorf("%w: limit %d pages", ErrPageLimit, limit)
 }
 
 func (service *PersistentService) closePage(

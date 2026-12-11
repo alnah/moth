@@ -158,8 +158,12 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 	},
 	"browser.page.open": {
 		Summary: "Open a persistent browser page",
-		Description: "Open one URL in the persistent browser session. A session holds at most " +
-			"8 navigable pages, and opening one more fails with page_limit_reached.",
+		Description: fmt.Sprintf(
+			"Open one URL in the persistent browser session. A session holds at most "+
+				"%d navigable pages; opening one more fails with page_limit_reached "+
+				"without closing an existing page, while reusing an equivalent page stays allowed.",
+			browser.DefaultMaxPages,
+		),
 		Usage: "moth browser page open <url> [flags]",
 		Examples: []string{
 			"moth browser page open https://example.com --profile research",

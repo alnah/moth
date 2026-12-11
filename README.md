@@ -926,8 +926,10 @@ page would exceed it, without closing an existing page. Only navigable `http`
 and `https` pages count and are listed: Chromium internal targets such as
 `chrome://` pages, DevTools, extensions, `about:blank`, and `file` or `data`
 documents stay hidden, and selecting or closing one fails with
-`page_not_found`. `browser_page` and `browser_pages` JSON carry the HTTP
-`status` observed for the current navigation, omitted when unobserved.
+`page_not_found`. A user document that never leaves `about:blank` is hidden as
+well. `browser_page` and `browser_pages` JSON carry the HTTP `status` observed
+for the current navigation, read from the browser performance navigation entry
+and omitted when no navigation response was recorded.
 
 `moth browser maintenance prune` removes orphan state, lifecycle files,
 proxies, and networks, and expires inactive pages without killing a browser

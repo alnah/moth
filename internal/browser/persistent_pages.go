@@ -230,12 +230,8 @@ func (service *PersistentService) sessionPageExists(
 	if err != nil {
 		return false, err
 	}
-	for _, page := range pages {
-		if page.ID == pageID {
-			return navigablePageURL(page.URL), nil
-		}
-	}
-	return false, nil
+	page, found := pageByID(pages, pageID)
+	return found && navigablePageURL(page.URL), nil
 }
 
 // rejectNonNavigablePage reports ErrPageNotFound when pageID names a live
@@ -255,14 +251,9 @@ func (service *PersistentService) rejectNonNavigablePage(
 	if err != nil {
 		return err
 	}
-	for _, page := range pages {
-		if page.ID != pageID {
-			continue
-		}
-		if !navigablePageURL(page.URL) {
-			return pageNotFoundError(pageID, "")
-		}
-		return nil
+	page, found := pageByID(pages, pageID)
+	if found && !navigablePageURL(page.URL) {
+		return pageNotFoundError(pageID, "")
 	}
 	return nil
 }
@@ -326,12 +317,18 @@ func (service *PersistentService) activePageForListing(
 
 // hasPageID reports whether pages lists pageID.
 func hasPageID(pages []PageInfo, pageID string) bool {
+	_, found := pageByID(pages, pageID)
+	return found
+}
+
+// pageByID returns the page named pageID and whether pages lists it.
+func pageByID(pages []PageInfo, pageID string) (PageInfo, bool) {
 	for _, page := range pages {
 		if page.ID == pageID {
-			return true
+			return page, true
 		}
 	}
-	return false
+	return PageInfo{}, false
 }
 
 // SwitchPage activates request.PageID in the browser, records it in the

@@ -38,6 +38,24 @@ func parsePageURL(raw string) (*url.URL, bool) {
 	return parsed, true
 }
 
+// navigablePageURL reports whether raw is a page URL a user can navigate. Only
+// absolute http and https URLs with a host qualify, so Chromium internal
+// targets, extension pages, and local or inline documents never reach a caller.
+// It is the single validation every page listing, selection, and close path
+// uses.
+func navigablePageURL(raw string) bool {
+	parsed, ok := parsePageURL(strings.TrimSpace(raw))
+	if !ok {
+		return false
+	}
+	switch strings.ToLower(parsed.Scheme) {
+	case "http", "https":
+		return true
+	default:
+		return false
+	}
+}
+
 // normalizedPageHost returns the value for url.URL.Host: parsed host
 // lowercased, IPv6 literals bracketed, and only the port implicit to the
 // scheme dropped.
