@@ -85,6 +85,8 @@ func TestOpenPageLimitIgnoresNonNavigablePages(t *testing.T) {
 }
 
 // newPageLimitService builds a persisted service capped at maxPages.
+//
+//nolint:unparam // Test helper keeps explicit parameters for readability.
 func newPageLimitService(
 	t *testing.T,
 	pages []PageInfo,
