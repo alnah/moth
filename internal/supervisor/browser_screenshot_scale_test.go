@@ -55,14 +55,14 @@ func (worker *scaleRecordingWorker) lastScreenshot(t *testing.T) browser.Screens
 // TestBrowserScreenshotParamsCarryScale requires the protocol params to expose
 // a float64 scale field serialized as "scale".
 func TestBrowserScreenshotParamsCarryScale(t *testing.T) {
-	field, ok := reflect.TypeOf(supervisor.BrowserScreenshotParams{}).FieldByName("Scale")
+	field, ok := reflect.TypeFor[supervisor.BrowserScreenshotParams]().FieldByName("Scale")
 	if !ok {
 		t.Fatal("BrowserScreenshotParams has no Scale field, so scale is lost on the wire")
 	}
 	if field.Type.Kind() != reflect.Float64 {
 		t.Fatalf("BrowserScreenshotParams.Scale kind = %s, want float64", field.Type.Kind())
 	}
-	name := strings.Split(field.Tag.Get("json"), ",")[0]
+	name, _, _ := strings.Cut(field.Tag.Get("json"), ",")
 	if name != "scale" {
 		t.Fatalf("BrowserScreenshotParams.Scale json name = %q, want %q", name, "scale")
 	}

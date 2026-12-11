@@ -23,18 +23,16 @@ func (server *Server) handleBrowserScreenshot(
 		return nil, err
 	}
 	request := browser.ScreenshotRequest{
-		URL:       params.URL,
-		Path:      path,
-		FullPage:  params.FullPage,
-		Scale:     params.Scale,
-		MaxBytes:  params.MaxBytes,
-		Headers:   params.Headers,
-		UserAgent: params.UserAgent,
-		CaptureRequest: browser.CaptureRequest{
-			ProfileName: params.ProfileName,
-			SessionName: params.SessionName,
-			PageID:      params.PageID,
-		},
+		URL:         params.URL,
+		Path:        path,
+		FullPage:    params.FullPage,
+		Scale:       params.Scale,
+		MaxBytes:    params.MaxBytes,
+		Headers:     params.Headers,
+		UserAgent:   params.UserAgent,
+		ProfileName: params.ProfileName,
+		SessionName: params.SessionName,
+		PageID:      params.PageID,
 	}
 	if err := server.runBrowserCapture(metadata, params.ProfileName, params.URL,
 		func(service *browser.PersistentService) error {
@@ -63,14 +61,12 @@ func (server *Server) handleBrowserPDF(
 		return nil, err
 	}
 	request := browser.PDFRequest{
-		URL:      params.URL,
-		Path:     path,
-		MaxBytes: params.MaxBytes,
-		CaptureRequest: browser.CaptureRequest{
-			ProfileName: params.ProfileName,
-			SessionName: params.SessionName,
-			PageID:      params.PageID,
-		},
+		URL:         params.URL,
+		Path:        path,
+		MaxBytes:    params.MaxBytes,
+		ProfileName: params.ProfileName,
+		SessionName: params.SessionName,
+		PageID:      params.PageID,
 	}
 	if err := server.runBrowserCapture(metadata, params.ProfileName, params.URL,
 		func(service *browser.PersistentService) error {
@@ -97,11 +93,9 @@ func (server *Server) handleBrowserMetadata(
 	request := browser.ResponseMetadataRequest{
 		URL:            params.URL,
 		MaxHeaderBytes: params.MaxHeaderBytes,
-		CaptureRequest: browser.CaptureRequest{
-			ProfileName: params.ProfileName,
-			SessionName: params.SessionName,
-			PageID:      params.PageID,
-		},
+		ProfileName:    params.ProfileName,
+		SessionName:    params.SessionName,
+		PageID:         params.PageID,
 	}
 	var result browser.ResponseMetadata
 	if err := server.runBrowserCapture(metadata, params.ProfileName, params.URL,
