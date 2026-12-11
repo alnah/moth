@@ -186,11 +186,24 @@ func providerStatusError(endpoint searchEndpoint, resp *http.Response) error {
 	return fmt.Errorf("brave %s search failed: status %d: %s", endpoint.name, resp.StatusCode, responseText)
 }
 
+// addFirstIntMetadata stores the first integer of a comma-separated header
+// value, so "50, 0" becomes 50. It omits the key when the value does not start
+// with an integer.
+func addFirstIntMetadata(metadata map[string]any, key string, value string) {
+	first, _, _ := strings.Cut(value, ",")
+	number, err := strconv.Atoi(strings.TrimSpace(first))
+	if err != nil {
+		return
+	}
+
+	metadata[key] = number
+}
+
 func rateLimitMetadata(header http.Header) map[string]any {
 	metadata := make(map[string]any)
-	addHeaderIntMetadata(metadata, "rate_limit_limit", header.Get("X-RateLimit-Limit"))
-	addHeaderIntMetadata(metadata, "rate_limit_remaining", header.Get("X-RateLimit-Remaining"))
-	addHeaderIntMetadata(metadata, "rate_limit_reset", header.Get("X-RateLimit-Reset"))
+	addFirstIntMetadata(metadata, "rate_limit_limit", header.Get("X-RateLimit-Limit"))
+	addFirstIntMetadata(metadata, "rate_limit_remaining", header.Get("X-RateLimit-Remaining"))
+	addFirstIntMetadata(metadata, "rate_limit_reset", header.Get("X-RateLimit-Reset"))
 	if len(metadata) == 0 {
 		return nil
 	}

@@ -1,11 +1,6 @@
 package websearch
 
-import (
-	"strconv"
-	"strings"
-
-	"github.com/alnah/moth/internal/content"
-)
+import "github.com/alnah/moth/internal/content"
 
 func mapWebResponseItems(response braveWebResponse) []content.Item {
 	return mapResults(response.Web.Results, mapWebResult)
@@ -86,16 +81,4 @@ func addIntMetadata(metadata map[string]any, key string, value int) {
 	if value != 0 {
 		metadata[key] = value
 	}
-}
-
-// addHeaderIntMetadata stores the first number of a header value, e.g. "50, 0" becomes 50.
-// It omits the key when the value holds no leading integer.
-func addHeaderIntMetadata(metadata map[string]any, key string, value string) {
-	first, _, _ := strings.Cut(value, ",")
-	number, err := strconv.Atoi(strings.TrimSpace(first))
-	if err != nil {
-		return
-	}
-
-	metadata[key] = number
 }
