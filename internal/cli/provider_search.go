@@ -30,5 +30,5 @@ func runProviderSearch(
 	if err != nil {
 		return fmt.Errorf("%s search: %w", provider, err)
 	}
-	return renderResult(cmd, rootOptions.Output, pack)
+	return renderResult(cmd, rootOptions.Output, withNoResultsWarning(pack))
 }

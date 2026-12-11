@@ -113,7 +113,7 @@ func newSearchCommand(group searchGroup, rootOptions *rootFlags, catalog *Catalo
 			if err != nil {
 				return fmt.Errorf("%s search: %w", group.name, err)
 			}
-			return renderResult(cmd, rootOptions.Output, pack)
+			return renderResult(cmd, rootOptions.Output, withNoResultsWarning(pack))
 		},
 	}
 	command.Flags().StringVar(&options.Country, "country", "", "search country code")
