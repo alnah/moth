@@ -61,10 +61,10 @@ func lookupElement(ctx context.Context, page *rod.Page, selector string) (*rod.E
 func waitVisible(ctx context.Context, page *rod.Page, selector string) error {
 	element, err := page.Context(ctx).Element(selector)
 	if err != nil {
-		return NewSelectorWaitError(ctx, selector, string(WaitVisible), err)
+		return NewSelectorWaitError(ctx, selector, WaitVisible, err)
 	}
 	if err := element.Context(ctx).WaitVisible(); err != nil {
-		return NewSelectorWaitError(ctx, selector, string(WaitVisible), err)
+		return NewSelectorWaitError(ctx, selector, WaitVisible, err)
 	}
 	return nil
 }
@@ -73,7 +73,7 @@ func waitVisible(ctx context.Context, page *rod.Page, selector string) error {
 // caller context, so the wait lasts as long as the caller allows.
 func waitAttached(ctx context.Context, page *rod.Page, selector string) error {
 	if err := page.Context(ctx).WaitElementsMoreThan(selector, 0); err != nil {
-		return NewSelectorWaitError(ctx, selector, string(WaitAttached), err)
+		return NewSelectorWaitError(ctx, selector, WaitAttached, err)
 	}
 	return nil
 }

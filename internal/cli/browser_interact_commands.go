@@ -105,24 +105,24 @@ func newBrowserInteractWaitCommand(rootOptions *rootFlags, deps *Dependencies, c
 				PageID: pageID, Selector: args[0], State: waitState,
 			}
 			if err := deps.Browser.Wait(ctx, request); err != nil {
-				return nil, waitCommandError(ctx, request, err)
+				return nil, nameWaitFailure(ctx, request, err)
 			}
 			return browserOperationResult(), nil
 		},
 	})
 }
 
-// waitCommandError names a wait that ended before the expected state matched.
-// A deadline, including a client timeout, reports selector_not_found and
-// preserves context.DeadlineExceeded; explicit cancellation stays unchanged.
-func waitCommandError(ctx context.Context, request browser.WaitRequest, cause error) error {
-	switch {
-	case errors.Is(ctx.Err(), context.Canceled), errors.Is(cause, context.Canceled):
-		return cause
-	case errors.Is(ctx.Err(), context.DeadlineExceeded),
-		errors.Is(cause, context.DeadlineExceeded):
-		return browser.NewSelectorWaitError(ctx, request.Selector, string(request.State), cause)
-	default:
+// nameWaitFailure names a wait failure the way click and type name theirs. A
+// wait that ends on a caller deadline or a client timeout reports
+// selector_not_found and keeps context.DeadlineExceeded visible; explicit
+// cancellation and unrelated failures pass through unchanged.
+func nameWaitFailure(ctx context.Context, request browser.WaitRequest, cause error) error {
+	ctxErr := ctx.Err()
+	if errors.Is(ctxErr, context.Canceled) || errors.Is(cause, context.Canceled) {
 		return cause
 	}
+	if errors.Is(ctxErr, context.DeadlineExceeded) || errors.Is(cause, context.DeadlineExceeded) {
+		return browser.NewSelectorWaitError(ctx, request.Selector, request.State, cause)
+	}
+	return cause
 }

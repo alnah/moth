@@ -23,3 +23,13 @@ func newWaitError(ctx context.Context, sentinel error, cause error, message stri
 	}
 	return fmt.Errorf("%s: %w: %w", message, sentinel, cause)
 }
+
+// NewSelectorWaitError reports a wait that ended before the selector reached
+// state. The message names the selector and state; the error wraps
+// ErrSelectorNotFound with cause and keeps a caller deadline visible. A nil
+// cause reports context.DeadlineExceeded, and a canceled caller context is
+// reported alone so cancellation stays visible.
+func NewSelectorWaitError(ctx context.Context, selector string, state WaitState, cause error) error {
+	message := fmt.Sprintf("selector %q: expected %s state", selector, state)
+	return newWaitError(ctx, ErrSelectorNotFound, cause, message)
+}
