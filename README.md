@@ -511,8 +511,8 @@ available.
 | `tesseract` | OCR engine used by `ocrmypdf` |
 
 Run `moth tools check --pretty` to inspect Python resolution, the Trafilatura
-version, and the module status. The `tool_doctor` report uses `ok`, `missing`,
-or `outdated` status and adds actionable warnings such as `tool_missing`.
+version, and the module status. The report uses `ok`, `missing`, or `outdated`
+status and adds actionable warnings such as `tool_missing`.
 
 ## Browser isolation
 

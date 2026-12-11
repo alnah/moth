@@ -22,7 +22,7 @@ Include:
 - affected version, tag, commit, or release asset;
 - operating system and architecture;
 - command, flags, config fields, and relevant environment variable names;
-- external tool versions from `moth tools doctor`, when relevant;
+- external tool versions from `moth tools check`, when relevant;
 - steps to reproduce;
 - expected and actual behavior;
 - impact;

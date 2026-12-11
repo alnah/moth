@@ -65,7 +65,7 @@ type ToolStatus struct {
 	MissingLanguages []string          `json:"missing_languages"`
 }
 
-// DoctorReport is the stable JSON document emitted by tools doctor.
+// DoctorReport is the stable JSON document emitted by tools check.
 type DoctorReport struct {
 	Type     string            `json:"type"`
 	Tools    []ToolStatus      `json:"tools"`

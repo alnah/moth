@@ -60,7 +60,7 @@ func Doctor(ctx context.Context, options DoctorOptions) (DoctorReport, error) {
 	}
 	for _, spec := range requiredToolSpecs() {
 		if err := ctx.Err(); err != nil {
-			return report, fmt.Errorf("run tools doctor: %w", err)
+			return report, fmt.Errorf("run tools check: %w", err)
 		}
 		status := checkTool(ctx, spec, options.ToolsDir, platform, runner)
 		if spec.name == ToolTesseract && status.Status != StatusMissing {
@@ -70,7 +70,7 @@ func Doctor(ctx context.Context, options DoctorOptions) (DoctorReport, error) {
 	}
 
 	if err := ctx.Err(); err != nil {
-		return report, fmt.Errorf("run tools doctor: %w", err)
+		return report, fmt.Errorf("run tools check: %w", err)
 	}
 	report.Tools = append(report.Tools, checkTrafilatura(ctx, runner, platform))
 
