@@ -11,5 +11,6 @@ const (
 	defaultMaxUploadBytes           = 25 * 1024 * 1024
 	defaultMaxParallelTranscription = 2
 	openAIResponseBodyMax           = 4096
+	openAITextResponseMax           = 1 << 20
 	toolOutputLimit                 = 1 << 20
 )

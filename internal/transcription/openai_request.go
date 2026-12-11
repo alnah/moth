@@ -3,7 +3,6 @@ package transcription
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -50,7 +49,7 @@ func (client *Client) transcribeFile(
 	}
 	req.Header.Set("Authorization", "Bearer "+apiKey)
 	req.Header.Set("Content-Type", contentType)
-	req.Header.Set("Accept", "application/json")
+	req.Header.Set("Accept", openAIAcceptHeader(request.ResponseFormat))
 
 	resp, err := client.httpClient.Do(req)
 	if err != nil {
@@ -62,12 +61,22 @@ func (client *Client) transcribeFile(
 		return Result{}, openAIStatusError(resp, apiKey)
 	}
 
-	var response openAITranscriptionResponse
-	if err := json.NewDecoder(resp.Body).Decode(&response); err != nil {
-		return Result{}, fmt.Errorf("openai transcription decode response: %w", err)
+	result, err := decodeOpenAIResponse(resp.Body, request.ResponseFormat)
+	if err != nil {
+		return Result{}, err
 	}
 
-	return mapOpenAIResponse(response), nil
+	return result, nil
+}
+
+// openAIAcceptHeader asks for the media type the response format returns: raw
+// text for text, srt, and vtt, JSON otherwise.
+func openAIAcceptHeader(responseFormat string) string {
+	if isPlainTextResponseFormat(responseFormat) {
+		return "text/plain"
+	}
+
+	return "application/json"
 }
 
 func ensureUploadFileWithinLimit(filePath string, maxUploadBytes int64) error {

@@ -27,6 +27,13 @@ func normalizeRequest(request Request) (normalizedRequest, error) {
 	if responseFormat == "" {
 		responseFormat = defaultTranscriptionFormat
 	}
+	if IsWhisperOnlyResponseFormat(responseFormat) && model != ModelWhisper1 {
+		return normalizedRequest{}, fmt.Errorf(
+			"openai transcription response_format %s requires model %s",
+			responseFormat,
+			ModelWhisper1,
+		)
+	}
 	if len(request.TimestampGranularities) > 0 &&
 		!SupportsTimestampGranularities(model, responseFormat) {
 		return normalizedRequest{}, fmt.Errorf(

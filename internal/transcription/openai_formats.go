@@ -23,6 +23,17 @@ func IsWhisperOnlyResponseFormat(format string) bool {
 	}
 }
 
+// isPlainTextResponseFormat reports whether format returns a plain-text body
+// instead of JSON. text, srt, and vtt arrive as raw text.
+func isPlainTextResponseFormat(format string) bool {
+	switch format {
+	case ResponseFormatText, ResponseFormatSRT, ResponseFormatVTT:
+		return true
+	default:
+		return false
+	}
+}
+
 // SupportsTimestampGranularities reports whether model and responseFormat accept
 // timestamp granularities. OpenAI restricts them to whisper-1 with verbose_json.
 func SupportsTimestampGranularities(model string, responseFormat string) bool {
