@@ -253,13 +253,16 @@ func (connection *rodBrowserConnection) hydrateSession(
 	}
 	persistentPages := make([]*rodPersistentPage, 0, len(pages))
 	activeIndex := -1
-	for index, page := range pages {
+	for _, page := range pages {
 		info, err := pageInfo(ctx, page, request.ProfileName, request.SessionName, page.String())
 		if err != nil {
 			return err
 		}
+		if !navigablePageURL(info.URL) {
+			continue
+		}
 		if activePageID != "" && info.ID == activePageID {
-			activeIndex = index
+			activeIndex = len(persistentPages)
 		}
 		persistentPages = append(persistentPages, &rodPersistentPage{
 			id:   info.ID,

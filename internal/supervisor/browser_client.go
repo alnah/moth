@@ -425,6 +425,7 @@ func (value BrowserPageResult) browserPage() browser.PageInfo {
 		ID:          value.ID,
 		URL:         value.URL,
 		Title:       value.Title,
+		Status:      value.Status,
 		Active:      value.Active,
 		ProfileName: value.ProfileName,
 		SessionName: value.SessionName,

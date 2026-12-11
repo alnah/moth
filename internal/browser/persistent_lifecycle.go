@@ -2,7 +2,6 @@ package browser
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"path/filepath"
 	"sort"
@@ -211,6 +210,7 @@ func (service *PersistentService) syncSessionPages(
 	if err != nil {
 		return nil, false, err
 	}
+	pages = navigablePages(pages)
 	if len(pages) == 0 {
 		delete(record.Sessions, key)
 		return nil, false, nil
@@ -325,40 +325,14 @@ func (service *PersistentService) removePage(scope string, key persistentSession
 	}
 }
 
-func (service *PersistentService) enforcePageLimit(
-	ctx context.Context,
-	connection BrowserConnection,
-	key persistentSessionKey,
-	newPageID string,
-	now time.Time,
-) error {
-	record := service.browsers[key.Scope]
-	if record == nil {
+// checkPageLimit reports ErrPageLimit when session already tracks the maximum
+// number of navigable pages. It names the configured cap and never closes an
+// existing page, so a refused open leaves the session untouched.
+func (service *PersistentService) checkPageLimit(session *sessionRecord) error {
+	if session == nil || len(session.Pages) < service.lifecycle.MaxPages {
 		return nil
 	}
-	session := record.Sessions[key]
-	if session == nil {
-		return nil
-	}
-	for len(session.Pages) > service.lifecycle.MaxPages {
-		oldest := ""
-		for _, pageID := range sortedPageIDs(session.Pages) {
-			if pageID != newPageID {
-				oldest = pageID
-				break
-			}
-		}
-		if oldest == "" {
-			return nil
-		}
-		if err := service.closePage(ctx, connection, key, oldest); err != nil {
-			rollbackErr := service.closePage(ctx, connection, key, newPageID)
-			return fmt.Errorf("enforce page limit: %w", errors.Join(err, rollbackErr))
-		}
-		session.LastUsed = now
-		record.LastUsed = now
-	}
-	return nil
+	return fmt.Errorf("%w: limit %d pages", ErrPageLimit, service.lifecycle.MaxPages)
 }
 
 func (service *PersistentService) closePage(

@@ -60,6 +60,9 @@ const (
 	CodeElementNotInteractive = "element_not_interactive"
 	// CodePageNotFound reports a page id that no longer exists in the session.
 	CodePageNotFound = "page_not_found"
+	// CodePageLimit reports a session that already holds the maximum number of
+	// navigable pages.
+	CodePageLimit = "page_limit_reached"
 )
 
 // BrowserStartParams describes a persistent browser start.
@@ -259,11 +262,13 @@ type BrowserStatusResult struct {
 	ActivePageID string `json:"active_page_id,omitempty"`
 }
 
-// BrowserPageResult describes one persistent page.
+// BrowserPageResult describes one persistent page. Status is the HTTP status
+// observed for the current navigation, and zero when unobserved.
 type BrowserPageResult struct {
 	ID          string `json:"id"`
 	URL         string `json:"url,omitempty"`
 	Title       string `json:"title,omitempty"`
+	Status      int    `json:"status,omitempty"`
 	Active      bool   `json:"active"`
 	ProfileName string `json:"profile_name,omitempty"`
 	SessionName string `json:"session_name,omitempty"`

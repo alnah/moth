@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/url"
+	"strings"
 
 	"github.com/go-rod/rod"
 
@@ -66,6 +68,9 @@ func (worker *rodWorker) ListPersistentPages(_ context.Context, request SessionR
 	session := worker.sessionLocked(request.ProfileName, request.SessionName)
 	pages := make([]PageInfo, 0, len(session.pages))
 	for _, page := range session.pages {
+		if !navigablePageURL(page.info.URL) {
+			continue
+		}
 		pages = append(pages, page.info)
 	}
 	return pages, nil
@@ -216,13 +221,59 @@ func pageInfo(
 	if pageURL == "" {
 		pageURL = fallbackURL
 	}
+	status := 0
+	if navigablePageURL(pageURL) {
+		status = navigationStatus(ctx, page)
+	}
 	return PageInfo{
 		ID:          string(page.TargetID),
 		URL:         pageURL,
 		Title:       target.Title,
+		Status:      status,
 		ProfileName: profileName,
 		SessionName: sessionName,
 	}, nil
+}
+
+// navigationStatus returns the HTTP status of the page current document
+// navigation, or zero when the browser exposes none.
+func navigationStatus(ctx context.Context, page *rod.Page) int {
+	const script = `() => {
+		const entry = performance.getEntriesByType("navigation")[0]
+		return entry && entry.responseStatus ? entry.responseStatus : 0
+	}`
+	result, err := page.Context(ctx).Eval(script)
+	if err != nil {
+		return 0
+	}
+	return result.Value.Int()
+}
+
+// navigablePageURL reports whether raw is a page URL a user can navigate. Only
+// absolute http and https URLs with a host qualify, so Chromium internal
+// targets, extension pages, and local or inline documents never reach a caller.
+func navigablePageURL(raw string) bool {
+	parsed, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil {
+		return false
+	}
+	switch strings.ToLower(parsed.Scheme) {
+	case "http", "https":
+		return parsed.Hostname() != ""
+	default:
+		return false
+	}
+}
+
+// navigablePages returns the pages a user can navigate, preserving input order.
+func navigablePages(pages []PageInfo) []PageInfo {
+	filtered := make([]PageInfo, 0, len(pages))
+	for _, page := range pages {
+		if navigablePageURL(page.URL) {
+			filtered = append(filtered, page)
+		}
+	}
+	return filtered
 }
 
 func (worker *rodWorker) closePersistentPages() error {

@@ -35,15 +35,15 @@ func (service *PersistentService) OpenPage(ctx context.Context, request OpenPage
 	if page, reused := findReusablePage(session, request.URL, state.ActivePageID); reused {
 		return service.activateReusedPage(ctx, state, connection, key, page, now)
 	}
+	if limitErr := service.checkPageLimit(session); limitErr != nil {
+		return PageInfo{}, limitErr
+	}
 
 	page, err := connection.OpenPage(ctx, request)
 	if err != nil {
 		return PageInfo{}, err
 	}
 	service.recordPage(state.Scope, key, page, now)
-	if err := service.enforcePageLimit(ctx, connection, key, page.ID, now); err != nil {
-		return PageInfo{}, err
-	}
 	if err := service.persistLifecycle(state.Scope); err != nil {
 		rollbackErr := service.closePage(ctx, connection, key, page.ID)
 		return PageInfo{}, errors.Join(err, rollbackErr)
@@ -218,7 +218,8 @@ func (service *PersistentService) mostRecentLivePageID(
 	return pageIDs[len(pageIDs)-1], nil
 }
 
-// sessionPageExists reports whether pageID is present in the live session.
+// sessionPageExists reports whether pageID is present in the live session and
+// names a page a user can navigate.
 func (service *PersistentService) sessionPageExists(
 	ctx context.Context,
 	connection BrowserConnection,
@@ -229,7 +230,41 @@ func (service *PersistentService) sessionPageExists(
 	if err != nil {
 		return false, err
 	}
-	return hasPageID(pages, pageID), nil
+	for _, page := range pages {
+		if page.ID == pageID {
+			return navigablePageURL(page.URL), nil
+		}
+	}
+	return false, nil
+}
+
+// rejectNonNavigablePage reports ErrPageNotFound when pageID names a live
+// browser target a user cannot navigate, such as a Chromium internal page. An
+// unknown id passes through, so the browser still reports its own not-found
+// error with the active page fallback.
+func (service *PersistentService) rejectNonNavigablePage(
+	ctx context.Context,
+	connection BrowserConnection,
+	key persistentSessionKey,
+	pageID string,
+) error {
+	if pageID == "" {
+		return nil
+	}
+	pages, err := connection.ListPages(ctx, sessionRequest(key))
+	if err != nil {
+		return err
+	}
+	for _, page := range pages {
+		if page.ID != pageID {
+			continue
+		}
+		if !navigablePageURL(page.URL) {
+			return pageNotFoundError(pageID, "")
+		}
+		return nil
+	}
+	return nil
 }
 
 // ListPages lists the pages tracked by the stored persistent browser. It
@@ -247,6 +282,7 @@ func (service *PersistentService) ListPages(ctx context.Context, request Session
 	if err != nil {
 		return nil, err
 	}
+	pages = navigablePages(pages)
 	if _, _, syncErr := service.syncSessionPages(ctx, state.Scope, connection, key, now); syncErr != nil {
 		return nil, syncErr
 	}
@@ -311,6 +347,9 @@ func (service *PersistentService) SwitchPage(ctx context.Context, request PageSe
 	if _, _, syncErr := service.syncSessionPages(ctx, state.Scope, connection, key, now); syncErr != nil {
 		return PageInfo{}, syncErr
 	}
+	if rejectErr := service.rejectNonNavigablePage(ctx, connection, key, request.PageID); rejectErr != nil {
+		return PageInfo{}, rejectErr
+	}
 	page, err := connection.SwitchPage(ctx, request)
 	if err != nil {
 		return PageInfo{}, err
@@ -335,6 +374,9 @@ func (service *PersistentService) ClosePage(ctx context.Context, request PageSel
 			return resolveErr
 		}
 		request.PageID = activePageID
+	}
+	if rejectErr := service.rejectNonNavigablePage(ctx, connection, key, request.PageID); rejectErr != nil {
+		return rejectErr
 	}
 	if closeErr := connection.ClosePage(ctx, request); closeErr != nil {
 		return closeErr

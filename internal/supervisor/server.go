@@ -321,6 +321,7 @@ var callErrorSentinelRules = [...]callErrorSentinelRule{
 	{sentinel: browser.ErrElementNotInteractive, code: CodeElementNotInteractive},
 	{sentinel: browser.ErrDownloadTimeout, code: CodeDownloadTimeout},
 	{sentinel: browser.ErrPageNotFound, code: CodePageNotFound},
+	{sentinel: browser.ErrPageLimit, code: CodePageLimit},
 }
 
 func (server *Server) authorized(request *http.Request) bool {

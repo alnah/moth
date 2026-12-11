@@ -449,6 +449,23 @@ func decodeCallReplyLimit(body io.Reader, limit int64, result any) error {
 	return nil
 }
 
+// callReplySentinels maps a daemon wire code to the client sentinel its error
+// wraps. Codes that need their own message shape stay in callReplyError.
+var callReplySentinels = map[string]error{
+	CodeNavigationFailed:        ErrNavigationFailed,
+	CodeEgressBlocked:           egress.ErrBlockedDestination,
+	CodePolicyDenied:            browser.ErrPolicyDenied,
+	CodeApprovalRequired:        browser.ErrApprovalRequired,
+	CodeAuditUnavailable:        audit.ErrUnavailable,
+	CodeBrowserStateUnavailable: browser.ErrBrowserStateUnavailable,
+	CodeBrowserStateCorrupt:     browser.ErrBrowserStateCorrupt,
+	CodeSelectorNotFound:        browser.ErrSelectorNotFound,
+	CodeElementNotInteractive:   browser.ErrElementNotInteractive,
+	CodeDownloadTimeout:         browser.ErrDownloadTimeout,
+	CodePageNotFound:            browser.ErrPageNotFound,
+	CodePageLimit:               browser.ErrPageLimit,
+}
+
 // callReplyError maps a daemon wire code to its client sentinel. Unknown codes
 // report ErrDaemonUnavailable so callers treat them as transport failures.
 func callReplyError(callErr *CallError) error {
@@ -459,31 +476,11 @@ func callReplyError(callErr *CallError) error {
 		return fmt.Errorf("%w: %s", ErrDaemonProtocol, callErr.Message)
 	case CodeMethodFailed:
 		return fmt.Errorf("%w: %s", ErrDaemonMethod, callErr.Message)
-	case CodeNavigationFailed:
-		return fmt.Errorf("%w: %s", ErrNavigationFailed, callErr.Message)
-	case CodeEgressBlocked:
-		return fmt.Errorf("%w: %s", egress.ErrBlockedDestination, callErr.Message)
-	case CodePolicyDenied:
-		return fmt.Errorf("%w: %s", browser.ErrPolicyDenied, callErr.Message)
-	case CodeApprovalRequired:
-		return fmt.Errorf("%w: %s", browser.ErrApprovalRequired, callErr.Message)
-	case CodeAuditUnavailable:
-		return fmt.Errorf("%w: %s", audit.ErrUnavailable, callErr.Message)
-	case CodeBrowserStateUnavailable:
-		return fmt.Errorf("%w: %s", browser.ErrBrowserStateUnavailable, callErr.Message)
-	case CodeBrowserStateCorrupt:
-		return fmt.Errorf("%w: %s", browser.ErrBrowserStateCorrupt, callErr.Message)
-	case CodeSelectorNotFound:
-		return fmt.Errorf("%w: %s", browser.ErrSelectorNotFound, callErr.Message)
-	case CodeElementNotInteractive:
-		return fmt.Errorf("%w: %s", browser.ErrElementNotInteractive, callErr.Message)
-	case CodeDownloadTimeout:
-		return fmt.Errorf("%w: %s", browser.ErrDownloadTimeout, callErr.Message)
-	case CodePageNotFound:
-		return fmt.Errorf("%w: %s", browser.ErrPageNotFound, callErr.Message)
-	default:
-		return fmt.Errorf("%w: %s", ErrDaemonUnavailable, callErr.Message)
 	}
+	if sentinel, ok := callReplySentinels[callErr.Code]; ok {
+		return fmt.Errorf("%w: %s", sentinel, callErr.Message)
+	}
+	return fmt.Errorf("%w: %s", ErrDaemonUnavailable, callErr.Message)
 }
 
 func isDaemonIdentityError(err error) bool {

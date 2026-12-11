@@ -312,6 +312,8 @@ func commandErrorGuidance(code string) (string, string) {
 		return `run "moth browser session start" to launch the persistent browser`, "moth help browser session start"
 	case codeEgressBlocked:
 		return "verify the URL and the allowed egress destinations, then retry", "moth help web fetch"
+	case codePageLimit:
+		return `close a page with "moth browser page close <page-id>", then retry`, "moth help browser page close"
 	case codeCommandFailed:
 		return "rerun with --verbose to inspect the failure", "moth help"
 	default:
@@ -447,6 +449,11 @@ var commandErrorMappings = []struct {
 		err:          browser.ErrPageNotFound,
 		code:         codePageNotFound,
 		writeContext: "write page not found error",
+	},
+	{
+		err:          browser.ErrPageLimit,
+		code:         codePageLimit,
+		writeContext: "write page limit error",
 	},
 	{
 		err:          ytdlp.ErrFileTooLarge,

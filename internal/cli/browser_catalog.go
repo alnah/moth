@@ -157,9 +157,10 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Flags:        []FlagSpec{browserScopeFlag},
 	},
 	"browser.page.open": {
-		Summary:     "Open a persistent browser page",
-		Description: "Open one URL in the persistent browser session.",
-		Usage:       "moth browser page open <url> [flags]",
+		Summary: "Open a persistent browser page",
+		Description: "Open one URL in the persistent browser session. A session holds at most " +
+			"8 navigable pages, and opening one more fails with page_limit_reached.",
+		Usage: "moth browser page open <url> [flags]",
 		Examples: []string{
 			"moth browser page open https://example.com --profile research",
 			"moth browser page open https://example.com --profile research --yes",
@@ -171,7 +172,7 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 	},
 	"browser.page.list": {
 		Summary:      "List browser pages",
-		Description:  "List the pages tracked by the current browser session.",
+		Description:  "List the navigable pages tracked by the current browser session.",
 		Usage:        "moth browser page list [flags]",
 		Examples:     []string{"moth browser page list --profile research --pretty"},
 		Effects:      []Effect{EffectReadOnly, EffectLocalState},
@@ -181,8 +182,9 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Flags:        browserPageSessionFlags,
 	},
 	"browser.page.select": {
-		Summary:      "Select the active browser page",
-		Description:  "Choose the page targeted by later browser commands.",
+		Summary: "Select the active browser page",
+		Description: "Choose the page targeted by later browser commands. " +
+			"A Chromium internal page fails with page_not_found.",
 		Usage:        "moth browser page select <page-id> [flags]",
 		Examples:     []string{"moth browser page select 02FA"},
 		Effects:      []Effect{EffectLocalState},
@@ -192,9 +194,10 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Flags:        browserPageSessionFlags,
 	},
 	"browser.page.close": {
-		Summary:     "Close a browser page",
-		Description: "Close one page tracked by the current browser session.",
-		Usage:       "moth browser page close <page-id> [flags]",
+		Summary: "Close a browser page",
+		Description: "Close one page tracked by the current browser session. " +
+			"A Chromium internal page fails with page_not_found.",
+		Usage: "moth browser page close <page-id> [flags]",
 		Examples: []string{
 			"moth browser page close 02FA --yes",
 			"moth browser page close 02FA --dry-run",

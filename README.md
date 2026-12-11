@@ -622,8 +622,8 @@ moth
 | `moth podcast transcribe <feed-url> <episode-guid>` | Download and transcribe one podcast episode. |
 | `moth podcast transcript <feed-id> <episode-guid>` | Read one published episode transcript. |
 | `moth browser session start`, `moth browser session stop`, `moth browser session status`, `moth browser session connect` | Manage the persistent browser session. |
-| `moth browser page open` | Open a URL in the persistent session. Reuses and activates an existing page whose URL matches after normalization, instead of opening a new page. Normalization trims surrounding whitespace, lowercases the scheme and host, drops default ports and fragments, and ignores one trailing slash; path case and query order still distinguish pages. A page that is the egress refusal fails with `egress_blocked` and is never registered. |
-| `moth browser page list`, `moth browser page select`, `moth browser page close` | List, select, or close pages in the persistent session. |
+| `moth browser page open` | Open a URL in the persistent session. Reuses and activates an existing page whose URL matches after normalization, instead of opening a new page. Normalization trims surrounding whitespace, lowercases the scheme and host, drops default ports and fragments, and ignores one trailing slash; path case and query order still distinguish pages. A page that is the egress refusal fails with `egress_blocked` and is never registered. A session holds at most 8 navigable pages; opening one more fails with `page_limit_reached` and leaves the existing pages intact. |
+| `moth browser page list`, `moth browser page select`, `moth browser page close` | List, select, or close pages in the persistent session. Only navigable `http` and `https` pages are listed; Chromium internal targets such as `chrome://` pages, DevTools, extensions, and `about:blank` are hidden, and selecting or closing one fails with `page_not_found`. |
 | `moth browser interact click`, `moth browser interact type`, `moth browser interact wait` | Interact with the selected page. |
 | `moth browser capture screenshot`, `moth browser capture pdf`, `moth browser capture download` | Write browser artifacts through `--output-file`. Screenshot and PDF accept one optional URL: without it they capture the selected persistent page without reloading it, and a missing page fails with `page_not_found`. `--profile`, `--session`, and `--page` are accepted only without a URL. `browser capture screenshot` accepts `--scale` from 0.1 through 1, default 1, to shrink the PNG; a scale below 1 captures the full page content. `--full-page` captures the whole page. |
 | `moth browser inspect accessibility`, `moth browser inspect challenge`, `moth browser inspect metadata` | Inspect page structure, challenge state, and response metadata. `inspect metadata` accepts one optional URL: without it it probes the selected persistent page URL. |
@@ -919,6 +919,15 @@ the command runs. A named `--page` id that no longer exists fails with
 `page_not_found`, names the stale id and the fallback or active page, and exits
 1 instead of surfacing a raw context cancellation. A fresh session records no
 active page and adopts the most recently used live page on the first command.
+
+A session holds at most 8 navigable pages. `moth browser page open` reuses an
+equivalent page even at the cap, and fails with `page_limit_reached` when a new
+page would exceed it, without closing an existing page. Only navigable `http`
+and `https` pages count and are listed: Chromium internal targets such as
+`chrome://` pages, DevTools, extensions, `about:blank`, and `file` or `data`
+documents stay hidden, and selecting or closing one fails with
+`page_not_found`. `browser_page` and `browser_pages` JSON carry the HTTP
+`status` observed for the current navigation, omitted when unobserved.
 
 `moth browser maintenance prune` removes orphan state, lifecycle files,
 proxies, and networks, and expires inactive pages without killing a browser

@@ -56,6 +56,10 @@ var ErrDownloadTimeout = errors.New("download timeout")
 // ErrPageNotFound reports a page id that no longer exists in the browser session.
 var ErrPageNotFound = errors.New("page not found")
 
+// ErrPageLimit reports that a session already holds the maximum number of
+// navigable pages.
+var ErrPageLimit = errors.New("browser page limit reached")
+
 // WorkerFactory creates a browser worker for a pool slot.
 type WorkerFactory func(context.Context) (Worker, error)
 
@@ -315,11 +319,13 @@ type PageSelection struct {
 	PageID      string
 }
 
-// PageInfo describes a persistent browser page for JSON output.
+// PageInfo describes a persistent browser page for JSON output. Status is the
+// HTTP status observed for the current navigation, and zero when unobserved.
 type PageInfo struct {
 	ID          string `json:"id"`
 	URL         string `json:"url,omitempty"`
 	Title       string `json:"title,omitempty"`
+	Status      int    `json:"status,omitempty"`
 	Active      bool   `json:"active"`
 	ProfileName string `json:"profile_name,omitempty"`
 	SessionName string `json:"session_name,omitempty"`
