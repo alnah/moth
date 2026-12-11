@@ -89,7 +89,8 @@ func isPolicyRefusal(err error) bool {
 }
 
 func isLocalFailure(err error) bool {
-	return errors.Is(err, browser.ErrBrowserStateUnavailable) ||
+	return errors.Is(err, errArtifactDestinationUnavailable) ||
+		errors.Is(err, browser.ErrBrowserStateUnavailable) ||
 		errors.Is(err, browser.ErrBrowserStateCorrupt) ||
 		errors.Is(err, browser.ErrBrowserLifecycleCorrupt) ||
 		errors.Is(err, browser.ErrBrowserLifecycleUnsupported) ||

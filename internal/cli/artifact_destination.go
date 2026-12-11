@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -12,6 +13,28 @@ const (
 	artifactDirectoryMode os.FileMode = 0o750
 	artifactFileMode      os.FileMode = 0o600
 )
+
+// errArtifactDestinationUnavailable marks a destination the local environment
+// cannot provide, so commands fail before their producer runs.
+var errArtifactDestinationUnavailable = errors.New("artifact destination unavailable")
+
+// resolveArtifactDirectory returns the artifact directory selected by explicit
+// when set, otherwise the private Moth artifact directory below the user cache
+// root. The default directory is absolute; callers create it before their producer.
+func resolveArtifactDirectory(explicit string) (string, error) {
+	if explicit != "" {
+		return explicit, nil
+	}
+	cacheRoot, err := os.UserCacheDir()
+	if err != nil {
+		return "", fmt.Errorf(
+			"%w: resolve user cache directory for the default artifact directory: %w",
+			errArtifactDestinationUnavailable,
+			err,
+		)
+	}
+	return filepath.Join(cacheRoot, "moth", "artifacts"), nil
+}
 
 // prepareArtifactFile creates the private parent directories of the artifact file at path.
 // Commands call it before their producer so an unusable destination fails before any work.

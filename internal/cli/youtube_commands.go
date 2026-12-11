@@ -153,14 +153,18 @@ func newYouTubeSubtitlesCommand(
 			if err := validateYouTubeURL(args[0]); err != nil {
 				return newInvalidArgumentsError(err)
 			}
-			if err := prepareArtifactDirectory(rootOptions.Output.OutputDir); err != nil {
+			outputDir, err := resolveArtifactDirectory(rootOptions.Output.OutputDir)
+			if err != nil {
+				return err
+			}
+			if err = prepareArtifactDirectory(outputDir); err != nil {
 				return err
 			}
 			ctx, cancel := commandContext(cmd, rootOptions)
 			defer cancel()
 			files, err := deps.YTDLP.DownloadSubtitles(ctx, ytdlp.SubtitleRequest{
 				URL:              args[0],
-				OutputDir:        rootOptions.Output.OutputDir,
+				OutputDir:        outputDir,
 				Languages:        flags.Languages,
 				Format:           flags.Format,
 				IncludeAutomatic: flags.Automatic,
@@ -194,14 +198,18 @@ func newYouTubeAudioCommand(
 			if err := validateYouTubeURL(args[0]); err != nil {
 				return newInvalidArgumentsError(err)
 			}
-			if err := prepareArtifactDirectory(rootOptions.Output.OutputDir); err != nil {
+			outputDir, err := resolveArtifactDirectory(rootOptions.Output.OutputDir)
+			if err != nil {
+				return err
+			}
+			if err = prepareArtifactDirectory(outputDir); err != nil {
 				return err
 			}
 			ctx, cancel := commandContext(cmd, rootOptions)
 			defer cancel()
 			file, err := deps.YTDLP.ExtractAudio(ctx, ytdlp.AudioRequest{
 				URL:       args[0],
-				OutputDir: rootOptions.Output.OutputDir,
+				OutputDir: outputDir,
 				Format:    flags.Format,
 				MaxBytes:  rootOptions.Runtime.Limits.MaxBytes,
 			})
