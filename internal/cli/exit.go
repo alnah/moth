@@ -5,6 +5,7 @@ import (
 
 	"github.com/alnah/moth/internal/audit"
 	"github.com/alnah/moth/internal/browser"
+	"github.com/alnah/moth/internal/egress"
 	"github.com/alnah/moth/internal/extract"
 	"github.com/alnah/moth/internal/supervisor"
 )
@@ -18,6 +19,7 @@ const (
 	codeUnknownCommand   = "unknown_command"
 	codeCommandFailed    = "command_failed"
 	codeApprovalRequired = "approval_required"
+	codeEgressBlocked    = "egress_blocked"
 )
 
 // Stable process exit statuses returned by ExitCode.
@@ -72,6 +74,7 @@ func isPolicyRefusal(err error) bool {
 	}
 	return errors.Is(err, browser.ErrPolicyDenied) ||
 		errors.Is(err, browser.ErrApprovalRequired) ||
+		errors.Is(err, egress.ErrBlockedDestination) ||
 		errors.Is(err, audit.ErrApprovalNotTTY) ||
 		errors.Is(err, audit.ErrApprovalDenied)
 }

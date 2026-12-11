@@ -10,6 +10,7 @@ import (
 
 	"github.com/alnah/moth/internal/browser"
 	"github.com/alnah/moth/internal/config"
+	"github.com/alnah/moth/internal/egress"
 	"github.com/alnah/moth/internal/limits"
 )
 
@@ -284,6 +285,8 @@ func commandErrorGuidance(code string) (string, string) {
 		return `run "moth --help" to list available commands`, "moth help"
 	case codeApprovalRequired:
 		return "rerun with --yes to approve the destructive action", "moth help"
+	case codeEgressBlocked:
+		return "verify the URL and the allowed egress destinations, then retry", "moth help web fetch"
 	default:
 		return "", ""
 	}
@@ -336,6 +339,10 @@ func commandErrorFields(err error) (string, string, string, string, string) {
 	}
 	if code, ok := daemonErrorCode(err); ok {
 		return code, err.Error(), "", "", "write daemon error"
+	}
+	if errors.Is(err, egress.ErrBlockedDestination) {
+		hint, docs := commandErrorGuidance(codeEgressBlocked)
+		return codeEgressBlocked, err.Error(), hint, docs, "write egress error"
 	}
 	if errors.Is(err, browser.ErrBrowserStateUnavailable) {
 		return "browser_state_unavailable", err.Error(), "", "", "write browser state error"

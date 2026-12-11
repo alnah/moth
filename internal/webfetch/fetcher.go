@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/alnah/moth/internal/content"
+	"github.com/alnah/moth/internal/egress"
 	"github.com/alnah/moth/internal/extract"
 	"github.com/alnah/moth/internal/httpdownload"
 )
@@ -136,6 +137,13 @@ func (fetcher *Fetcher) fetchBrowser(ctx context.Context, request Request) (cont
 	})
 	if err != nil {
 		return content.Pack{}, fmt.Errorf("fetch %s: %w", request.URL, err)
+	}
+	if isBlockedDestinationBody(ctx, []byte(response.HTML)) {
+		return content.Pack{}, fmt.Errorf(
+			"fetch %s: %w: rendered page reports a blocked destination",
+			request.URL,
+			egress.ErrBlockedDestination,
+		)
 	}
 
 	item, err := fetcher.normalizeBrowserItem(ctx, request, response)
