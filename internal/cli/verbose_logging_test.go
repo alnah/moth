@@ -59,7 +59,7 @@ func TestVerboseLogsFailureCauseAndStep(t *testing.T) {
 func findVerboseFinishedLine(t *testing.T, logs string) string {
 	t.Helper()
 
-	for _, line := range strings.Split(logs, "\n") {
+	for line := range strings.SplitSeq(logs, "\n") {
 		if strings.Contains(line, "command finished") {
 			return line
 		}
