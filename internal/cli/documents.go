@@ -288,11 +288,15 @@ func browserArtifactPack(kind content.Kind, url string, metadata map[string]any)
 	return contentPack(content.Item{Kind: kind, URL: url, Metadata: metadata})
 }
 
+// browserPruneResult builds the browser_prune document: prune-only decisions
+// stamped with mode=prune.
 func browserPruneResult(report browser.ReapReport, dryRun bool) browserMaintenanceDocument {
 	pruned := report.PruneOnly().WithMode(browser.MaintenanceModePrune)
 	return browserMaintenanceResult("browser_prune", pruned, dryRun)
 }
 
+// browserReapResult builds the browser_reap document: the full report, process
+// decisions included, stamped with mode=reap.
 func browserReapResult(report browser.ReapReport, dryRun bool) browserMaintenanceDocument {
 	return browserMaintenanceResult("browser_reap", report.WithMode(browser.MaintenanceModeReap), dryRun)
 }
@@ -313,6 +317,8 @@ func browserMaintenanceResult(
 	}
 }
 
+// browserMaintenanceReportFrom copies the counters of report, leaving Mode and
+// decisions to the enclosing document.
 func browserMaintenanceReportFrom(report browser.ReapReport) browserMaintenanceReport {
 	return browserMaintenanceReport{
 		ClosedPages:       report.ClosedPages,
@@ -328,6 +334,7 @@ func browserMaintenanceReportFrom(report browser.ReapReport) browserMaintenanceR
 	}
 }
 
+// browserMaintenanceDecisions converts maintenance decisions to their JSON form.
 func browserMaintenanceDecisions(decisions []browser.ReapDecision) []browserMaintenanceDecision {
 	result := make([]browserMaintenanceDecision, 0, len(decisions))
 	for _, decision := range decisions {

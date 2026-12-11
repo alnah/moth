@@ -7,22 +7,25 @@ import (
 	"os"
 )
 
-// Prune removes dead browser state and lifecycle files and expires inactive pages.
-// It never kills a browser process.
+// Prune removes dead browser state and lifecycle files and expires inactive
+// pages across local and global scopes. It never kills a browser process, and
+// the report carries MaintenanceModePrune.
 func (service *PersistentService) Prune(ctx context.Context, options MaintenanceOptions) (ReapReport, error) {
 	return service.runMaintenance(MaintenanceModePrune, func(scope string) (ReapReport, error) {
 		return service.maintainScope(ctx, scope, options.DryRun, false)
 	})
 }
 
-// ReapAll runs a maintenance pass and, with options.All, also kills verified
-// stale owned browsers.
+// ReapAll runs one maintenance pass per scope. With options.All it also kills
+// verified stale owned browsers; the report carries MaintenanceModeReap.
 func (service *PersistentService) ReapAll(ctx context.Context, options ReapOptions) (ReapReport, error) {
 	return service.runMaintenance(MaintenanceModeReap, func(scope string) (ReapReport, error) {
 		return service.maintainScope(ctx, scope, options.DryRun, options.All)
 	})
 }
 
+// runMaintenance runs run for the local and global scopes, merges the reports,
+// stamps the merged report with mode, and joins per-scope errors.
 func (service *PersistentService) runMaintenance(
 	mode MaintenanceMode,
 	run func(scope string) (ReapReport, error),
@@ -39,8 +42,9 @@ func (service *PersistentService) runMaintenance(
 	return report.WithMode(mode), errors.Join(errs...)
 }
 
-// maintainScope runs one maintenance pass over one scope. allowKill extends the
-// pass from orphan state removal to verified stale owned process kills.
+// maintainScope runs one maintenance pass over one scope. A missing state file
+// leaves only an orphan lifecycle to prune; allowKill extends the pass from
+// orphan state removal to verified stale owned process kills.
 func (service *PersistentService) maintainScope(
 	ctx context.Context,
 	scope string,
@@ -59,6 +63,8 @@ func (service *PersistentService) maintainScope(
 	return service.maintainState(ctx, state, dryRun, allowKill)
 }
 
+// maintainState dispatches one loaded state to the container, dead, external,
+// or owned host path that owns its maintenance.
 func (service *PersistentService) maintainState(
 	ctx context.Context,
 	state persistentBrowserState,
@@ -79,6 +85,9 @@ func (service *PersistentService) maintainState(
 	return service.maintainOwnedHostState(ctx, state, status, dryRun, allowKill)
 }
 
+// maintainOwnedHostState maintains one live owned host browser: it reaps through
+// CDP when reachable, otherwise skips or kills according to allowKill and the
+// verified process identity.
 func (service *PersistentService) maintainOwnedHostState(
 	ctx context.Context,
 	state persistentBrowserState,
@@ -138,6 +147,8 @@ func (service *PersistentService) maintainOwnedHostState(
 	return report, nil
 }
 
+// reapConnectedHostState restores the lifecycle from a reachable owned browser,
+// reaps expired resources, and persists the result.
 func (service *PersistentService) reapConnectedHostState(
 	ctx context.Context,
 	state persistentBrowserState,
@@ -165,6 +176,8 @@ func (service *PersistentService) reapConnectedHostState(
 	return report, reapErr
 }
 
+// maintainExternalState maintains one live browser Moth does not own: it reaps
+// through CDP when reachable and otherwise removes the dead state.
 func (service *PersistentService) maintainExternalState(
 	ctx context.Context,
 	state persistentBrowserState,
@@ -199,6 +212,8 @@ func (service *PersistentService) maintainExternalState(
 	return report, reapErr
 }
 
+// removeDeadState removes state and lifecycle files for a browser whose process
+// is gone, or reports the planned removal during a dry run.
 func (service *PersistentService) removeDeadState(
 	scope string,
 	state persistentBrowserState,
@@ -235,6 +250,8 @@ func (service *PersistentService) removeDeadState(
 	return report, nil
 }
 
+// pruneOrphanLifecycle removes a lifecycle file left without a state file, or
+// reports the planned removal during a dry run.
 func (service *PersistentService) pruneOrphanLifecycle(
 	scope string,
 	dryRun bool,
@@ -267,11 +284,15 @@ func (service *PersistentService) pruneOrphanLifecycle(
 	return report, nil
 }
 
+// processStatus reports whether a recorded browser process is alive and whether
+// it still matches its recorded start time and executable.
 type processStatus struct {
 	Alive    bool
 	Verified bool
 }
 
+// processState inspects the recorded browser process. A process without recorded
+// identity counts as alive but unverified.
 func (service *PersistentService) processState(state persistentBrowserState) processStatus {
 	if state.ChromePID <= 0 {
 		return processStatus{}

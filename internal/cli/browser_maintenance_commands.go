@@ -29,6 +29,7 @@ func newBrowserMaintenanceGroup(
 	return group
 }
 
+// newBrowserMaintenancePruneCommand builds the non-killing maintenance command.
 func newBrowserMaintenancePruneCommand(
 	rootOptions *rootFlags,
 	deps *Dependencies,
@@ -64,6 +65,8 @@ func newBrowserMaintenancePruneCommand(
 	})
 }
 
+// newBrowserMaintenanceReapCommand builds the killing maintenance command. It
+// requires --all so a kill pass is always explicit.
 func newBrowserMaintenanceReapCommand(
 	rootOptions *rootFlags,
 	deps *Dependencies,

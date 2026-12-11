@@ -203,13 +203,15 @@ type StateDirs struct {
 	Global string
 }
 
-// MaintenanceOptions configures a non-destructive browser maintenance pass.
+// MaintenanceOptions configures a non-killing browser maintenance pass.
+// DryRun reports planned decisions without changing state.
 type MaintenanceOptions struct {
 	Profile string
 	DryRun  bool
 }
 
-// ReapOptions configures one reaper pass.
+// ReapOptions configures one maintenance pass. All also kills verified stale
+// owned browsers; DryRun reports planned decisions without changing state.
 type ReapOptions struct {
 	All     bool
 	DryRun  bool
@@ -222,7 +224,7 @@ type ProcessIdentity struct {
 	Executable string
 }
 
-// ReapDecision describes one reaper or pruning decision.
+// ReapDecision records one action taken or planned during a maintenance pass.
 type ReapDecision struct {
 	Action      string
 	ContainerID string

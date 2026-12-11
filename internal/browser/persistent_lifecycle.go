@@ -55,7 +55,8 @@ const (
 	MaintenanceModeReap  MaintenanceMode = "reap"
 )
 
-// ReapReport counts resources closed by one reaping pass.
+// ReapReport records one maintenance pass: its contract in Mode, the resource
+// counters it changed or skipped, and one decision per resource.
 type ReapReport struct {
 	Mode              MaintenanceMode
 	ClosedPages       int
@@ -71,16 +72,18 @@ type ReapReport struct {
 	Decisions         []ReapDecision
 }
 
-// WithMode returns report stamped with mode, so a consumer can tell prune and
-// reap reports apart without inspecting decisions.
+// WithMode returns a copy of report stamped with mode. Counters and decisions
+// are unchanged, so a consumer can tell prune and reap reports apart without
+// inspecting decisions.
 func (report ReapReport) WithMode(mode MaintenanceMode) ReapReport {
 	report.Mode = mode
 	return report
 }
 
-// PruneOnly returns the report restricted to prune work: it drops process
-// decisions and clears the killed counter, because prune removes orphan state,
-// lifecycle files, proxies, and networks but never kills a browser process.
+// PruneOnly returns the report restricted to prune work: it clears
+// KilledProcesses and drops process decisions, because prune removes orphan
+// state, lifecycle files, proxies, and networks but never kills a browser
+// process. Other counters and decisions stay as recorded.
 func (report ReapReport) PruneOnly() ReapReport {
 	report.KilledProcesses = 0
 	decisions := make([]ReapDecision, 0, len(report.Decisions))
@@ -109,7 +112,8 @@ func isProcessDecision(decision ReapDecision) bool {
 	return false
 }
 
-// Add merges another reaper report into report.
+// Add merges other's counters and decisions into report. Mode is left
+// untouched, so the caller stamps it with WithMode.
 func (report *ReapReport) Add(other ReapReport) {
 	report.ClosedPages += other.ClosedPages
 	report.ClosedSessions += other.ClosedSessions
