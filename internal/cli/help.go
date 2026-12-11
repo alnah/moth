@@ -111,17 +111,34 @@ func renderCommandHelp(command *cobra.Command, catalog *Catalog) string {
 
 // newHelpSections returns the catalog sections of a command spec in display order.
 func newHelpSections(command *cobra.Command, spec CommandSpec) []helpSection {
-	return []helpSection{
+	sections := []helpSection{
 		{title: "Summary", lines: []string{spec.Summary}},
 		{title: "Usage", lines: []string{spec.Usage}},
 		{title: "When to use", lines: []string{spec.Description}},
-		{title: "Output", lines: newOutputLines(spec)},
+	}
+	if len(spec.Modes) > 0 {
+		sections = append(sections, newModesSection(spec.Modes))
+	}
+	return append(sections,
+		helpSection{title: "Output", lines: newOutputLines(spec)},
 		newStreamsSection(),
-		{title: "Effects", lines: newHelpLines(spec.Effects, newEffectLine)},
-		{title: "Flags", lines: newHelpLines(spec.Flags, newFlagLine)},
-		{title: "Examples", lines: spec.Examples},
-		{title: "Exit codes", lines: newHelpLines(spec.ExitCodes, newExitCodeLine)},
-		{title: "See also", lines: newSeeAlsoLines(command)},
+		helpSection{title: "Effects", lines: newHelpLines(spec.Effects, newEffectLine)},
+		helpSection{title: "Flags", lines: newHelpLines(spec.Flags, newFlagLine)},
+		helpSection{title: "Examples", lines: spec.Examples},
+		helpSection{title: "Exit codes", lines: newHelpLines(spec.ExitCodes, newExitCodeLine)},
+		helpSection{title: "See also", lines: newSeeAlsoLines(command)},
+	)
+}
+
+// newModesSection documents the browser modes and the global flags that gate
+// approval-capable browser commands.
+func newModesSection(modes []string) helpSection {
+	return helpSection{
+		title: "Modes",
+		lines: []string{
+			strings.Join(modes, ", ") + ": browser.mode config values",
+			"approve with --yes; disable prompts with --no-input",
+		},
 	}
 }
 

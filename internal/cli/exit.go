@@ -20,6 +20,7 @@ const (
 	codeUnknownCommand              = "unknown_command"
 	codeCommandFailed               = "command_failed"
 	codeApprovalRequired            = "approval_required"
+	codePolicyDenied                = "policy_denied"
 	codeEgressBlocked               = "egress_blocked"
 	codeFileTooLarge                = "file_too_large"
 	codeBrowserStateUnavailable     = "browser_state_unavailable"

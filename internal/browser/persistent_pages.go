@@ -238,8 +238,8 @@ func (service *PersistentService) sessionPageExists(
 }
 
 // ListPages lists the pages tracked by the stored persistent browser. It
-// synchronizes the lifecycle, marks the active page, and saves the active page
-// reported by the browser.
+// synchronizes the lifecycle, marks exactly one active page, and saves the
+// repaired active page id when the stored one was stale.
 func (service *PersistentService) ListPages(ctx context.Context, request SessionRequest) ([]PageInfo, error) {
 	state, connection, err := service.connectFromState(ctx)
 	if err != nil {
@@ -262,13 +262,44 @@ func (service *PersistentService) ListPages(ctx context.Context, request Session
 	if persistErr := service.persistLifecycle(state.Scope); persistErr != nil {
 		return nil, persistErr
 	}
-	service.markActivePage(pages, state.ActivePageID)
-	if active := reportedActivePageID(pages); active != "" && active != state.ActivePageID {
-		if err := service.saveActivePageID(state, active); err != nil {
-			return nil, err
+	activeID, err := service.activePageForListing(pages, &state)
+	if err != nil {
+		return nil, err
+	}
+	service.markActivePage(pages, activeID)
+	return pages, nil
+}
+
+// activePageForListing returns the page id a listing must mark active. A stored
+// id that names a listed page wins. A stale stored id falls back to the page
+// the browser reports active, and the repaired id is saved once, so a listing
+// never comes back without an active page.
+func (service *PersistentService) activePageForListing(
+	pages []PageInfo,
+	state *persistentBrowserState,
+) (string, error) {
+	activeID := state.ActivePageID
+	if !listsPageID(pages, activeID) {
+		activeID = reportedActivePageID(pages)
+	}
+	if activeID == "" || activeID == state.ActivePageID {
+		return activeID, nil
+	}
+	if err := service.saveActivePageID(*state, activeID); err != nil {
+		return "", err
+	}
+	state.ActivePageID = activeID
+	return activeID, nil
+}
+
+// listsPageID reports whether pages contains pageID.
+func listsPageID(pages []PageInfo, pageID string) bool {
+	for _, page := range pages {
+		if page.ID == pageID {
+			return true
 		}
 	}
-	return pages, nil
+	return false
 }
 
 // SwitchPage activates request.PageID in the browser, records it in the

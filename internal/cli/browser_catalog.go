@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+
+	"github.com/alnah/moth/internal/browser"
 )
 
 // browserSpecData holds the catalog fields that vary between browser commands.
@@ -66,6 +68,18 @@ var browserPageSelectionFlags = []FlagSpec{
 	browserSessionFlag,
 	browserPageFlag,
 }
+
+// browserWaitStates lists the accepted wait states in display order.
+var browserWaitStates = []string{string(browser.WaitAttached), string(browser.WaitVisible)}
+
+// browserWaitStateUsage documents the accepted wait states for help and schema.
+func browserWaitStateUsage() string {
+	return "wait state: " + strings.Join(browserWaitStates, ", ")
+}
+
+// browserModes lists the browser.mode config values every browser command
+// honors. Help and schema document them next to the global approval flags.
+var browserModes = []string{"readonly", "interactive", "approval"}
 
 // browserA11yIDFlag targets one accessibility node instead of a selector.
 var browserA11yIDFlag = FlagSpec{
@@ -229,7 +243,7 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		InputSchema:  browserInputSchema("selector"),
 		Flags: []FlagSpec{
 			browserPageFlag,
-			{Name: "state", Type: "string", Description: "wait state: attached, visible"},
+			{Name: "state", Type: "string", Description: browserWaitStateUsage()},
 		},
 	},
 	"browser.capture.screenshot": {
@@ -444,6 +458,7 @@ func newBrowserCommandSpec(id CommandID) CommandSpec {
 		Path:             strings.Split(string(id), "."),
 		Summary:          data.Summary,
 		Description:      data.Description,
+		Modes:            browserModes,
 		Usage:            data.Usage,
 		Examples:         data.Examples,
 		Effects:          data.Effects,

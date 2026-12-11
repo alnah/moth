@@ -16,7 +16,7 @@ import (
 const (
 	// maxStderrExcerptBytes bounds the stderr excerpt embedded in run errors.
 	maxStderrExcerptBytes = 512
-	// redactedCommandPart replaces the executable path and arguments in errors.
+	// redactedCommandPart replaces command arguments in errors.
 	redactedCommandPart = "[redacted]"
 )
 
@@ -166,31 +166,44 @@ func commandDiagnostic(command Command, text string) string {
 	return truncateUTF8(redactCommandParts(collapsed, command), maxStderrExcerptBytes)
 }
 
-// redactCommandParts replaces the executable path and each argument with a
-// neutral token so diagnostics never expose argv or filesystem layout.
+// redactCommandParts replaces the executable path with its basename and each
+// argument with a neutral token, longest token first, so diagnostics never
+// expose argv or filesystem layout while the failing tool stays identifiable.
 func redactCommandParts(text string, command Command) string {
-	for _, token := range commandTokens(command) {
-		text = strings.ReplaceAll(text, token, redactedCommandPart)
+	for _, redaction := range commandRedactions(command) {
+		text = strings.ReplaceAll(text, redaction.token, redaction.replacement)
 	}
 
 	return text
 }
 
-// commandTokens lists the executable path and non-empty arguments, longest
-// first so a short token never leaves a longer one partially visible.
-func commandTokens(command Command) []string {
-	tokens := make([]string, 0, 1+len(command.Args))
+// commandRedaction pairs one command line token with its replacement.
+type commandRedaction struct {
+	token       string
+	replacement string
+}
+
+// commandRedactions lists the executable path and non-empty arguments with
+// their replacements, longest token first so a short token never leaves a
+// longer one partially visible.
+func commandRedactions(command Command) []commandRedaction {
+	redactions := make([]commandRedaction, 0, 1+len(command.Args))
 	if command.Path != "" {
-		tokens = append(tokens, command.Path)
+		redactions = append(redactions, commandRedaction{
+			token:       command.Path,
+			replacement: filepath.Base(command.Path),
+		})
 	}
 	for _, arg := range command.Args {
 		if arg != "" {
-			tokens = append(tokens, arg)
+			redactions = append(redactions, commandRedaction{token: arg, replacement: redactedCommandPart})
 		}
 	}
-	slices.SortFunc(tokens, func(left string, right string) int { return len(right) - len(left) })
+	slices.SortFunc(redactions, func(left commandRedaction, right commandRedaction) int {
+		return len(right.token) - len(left.token)
+	})
 
-	return tokens
+	return redactions
 }
 
 // truncateUTF8 cuts text at maxBytes without splitting a rune and trims the

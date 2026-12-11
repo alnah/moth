@@ -29,6 +29,7 @@ type schemaCommand struct {
 	Path         []string         `json:"path"`
 	Description  string           `json:"description"`
 	Usage        string           `json:"usage"`
+	Modes        []string         `json:"modes,omitempty"`
 	Effects      []Effect         `json:"effects"`
 	InputSchema  json.RawMessage  `json:"input_schema"`
 	OutputSchema string           `json:"output_schema"`
@@ -238,6 +239,7 @@ func newSchemaCommandSpec(spec CommandSpec) schemaCommand {
 		Path:         cloneSlice(spec.Path),
 		Description:  spec.Summary,
 		Usage:        spec.Usage,
+		Modes:        cloneSlice(spec.Modes),
 		Effects:      cloneSlice(spec.Effects),
 		InputSchema:  newSchemaInput(spec.InputSchema),
 		OutputSchema: spec.OutputSchema,

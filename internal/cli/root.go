@@ -303,8 +303,15 @@ func commandErrorGuidance(code string) (string, string) {
 		return `run "moth --help" to list available commands`, "moth help"
 	case codeApprovalRequired:
 		return "rerun with --yes to approve the destructive action", "moth help"
+	case codePolicyDenied:
+		return "rerun with --yes to approve the action, or review browser.mode and " +
+			"browser.approval_hosts", "moth help browser"
+	case codeBrowserStateUnavailable:
+		return `run "moth browser session start" to launch the persistent browser`, "moth help browser session start"
 	case codeEgressBlocked:
 		return "verify the URL and the allowed egress destinations, then retry", "moth help web fetch"
+	case codeCommandFailed:
+		return "rerun with --verbose to inspect the failure", "moth help"
 	default:
 		return "", ""
 	}
@@ -431,7 +438,8 @@ func commandErrorFields(err error) (string, string, string, string, string) {
 		return commandErr.code, commandErr.message, commandErr.hint, commandErr.docs, commandErr.writeContext
 	}
 	if code, label, ok := daemonErrorMapping(err); ok {
-		return code, dedupeSentinelLabel(err.Error(), label), "", "", "write daemon error"
+		hint, docs := commandErrorGuidance(code)
+		return code, dedupeSentinelLabel(err.Error(), label), hint, docs, "write daemon error"
 	}
 	for _, mapping := range commandErrorMappings {
 		if !errors.Is(err, mapping.err) {
@@ -441,7 +449,8 @@ func commandErrorFields(err error) (string, string, string, string, string) {
 		return mapping.code, dedupeSentinelLabel(err.Error(), mapping.err.Error()), hint, docs, mapping.writeContext
 	}
 
-	return codeCommandFailed, err.Error(), "", "", "write command error"
+	hint, docs := commandErrorGuidance(codeCommandFailed)
+	return codeCommandFailed, err.Error(), hint, docs, "write command error"
 }
 
 // writeJSON encodes one JSON value followed by a newline, indented when pretty is set.

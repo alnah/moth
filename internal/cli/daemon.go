@@ -29,7 +29,7 @@ var daemonErrorMappings = []struct {
 	err  error
 	code string
 }{
-	{err: browser.ErrPolicyDenied, code: "policy_denied"},
+	{err: browser.ErrPolicyDenied, code: codePolicyDenied},
 	{err: browser.ErrApprovalRequired, code: "approval_required"},
 	{err: audit.ErrApprovalDenied, code: "approval_denied"},
 	{err: audit.ErrApprovalNotTTY, code: "approval_required"},

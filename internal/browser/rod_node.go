@@ -17,8 +17,9 @@ import (
 const accessibilityBoundsScale = 100
 
 // resolveAccessibilityNode resolves a decimal backend DOM node id to its
-// element. An empty, non-decimal, or unknown id reports ErrSelectorNotFound and
-// names the id in the message.
+// attached element. An empty, non-decimal, or unknown id reports
+// ErrSelectorNotFound and names the id in the message. A stale id whose node
+// left the DOM reports the same sentinel instead of an interaction failure.
 func (worker *rodWorker) resolveAccessibilityNode(
 	ctx context.Context,
 	page *rod.Page,
@@ -39,7 +40,24 @@ func (worker *rodWorker) resolveAccessibilityNode(
 	if err != nil {
 		return nil, newAccessibilityTargetError(ctx, target, stateInteractable, err)
 	}
+	if err := requireAttachedElement(element); err != nil {
+		return nil, newAccessibilityTargetError(ctx, target, stateInteractable, err)
+	}
 	return element, nil
+}
+
+// requireAttachedElement reports whether element is still connected to the
+// document. A backend node id outlives its node, so without this check a stale
+// id would resolve to a detached element and fail later as an action timeout.
+func requireAttachedElement(element *rod.Element) error {
+	connected, err := element.Eval("() => this.isConnected")
+	if err != nil {
+		return fmt.Errorf("check element attachment: %w", err)
+	}
+	if !connected.Value.Bool() {
+		return errors.New("element is detached from the document")
+	}
+	return nil
 }
 
 // parseBackendNodeID parses the decimal backend DOM node id carried by an

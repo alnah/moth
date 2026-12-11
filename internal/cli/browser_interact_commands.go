@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -127,9 +128,7 @@ func requireInputTarget(args []string, a11yID string) error {
 }
 
 func newBrowserInteractWaitCommand(rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) *cobra.Command {
-	var pageID string
-	state := string(browser.WaitAttached)
-	var waitState browser.WaitState
+	flags := waitFlags{state: string(browser.WaitAttached)}
 	return newBrowserCommand(rootOptions, catalog, browserCommand{
 		id:          browserInteractWaitID,
 		use:         "wait <selector>",
@@ -137,19 +136,15 @@ func newBrowserInteractWaitCommand(rootOptions *rootFlags, deps *Dependencies, c
 		args:        1,
 		expectation: "exactly one selector",
 		validate: func(*cobra.Command) error {
-			waitState = browser.WaitState(state)
-			if waitState != browser.WaitAttached && waitState != browser.WaitVisible {
-				return newInvalidArgumentsError(fmt.Errorf("invalid wait state %q", state))
-			}
-			return nil
+			return flags.validate()
 		},
 		flags: func(cmd *cobra.Command) {
-			cmd.Flags().StringVar(&state, "state", state, "wait state")
-			addBrowserPageIDFlag(cmd, &pageID)
+			cmd.Flags().StringVar(&flags.state, "state", flags.state, browserWaitStateUsage())
+			addBrowserPageIDFlag(cmd, &flags.pageID)
 		},
 		run: func(ctx context.Context, args []string) (any, error) {
 			request := browser.WaitRequest{
-				PageID: pageID, Selector: args[0], State: waitState,
+				PageID: flags.pageID, Selector: args[0], State: browser.WaitState(flags.state),
 			}
 			if err := deps.Browser.Wait(ctx, request); err != nil {
 				return nil, nameWaitFailure(ctx, request, err)
@@ -157,6 +152,24 @@ func newBrowserInteractWaitCommand(rootOptions *rootFlags, deps *Dependencies, c
 			return browserOperationResult(), nil
 		},
 	})
+}
+
+// waitFlags holds the wait command flags and validates its closed state set.
+type waitFlags struct {
+	pageID string
+	state  string
+}
+
+// validate reports an invalid wait state and names every accepted state.
+func (flags waitFlags) validate() error {
+	if slices.Contains(browserWaitStates, flags.state) {
+		return nil
+	}
+	return newInvalidArgumentsError(fmt.Errorf(
+		"invalid wait state %q: accepted values are %s",
+		flags.state,
+		strings.Join(browserWaitStates, ", "),
+	))
 }
 
 // nameWaitFailure names a wait failure the way click and type name theirs. A
