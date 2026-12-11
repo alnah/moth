@@ -37,7 +37,6 @@ func newYouTubeSearchCommandSpec() CommandSpec {
 			{Name: "region", Type: "string", Description: "YouTube region code"},
 			{Name: "lang", Type: "string", Description: "YouTube relevance language"},
 			{Name: "safe", Type: "string", Description: youtubeSafeSearchFlag.description()},
-			{Name: "page-token", Type: "string", Description: "YouTube page token"},
 			{Name: "cursor", Type: "string", Description: "YouTube pagination cursor"},
 		},
 		ExitCodes: standardExitCodes(),

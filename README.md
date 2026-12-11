@@ -408,7 +408,7 @@ moth
 | `moth videos search <query>` | Search videos. |
 | `moth audio transcribe <file>` | Transcribe one local audio file through AssemblyAI or OpenAI. |
 | `moth pdf extract-text <file>` | Extract text from a local PDF with optional `--ocr` fallback. Download remote PDFs first. |
-| `moth youtube search <query>` | Search YouTube videos. `--cursor` or `--page-token` paginates results. |
+| `moth youtube search <query>` | Search YouTube videos. `--cursor` paginates results. |
 | `moth youtube metadata <video-id>` | Get YouTube video metadata. The ID is 11 characters from `A-Z`, `a-z`, `0-9`, `_`, and `-`. |
 | `moth youtube subtitles <url>` | Download YouTube subtitles from an `http` or `https` URL. `metadata.paths` lists the files kept on disk. |
 | `moth youtube audio <url>` | Extract YouTube audio from an `http` or `https` URL. |

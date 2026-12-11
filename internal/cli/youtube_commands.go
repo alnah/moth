@@ -17,7 +17,6 @@ type youtubeSearchFlags struct {
 	Region string
 	Lang   string
 	Safe   string
-	Page   string
 	Cursor string
 }
 
@@ -26,16 +25,7 @@ func addYouTubeSearchFlags(cmd *cobra.Command, flags *youtubeSearchFlags) {
 	cmd.Flags().StringVar(&flags.Region, "region", "", "YouTube region code")
 	cmd.Flags().StringVar(&flags.Lang, "lang", "", "YouTube relevance language")
 	cmd.Flags().StringVar(&flags.Safe, "safe", "", youtubeSafeSearchFlag.description())
-	cmd.Flags().StringVar(&flags.Page, "page-token", "", "YouTube page token")
 	cmd.Flags().StringVar(&flags.Cursor, "cursor", "", "YouTube pagination cursor")
-}
-
-// pageToken resolves the cursor alias over the raw page token.
-func (flags *youtubeSearchFlags) pageToken() string {
-	if flags.Cursor != "" {
-		return flags.Cursor
-	}
-	return flags.Page
 }
 
 // youtubeSubtitleFlags holds the download options of youtube subtitles.
@@ -106,7 +96,7 @@ func newYouTubeSearchCommand(
 						RegionCode:        flags.Region,
 						RelevanceLanguage: flags.Lang,
 						SafeSearch:        safeSearch,
-						PageToken:         flags.pageToken(),
+						PageToken:         flags.Cursor,
 					})
 				},
 			)
