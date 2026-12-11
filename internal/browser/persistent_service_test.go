@@ -679,6 +679,8 @@ type fakePersistentBrowser struct {
 	downloadErr       error
 	closed            bool
 	closeErr          error
+	opens             int
+	switches          int
 	pings             int
 	pingErr           error
 	disconnects       int
@@ -704,6 +706,7 @@ func newFakePersistentBrowser() *fakePersistentBrowser {
 }
 
 func (browser *fakePersistentBrowser) OpenPage(_ context.Context, request OpenPageRequest) (PageInfo, error) {
+	browser.opens++
 	if browser.openErr != nil {
 		return PageInfo{}, browser.openErr
 	}
@@ -728,6 +731,7 @@ func (browser *fakePersistentBrowser) ListPages(context.Context, SessionRequest)
 }
 
 func (browser *fakePersistentBrowser) SwitchPage(_ context.Context, request PageSelection) (PageInfo, error) {
+	browser.switches++
 	if browser.switchErr != nil {
 		return PageInfo{}, browser.switchErr
 	}
