@@ -395,12 +395,14 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		},
 	},
 	"browser.maintenance.reap": {
-		Summary:     "Close expired browser resources",
-		Description: "Run the prune work and also kill verified stale owned browser processes.",
-		Usage:       "moth browser maintenance reap [flags]",
+		Summary: "Close expired resources and kill verified stale browsers",
+		Description: "Requires --all. Run the prune work and also kill verified stale owned browser " +
+			"processes; without --all the command is rejected, so use browser maintenance prune " +
+			"for non-killing maintenance.",
+		Usage: "moth browser maintenance reap --all [flags]",
 		Examples: []string{
 			"moth browser maintenance reap --all --dry-run",
-			"moth browser maintenance reap --yes --strict",
+			"moth browser maintenance reap --all --yes --strict",
 		},
 		Effects:          []Effect{EffectLocalState, EffectDestructive},
 		Idempotent:       true,

@@ -75,9 +75,9 @@ func newBrowserMaintenanceReapCommand(
 	interaction := interactionFlags{}
 	return newBrowserCommand(rootOptions, catalog, browserCommand{
 		id:          browserMaintenanceReapID,
-		validate:    rejectBrowserScope(browserMaintenanceReapID),
+		validate:    validateReapInvocation(&all),
 		use:         "reap",
-		short:       "Close expired browser resources",
+		short:       "Close expired resources and kill verified stale browsers",
 		profile:     &profile,
 		interaction: &interaction,
 		flags: func(cmd *cobra.Command) {
@@ -100,6 +100,29 @@ func newBrowserMaintenanceReapCommand(
 			return browserReapResult(report, interaction.DryRun), nil
 		},
 	})
+}
+
+// validateReapInvocation rejects a scoped reap and a reap without --all.
+func validateReapInvocation(all *bool) func(*cobra.Command) error {
+	return func(cmd *cobra.Command) error {
+		if err := rejectBrowserScope(browserMaintenanceReapID)(cmd); err != nil {
+			return err
+		}
+		return validateReapOptions(browser.ReapOptions{All: *all})
+	}
+}
+
+// validateReapOptions rejects reap without --all: prune is the non-killing
+// maintenance form, so a kill pass must be explicit.
+func validateReapOptions(options browser.ReapOptions) error {
+	if options.All {
+		return nil
+	}
+	return newInvalidArgumentsError(fmt.Errorf(
+		"%s requires --all; use %s for non-killing maintenance",
+		browserCommandLabel(browserMaintenanceReapID),
+		browserCommandLabel(browserMaintenancePruneID),
+	))
 }
 
 // browserMaintenanceFailure turns failed resources into a strict-run error.

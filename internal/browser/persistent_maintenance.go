@@ -10,7 +10,7 @@ import (
 // Prune removes dead browser state and lifecycle files and expires inactive pages.
 // It never kills a browser process.
 func (service *PersistentService) Prune(ctx context.Context, options MaintenanceOptions) (ReapReport, error) {
-	return service.runMaintenance("prune", func(scope string) (ReapReport, error) {
+	return service.runMaintenance(MaintenanceModePrune, func(scope string) (ReapReport, error) {
 		return service.maintainScope(ctx, scope, options.DryRun, false)
 	})
 }
@@ -18,13 +18,13 @@ func (service *PersistentService) Prune(ctx context.Context, options Maintenance
 // ReapAll runs a maintenance pass and, with options.All, also kills verified
 // stale owned browsers.
 func (service *PersistentService) ReapAll(ctx context.Context, options ReapOptions) (ReapReport, error) {
-	return service.runMaintenance("reap", func(scope string) (ReapReport, error) {
+	return service.runMaintenance(MaintenanceModeReap, func(scope string) (ReapReport, error) {
 		return service.maintainScope(ctx, scope, options.DryRun, options.All)
 	})
 }
 
 func (service *PersistentService) runMaintenance(
-	operation string,
+	mode MaintenanceMode,
 	run func(scope string) (ReapReport, error),
 ) (ReapReport, error) {
 	var report ReapReport
@@ -33,10 +33,10 @@ func (service *PersistentService) runMaintenance(
 		scopeReport, err := run(scope)
 		report.Add(scopeReport)
 		if err != nil {
-			errs = append(errs, fmt.Errorf("%s browser %s: %w", operation, scope, err))
+			errs = append(errs, fmt.Errorf("%s browser %s: %w", mode, scope, err))
 		}
 	}
-	return report, errors.Join(errs...)
+	return report.WithMode(mode), errors.Join(errs...)
 }
 
 // maintainScope runs one maintenance pass over one scope. allowKill extends the

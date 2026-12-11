@@ -645,7 +645,7 @@ moth
 | `moth browser interact click`, `moth browser interact type`, `moth browser interact wait` | Interact with the selected page. |
 | `moth browser capture screenshot`, `moth browser capture pdf`, `moth browser capture download` | Write browser artifacts through `--output-file`. Screenshot and PDF accept one optional URL: without it they capture the selected persistent page without reloading it, and a missing page fails with `page_not_found`. `--profile`, `--session`, and `--page` are accepted only without a URL. `browser capture screenshot` accepts `--scale` from 0.1 through 1, default 1, to shrink the PNG; a scale below 1 captures the full page content. `--full-page` captures the whole page. |
 | `moth browser inspect accessibility`, `moth browser inspect challenge`, `moth browser inspect metadata` | Inspect page structure, challenge state, and response metadata. `inspect metadata` accepts one optional URL: without it it probes the selected persistent page URL. |
-| `moth browser maintenance prune`, `moth browser maintenance reap` | `prune` removes orphan state, lifecycle files, proxies, and networks, and expires inactive pages; it never kills a browser process. `reap` performs the same work plus verified stale owned process kills. Both report their own decisions. |
+| `moth browser maintenance prune`, `moth browser maintenance reap --all` | `prune` removes orphan state, lifecycle files, proxies, and networks, and expires inactive pages; it never kills a browser process. `reap --all` performs the same work plus verified stale owned process kills. `reap` without `--all` is rejected with `invalid_arguments` and points at `prune`. Both report their own decisions under a distinct `mode`. |
 | `moth tools check` | Report external tool availability. `--tool NAME` narrows the report to named tools. |
 | `moth schema [command-path]` | Print the machine-readable command schema, or one command ID or group path at any depth. |
 | `moth help [command]` | Print catalog help for a command path; `--json` prints the `cli_schema` document. |
@@ -970,10 +970,13 @@ and omitted when no navigation response was recorded.
 `moth browser maintenance prune` removes orphan state, lifecycle files,
 proxies, and networks, and expires inactive pages without killing a browser
 process. Its report keeps state, lifecycle, proxy, network, and page decisions
-only. `moth browser maintenance reap` performs the same work and also kills
-verified stale owned browser processes; process decisions and kills appear in
-the reap report. Both accept `--dry-run` and `--strict`, and both honor the
-global `--yes`.
+only, and carries `mode: prune`. `moth browser maintenance reap` requires
+`--all`: without `--all` it is rejected with `invalid_arguments` and points at
+`prune`, because `prune` is the non-killing form. `moth browser maintenance
+reap --all` performs the same work and also kills verified stale owned browser
+processes; process decisions and kills appear in the reap report, which
+carries `mode: reap`. Both accept `--dry-run` and `--strict`, and both honor
+the global `--yes`.
 
 ## Benchmark
 

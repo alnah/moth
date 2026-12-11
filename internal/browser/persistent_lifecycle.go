@@ -45,8 +45,19 @@ func (options LifecycleOptions) withDefaults() LifecycleOptions {
 	return options
 }
 
+// MaintenanceMode names the maintenance contract a report belongs to.
+type MaintenanceMode string
+
+// Maintenance modes: prune never kills a process, reap kills verified stale
+// owned processes.
+const (
+	MaintenanceModePrune MaintenanceMode = "prune"
+	MaintenanceModeReap  MaintenanceMode = "reap"
+)
+
 // ReapReport counts resources closed by one reaping pass.
 type ReapReport struct {
+	Mode              MaintenanceMode
 	ClosedPages       int
 	ClosedSessions    int
 	ClosedBrowsers    int
@@ -58,6 +69,13 @@ type ReapReport struct {
 	Skipped           int
 	Failed            int
 	Decisions         []ReapDecision
+}
+
+// WithMode returns report stamped with mode, so a consumer can tell prune and
+// reap reports apart without inspecting decisions.
+func (report ReapReport) WithMode(mode MaintenanceMode) ReapReport {
+	report.Mode = mode
+	return report
 }
 
 // PruneOnly returns the report restricted to prune work: it drops process

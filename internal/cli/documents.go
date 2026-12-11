@@ -74,6 +74,7 @@ type browserMaintenanceDecision struct {
 
 type browserMaintenanceDocument struct {
 	Type      string                       `json:"type"`
+	Mode      browser.MaintenanceMode      `json:"mode"`
 	DryRun    bool                         `json:"dry_run"`
 	Report    browserMaintenanceReport     `json:"report"`
 	Decisions []browserMaintenanceDecision `json:"decisions"`
@@ -288,11 +289,12 @@ func browserArtifactPack(kind content.Kind, url string, metadata map[string]any)
 }
 
 func browserPruneResult(report browser.ReapReport, dryRun bool) browserMaintenanceDocument {
-	return browserMaintenanceResult("browser_prune", report.PruneOnly(), dryRun)
+	pruned := report.PruneOnly().WithMode(browser.MaintenanceModePrune)
+	return browserMaintenanceResult("browser_prune", pruned, dryRun)
 }
 
 func browserReapResult(report browser.ReapReport, dryRun bool) browserMaintenanceDocument {
-	return browserMaintenanceResult("browser_reap", report, dryRun)
+	return browserMaintenanceResult("browser_reap", report.WithMode(browser.MaintenanceModeReap), dryRun)
 }
 
 // browserMaintenanceResult builds one maintenance document, marked as a plan during a dry run.
@@ -303,6 +305,7 @@ func browserMaintenanceResult(
 ) browserMaintenanceDocument {
 	return browserMaintenanceDocument{
 		Type:      documentType,
+		Mode:      report.Mode,
 		DryRun:    dryRun,
 		Report:    browserMaintenanceReportFrom(report),
 		Decisions: browserMaintenanceDecisions(report.Decisions),
