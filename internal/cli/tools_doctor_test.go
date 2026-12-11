@@ -2,6 +2,7 @@ package cli
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 )
 
@@ -10,15 +11,18 @@ func TestToolsDoctorJSONReportsMissingTools(t *testing.T) {
 	t.Setenv("ROD_BROWSER_BIN", "")
 
 	stdout, stderr, err := executeRootCommand("tools", "check", "--tools-dir", t.TempDir())
-	if err != nil {
-		t.Fatalf("execute tools check: %v\nstdout: %s\nstderr: %s", err, stdout, stderr)
+	if err == nil {
+		t.Fatal("execute tools check with missing tools error = nil, want a non-zero exit")
+	}
+	if got := ExitCode(err); got != exitNegativeResult {
+		t.Fatalf("ExitCode(tools check with missing tools) = %d, want %d", got, exitNegativeResult)
+	}
+	if strings.TrimSpace(stdout) == "" {
+		t.Fatalf("stdout is empty, want the doctor report even when tools are missing; stderr: %s", stderr)
 	}
 
 	payload := stdout
-	if payload == "" {
-		payload = stderr
-	}
-	if payload == "" {
+	if strings.TrimSpace(payload) == "" {
 		t.Fatal("tools check JSON payload is empty")
 	}
 

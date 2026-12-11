@@ -970,14 +970,22 @@ func (fake *fakeToolsDoctor) Doctor(ctx context.Context, options tools.DoctorOpt
 	_, fake.hadDeadline = ctx.Deadline()
 	fake.options = options
 	return tools.DoctorReport{
-		Type: "tool_doctor",
-		Tools: []tools.ToolStatus{{
-			Name:     tools.ToolYTDLP,
-			Status:   tools.StatusMissing,
-			Warnings: []content.Warning{content.WarningToolMissing},
-		}},
+		Type:     "tool_doctor",
+		Tools:    healthyToolStatuses(),
 		Warnings: []content.Warning{},
 	}, nil
+}
+
+// healthyToolStatuses reports every probed tool as present, so the default fake
+// models a healthy machine and only explicit tests exercise missing tools.
+func healthyToolStatuses() []tools.ToolStatus {
+	names := tools.AllToolNames()
+	statuses := make([]tools.ToolStatus, 0, len(names))
+	for _, name := range names {
+		statuses = append(statuses, tools.ToolStatus{Name: name, Status: tools.StatusOK})
+	}
+
+	return statuses
 }
 
 type fakeBrowser struct {
