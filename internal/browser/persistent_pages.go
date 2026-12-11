@@ -3,6 +3,8 @@ package browser
 import (
 	"context"
 	"errors"
+	"strings"
+	"time"
 )
 
 // OpenPage opens a page in the stored persistent browser and records it active.
@@ -20,10 +22,15 @@ func (service *PersistentService) OpenPage(ctx context.Context, request OpenPage
 	now := service.clock()
 	record := service.ensureBrowser(state.Scope, now, state.Owned)
 	key := newPersistentSessionKey(state.Scope, request.ProfileName, request.SessionName)
-	if _, _, syncErr := service.syncSessionPages(ctx, state.Scope, connection, key, now); syncErr != nil {
+	session, _, syncErr := service.syncSessionPages(ctx, state.Scope, connection, key, now)
+	if syncErr != nil {
 		return PageInfo{}, syncErr
 	}
 	service.ensureSession(record, key, now)
+
+	if page, reused := reusablePage(session, request.URL, state.ActivePageID); reused {
+		return service.activateReusedPage(ctx, state, connection, key, page, now)
+	}
 
 	page, err := connection.OpenPage(ctx, request)
 	if err != nil {
@@ -42,6 +49,56 @@ func (service *PersistentService) OpenPage(ctx context.Context, request OpenPage
 		return PageInfo{}, err
 	}
 	return page, nil
+}
+
+// reusablePage finds a session page whose URL equals rawURL after trimming.
+func reusablePage(session *sessionRecord, rawURL string, activePageID string) (PageInfo, bool) {
+	if session == nil {
+		return PageInfo{}, false
+	}
+	target := strings.TrimSpace(rawURL)
+	if active := session.Pages[activePageID]; active != nil && active.URL == target {
+		return PageInfo{ID: activePageID, URL: active.URL, Active: true}, true
+	}
+	for _, pageID := range sortedPageIDs(session.Pages) {
+		page := session.Pages[pageID]
+		if page.URL != target {
+			continue
+		}
+		return PageInfo{ID: pageID, URL: page.URL, Active: pageID == activePageID}, true
+	}
+	return PageInfo{}, false
+}
+
+// activateReusedPage returns an active reused page or switches to it and records it active.
+func (service *PersistentService) activateReusedPage(
+	ctx context.Context,
+	state persistentBrowserState,
+	connection BrowserConnection,
+	key persistentSessionKey,
+	page PageInfo,
+	now time.Time,
+) (PageInfo, error) {
+	if page.Active {
+		return page, nil
+	}
+	switched, err := connection.SwitchPage(ctx, PageSelection{
+		ProfileName: key.ProfileName,
+		SessionName: key.SessionName,
+		PageID:      page.ID,
+	})
+	if err != nil {
+		return PageInfo{}, err
+	}
+	service.recordPage(state.Scope, key, switched, now)
+	if err := service.persistLifecycle(state.Scope); err != nil {
+		return PageInfo{}, err
+	}
+	state.ActivePageID = switched.ID
+	if err := service.saveState(state); err != nil {
+		return PageInfo{}, err
+	}
+	return switched, nil
 }
 
 // ListPages lists pages from the stored persistent browser.
