@@ -190,9 +190,9 @@ moth browser maintenance reap --all --dry-run
 
 The schema is the first discovery step. Its `global_flags` section lists the
 root persistent flags shared by every command. Each command entry lists paths,
-flags, effects, output schemas, examples, and exit codes without network access
-or credentials. Required flags, such as `--output-file` for `podcast audio`,
-carry `"required": true`.
+flags, effects, output schemas, declared artifact destinations, examples, and
+exit codes without network access or credentials. Required flags, such as
+`--output-file` for `podcast audio`, carry `"required": true`.
 
 ```sh
 # Discover the machine-readable contract.
@@ -217,7 +217,10 @@ Agent contract:
   JSON too.
 - `moth schema [command-id]` prints the versioned `cli_schema` document.
   `global_flags` lists the root flags; command `flags` mark required
-  destinations. `moth schema web.fetch --pretty` prints one command entry.
+  destinations. The `artifacts` array names the destination kinds a command
+  writes: `file` for `--output-file`, `directory` for `--output-dir`, and empty
+  when the command writes none. `moth schema web.fetch --pretty` prints one
+  command entry.
 - `moth help [command]` prints human-readable catalog help.
   `moth help browser page open` shows one command.
 - `--limit N` bounds provider-backed result lists to 1-20 inclusive and
@@ -309,6 +312,10 @@ document to a file instead of stdout. Artifact commands use the global
 `content_pack` manifest on stdout. `--output` writes the manifest to a file
 instead. Other commands reject `--output-file` and `--output-dir` with
 `invalid_arguments`.
+
+The `Output` section of `moth help <command>` lists the declared artifact kinds
+as sorted `artifacts:` lines. `moth schema <command-id>` publishes the same
+kinds as the sorted `artifacts` array.
 
 ## Commands
 

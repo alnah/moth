@@ -23,6 +23,14 @@ type outputFlags struct {
 // artifactKinds lists artifact destinations in flag declaration order.
 var artifactKinds = []ArtifactKind{ArtifactFile, ArtifactDirectory}
 
+// sortedArtifactKinds returns a sorted copy of artifacts for help and schema.
+// Sorting keeps both surfaces stable and places directory before file.
+func sortedArtifactKinds(artifacts []ArtifactKind) []ArtifactKind {
+	sorted := append(make([]ArtifactKind, 0, len(artifacts)), artifacts...)
+	slices.Sort(sorted)
+	return sorted
+}
+
 // artifactValue returns the destination selected by output for kind.
 func artifactValue(output outputFlags, kind ArtifactKind) string {
 	switch kind {
