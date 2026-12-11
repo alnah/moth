@@ -32,8 +32,9 @@ own terms and rights.
 - Groups commands by resource: web, images, videos, audio, PDF, browser,
   YouTube, podcast, and tools.
 - Searches web, image, and video results through Brave Search.
-- Retrieves one URL, extracts text with Trafilatura, and lists page links, with
-  optional browser rendering and a local visible-text fallback.
+- Retrieves 1 to 20 URLs per call, extracts text with Trafilatura, and lists
+  page links, with optional browser rendering and a local visible-text
+  fallback.
 - Searches YouTube, gets YouTube metadata, downloads subtitles, and extracts
   audio through `yt-dlp`.
 - Searches podcasts through Podcast Index, lists episodes with published
@@ -125,9 +126,10 @@ moth web fetch https://example.com https://example.org --text --pretty
 ```
 
 One call accepts 1 to 20 URLs and fetches them sequentially in argument
-order. The result is one `content_pack` whose items are concatenated and whose
-warnings are merged once in first-seen order. A failing URL fails the whole
-call and names that URL without printing partial output.
+order, so a batch costs one process instead of one per URL. The result is one
+`content_pack` whose items are concatenated and whose warnings are merged once
+in first-seen order. A failing URL fails the whole call and names that URL
+without printing partial output.
 
 Select the extractor explicitly:
 
@@ -157,9 +159,9 @@ moth web fetch https://example.com/data.json --raw --output-file data.json
 `--raw` performs one HTTP download and writes the exact server bytes with
 owner-only permissions. It accepts exactly one URL, requires `--output-file`,
 and rejects `--render`; `--text` and `--extractor` do not apply. The manifest
-is a `content_pack`
-with one `file` item whose `metadata.artifacts` entry records the server
-`content_type`, or `application/octet-stream` when the server omits one.
+is a `content_pack` with one `file` item whose `metadata.artifacts` entry
+records the server `content_type`, or `application/octet-stream` when the
+server omits one.
 
 Search the web, images, and videos:
 
