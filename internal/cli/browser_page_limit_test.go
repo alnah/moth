@@ -55,7 +55,7 @@ func TestBrowserPageLimitKeepsNamedErrorCode(t *testing.T) {
 func newPageLimitDaemonClient(t *testing.T, message string) *supervisor.Client {
 	t.Helper()
 
-	const token = "page-limit-token" //nolint:gosec // Test fixture token.
+	const token = "page-limit-token"
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		if request.Header.Get("Authorization") != "Bearer "+token {
 			writer.WriteHeader(http.StatusUnauthorized)

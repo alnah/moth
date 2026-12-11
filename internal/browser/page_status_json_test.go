@@ -9,7 +9,8 @@ import (
 // the HTTP status observed while opening it.
 func TestPageInfoJSONCarriesNavigationStatus(t *testing.T) {
 	var page PageInfo
-	if err := json.Unmarshal([]byte(`{"id":"page-1","url":"https://example.test/missing","status":404}`), &page); err != nil {
+	payload := []byte(`{"id":"page-1","url":"https://example.test/missing","status":404}`)
+	if err := json.Unmarshal(payload, &page); err != nil {
 		t.Fatalf("decode page with status: %v", err)
 	}
 	data, err := json.Marshal(page)
@@ -17,11 +18,11 @@ func TestPageInfoJSONCarriesNavigationStatus(t *testing.T) {
 		t.Fatalf("encode page with status: %v", err)
 	}
 
-	var payload map[string]any
-	if err := json.Unmarshal(data, &payload); err != nil {
+	var document map[string]any
+	if err := json.Unmarshal(data, &document); err != nil {
 		t.Fatalf("decode page JSON %s: %v", data, err)
 	}
-	status, ok := payload["status"].(float64)
+	status, ok := document["status"].(float64)
 	if !ok {
 		t.Fatalf("page JSON = %s, want status field", data)
 	}
