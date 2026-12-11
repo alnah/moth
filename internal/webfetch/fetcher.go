@@ -76,11 +76,12 @@ type Fetcher struct {
 	textBudget     int
 }
 
-// cacheStatus reports where one HTTP response came from. The empty status means
-// no cache was attached, so the fetch reports no cache key.
+// cacheStatus reports where one HTTP response came from. cacheNone means no
+// cache was attached, so the fetch reports no cache key.
 type cacheStatus string
 
 const (
+	cacheNone cacheStatus = ""
 	cacheHit  cacheStatus = "hit"
 	cacheMiss cacheStatus = "miss"
 )
@@ -141,12 +142,12 @@ func (fetcher *Fetcher) SetCache(cache httpdownload.Cache) {
 	fetcher.cache = cache
 }
 
-// SetTextBudget replaces the extracted-text ceiling of one item. A non-positive
-// budget keeps the current ceiling, so a caller never disables the bound by
-// accident.
-func (fetcher *Fetcher) SetTextBudget(bytes int) {
-	if bytes > 0 {
-		fetcher.textBudget = bytes
+// SetTextBudget replaces the ceiling applied to the extracted text of every
+// later item. A non-positive budget keeps the current ceiling, so a caller
+// never disables the bound by accident.
+func (fetcher *Fetcher) SetTextBudget(budget int) {
+	if budget > 0 {
+		fetcher.textBudget = budget
 	}
 }
 
@@ -167,7 +168,7 @@ func (fetcher *Fetcher) download(
 	if fetcher.cache != nil {
 		response, found, err := fetcher.cache.Load(downloadRequest)
 		if err != nil {
-			return httpdownload.Response{}, "", fmt.Errorf("fetch %s: read cached response: %w", request.URL, err)
+			return httpdownload.Response{}, cacheNone, fmt.Errorf("fetch %s: read cached response: %w", request.URL, err)
 		}
 		if found {
 			return response, cacheHit, nil
@@ -176,18 +177,18 @@ func (fetcher *Fetcher) download(
 
 	response, err := fetcher.downloader.Download(ctx, downloadRequest)
 	if err != nil {
-		return httpdownload.Response{}, "", fmt.Errorf("fetch %s: %w", request.URL, err)
+		return httpdownload.Response{}, cacheNone, fmt.Errorf("fetch %s: %w", request.URL, err)
 	}
 
 	if fetcher.cache != nil {
 		err = fetcher.cache.Store(downloadRequest, response)
 		if err != nil {
-			return httpdownload.Response{}, "", fmt.Errorf("fetch %s: store cached response: %w", request.URL, err)
+			return httpdownload.Response{}, cacheNone, fmt.Errorf("fetch %s: store cached response: %w", request.URL, err)
 		}
 		return response, cacheMiss, nil
 	}
 
-	return response, "", nil
+	return response, cacheNone, nil
 }
 
 func (fetcher *Fetcher) fetchHTTP(ctx context.Context, request Request) (content.Pack, error) {
@@ -200,7 +201,7 @@ func (fetcher *Fetcher) fetchHTTP(ctx context.Context, request Request) (content
 	if err != nil {
 		return content.Pack{}, fmt.Errorf("fetch %s: %w", request.URL, err)
 	}
-	if status != "" {
+	if status != cacheNone {
 		item.Metadata["cache"] = string(status)
 	}
 

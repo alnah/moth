@@ -19,15 +19,8 @@ func (client *Client) transcribeSingleFile(
 	if err != nil {
 		return Result{}, err
 	}
-	result.Metadata = newMetadata(
-		ProviderOpenAI,
-		request.Model,
-		responseLanguage(result.Language, request.Language),
-		result.DurationSeconds,
-		1,
-	)
 
-	return result.Result, nil
+	return result.withMetadata(request), nil
 }
 
 // responseLanguage prefers the language the provider detected and falls back to

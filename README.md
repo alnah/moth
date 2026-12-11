@@ -136,11 +136,12 @@ every URL fails exits non-zero, names the failing URLs, and prints no partial
 output.
 
 Page text is extracted by default, so `--text` is optional and
-`--text=false` skips extraction. One item's text stops at 64 KiB on a whole
-word, then the item sets `truncated` to true and both the item and the pack
-carry the `truncated` warning. `--max-text-bytes N` replaces that ceiling for
-one call, upward or downward; zero and negative values fail as
-`invalid_arguments`.
+`--text=false` skips extraction. By default, one item's text stops at 64 KiB on
+a whole word, then the item sets `truncated` to true and both the item and the
+pack carry the `truncated` warning. `--max-text-bytes N` replaces that ceiling
+for one call, upward or downward; zero and negative values fail as
+`invalid_arguments`. The budget applies only when text extraction runs, so
+`--text=false` and `--raw` ignore it.
 
 Select the extractor explicitly:
 
@@ -172,8 +173,8 @@ Caching stays off unless `--cache-dir` names a directory. Entries are keyed by
 URL, written with owner-only permissions, and reused by later runs until the
 directory is removed. A cached body larger than the request byte limit counts
 as a miss, so the cache never bypasses a bound. With a cache attached, each
-item reports `metadata.cache` as `hit` or `miss`, so a caller can tell a
-network fetch from a reused response. `--no-cache` turns caching off
+plain HTTP item reports `metadata.cache` as `hit` or `miss`, so a caller can
+tell a network fetch from a reused response. `--no-cache` turns caching off
 explicitly and excludes `--cache-dir`. The cache covers plain HTTP fetches only:
 `--render` always goes to the browser, and entries are never revalidated or
 expired, so remove the directory when freshness matters.
@@ -621,7 +622,7 @@ moth
 | Command group | Purpose |
 | --- | --- |
 | `moth web search <query>` | Search web pages. |
-| `moth web fetch <url>...` | Retrieve 1 to 20 URLs sequentially into one `content_pack`. Page text is extracted by default; `--text=false` skips it. Text stops at 64 KiB on a whole word with `truncated`; `--max-text-bytes N` replaces that ceiling. A failing URL keeps the other items, adds `fetch_failed`, and exits 0. `--render` uses the browser and fails with `egress_blocked` when the rendered page is the egress refusal, `--extractor` selects auto, trafilatura, or visible, `--cache-dir` reuses stored HTTP responses and reports `metadata.cache` as `hit` or `miss`, `--no-cache` disables caching, and `--raw --output-file <path>` writes the exact response body of one URL, or `--raw --output -` streams it to stdout, while rejecting `--text` and `--render`. |
+| `moth web fetch <url>...` | Retrieve 1 to 20 URLs sequentially into one `content_pack`. Page text is extracted by default; `--text=false` skips it. Text stops at 64 KiB on a whole word by default with `truncated`; `--max-text-bytes N` replaces that ceiling. A failing URL keeps the other items, adds `fetch_failed`, and exits 0. `--render` uses the browser and fails with `egress_blocked` when the rendered page is the egress refusal, `--extractor` selects auto, trafilatura, or visible, `--cache-dir` reuses stored HTTP responses and reports `metadata.cache` as `hit` or `miss` on plain HTTP items, `--no-cache` disables caching, and `--raw --output-file <path>` writes the exact response body of one URL, or `--raw --output -` streams it to stdout, while rejecting `--text` and `--render`. |
 | `moth images search <query>` | Search images. |
 | `moth videos search <query>` | Search videos. |
 | `moth audio transcribe <file>` | Transcribe one local audio file through AssemblyAI or OpenAI. |

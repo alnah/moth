@@ -653,12 +653,13 @@ func configureFetchTextBudget(fetcher WebFetchService, budget int, explicit bool
 }
 
 // validateFetchFlags rejects the flag combinations the fetch command cannot
-// honor. Raw mode writes the exact server body, so it rejects --render and an
-// explicit --text and requires --output-file or --output -; every other mode
-// writes no artifact, so it rejects --output-file rather than silently ignoring
-// it. --cache-dir and --no-cache are mutually exclusive. Conflicts are reported
-// before the destination requirement, so one call names the flags to drop
-// instead of a destination a conflicted call could never use.
+// honor. --max-text-bytes must be positive. Raw mode writes the exact server
+// body, so it rejects --render and an explicit --text and requires
+// --output-file or --output -; every other mode writes no artifact, so it
+// rejects --output-file rather than silently ignoring it. --cache-dir and
+// --no-cache are mutually exclusive. Conflicts are reported before the
+// destination requirement, so one call names the flags to drop instead of a
+// destination a conflicted call could never use.
 func validateFetchFlags(options fetchFlags, output outputFlags, textExplicit bool) error {
 	if options.MaxTextBytes <= 0 {
 		return newInvalidArgumentsError(fmt.Errorf(

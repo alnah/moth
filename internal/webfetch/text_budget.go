@@ -7,7 +7,7 @@ import (
 
 // TextBudgetBytes is the default ceiling for the extracted text of one item.
 // It keeps one page from flooding an agent context; --max-text-bytes replaces
-// it per fetch.
+// it for the fetch service.
 const TextBudgetBytes = 64 * 1024
 
 // boundText returns text cut to at most budget bytes on a word boundary and

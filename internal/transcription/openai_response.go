@@ -70,10 +70,10 @@ func readPlainTextResponse(body io.Reader) (string, error) {
 	)
 }
 
-// mapOpenAIResponse converts one decoded JSON body into a Result. An empty
-// segment list stays nil so the JSON contract omits segments. A missing or zero
-// duration falls back to the last segment end, so a timed response never
-// reports a silent zero.
+// mapOpenAIResponse converts one decoded JSON body into an openAIResult. An
+// empty segment list stays nil so the JSON contract omits segments. A missing
+// or zero duration falls back to the last segment end, so a timed response
+// never reports a silent zero.
 func mapOpenAIResponse(response openAITranscriptionResponse) openAIResult {
 	segments := make([]Segment, 0, len(response.Segments))
 	for _, segment := range response.Segments {
@@ -89,16 +89,38 @@ func mapOpenAIResponse(response openAITranscriptionResponse) openAIResult {
 		result.Segments = segments
 	}
 
+	return openAIResult{
+		Result:          result,
+		DurationSeconds: response.durationSeconds(),
+		Language:        response.Language,
+	}
+}
+
+// withMetadata returns the decoded transcription with the provider metadata
+// attached. The detected language wins over the request hint; duration and
+// chunk count describe the single uploaded file.
+func (result openAIResult) withMetadata(request normalizedRequest) Result {
+	result.Metadata = newMetadata(
+		ProviderOpenAI,
+		request.Model,
+		responseLanguage(result.Language, request.Language),
+		result.DurationSeconds,
+		1,
+	)
+
+	return result.Result
+}
+
+// durationSeconds returns the response-level duration, or the end of the last
+// timed segment when the provider omits it or reports zero. An untimed
+// response keeps zero.
+func (response openAITranscriptionResponse) durationSeconds() float64 {
 	durationSeconds := response.Duration
 	if durationSeconds <= 0 && len(response.Segments) > 0 {
 		durationSeconds = response.Segments[len(response.Segments)-1].End
 	}
 
-	return openAIResult{
-		Result:          result,
-		DurationSeconds: durationSeconds,
-		Language:        response.Language,
-	}
+	return durationSeconds
 }
 
 func secondsToDuration(seconds float64) time.Duration {
