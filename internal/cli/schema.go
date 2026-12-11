@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
@@ -51,14 +52,14 @@ type schemaExitCode struct {
 	Meaning string `json:"meaning"`
 }
 
-// newSchemaCommand builds the schema command, optionally filtered by a command ID.
+// newSchemaCommand builds the schema command, optionally filtered by a command ID or group path.
 // It never loads configuration or dependencies.
 func newSchemaCommand(catalog *Catalog) *cobra.Command {
 	var pretty bool
 	command := &cobra.Command{
-		Use:   "schema [command-id]",
+		Use:   "schema [command-path]",
 		Short: "Print the CLI command schema",
-		Long:  "Print the machine-readable CLI schema, optionally for one command ID.",
+		Long:  "Print the machine-readable CLI schema, optionally for one command ID or group path.",
 		Args:  cobra.ArbitraryArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			document, err := newSchemaDocument(catalog, cmd.Root().PersistentFlags(), args)
@@ -82,8 +83,8 @@ func newCLISchemaCommandSpec() CommandSpec {
 		ID:          "schema",
 		Path:        []string{"schema"},
 		Summary:     "Print the CLI command schema",
-		Description: "Print the machine-readable CLI schema for every command or one command ID.",
-		Usage:       "moth schema [command-id] [flags]",
+		Description: "Print the machine-readable CLI schema for every command, one command ID, or one command group path.",
+		Usage:       "moth schema [command-path] [flags]",
 		Examples: []string{
 			"moth schema",
 			"moth schema version --pretty",
@@ -144,20 +145,42 @@ func globalFlagDescription(flag *pflag.Flag) string {
 	return flag.Usage
 }
 
-// newSchemaCommands builds the schema commands for all specs or for one selected ID.
-func newSchemaCommands(catalog *Catalog, ids []string) ([]schemaCommand, error) {
-	switch len(ids) {
-	case 0:
+// newSchemaCommands builds the schema commands for all specs or for the selection in selectors.
+// A selection is first matched as an exact command ID, then as a command path prefix
+// whose descendants are returned sorted by command ID.
+func newSchemaCommands(catalog *Catalog, selectors []string) ([]schemaCommand, error) {
+	if len(selectors) == 0 {
 		return newSchemaCatalogCommands(catalog), nil
-	case 1:
-		spec, found := catalog.Lookup(CommandID(ids[0]))
-		if !found {
-			return nil, newSchemaSelectionError("unknown command ID: " + ids[0])
-		}
-		return []schemaCommand{newSchemaCommandSpec(spec)}, nil
-	default:
-		return nil, newSchemaSelectionError("schema accepts at most one command ID")
 	}
+	selection := strings.Join(selectors, ".")
+	if spec, found := catalog.Lookup(CommandID(selection)); found {
+		return []schemaCommand{newSchemaCommandSpec(spec)}, nil
+	}
+	commands := newSchemaGroupCommands(catalog, selectors)
+	if len(commands) == 0 {
+		return nil, newSchemaSelectionError("unknown command ID or group path: " + selection)
+	}
+	return commands, nil
+}
+
+// newSchemaGroupCommands returns every spec below prefix, sorted by command ID.
+func newSchemaGroupCommands(catalog *Catalog, prefix []string) []schemaCommand {
+	commands := make([]schemaCommand, 0)
+	for _, spec := range catalog.List() {
+		if !hasCommandPathPrefix(spec.Path, prefix) {
+			continue
+		}
+		commands = append(commands, newSchemaCommandSpec(spec))
+	}
+	return commands
+}
+
+// hasCommandPathPrefix reports whether path starts with every prefix segment.
+func hasCommandPathPrefix(path []string, prefix []string) bool {
+	if len(prefix) > len(path) {
+		return false
+	}
+	return slices.Equal(path[:len(prefix)], prefix)
 }
 
 // newSchemaCatalogCommands converts every catalog spec in ascending command ID order.

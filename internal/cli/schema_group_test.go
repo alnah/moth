@@ -213,7 +213,11 @@ func executeSchemaGroupTestCommand(t *testing.T, root *cobra.Command, args ...st
 	return output.String()
 }
 
-func executeSchemaGroupTestCommandExpectingError(t *testing.T, root *cobra.Command, args ...string) (string, string, error) {
+func executeSchemaGroupTestCommandExpectingError(
+	t *testing.T,
+	root *cobra.Command,
+	args ...string,
+) (string, string, error) {
 	t.Helper()
 
 	var stdout bytes.Buffer
