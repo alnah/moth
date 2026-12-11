@@ -506,7 +506,8 @@ const contractVersionSchemaGolden = `{"type":"cli_schema","schema_version":"1","
 	`"commands":[` +
 	`{"id":"version","path":["version"],"description":"Print Moth version",` +
 	`"usage":"moth version","effects":["read_only"],` +
-	`"input_schema":{"type":"object"},"output_schema":"version","artifacts":[],"flags":[],` +
+	`"input_schema":{"type":"object"},"output_schema":"version","artifacts":[],` +
+	`"output_modes":["json"],"flags":[],` +
 	`"exit_codes":[{"code":0,"meaning":"success"},{"code":1,"meaning":"negative result"},` +
 	`{"code":2,"meaning":"invalid arguments"},{"code":3,"meaning":"local failure"},` +
 	`{"code":4,"meaning":"remote failure"},{"code":5,"meaning":"policy refusal"}],` +

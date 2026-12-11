@@ -23,6 +23,52 @@ type outputFlags struct {
 // artifactKinds lists artifact destinations in flag declaration order.
 var artifactKinds = []ArtifactKind{ArtifactFile, ArtifactDirectory}
 
+// OutputMode names one output destination a command honors.
+type OutputMode string
+
+const (
+	// OutputModeJSON reports --output, which writes the JSON document.
+	OutputModeJSON OutputMode = "json"
+	// OutputModeArtifactFile reports --output-file, which writes one file artifact.
+	OutputModeArtifactFile OutputMode = "artifact_file"
+	// OutputModeArtifactDir reports --output-dir, which writes directory artifacts.
+	OutputModeArtifactDir OutputMode = "artifact_dir"
+)
+
+// outputModes returns the destinations spec honors in canonical order: json
+// first, then the artifact modes the command declares.
+func outputModes(spec CommandSpec) []OutputMode {
+	modes := []OutputMode{OutputModeJSON}
+	for _, kind := range artifactKinds {
+		if declaresArtifact(spec, kind) {
+			modes = append(modes, artifactOutputMode(kind))
+		}
+	}
+	return modes
+}
+
+// artifactOutputMode returns the output mode that selects kind.
+func artifactOutputMode(kind ArtifactKind) OutputMode {
+	switch kind {
+	case ArtifactFile:
+		return OutputModeArtifactFile
+	case ArtifactDirectory:
+		return OutputModeArtifactDir
+	default:
+		return ""
+	}
+}
+
+// outputModeNames returns the mode names of spec in publication order.
+func outputModeNames(spec CommandSpec) []string {
+	modes := outputModes(spec)
+	names := make([]string, 0, len(modes))
+	for _, mode := range modes {
+		names = append(names, string(mode))
+	}
+	return names
+}
+
 // stdoutOutputPath is the --output value that selects standard output.
 // Artifact flags reject it: only --output can select standard output.
 const stdoutOutputPath = "-"
@@ -167,13 +213,35 @@ func validateArtifactTargets(cmd *cobra.Command, output outputFlags, accepted []
 		if artifactValue(output, kind) == "" || slices.Contains(accepted, kind) {
 			continue
 		}
-		return newInvalidArgumentsError(fmt.Errorf(
-			"%s does not accept --%s",
-			cmd.CommandPath(),
-			artifactFlagName(kind),
-		))
+		return outputFlagHint(cmd, artifactFlagName(kind), accepted)
 	}
 	return nil
+}
+
+// acceptedOutputHint names the output flags a command honors, so a refusal
+// teaches the accepted destinations instead of leaving a bare error.
+func acceptedOutputHint(accepted []ArtifactKind) string {
+	hint := "write the JSON document with --output"
+	for _, kind := range artifactKinds {
+		if slices.Contains(accepted, kind) {
+			hint += ", or write the " + string(kind) + " artifact with --" + artifactFlagName(kind)
+		}
+	}
+	return hint
+}
+
+// outputFlagHint reports artifact flag name as refused by cmd and hints at the
+// output flags cmd accepts.
+func outputFlagHint(cmd *cobra.Command, name string, accepted []ArtifactKind) error {
+	message := fmt.Sprintf("%s does not accept --%s", cmd.CommandPath(), name)
+	return &commandError{
+		cause:        errors.New(message),
+		code:         codeInvalidArguments,
+		message:      message,
+		hint:         acceptedOutputHint(accepted),
+		docs:         "moth help",
+		writeContext: "write command error",
+	}
 }
 
 // outputFlagsFromCommand returns the global output flags already parsed on cmd.

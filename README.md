@@ -334,7 +334,10 @@ Agent contract:
   command `flags` set `required: true` only for flags every run needs and
   describe conditional requirements in the flag text. The `artifacts` array
   names the destination kinds a command can write: `file` for `--output-file`,
-  `directory` for `--output-dir`, and empty when the command writes none.
+  `directory` for `--output-dir`, and empty when the command writes none. The
+  `output_modes` array publishes the same destinations as `json` for `--output`,
+  `artifact_file` for `--output-file`, and `artifact_dir` for `--output-dir`,
+  in that order.
   Artifact destinations are absent from `global_flags`; read the command
   `flags` list before passing one.
   `moth schema web.fetch --pretty` prints one command entry.
@@ -577,10 +580,12 @@ on stdout. `--output` writes the manifest to a file instead. Other commands
 reject `--output-file` and `--output-dir` with `invalid_arguments`.
 
 The `Output` section of `moth help <command>` lists the declared artifact kinds
-as sorted `artifacts:` lines, then states whether `--output-file` and
-`--output-dir` are accepted or rejected, so a refusal is visible before a run.
-`moth schema <command-path>` publishes the same kinds as the sorted `artifacts`
-array.
+as sorted `artifacts:` lines, the `output_modes` values the command honors
+(`json`, `artifact_file`, `artifact_dir`), and then states whether `--output`,
+`--output-file`, and `--output-dir` are accepted or rejected, so a refusal is
+visible before a run. A rejected artifact flag carries a `hint` naming the
+output flags the command accepts. `moth schema <command-path>` publishes the
+same destinations as the `artifacts` and `output_modes` arrays.
 
 ## Commands
 
