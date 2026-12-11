@@ -1,8 +1,10 @@
 package transcription
 
 // Metadata is the provider-independent transcription metadata contract.
-// Language and DurationSeconds stay optional, so a provider that reports no
-// value omits the key instead of publishing a fake zero.
+// Provider, Model, and Chunks are always published. Language and
+// DurationSeconds stay optional, so a provider that reports no value omits the
+// key instead of publishing a fake zero. DurationSeconds is measured in
+// seconds.
 type Metadata struct {
 	Provider        string
 	Model           string
@@ -11,8 +13,8 @@ type Metadata struct {
 	Chunks          int
 }
 
-// document returns the stable JSON metadata map shared by every provider.
-// Unknown language and duration stay absent; known values keep their value.
+// document returns a fresh JSON-ready metadata map shared by every provider.
+// Language and duration keys appear only when known; duration is in seconds.
 func (metadata Metadata) document() map[string]any {
 	document := map[string]any{
 		"provider": metadata.Provider,
@@ -29,9 +31,10 @@ func (metadata Metadata) document() map[string]any {
 	return document
 }
 
-// newMetadata builds the stable provider-independent metadata map. Every
-// provider goes through it, so callers parse one shape once. An empty language
-// and a nil duration omit their keys.
+// newMetadata builds the JSON-ready metadata map every provider publishes, so
+// callers parse one shape once. An empty language and a nil duration mean
+// unknown and omit their keys; durationSeconds is in seconds and chunks counts
+// the uploaded audio chunks.
 func newMetadata(
 	provider Provider,
 	model string,
@@ -48,9 +51,9 @@ func newMetadata(
 	}.document()
 }
 
-// positiveDurationSeconds returns seconds when the provider reported a usable
-// duration. A missing or non-positive duration stays unknown, so callers can
-// omit the key rather than publish zero.
+// positiveDurationSeconds converts a provider duration in seconds into the
+// optional metadata value. Zero and negative values mean the provider reported
+// nothing usable, so callers omit the key rather than publish a fake zero.
 func positiveDurationSeconds(seconds float64) *float64 {
 	if seconds <= 0 {
 		return nil

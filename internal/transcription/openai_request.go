@@ -23,8 +23,9 @@ func (client *Client) transcribeSingleFile(
 	return result.withMetadata(request), nil
 }
 
-// responseLanguage prefers the language the provider detected and falls back to
-// the request hint when the response carries none.
+// responseLanguage prefers the language the provider detected, ignoring
+// surrounding whitespace, and falls back to the request hint when the response
+// carries none.
 func responseLanguage(detected string, requested string) string {
 	if strings.TrimSpace(detected) != "" {
 		return detected

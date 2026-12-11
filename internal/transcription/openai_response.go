@@ -7,6 +7,10 @@ import (
 	"time"
 )
 
+// openAITranscriptionResponse decodes the JSON fields shared by the json and
+// verbose_json response formats. A zero duration or empty language means the
+// provider reported no value; mapping keeps that value unknown rather than
+// publishing a fake zero.
 type openAITranscriptionResponse struct {
 	Text     string                  `json:"text"`
 	Duration float64                 `json:"duration"`
@@ -15,13 +19,16 @@ type openAITranscriptionResponse struct {
 }
 
 // openAIResult carries one decoded OpenAI response plus the response-level
-// timing and language facts the metadata contract publishes.
+// timing and language facts the metadata contract publishes. A nil
+// DurationSeconds or empty Language means the provider reported no value.
 type openAIResult struct {
 	Result
 	DurationSeconds *float64
 	Language        string
 }
 
+// openAIResponseSegment is one timed segment from a verbose_json response,
+// with start and end bounds in seconds.
 type openAIResponseSegment struct {
 	Start float64 `json:"start"`
 	End   float64 `json:"end"`
@@ -74,6 +81,8 @@ func readPlainTextResponse(body io.Reader) (string, error) {
 // empty segment list stays nil so the JSON contract omits segments. A missing
 // or zero duration falls back to the last segment end, so a timed response
 // never reports a silent zero; an untimed response keeps the duration unknown.
+// The detected language stays empty here; withMetadata applies the request
+// hint when the response carries none.
 func mapOpenAIResponse(response openAITranscriptionResponse) openAIResult {
 	segments := make([]Segment, 0, len(response.Segments))
 	for _, segment := range response.Segments {
@@ -98,7 +107,8 @@ func mapOpenAIResponse(response openAITranscriptionResponse) openAIResult {
 
 // withMetadata returns the decoded transcription with the provider metadata
 // attached. The detected language wins over the request hint; duration and
-// chunk count describe the single uploaded file.
+// chunk count describe the single uploaded file, and an unknown duration omits
+// the duration key.
 func (result openAIResult) withMetadata(request normalizedRequest) Result {
 	result.Metadata = newMetadata(
 		ProviderOpenAI,

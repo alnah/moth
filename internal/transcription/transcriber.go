@@ -66,6 +66,8 @@ type Request struct {
 }
 
 // Result contains normalized transcription text and optional timed segments.
+// Metadata carries the provider keys; language and duration_seconds stay absent
+// when the provider reports no value.
 type Result struct {
 	Text     string         `json:"text"`
 	Segments []Segment      `json:"segments,omitempty"`

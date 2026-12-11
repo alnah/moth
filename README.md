@@ -741,7 +741,8 @@ metadata sits at the same level as `segments`, never nested in a `metadata`
 object, and provider keys never override `segments`. Every provider publishes
 `provider`, `model`, and `chunks`. `language` is optional and `duration_seconds`
 is optional too: each key is omitted when the provider reports no value, so a
-consumer never reads a fake zero. AssemblyAI maps its `language_code` to
+consumer never reads a fake zero. `duration_seconds` is measured in seconds.
+AssemblyAI maps its `language_code` to
 `language`, its `audio_duration_seconds` to `duration_seconds`, and reports
 `chunks` 1; OpenAI maps the response `duration` and detected `language`,
 falling back to the last segment end when `duration` is absent or zero and to
