@@ -27,8 +27,8 @@ func mapWebResult(result braveWebResult) content.Item {
 	return content.Item{
 		Kind:  content.KindPage,
 		URL:   result.URL,
-		Title: result.Title,
-		Text:  result.Description,
+		Title: plainText(result.Title),
+		Text:  plainText(result.Description),
 	}
 }
 
@@ -36,8 +36,8 @@ func mapImageResult(result braveImageResult) content.Item {
 	return content.Item{
 		Kind:     content.KindImage,
 		URL:      result.Properties.URL,
-		Title:    result.Title,
-		Text:     result.Description,
+		Title:    plainText(result.Title),
+		Text:     plainText(result.Description),
 		Metadata: imageMetadata(result),
 	}
 }
@@ -56,8 +56,8 @@ func mapVideoResult(result braveVideoResult) content.Item {
 	return content.Item{
 		Kind:     content.KindVideo,
 		URL:      result.URL,
-		Title:    result.Title,
-		Text:     result.Description,
+		Title:    plainText(result.Title),
+		Text:     plainText(result.Description),
 		Metadata: videoMetadata(result),
 	}
 }
