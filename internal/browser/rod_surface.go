@@ -6,6 +6,8 @@ import (
 	"fmt"
 
 	"github.com/go-rod/rod"
+
+	"github.com/alnah/moth/internal/egress"
 )
 
 type rodSession struct {
@@ -23,6 +25,20 @@ func (worker *rodWorker) OpenPersistentPage(ctx context.Context, request OpenPag
 	page, err := worker.newPersistentPage(ctx, request.URL, request.Headers, request.UserAgent)
 	if err != nil {
 		return PageInfo{}, err
+	}
+
+	blocked, err := isBlockedDestinationPage(ctx, page)
+	if err != nil {
+		_ = page.Close()
+		return PageInfo{}, err
+	}
+	if blocked {
+		_ = page.Close()
+		return PageInfo{}, fmt.Errorf(
+			"open page %s: %w: rendered page reports a blocked destination",
+			request.URL,
+			egress.ErrBlockedDestination,
+		)
 	}
 
 	info, err := pageInfo(ctx, page, request.ProfileName, request.SessionName, request.URL)
