@@ -1,6 +1,5 @@
 //go:build !windows
 
-//nolint:lll // Wire assertions keep JSON payloads explicit.
 package supervisor_test
 
 import (
@@ -262,7 +261,7 @@ func TestServerBrowserScreenshotWithoutURLUsesActivePage(t *testing.T) {
 	if selection.PageID != page.ID {
 		t.Fatalf("screenshot page = %q, want active page %q", selection.PageID, page.ID)
 	}
-	data, err := os.ReadFile(filepath.Join(cwd, "shot.png"))
+	data, err := os.ReadFile(filepath.Join(cwd, "shot.png")) //nolint:gosec // Test artifact under t.TempDir().
 	if err != nil {
 		t.Fatalf("read screenshot: %v", err)
 	}
@@ -296,7 +295,7 @@ func TestServerBrowserPDFWithoutURLUsesActivePage(t *testing.T) {
 	if selection.PageID != page.ID {
 		t.Fatalf("pdf page = %q, want active page %q", selection.PageID, page.ID)
 	}
-	data, err := os.ReadFile(filepath.Join(cwd, "page.pdf"))
+	data, err := os.ReadFile(filepath.Join(cwd, "page.pdf")) //nolint:gosec // Test artifact under t.TempDir().
 	if err != nil {
 		t.Fatalf("read pdf: %v", err)
 	}
@@ -359,19 +358,19 @@ func TestBrowserCurrentCaptureRoundTrip(t *testing.T) {
 		t.Fatalf("OpenPage() error = %v", err)
 	}
 
-	if err := client.Screenshot(context.Background(), browser.ScreenshotRequest{
+	if screenshotErr := client.Screenshot(context.Background(), browser.ScreenshotRequest{
 		Path: "shot.png",
-	}); err != nil {
-		t.Fatalf("Screenshot() error = %v", err)
+	}); screenshotErr != nil {
+		t.Fatalf("Screenshot() error = %v", screenshotErr)
 	}
 	if selection := connection.lastScreenshotSelection(t); selection.PageID != page.ID {
 		t.Fatalf("round-trip screenshot page = %q, want %q", selection.PageID, page.ID)
 	}
 
-	if err := client.PDF(context.Background(), browser.PDFRequest{
+	if pdfErr := client.PDF(context.Background(), browser.PDFRequest{
 		Path: "page.pdf",
-	}); err != nil {
-		t.Fatalf("PDF() error = %v", err)
+	}); pdfErr != nil {
+		t.Fatalf("PDF() error = %v", pdfErr)
 	}
 	if selection := connection.lastPDFSelection(t); selection.PageID != page.ID {
 		t.Fatalf("round-trip pdf page = %q, want %q", selection.PageID, page.ID)
@@ -390,7 +389,7 @@ func TestBrowserCurrentCaptureRoundTrip(t *testing.T) {
 		t.Fatalf("round-trip metadata page = %q, want %q", selection.PageID, page.ID)
 	}
 
-	data, err := os.ReadFile(filepath.Join(workingDir, "shot.png"))
+	data, err := os.ReadFile(filepath.Join(workingDir, "shot.png")) //nolint:gosec // Test artifact under t.TempDir().
 	if err != nil {
 		t.Fatalf("read screenshot: %v", err)
 	}

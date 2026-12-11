@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"strings"
 
 	"github.com/alnah/moth/internal/browser"
@@ -19,17 +18,11 @@ func (server *Server) handleBrowserScreenshot(
 	if err := decodeParams(raw, &params); err != nil {
 		return nil, err
 	}
-	if strings.TrimSpace(params.URL) == "" {
-		return nil, fmt.Errorf("%w: url is required", errInvalidParams)
-	}
 	path, err := resolveClientPath(metadata.CWD, params.Path)
 	if err != nil {
 		return nil, err
 	}
-	if server.pool == nil {
-		return nil, errors.New("browser pool unavailable")
-	}
-	if err := server.pool.Screenshot(ctx, browser.ScreenshotRequest{
+	request := browser.ScreenshotRequest{
 		URL:       params.URL,
 		Path:      path,
 		FullPage:  params.FullPage,
@@ -37,7 +30,25 @@ func (server *Server) handleBrowserScreenshot(
 		MaxBytes:  params.MaxBytes,
 		Headers:   params.Headers,
 		UserAgent: params.UserAgent,
-	}); err != nil {
+		CaptureRequest: browser.CaptureRequest{
+			ProfileName: params.ProfileName,
+			SessionName: params.SessionName,
+			PageID:      params.PageID,
+		},
+	}
+	if strings.TrimSpace(params.URL) == "" {
+		err := server.useBrowserProfile(metadata, params.ProfileName, true, func(service *browser.PersistentService) error {
+			return service.Screenshot(ctx, request)
+		})
+		if err != nil {
+			return nil, err
+		}
+		return marshalResult(struct{}{})
+	}
+	if server.pool == nil {
+		return nil, errors.New("browser pool unavailable")
+	}
+	if err := server.pool.Screenshot(ctx, request); err != nil {
 		return nil, err
 	}
 	return marshalResult(struct{}{})
@@ -52,21 +63,33 @@ func (server *Server) handleBrowserPDF(
 	if err := decodeParams(raw, &params); err != nil {
 		return nil, err
 	}
-	if strings.TrimSpace(params.URL) == "" {
-		return nil, fmt.Errorf("%w: url is required", errInvalidParams)
-	}
 	path, err := resolveClientPath(metadata.CWD, params.Path)
 	if err != nil {
 		return nil, err
 	}
-	if server.pool == nil {
-		return nil, errors.New("browser pool unavailable")
-	}
-	if err := server.pool.PDF(ctx, browser.PDFRequest{
+	request := browser.PDFRequest{
 		URL:      params.URL,
 		Path:     path,
 		MaxBytes: params.MaxBytes,
-	}); err != nil {
+		CaptureRequest: browser.CaptureRequest{
+			ProfileName: params.ProfileName,
+			SessionName: params.SessionName,
+			PageID:      params.PageID,
+		},
+	}
+	if strings.TrimSpace(params.URL) == "" {
+		err := server.useBrowserProfile(metadata, params.ProfileName, true, func(service *browser.PersistentService) error {
+			return service.PDF(ctx, request)
+		})
+		if err != nil {
+			return nil, err
+		}
+		return marshalResult(struct{}{})
+	}
+	if server.pool == nil {
+		return nil, errors.New("browser pool unavailable")
+	}
+	if err := server.pool.PDF(ctx, request); err != nil {
 		return nil, err
 	}
 	return marshalResult(struct{}{})
@@ -74,25 +97,40 @@ func (server *Server) handleBrowserPDF(
 
 func (server *Server) handleBrowserMetadata(
 	ctx context.Context,
-	_ requestMetadata,
+	metadata requestMetadata,
 	raw json.RawMessage,
 ) (json.RawMessage, error) {
 	var params BrowserMetadataParams
 	if err := decodeParams(raw, &params); err != nil {
 		return nil, err
 	}
+	request := browser.ResponseMetadataRequest{
+		URL:            params.URL,
+		MaxHeaderBytes: params.MaxHeaderBytes,
+		CaptureRequest: browser.CaptureRequest{
+			ProfileName: params.ProfileName,
+			SessionName: params.SessionName,
+			PageID:      params.PageID,
+		},
+	}
 	if strings.TrimSpace(params.URL) == "" {
-		return nil, fmt.Errorf("%w: url is required", errInvalidParams)
+		var result browser.ResponseMetadata
+		err := server.useBrowserProfile(metadata, params.ProfileName, true, func(service *browser.PersistentService) error {
+			var runErr error
+			result, runErr = service.ResponseMetadata(ctx, request)
+			return runErr
+		})
+		if err != nil {
+			return nil, err
+		}
+		return marshalResult(newBrowserMetadataResult(result))
 	}
 	if server.pool == nil {
 		return nil, errors.New("browser pool unavailable")
 	}
-	metadata, err := server.pool.ResponseMetadata(ctx, browser.ResponseMetadataRequest{
-		URL:            params.URL,
-		MaxHeaderBytes: params.MaxHeaderBytes,
-	})
+	result, err := server.pool.ResponseMetadata(ctx, request)
 	if err != nil {
 		return nil, err
 	}
-	return marshalResult(newBrowserMetadataResult(metadata))
+	return marshalResult(newBrowserMetadataResult(result))
 }

@@ -203,26 +203,42 @@ func (client *Client) DetectManualChallenge(
 	return newBrowserChallengeResultFromWarnings(result), nil
 }
 
-// Screenshot captures a stateless screenshot.
+// Screenshot captures one URL, or the selected persistent page when
+// request.URL is empty. Active-page captures send browser state metadata.
 func (client *Client) Screenshot(ctx context.Context, request browser.ScreenshotRequest) error {
-	return client.callBrowserPath(ctx, MethodBrowserScreenshot, BrowserScreenshotParams{
-		URL:       request.URL,
-		Path:      request.Path,
-		FullPage:  request.FullPage,
-		Scale:     request.Scale,
-		MaxBytes:  request.MaxBytes,
-		Headers:   request.Headers,
-		UserAgent: request.UserAgent,
-	}, nil)
+	params := BrowserScreenshotParams{
+		URL:         request.URL,
+		Path:        request.Path,
+		FullPage:    request.FullPage,
+		Scale:       request.Scale,
+		MaxBytes:    request.MaxBytes,
+		Headers:     request.Headers,
+		UserAgent:   request.UserAgent,
+		ProfileName: request.ProfileName,
+		SessionName: request.SessionName,
+		PageID:      request.PageID,
+	}
+	if request.URL == "" {
+		return client.callBrowser(ctx, MethodBrowserScreenshot, params, nil)
+	}
+	return client.callBrowserPath(ctx, MethodBrowserScreenshot, params, nil)
 }
 
-// PDF captures a stateless PDF.
+// PDF captures one URL, or the selected persistent page when request.URL is
+// empty. Active-page captures send browser state metadata.
 func (client *Client) PDF(ctx context.Context, request browser.PDFRequest) error {
-	return client.callBrowserPath(ctx, MethodBrowserPDF, BrowserPDFParams{
-		URL:      request.URL,
-		Path:     request.Path,
-		MaxBytes: request.MaxBytes,
-	}, nil)
+	params := BrowserPDFParams{
+		URL:         request.URL,
+		Path:        request.Path,
+		MaxBytes:    request.MaxBytes,
+		ProfileName: request.ProfileName,
+		SessionName: request.SessionName,
+		PageID:      request.PageID,
+	}
+	if request.URL == "" {
+		return client.callBrowser(ctx, MethodBrowserPDF, params, nil)
+	}
+	return client.callBrowserPath(ctx, MethodBrowserPDF, params, nil)
 }
 
 // Download captures a persistent download.
@@ -248,16 +264,25 @@ func (client *Client) Download(
 	}, nil
 }
 
-// ResponseMetadata captures stateless response metadata.
+// ResponseMetadata captures one URL, or the selected persistent page when
+// request.URL is empty. Active-page probes send browser state metadata.
 func (client *Client) ResponseMetadata(
 	ctx context.Context,
 	request browser.ResponseMetadataRequest,
 ) (browser.ResponseMetadata, error) {
 	var result BrowserMetadataResult
-	if err := client.callBrowserWithoutHeaders(ctx, MethodBrowserMetadata, BrowserMetadataParams{
+	params := BrowserMetadataParams{
 		URL:            request.URL,
 		MaxHeaderBytes: request.MaxHeaderBytes,
-	}, &result); err != nil {
+		ProfileName:    request.ProfileName,
+		SessionName:    request.SessionName,
+		PageID:         request.PageID,
+	}
+	call := client.callBrowserWithoutHeaders
+	if request.URL == "" {
+		call = client.callBrowser
+	}
+	if err := call(ctx, MethodBrowserMetadata, params, &result); err != nil {
 		return browser.ResponseMetadata{}, err
 	}
 	return newBrowserResponseMetadata(result), nil

@@ -166,28 +166,40 @@ type BrowserDownloadParams struct {
 	Host        string `json:"host,omitempty"`
 }
 
-// BrowserScreenshotParams describes a stateless screenshot.
+// BrowserScreenshotParams describes a screenshot. An empty URL captures the
+// selected persistent page instead of a fresh page.
 type BrowserScreenshotParams struct {
-	URL       string            `json:"url"`
-	Path      string            `json:"path"`
-	FullPage  bool              `json:"full_page,omitempty"`
-	Scale     float64           `json:"scale,omitempty"`
-	MaxBytes  int64             `json:"max_bytes,omitempty"`
-	Headers   map[string]string `json:"headers,omitempty"`
-	UserAgent string            `json:"user_agent,omitempty"`
+	URL         string            `json:"url,omitempty"`
+	Path        string            `json:"path"`
+	FullPage    bool              `json:"full_page,omitempty"`
+	Scale       float64           `json:"scale,omitempty"`
+	MaxBytes    int64             `json:"max_bytes,omitempty"`
+	Headers     map[string]string `json:"headers,omitempty"`
+	UserAgent   string            `json:"user_agent,omitempty"`
+	ProfileName string            `json:"profile_name,omitempty"`
+	SessionName string            `json:"session_name,omitempty"`
+	PageID      string            `json:"page_id,omitempty"`
 }
 
-// BrowserPDFParams describes a stateless PDF capture.
+// BrowserPDFParams describes a PDF capture. An empty URL prints the selected
+// persistent page instead of a fresh page.
 type BrowserPDFParams struct {
-	URL      string `json:"url"`
-	Path     string `json:"path"`
-	MaxBytes int64  `json:"max_bytes,omitempty"`
+	URL         string `json:"url,omitempty"`
+	Path        string `json:"path"`
+	MaxBytes    int64  `json:"max_bytes,omitempty"`
+	ProfileName string `json:"profile_name,omitempty"`
+	SessionName string `json:"session_name,omitempty"`
+	PageID      string `json:"page_id,omitempty"`
 }
 
-// BrowserMetadataParams describes stateless response metadata capture.
+// BrowserMetadataParams describes response metadata capture. An empty URL
+// probes the selected persistent page instead of a fresh page.
 type BrowserMetadataParams struct {
-	URL            string `json:"url"`
+	URL            string `json:"url,omitempty"`
 	MaxHeaderBytes int    `json:"max_header_bytes,omitempty"`
+	ProfileName    string `json:"profile_name,omitempty"`
+	SessionName    string `json:"session_name,omitempty"`
+	PageID         string `json:"page_id,omitempty"`
 }
 
 // BrowserMaintenanceParams describes a browser maintenance request.
