@@ -260,37 +260,35 @@ func defaultDependencies(options defaultDependencyOptions) defaultDependencySet 
 	trafilaturaPython := resolvedTrafilaturaPython(environmentSettings.TrafilaturaPython)
 
 	return defaultDependencySet{
-		Dependencies: Dependencies{
-			WebSearch: websearch.NewClient(websearch.Config{
-				Credentials: credentials,
-				HTTPClient:  retryingHTTPClient,
+		WebSearch: websearch.NewClient(websearch.Config{
+			Credentials: credentials,
+			HTTPClient:  retryingHTTPClient,
+		}),
+		WebFetch: webfetch.New(webfetch.Options{
+			Downloader:     newDownloaderFromLimits(options.Limits, nil),
+			BrowserFetcher: supervisorBrowserFetcher{client: supervisorClient},
+			Extractor: extract.NewTrafilatura(extract.TrafilaturaOptions{
+				PythonPath: trafilaturaPython,
 			}),
-			WebFetch: webfetch.New(webfetch.Options{
-				Downloader:     newDownloaderFromLimits(options.Limits, nil),
-				BrowserFetcher: supervisorBrowserFetcher{client: supervisorClient},
-				Extractor: extract.NewTrafilatura(extract.TrafilaturaOptions{
-					PythonPath: trafilaturaPython,
-				}),
-				Fallback: extract.Visible{},
-			}),
-			YouTube: youtube.NewClient(youtube.Config{
-				Credentials: credentials,
-				HTTPClient:  retryingHTTPClient,
-			}),
-			YTDLP: ytdlp.New(ytdlp.Config{ToolPath: ytdlpToolPath}),
-			Podcast: podcast.NewClient(podcast.Config{
-				Credentials:        credentials,
-				HTTPClient:         retryingHTTPClient,
-				TranscriptMaxBytes: options.Limits.MaxBytes,
-				TranscriptTimeout:  options.Limits.Timeout,
-			}),
-			PodcastAudio:  podcast.NewAudioDownloader(podcast.AudioDownloaderConfig{}),
-			PDF2Text:      pdf2TextAdapter{},
-			Audio:         audio.NewPreparer(audio.PreparerOptions{}),
-			Transcription: newTranscriptionRouter(credentials, retryingHTTPClient),
-			Tools:         toolsAdapter{},
-			Browser:       supervisorClient,
-		},
+			Fallback: extract.Visible{},
+		}),
+		YouTube: youtube.NewClient(youtube.Config{
+			Credentials: credentials,
+			HTTPClient:  retryingHTTPClient,
+		}),
+		YTDLP: ytdlp.New(ytdlp.Config{ToolPath: ytdlpToolPath}),
+		Podcast: podcast.NewClient(podcast.Config{
+			Credentials:        credentials,
+			HTTPClient:         retryingHTTPClient,
+			TranscriptMaxBytes: options.Limits.MaxBytes,
+			TranscriptTimeout:  options.Limits.Timeout,
+		}),
+		PodcastAudio:     podcast.NewAudioDownloader(podcast.AudioDownloaderConfig{}),
+		PDF2Text:         pdf2TextAdapter{},
+		Audio:            audio.NewPreparer(audio.PreparerOptions{}),
+		Transcription:    newTranscriptionRouter(credentials, retryingHTTPClient),
+		Tools:            toolsAdapter{},
+		Browser:          supervisorClient,
 		supervisorClient: supervisorClient,
 	}
 }
