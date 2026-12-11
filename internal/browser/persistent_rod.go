@@ -238,7 +238,10 @@ func (connection *rodBrowserConnection) Disconnect(context.Context) error {
 
 // RehydratePageContexts drops cached page handles so the next lookup rebuilds
 // them from the live browser. Open targets stay untouched; only Moth's cached
-// handles and their contexts are discarded.
+// handles and their contexts are discarded. The context is accepted for the
+// interface contract and unused: rehydration is local and immediate. Calling it
+// repeatedly is safe and reports an error only when the connection has no
+// worker to invalidate.
 func (connection *rodBrowserConnection) RehydratePageContexts(context.Context) error {
 	if connection == nil || connection.worker == nil {
 		return errors.New("browser connection unavailable")

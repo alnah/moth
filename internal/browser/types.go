@@ -15,7 +15,9 @@ var ErrBrowserMissing = errors.New("browser missing")
 // ErrPoolClosed reports that a browser worker was requested after pool shutdown.
 var ErrPoolClosed = errors.New("browser pool closed")
 
-// ErrBrowserStateUnavailable reports missing or unusable persistent browser state.
+// ErrBrowserStateUnavailable reports missing or unusable persistent browser
+// state, including a stale page context or closed transport that survived one
+// rehydration attempt. The underlying cause stays wrapped.
 var ErrBrowserStateUnavailable = errors.New("browser state unavailable")
 
 // ErrBrowserStateCorrupt reports unreadable persistent browser state.

@@ -188,7 +188,9 @@ func screenshotScale(scale float64) float64 {
 
 // invalidatePage drops the cached handle of pageID so the next lookup rebuilds
 // it from the live browser. An empty pageID drops every cached handle. Browser
-// targets stay open; only Moth's handles and their contexts are discarded.
+// targets stay open; only Moth's handles and their contexts are discarded. Each
+// session keeps its active index in range: it is clamped to the remaining
+// handles and set to -1 when no handle remains.
 func (worker *rodWorker) invalidatePage(pageID string) {
 	worker.mu.Lock()
 	defer worker.mu.Unlock()

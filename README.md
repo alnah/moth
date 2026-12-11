@@ -950,6 +950,12 @@ the command runs. A named `--page` id that no longer exists fails with
 1 instead of surfacing a raw context cancellation. A fresh session records no
 active page and adopts the most recently used live page on the first command.
 
+A page lookup that hits a canceled internal page context or a closed transport
+rebuilds its page handles and retries once under the calling command's context.
+A failure that persists is reported as `browser_state_unavailable` with the
+underlying cause in `error.message`; a canceled command context is returned as
+such and is never retried or relabeled.
+
 A session holds at most 8 navigable pages. `moth browser page open` reuses an
 equivalent page even at the cap, and fails with `page_limit_reached` when a new
 page would exceed it, without closing an existing page. Only navigable `http`
