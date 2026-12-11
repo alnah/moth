@@ -7,8 +7,9 @@ import (
 	"strings"
 )
 
-// countPages counts pages from the pdftotext form feeds in text. One page means
-// no form feed, so text must have visible content before calling.
+// countPages returns the number of pdftotext pages in text, one per form feed
+// separator. Callers pass trimmed text with visible content, so a trailing
+// separator never inflates the count.
 func countPages(text string) int {
 	return strings.Count(text, "\f") + 1
 }

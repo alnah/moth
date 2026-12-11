@@ -266,6 +266,11 @@ Agent contract:
   `items`. `youtube search` keeps `metadata.total_results`, a provider estimate
   of all matching videos, and sets `metadata.has_more` to true when
   `metadata.next_page_token` is present.
+- `moth pdf extract-text` reports extraction metadata. `metadata.source` echoes
+  the local path as given, `metadata.ocr_used` is true only when the OCR pass
+  produced the returned text, and `metadata.pages` counts pdftotext pages from
+  form feed separators, omitted when the text is blank. Blank text also adds
+  the `no_text` warning.
 - `--profile NAME` selects a browser profile. Names are 1-64 characters from
   `A-Z`, `a-z`, `0-9`, `.`, `-`, and `_`, and must not start with a dot. An
   explicit empty or invalid name fails with an invalid arguments error before

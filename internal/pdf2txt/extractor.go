@@ -13,6 +13,10 @@ import (
 const (
 	defaultOCRLanguage = "fra+eng"
 	defaultOCRMode     = "skip"
+
+	metadataSource  = "source"
+	metadataOCRUsed = "ocr_used"
+	metadataPages   = "pages"
 )
 
 // Options configures PDF text extraction.
@@ -76,15 +80,18 @@ func New(options Options) *Extractor {
 	}
 }
 
-// Extract returns PDF text for a local PDF file path. It preserves weak non-empty
-// text when OCR tools are missing and reports no_text, always last, when the
-// returned text has no visible content. Metadata echoes the provided source path,
-// flags ocr_used when the OCR pass produced the returned text, and counts pages
-// from pdftotext form feeds when the returned text has visible content.
+// Extract returns one PDF content item for a local file path. The item echoes
+// source as provided, sets ocr_used only when the OCR pass produced the returned
+// text, and sets pages from pdftotext form feeds when that text has visible
+// content. Weak first-pass text survives a missing OCR tool, and no_text is
+// always the last warning when the returned text has no visible content.
 func (extractor *Extractor) Extract(ctx context.Context, inputPDF string) (content.Item, error) {
 	item := content.Item{
-		Kind:     content.KindPDF,
-		Metadata: map[string]any{"source": inputPDF, "ocr_used": false},
+		Kind: content.KindPDF,
+		Metadata: map[string]any{
+			metadataSource:  inputPDF,
+			metadataOCRUsed: false,
+		},
 		Warnings: []content.Warning{},
 	}
 	workDir, err := extractor.createWorkDir()
@@ -115,23 +122,23 @@ func (extractor *Extractor) Extract(ctx context.Context, inputPDF string) (conte
 		return item, err
 	}
 	item.Warnings = append(item.Warnings, content.WarningOCRUsed)
-	item.Metadata["ocr_used"] = true
+	item.Metadata[metadataOCRUsed] = true
 
 	return withText(item, ocrText), nil
 }
 
-// withText stores the returned text and derives its metadata.
+// withText stores the returned text, then derives its metadata and warnings.
 func withText(item content.Item, text string) content.Item {
 	item.Text = text
 
-	return withTextMetadata(item)
+	return finalizeText(item)
 }
 
-// withTextMetadata records the page count of item.Text when it has visible
-// content and flags blank output with no_text.
-func withTextMetadata(item content.Item) content.Item {
+// finalizeText records the page count of item.Text when it has visible content
+// and appends no_text, always last, when it does not.
+func finalizeText(item content.Item) content.Item {
 	if hasVisibleText(item.Text) {
-		item.Metadata["pages"] = countPages(item.Text)
+		item.Metadata[metadataPages] = countPages(item.Text)
 	}
 
 	return withNoTextWarning(item)
