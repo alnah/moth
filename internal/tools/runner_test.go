@@ -39,7 +39,7 @@ func TestRunReportsToolExitCodeAndStderrExcerptWithoutCommandLine(t *testing.T) 
 	result, err := tools.Run(context.Background(), tools.Command{
 		Tool: tools.ToolYTDLP,
 		Path: programPath,
-		Args: []string{"fail", "two words"},
+		Args: []string{"crash", "two words"},
 	})
 	if err == nil {
 		t.Fatal("run failing fake tool error = nil, want failure")
@@ -61,9 +61,9 @@ func TestRunReportsToolExitCodeAndStderrExcerptWithoutCommandLine(t *testing.T) 
 	assertErrorHidesTokens(t, err,
 		programPath,
 		filepath.Dir(programPath),
-		"fail",
+		"crash",
 		"two words",
-		`"fail"`,
+		`"crash"`,
 		`"two words"`,
 	)
 }

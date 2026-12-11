@@ -8,8 +8,16 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"strconv"
+	"slices"
 	"strings"
+	"unicode/utf8"
+)
+
+const (
+	// maxStderrExcerptBytes bounds the stderr excerpt embedded in run errors.
+	maxStderrExcerptBytes = 512
+	// redactedCommandPart replaces the executable path and arguments in errors.
+	redactedCommandPart = "[redacted]"
 )
 
 // Runner executes one validated external command without shell interpolation.
@@ -43,17 +51,18 @@ func Run(ctx context.Context, command Command) (Result, error) {
 	return LocalRunner{}.Run(ctx, command)
 }
 
-// Run executes a command with context cancellation and captured output.
+// Run executes a command with context cancellation and captured output. Errors
+// name the tool and exit code plus a bounded stderr excerpt, never the command
+// line, so arguments and temporary paths stay out of user-visible messages.
 func (LocalRunner) Run(ctx context.Context, command Command) (Result, error) {
 	result := Result{ExitCode: -1}
 	toolName := commandToolName(command)
-	commandText := commandText(command)
 
 	if err := ctx.Err(); err != nil {
-		return result, fmt.Errorf("run %s %s: %w", toolName, commandText, err)
+		return result, fmt.Errorf("run %s: %w", toolName, err)
 	}
 	if err := validateExecutablePath(command.Path); err != nil {
-		return result, fmt.Errorf("run %s %s: %w", toolName, commandText, errors.Join(ErrToolMissing, err))
+		return result, commandFailure(toolName, ErrToolMissing, command, err)
 	}
 
 	//nolint:gosec // External tools are explicit executable paths, never shell strings.
@@ -73,19 +82,48 @@ func (LocalRunner) Run(ctx context.Context, command Command) (Result, error) {
 	}
 
 	if ctxErr := ctx.Err(); ctxErr != nil {
-		return result, fmt.Errorf("run %s %s: %w", toolName, commandText, ctxErr)
+		return result, fmt.Errorf("run %s: %w", toolName, ctxErr)
 	}
 	if err == nil {
 		return result, nil
 	}
 	if isMissingExecutableError(err) {
-		return result, fmt.Errorf("run %s %s: %w", toolName, commandText, ErrToolMissing)
+		return result, commandFailure(toolName, ErrToolMissing, command, err)
 	}
 	if _, ok := errors.AsType[*exec.ExitError](err); ok {
-		return result, fmt.Errorf("run %s %s exited %d: %w", toolName, commandText, result.ExitCode, ErrToolFailed)
+		return result, fmt.Errorf(
+			"run %s exited %d: %w%s",
+			toolName,
+			result.ExitCode,
+			ErrToolFailed,
+			stderrExcerpt(command, result.Stderr),
+		)
 	}
 
-	return result, fmt.Errorf("run %s %s: %w", toolName, commandText, errors.Join(ErrToolFailed, err))
+	return result, commandFailure(toolName, ErrToolFailed, command, err)
+}
+
+// commandFailure reports a failed command with its tool name and a redacted
+// one-line diagnostic, keeping the cause chain for errors.Is.
+func commandFailure(toolName string, sentinel error, command Command, cause error) error {
+	return fmt.Errorf("run %s: %w: %w", toolName, sentinel, redactedError{
+		cause:   cause,
+		message: commandDiagnostic(command, cause.Error()),
+	})
+}
+
+// redactedError hides command line parts while keeping the cause reachable.
+type redactedError struct {
+	cause   error
+	message string
+}
+
+func (err redactedError) Error() string {
+	return err.message
+}
+
+func (err redactedError) Unwrap() error {
+	return err.cause
 }
 
 func commandToolName(command Command) string {
@@ -98,13 +136,59 @@ func commandToolName(command Command) string {
 	return "external_tool"
 }
 
-func commandText(command Command) string {
-	parts := make([]string, 0, 1+len(command.Args))
-	parts = append(parts, strconv.Quote(command.Path))
-	for _, arg := range command.Args {
-		parts = append(parts, strconv.Quote(arg))
+// stderrExcerpt returns a bounded suffix carrying the redacted stderr
+// diagnostic, or an empty string when the tool wrote nothing to stderr.
+func stderrExcerpt(command Command, stderr []byte) string {
+	excerpt := commandDiagnostic(command, string(stderr))
+	if excerpt == "" {
+		return ""
 	}
-	return strings.Join(parts, " ")
+
+	return ": stderr: " + excerpt
+}
+
+// commandDiagnostic collapses text to one trimmed line, hides the executable
+// path and every argument, then bounds the result to maxStderrExcerptBytes.
+func commandDiagnostic(command Command, text string) string {
+	collapsed := strings.Join(strings.Fields(text), " ")
+
+	return truncateUTF8(redactCommandParts(collapsed, command), maxStderrExcerptBytes)
+}
+
+// redactCommandParts replaces the executable path and each argument with a
+// neutral token so diagnostics never expose argv or filesystem layout.
+func redactCommandParts(text string, command Command) string {
+	tokens := make([]string, 0, 1+len(command.Args))
+	if command.Path != "" {
+		tokens = append(tokens, command.Path)
+	}
+	for _, arg := range command.Args {
+		if arg != "" {
+			tokens = append(tokens, arg)
+		}
+	}
+	// Longer tokens first, so a short argument never leaves a path partially visible.
+	slices.SortFunc(tokens, func(left string, right string) int { return len(right) - len(left) })
+
+	for _, token := range tokens {
+		text = strings.ReplaceAll(text, token, redactedCommandPart)
+	}
+
+	return text
+}
+
+// truncateUTF8 cuts text at limit bytes without splitting a rune.
+func truncateUTF8(text string, limit int) string {
+	if len(text) <= limit {
+		return text
+	}
+
+	cut := limit
+	for cut > 0 && !utf8.RuneStart(text[cut]) {
+		cut--
+	}
+
+	return strings.TrimSpace(text[:cut])
 }
 
 func isMissingExecutableError(err error) bool {

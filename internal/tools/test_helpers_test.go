@@ -39,7 +39,7 @@ func main() {
 	switch args[0] {
 	case "echo-args":
 		fmt.Println(strings.Join(args[1:], "\n"))
-	case "fail":
+	case "crash":
 		fmt.Fprintln(os.Stderr, "fake tool failed")
 		os.Exit(7)
 	case "write-output":
