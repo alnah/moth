@@ -22,7 +22,7 @@ func (openingPDF2Text) Extract(
 	inputPDF string,
 	_ pdf2txt.Options,
 ) (content.Item, error) {
-	file, err := os.Open(inputPDF)
+	file, err := os.Open(inputPDF) //nolint:gosec // Test opens the caller path to exercise filesystem errors.
 	if err != nil {
 		return content.Item{}, fmt.Errorf("open pdf %q: %w", inputPDF, err)
 	}

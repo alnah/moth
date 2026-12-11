@@ -416,7 +416,8 @@ Agent contract:
   consent on the user's behalf. Without `--yes`, a non-TTY run fails closed with
   `approval_required` instead of waiting for input.
 - Use `--pretty` for indented JSON and `--config PATH` for non-secret
-  operational settings.
+  operational settings. `--verbose` writes debug traces to stderr; stdout still
+  carries exactly one JSON document.
 
 Exit codes:
 
@@ -427,7 +428,7 @@ Exit codes:
 | 0 | Success. |
 | 1 | Negative result: the command completed but reported no usable result. |
 | 2 | Invalid arguments: unknown command, bad flag, bad input, or unsupported option. |
-| 3 | Local failure: browser state, daemon, extraction tool, or local resource unavailable. |
+| 3 | Local failure: missing local file, permission denied, browser state, daemon, extraction tool, or local resource unavailable. |
 | 4 | Remote failure: provider, network, or remote operation failed. |
 | 5 | Policy refusal, including approval required: destructive action not approved, browser policy denied, or egress destination blocked. |
 

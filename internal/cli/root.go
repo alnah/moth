@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 
 	"github.com/spf13/cobra"
 
@@ -179,6 +180,7 @@ func NewRootCommand(deps Dependencies) *cobra.Command {
 	cmd.AddCommand(schemaCmd)
 	installHelp(cmd, catalog)
 	renderCommandErrors(cmd, &options.Output, dependencyRuntime.closeDependencies)
+	instrumentCommandLogging(cmd, options)
 	mustValidateCatalog(catalog, cmd)
 
 	return cmd
@@ -333,6 +335,34 @@ func renderCommandErrors(command *cobra.Command, output *outputFlags, cleanup fu
 	for _, child := range command.Commands() {
 		renderCommandErrors(child, output, cleanup)
 	}
+}
+
+// instrumentCommandLogging wraps command execution with debug traces when
+// --verbose is set, leaving stdout and the default stderr contract untouched.
+func instrumentCommandLogging(command *cobra.Command, options *rootFlags) {
+	if command.RunE != nil {
+		run := command.RunE
+		command.RunE = func(cmd *cobra.Command, args []string) error {
+			logger := newLogger(options.Verbose, cmd.ErrOrStderr())
+			logger.Debug("command started", "command", cmd.CommandPath())
+			runErr := run(cmd, args)
+			logger.Debug("command finished", "command", cmd.CommandPath(), "exit_code", ExitCode(runErr))
+			return runErr
+		}
+	}
+
+	for _, child := range command.Commands() {
+		instrumentCommandLogging(child, options)
+	}
+}
+
+// newLogger returns a debug logger on writer when verbose, and a silent logger
+// otherwise, so stdout and the default stderr contract stay untouched.
+func newLogger(verbose bool, writer io.Writer) *slog.Logger {
+	if !verbose {
+		return slog.New(slog.DiscardHandler)
+	}
+	return slog.New(slog.NewTextHandler(writer, &slog.HandlerOptions{Level: slog.LevelDebug}))
 }
 
 // renderCommandError writes one JSON error document to standard error and

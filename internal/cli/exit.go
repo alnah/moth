@@ -2,12 +2,14 @@ package cli
 
 import (
 	"errors"
+	"io/fs"
 
 	"github.com/alnah/moth/internal/audit"
 	"github.com/alnah/moth/internal/browser"
 	"github.com/alnah/moth/internal/egress"
 	"github.com/alnah/moth/internal/extract"
 	"github.com/alnah/moth/internal/supervisor"
+	"github.com/alnah/moth/internal/tools"
 	"github.com/alnah/moth/internal/ytdlp"
 )
 
@@ -53,6 +55,7 @@ func ExitCode(err error) int {
 		return exitSuccess
 	}
 	if errors.Is(err, ErrNegativeResult) ||
+		errors.Is(err, tools.ErrMissingRequiredTools) ||
 		errors.Is(err, browser.ErrSelectorNotFound) ||
 		errors.Is(err, browser.ErrElementNotInteractive) ||
 		errors.Is(err, browser.ErrDownloadTimeout) ||
@@ -99,7 +102,9 @@ func isPolicyRefusal(err error) bool {
 }
 
 func isLocalFailure(err error) bool {
-	return errors.Is(err, errArtifactDestinationUnavailable) ||
+	return errors.Is(err, fs.ErrNotExist) ||
+		errors.Is(err, fs.ErrPermission) ||
+		errors.Is(err, errArtifactDestinationUnavailable) ||
 		errors.Is(err, browser.ErrBrowserStateUnavailable) ||
 		errors.Is(err, browser.ErrBrowserStateCorrupt) ||
 		errors.Is(err, browser.ErrBrowserLifecycleCorrupt) ||

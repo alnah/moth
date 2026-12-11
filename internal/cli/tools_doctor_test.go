@@ -6,11 +6,14 @@ import (
 	"testing"
 )
 
+//nolint:gocyclo // End-to-end JSON assertions stay together.
 func TestToolsDoctorJSONReportsMissingTools(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
 	t.Setenv("ROD_BROWSER_BIN", "")
 
-	stdout, stderr, err := executeRootCommand("tools", "check", "--tools-dir", t.TempDir())
+	harness := newCommandHarness()
+	harness.deps.Tools = toolsAdapter{}
+	stdout, stderr, err := harness.execute("tools", "check", "--tools-dir", t.TempDir())
 	if err == nil {
 		t.Fatal("execute tools check with missing tools error = nil, want a non-zero exit")
 	}

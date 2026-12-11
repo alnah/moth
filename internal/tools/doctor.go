@@ -95,6 +95,32 @@ func Doctor(ctx context.Context, options DoctorOptions) (DoctorReport, error) {
 	return report, nil
 }
 
+// MissingRequired lists the required tools whose probe reported them missing.
+// Present tools, even degraded with warnings, are not missing.
+func (report DoctorReport) MissingRequired() []ToolName {
+	missing := make([]ToolName, 0)
+	for _, status := range report.Tools {
+		if status.Status == StatusMissing {
+			missing = append(missing, status.Name)
+		}
+	}
+	return missing
+}
+
+// Err reports the missing required tools, or nil when every required tool is present.
+// An empty report has no missing tools.
+func (report DoctorReport) Err() error {
+	missing := report.MissingRequired()
+	if len(missing) == 0 {
+		return nil
+	}
+	names := make([]string, 0, len(missing))
+	for _, name := range missing {
+		names = append(names, string(name))
+	}
+	return fmt.Errorf("%w: %s", ErrMissingRequiredTools, strings.Join(names, ", "))
+}
+
 type toolSpec struct {
 	name        ToolName
 	envVar      string

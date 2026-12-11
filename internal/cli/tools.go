@@ -56,7 +56,7 @@ func addToolsCommands(root *cobra.Command, rootOptions *rootFlags, deps *Depende
 			if err := renderResult(cmd, rootOptions.Output, report); err != nil {
 				return fmt.Errorf("write tools check JSON: %w", err)
 			}
-			return nil
+			return report.Err()
 		},
 	}
 	checkCmd.Flags().StringVar(&options.ToolsDir, "tools-dir", "", "directory containing user-local tool binaries")
