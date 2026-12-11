@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"path/filepath"
 	"testing"
 )
 
@@ -49,25 +48,5 @@ func TestYouTubeDownloadCommandsPropagateMaxBytes(t *testing.T) {
 				t.Fatalf("youtube %s max bytes = %d, want --max-bytes value 2048", tt.name, got)
 			}
 		})
-	}
-}
-
-func TestYouTubeDownloadCommandsPropagateZeroMaxBytes(t *testing.T) {
-	outputDir := t.TempDir()
-	harness := newCommandHarness()
-
-	_, stderr, err := harness.execute(
-		"--max-bytes", "0",
-		"youtube", "audio", "https://youtu.be/video123",
-		"--output-dir", outputDir,
-	)
-	if err != nil {
-		t.Fatalf("execute youtube audio: %v\nstderr: %s", err, stderr)
-	}
-	if got := harness.ytdlp.audio.MaxBytes; got != 0 {
-		t.Fatalf("youtube audio max bytes = %d, want zero for unlimited download", got)
-	}
-	if filepath.Clean(harness.ytdlp.audio.OutputDir) != filepath.Clean(outputDir) {
-		t.Fatalf("youtube audio output dir = %q, want %q", harness.ytdlp.audio.OutputDir, outputDir)
 	}
 }

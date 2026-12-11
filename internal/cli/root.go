@@ -105,6 +105,9 @@ func NewRootCommand(deps Dependencies) *cobra.Command {
 			if err := validateLimitBounds(options); err != nil {
 				return renderCommandError(cmd, options.Output, err)
 			}
+			if err := validateGlobalLimits(options); err != nil {
+				return renderCommandError(cmd, options.Output, err)
+			}
 			if err := validateOutputTargets(cmd, options.Output, catalog); err != nil {
 				return renderCommandError(cmd, options.Output, err)
 			}
@@ -142,9 +145,9 @@ func NewRootCommand(deps Dependencies) *cobra.Command {
 	flags := cmd.PersistentFlags()
 	limitOptions := &options.Runtime.Limits
 	addBoolFlag(flags, &options.Output.Pretty, prettyFlagSpec)
-	flags.DurationVar(&limitOptions.Timeout, "timeout", limitOptions.Timeout, "command timeout")
+	flags.DurationVar(&limitOptions.Timeout, "timeout", limitOptions.Timeout, timeoutFlagUsage)
 	flags.IntVar(&limitOptions.Limit, limitFlagName, limitOptions.Limit, limitFlagUsage())
-	flags.Int64Var(&limitOptions.MaxBytes, "max-bytes", limitOptions.MaxBytes, "maximum downloaded bytes")
+	flags.Int64Var(&limitOptions.MaxBytes, "max-bytes", limitOptions.MaxBytes, maxBytesFlagUsage)
 	flags.StringVar(&options.Output.OutputPath, "output", "", "output JSON document path")
 	flags.StringVar(&options.Output.OutputFile, artifactFlagName(ArtifactFile), "", artifactFlagDescription(ArtifactFile))
 	flags.StringVar(
@@ -153,9 +156,9 @@ func NewRootCommand(deps Dependencies) *cobra.Command {
 	flags.BoolVar(&options.Terminal.NoInput, "no-input", false, "disable interactive approval prompts")
 	flags.StringVar(&options.ConfigPath, "config", "", "config path")
 	flags.BoolVar(&options.Verbose, "verbose", false, "enable verbose logs")
-	flags.IntVar(&limitOptions.Retries, "retries", limitOptions.Retries, "retry count")
-	flags.DurationVar(&limitOptions.RetryBase, "retry-base", limitOptions.RetryBase, "base retry delay")
-	flags.DurationVar(&limitOptions.RetryMax, "retry-max", limitOptions.RetryMax, "maximum retry delay")
+	flags.IntVar(&limitOptions.Retries, "retries", limitOptions.Retries, retriesFlagUsage)
+	flags.DurationVar(&limitOptions.RetryBase, "retry-base", limitOptions.RetryBase, retryBaseFlagUsage)
+	flags.DurationVar(&limitOptions.RetryMax, "retry-max", limitOptions.RetryMax, retryMaxFlagUsage)
 	versionFlag.register(cmd)
 
 	addSearchCommands(cmd, options, &deps, catalog)

@@ -149,7 +149,7 @@ func TestRetriesFlagRejectsNegative(t *testing.T) {
 	})
 
 	t.Run("propagates a positive count", func(t *testing.T) {
-		_, stderr, err, options, factoryCalled := executeWithRecordedDependencyFactory(
+		stderr, options, factoryCalled, err := executeWithRecordedDependencyFactory(
 			t,
 			"--retries", "3",
 			"tools", "check",
@@ -192,7 +192,7 @@ func TestRetryDelayFlagsRequirePositiveValues(t *testing.T) {
 	}
 
 	t.Run("propagates valid delays", func(t *testing.T) {
-		_, stderr, err, options, factoryCalled := executeWithRecordedDependencyFactory(
+		stderr, options, factoryCalled, err := executeWithRecordedDependencyFactory(
 			t,
 			"--retry-base", "250ms",
 			"--retry-max", "2s",
@@ -434,7 +434,7 @@ func assertGlobalLimitRejected(
 	stderr string,
 	err error,
 	messageParts ...string,
-) cliErrorJSON {
+) {
 	t.Helper()
 
 	if err == nil {
@@ -462,7 +462,6 @@ func assertGlobalLimitRejected(
 	if len(document.Warnings) != 0 {
 		t.Fatalf("warnings = %#v, want empty array", document.Warnings)
 	}
-	return document
 }
 
 // assertGlobalLimitDocumented requires one documentation text to state the
@@ -492,7 +491,7 @@ func assertGlobalLimitDocumented(
 func executeWithRecordedDependencyFactory(
 	t *testing.T,
 	args ...string,
-) (string, string, error, defaultDependencyOptions, bool) {
+) (string, defaultDependencyOptions, bool, error) {
 	t.Helper()
 
 	var got defaultDependencyOptions
@@ -513,5 +512,5 @@ func executeWithRecordedDependencyFactory(
 	cmd.SetArgs(args)
 
 	err := cmd.Execute()
-	return stdout.String(), stderr.String(), err, got, factoryCalled
+	return stderr.String(), got, factoryCalled, err
 }

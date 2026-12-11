@@ -476,16 +476,21 @@ See also:
 const contractVersionSchemaGolden = `{"type":"cli_schema","schema_version":"1","global_flags":[` +
 	`{"name":"config","type":"string","required":false,"description":"config path"},` +
 	`{"name":"limit","type":"int","required":false,"description":"maximum result count (1-20 inclusive, default 10)"},` +
-	`{"name":"max-bytes","type":"int64","required":false,"description":"maximum downloaded bytes"},` +
+	`{"name":"max-bytes","type":"int64","required":false,"description":` +
+	`"maximum downloaded bytes (--max-bytes must be greater than 0)"},` +
 	`{"name":"no-input","type":"bool","required":false,"description":"disable interactive approval prompts"},` +
 	`{"name":"output","type":"string","required":false,"description":"output JSON document path"},` +
 	`{"name":"output-dir","type":"string","required":false,"description":"write the command artifacts to a directory"},` +
 	`{"name":"output-file","type":"string","required":false,"description":"write the command artifact to a file"},` +
 	`{"name":"pretty","type":"bool","required":false,"description":"pretty-print JSON output"},` +
-	`{"name":"retries","type":"int","required":false,"description":"retry count"},` +
-	`{"name":"retry-base","type":"duration","required":false,"description":"base retry delay"},` +
-	`{"name":"retry-max","type":"duration","required":false,"description":"maximum retry delay"},` +
-	`{"name":"timeout","type":"duration","required":false,"description":"command timeout"},` +
+	`{"name":"retries","type":"int","required":false,"description":` +
+	`"retry count (--retries must be at least 0)"},` +
+	`{"name":"retry-base","type":"duration","required":false,"description":` +
+	`"base retry delay (--retry-base must be greater than 0 and must not exceed --retry-max)"},` +
+	`{"name":"retry-max","type":"duration","required":false,"description":` +
+	`"maximum retry delay (--retry-max must be greater than 0 and must be at least --retry-base)"},` +
+	`{"name":"timeout","type":"duration","required":false,"description":` +
+	`"command timeout (--timeout must be non-negative; 0 disables the timeout)"},` +
 	`{"name":"verbose","type":"bool","required":false,"description":"enable verbose logs"}],` +
 	`"commands":[` +
 	`{"id":"version","path":["version"],"description":"Print Moth version",` +
