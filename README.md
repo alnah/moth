@@ -117,11 +117,17 @@ Inspect required and optional external tools:
 moth tools check --pretty
 ```
 
-Retrieve and extract one URL:
+Retrieve and extract one or more URLs:
 
 ```sh
 moth web fetch https://example.com --text --pretty
+moth web fetch https://example.com https://example.org --text --pretty
 ```
+
+One call accepts 1 to 20 URLs and fetches them sequentially in argument
+order. The result is one `content_pack` whose items are concatenated and whose
+warnings are merged once in first-seen order. A failing URL fails the whole
+call and names that URL without printing partial output.
 
 Select the extractor explicitly:
 
@@ -149,8 +155,9 @@ moth web fetch https://example.com/data.json --raw --output-file data.json
 ```
 
 `--raw` performs one HTTP download and writes the exact server bytes with
-owner-only permissions. It requires `--output-file` and rejects `--render`;
-`--text` and `--extractor` do not apply. The manifest is a `content_pack`
+owner-only permissions. It accepts exactly one URL, requires `--output-file`,
+and rejects `--render`; `--text` and `--extractor` do not apply. The manifest
+is a `content_pack`
 with one `file` item whose `metadata.artifacts` entry records the server
 `content_type`, or `application/octet-stream` when the server omits one.
 
@@ -485,7 +492,7 @@ moth
   version
   videos search <query>
   web
-    fetch <url>
+    fetch <url>...
     search <query>
   youtube
     audio <url> [--output-dir <dir>]
@@ -497,7 +504,7 @@ moth
 | Command group | Purpose |
 | --- | --- |
 | `moth web search <query>` | Search web pages. |
-| `moth web fetch <url>` | Retrieve one URL. `--text` extracts text, `--render` uses the browser, `--extractor` selects auto, trafilatura, or visible, and `--raw --output-file <path>` writes the exact response body. |
+| `moth web fetch <url>...` | Retrieve 1 to 20 URLs sequentially into one `content_pack`. `--text` extracts text, `--render` uses the browser, `--extractor` selects auto, trafilatura, or visible, and `--raw --output-file <path>` writes the exact response body of one URL. |
 | `moth images search <query>` | Search images. |
 | `moth videos search <query>` | Search videos. |
 | `moth audio transcribe <file>` | Transcribe one local audio file through AssemblyAI or OpenAI. |

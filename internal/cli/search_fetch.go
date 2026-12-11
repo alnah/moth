@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
 
 	"github.com/spf13/cobra"
 
@@ -32,6 +33,11 @@ type fetchFlags struct {
 	Extractor   string
 	Raw         bool
 }
+
+// maxFetchURLs bounds one web fetch invocation: a batch stays small enough to
+// finish sequentially within one request timeout, and an agent never turns one
+// call into an unbounded crawl.
+const maxFetchURLs = 20
 
 // searchGroup describes one discovery search group: its help text, the
 // optional capabilities it exposes, and the provider call behind its search
@@ -187,11 +193,11 @@ func newSearchCommandSpec(group searchGroup) CommandSpec {
 func addFetchCommand(webCmd *cobra.Command, rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) {
 	options := fetchFlags{}
 	command := &cobra.Command{
-		Use:   "fetch <url>",
-		Short: "Fetch one URL",
+		Use:   "fetch <url>...",
+		Short: "Fetch one or more URLs",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if len(args) != 1 {
-				return newInvalidArgumentsError(errors.New("fetch accepts exactly one URL"))
+			if err := validateFetchArguments(args, options); err != nil {
+				return err
 			}
 			if err := rejectStdinPlaceholder(args, `web fetch URL "-" is invalid: fetch reads URLs, not stdin`); err != nil {
 				return err
@@ -203,8 +209,10 @@ func addFetchCommand(webCmd *cobra.Command, rootOptions *rootFlags, deps *Depend
 				return runRawFetch(cmd, args[0], rootOptions, deps)
 			}
 			if options.Render {
-				if err := browser.ValidateNavigationURL(args[0]); err != nil {
-					return fmt.Errorf("fetch URL: %w", err)
+				for _, url := range args {
+					if err := browser.ValidateNavigationURL(url); err != nil {
+						return fmt.Errorf("fetch URL %q: %w", url, err)
+					}
 				}
 			}
 			extractorMode, err := parseFetchExtractor(options.Extractor)
@@ -214,16 +222,20 @@ func addFetchCommand(webCmd *cobra.Command, rootOptions *rootFlags, deps *Depend
 			ctx, cancel := commandContext(cmd, rootOptions)
 			defer cancel()
 
-			pack, err := deps.WebFetch.Fetch(ctx, webfetch.Request{
-				URL:         args[0],
-				UseBrowser:  options.Render,
-				IncludeText: options.IncludeText,
-				Extractor:   extractorMode,
-				MaxBytes:    rootOptions.Runtime.Limits.MaxBytes,
-				Timeout:     requestTimeout(cmd, rootOptions),
-			})
+			requests := make([]webfetch.Request, len(args))
+			for index, url := range args {
+				requests[index] = webfetch.Request{
+					URL:         url,
+					UseBrowser:  options.Render,
+					IncludeText: options.IncludeText,
+					Extractor:   extractorMode,
+					MaxBytes:    rootOptions.Runtime.Limits.MaxBytes,
+					Timeout:     requestTimeout(cmd, rootOptions),
+				}
+			}
+			pack, err := fetchPacks(ctx, deps.WebFetch, requests)
 			if err != nil {
-				return fmt.Errorf("fetch URL: %w", err)
+				return err
 			}
 			return renderResult(cmd, rootOptions.Output, pack)
 		},
@@ -236,13 +248,15 @@ func addFetchCommand(webCmd *cobra.Command, rootOptions *rootFlags, deps *Depend
 // newFetchCommandSpec describes web fetch in the catalog.
 func newFetchCommandSpec() CommandSpec {
 	return CommandSpec{
-		ID:          "web.fetch",
-		Path:        []string{"web", "fetch"},
-		Summary:     "Fetch one URL",
-		Description: "Fetch one URL, optionally rendering it, extracting page text, or writing the raw body.",
-		Usage:       "moth web fetch <url> [flags]",
+		ID:      "web.fetch",
+		Path:    []string{"web", "fetch"},
+		Summary: "Fetch one or more URLs",
+		Description: "Fetch one to twenty URLs sequentially, optionally rendering them, " +
+			"extracting page text, or writing the raw body of one URL.",
+		Usage: "moth web fetch <url>... [flags]",
 		Examples: []string{
 			"moth web fetch https://example.com --text",
+			"moth web fetch https://example.com https://example.org --text",
 			"moth web fetch https://example.com --text --render --extractor trafilatura",
 			"moth web fetch https://example.com/data.json --raw --output-file data.json",
 		},
@@ -252,7 +266,9 @@ func newFetchCommandSpec() CommandSpec {
 		Artifacts:    []ArtifactKind{ArtifactFile},
 		OutputSchema: "content_pack",
 		InputSchema: json.RawMessage(
-			`{"type":"object","properties":{"url":{"type":"string"}},"required":["url"]}`,
+			`{"type":"object","properties":{"urls":` +
+				`{"type":"array","items":{"type":"string"},"minItems":1,"maxItems":20}},` +
+				`"required":["urls"]}`,
 		),
 		Flags: []FlagSpec{
 			{Name: "render", Type: "bool", Description: "fetch with browser rendering"},
@@ -275,6 +291,66 @@ func newFetchCommandSpec() CommandSpec {
 		},
 		ExitCodes: standardExitCodes(),
 	}
+}
+
+// validateFetchArguments bounds the positional URLs and keeps raw mode
+// single-URL before any network call or artifact write. The message names the
+// documented limit so an agent can fix the call without reading the help.
+func validateFetchArguments(args []string, options fetchFlags) error {
+	if len(args) < 1 || len(args) > maxFetchURLs {
+		return newInvalidArgumentsError(fmt.Errorf(
+			"fetch accepts exactly one URL, or up to %d URLs, got %d",
+			maxFetchURLs,
+			len(args),
+		))
+	}
+	if options.Raw && len(args) != 1 {
+		return newInvalidArgumentsError(fmt.Errorf(
+			"web fetch --raw accepts exactly one URL, got %d",
+			len(args),
+		))
+	}
+	return nil
+}
+
+// fetchPacks fetches the requests sequentially in argument order and merges the
+// resulting packs into one: items stay concatenated, and pack warnings keep
+// first-seen order without duplicates. A failing URL fails the whole call before
+// any output, so callers never render a partial pack.
+func fetchPacks(
+	ctx context.Context,
+	fetcher WebFetchService,
+	requests []webfetch.Request,
+) (content.Pack, error) {
+	merged := content.Pack{
+		Type:     content.TypeContentPack,
+		Items:    []content.Item{},
+		Warnings: []content.Warning{},
+	}
+	for _, request := range requests {
+		pack, err := fetcher.Fetch(ctx, request)
+		if err != nil {
+			return content.Pack{}, fmt.Errorf("fetch URL %q: %w", request.URL, err)
+		}
+		merged.Items = append(merged.Items, pack.Items...)
+		merged.Warnings = appendMissingWarnings(merged.Warnings, pack.Warnings)
+	}
+	return merged, nil
+}
+
+// appendMissingWarnings appends the warnings not already present, keeping
+// first-seen order so merged packs stay deterministic.
+func appendMissingWarnings(
+	warnings []content.Warning,
+	extra []content.Warning,
+) []content.Warning {
+	for _, warning := range extra {
+		if slices.Contains(warnings, warning) {
+			continue
+		}
+		warnings = append(warnings, warning)
+	}
+	return warnings
 }
 
 func parseFetchExtractor(raw string) (extract.Mode, error) {
@@ -344,11 +420,11 @@ func runRawFetch(
 		Timeout:  requestTimeout(cmd, rootOptions),
 	})
 	if err != nil {
-		return fmt.Errorf("fetch URL: %w", err)
+		return fmt.Errorf("fetch URL %q: %w", url, err)
 	}
 
 	if err := writeRawFetchBody(path, body); err != nil {
-		return fmt.Errorf("fetch URL: %w", err)
+		return fmt.Errorf("fetch URL %q: %w", url, err)
 	}
 	return renderResult(cmd, rootOptions.Output, rawFetchPack(url, path, contentType, int64(len(body))))
 }
