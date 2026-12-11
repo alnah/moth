@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/alnah/moth/internal/egress"
+	"github.com/alnah/moth/internal/httpclient"
 	"github.com/alnah/moth/internal/limits"
 )
 
@@ -23,9 +24,14 @@ var (
 )
 
 // Options configures a Downloader.
+// Attempts is the total number of tries, so zero and one both mean a single
+// attempt. RetryBase and RetryMax bound the backoff between retries.
 type Options struct {
 	HTTPClient *http.Client
 	Policy     *egress.Policy
+	Attempts   int
+	RetryBase  time.Duration
+	RetryMax   time.Duration
 }
 
 // Request describes one bounded HTTP download.
@@ -44,9 +50,14 @@ type Response struct {
 	Bytes       []byte
 }
 
+// httpDoer sends one HTTP request. Both *http.Client and httpclient.Client fit.
+type httpDoer interface {
+	Do(*http.Request) (*http.Response, error)
+}
+
 // Downloader fetches one URL with type and byte limits.
 type Downloader struct {
-	httpClient *http.Client
+	httpClient httpDoer
 	policy     egress.Policy
 }
 
@@ -54,9 +65,26 @@ type Downloader struct {
 func New(options Options) *Downloader {
 	policy := egress.PolicyOrDefault(options.Policy)
 	return &Downloader{
-		httpClient: egress.GuardedClient(options.HTTPClient, policy),
+		httpClient: newDownloadClient(options, policy),
 		policy:     policy,
 	}
+}
+
+// newDownloadClient guards every destination and, when more than one attempt
+// is allowed, retries through the shared transient policy. Guarding wraps the
+// base client, so each retry is revalidated by the egress transport.
+func newDownloadClient(options Options, policy egress.Policy) httpDoer {
+	guarded := egress.GuardedClient(options.HTTPClient, policy)
+	if options.Attempts <= 1 {
+		return guarded
+	}
+
+	return httpclient.New(httpclient.Options{
+		HTTPClient: guarded,
+		Attempts:   options.Attempts,
+		RetryBase:  options.RetryBase,
+		RetryMax:   options.RetryMax,
+	})
 }
 
 // Download fetches a URL into memory and rejects disallowed content types,
@@ -92,7 +120,6 @@ func (downloader *Downloader) DownloadToWriter(
 		return Response{}, fmt.Errorf("create download request: %w", err)
 	}
 
-	//nolint:gosec // Downloader intentionally fetches caller-provided URLs with byte and type limits.
 	resp, err := downloader.httpClient.Do(httpRequest)
 	if err != nil {
 		return Response{}, wrapTimeout("download request", err)

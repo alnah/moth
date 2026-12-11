@@ -12,8 +12,10 @@ import (
 	"github.com/alnah/moth/internal/browser"
 	"github.com/alnah/moth/internal/config"
 	"github.com/alnah/moth/internal/content"
+	"github.com/alnah/moth/internal/egress"
 	"github.com/alnah/moth/internal/extract"
 	"github.com/alnah/moth/internal/httpclient"
+	"github.com/alnah/moth/internal/httpdownload"
 	"github.com/alnah/moth/internal/limits"
 	"github.com/alnah/moth/internal/pdf2txt"
 	"github.com/alnah/moth/internal/podcast"
@@ -264,6 +266,7 @@ func defaultDependencies(options defaultDependencyOptions) defaultDependencySet 
 				HTTPClient:  retryingHTTPClient,
 			}),
 			WebFetch: webfetch.New(webfetch.Options{
+				Downloader:     newDownloaderFromLimits(options.Limits, nil),
 				BrowserFetcher: supervisorBrowserFetcher{client: supervisorClient},
 				Extractor: extract.NewTrafilatura(extract.TrafilaturaOptions{
 					PythonPath: trafilaturaPython,
@@ -369,6 +372,18 @@ func defaultRetryingHTTPClient(options limits.Options) *httpclient.Client {
 		httpOptions.RetryMax = options.RetryMax
 	}
 	return httpclient.New(httpOptions)
+}
+
+// newDownloaderFromLimits builds the bounded HTTP downloader used by fetch.
+// --retries counts retries, so total attempts are retries+1. It stays a
+// package variable so tests can observe the limits wired by dependencies.
+var newDownloaderFromLimits = func(options limits.Options, policy *egress.Policy) *httpdownload.Downloader {
+	return httpdownload.New(httpdownload.Options{
+		Policy:    policy,
+		Attempts:  options.Retries + 1,
+		RetryBase: options.RetryBase,
+		RetryMax:  options.RetryMax,
+	})
 }
 
 func dependenciesComplete(deps Dependencies) bool {
