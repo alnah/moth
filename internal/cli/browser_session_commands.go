@@ -36,13 +36,14 @@ func newBrowserSessionStartCommand(rootOptions *rootFlags, deps *Dependencies, c
 	scope := browserScopeAuto
 	var show bool
 	return newBrowserCommand(rootOptions, catalog, browserCommand{
-		id:    browserSessionStartID,
-		use:   "start",
-		short: "Start a persistent browser",
-		scope: func() string { return scope },
+		id:       browserSessionStartID,
+		use:      "start",
+		short:    "Start a persistent browser",
+		scope:    func() string { return scope },
+		validate: browserProfileValidator(&profile),
 		flags: func(cmd *cobra.Command) {
 			addBrowserScopeFlag(cmd, &scope)
-			cmd.Flags().StringVar(&profile, "profile", "", "browser profile")
+			addBrowserProfileFlag(cmd, &profile)
 			cmd.Flags().BoolVar(&show, "show", false, "show browser window")
 		},
 		run: func(ctx context.Context, _ []string) (any, error) {
@@ -66,10 +67,11 @@ func newBrowserSessionStopCommand(rootOptions *rootFlags, deps *Dependencies, ca
 		use:         "stop",
 		short:       "Stop a persistent browser",
 		scope:       func() string { return scope },
+		validate:    browserProfileValidator(&profile),
 		interaction: &interaction,
 		flags: func(cmd *cobra.Command) {
 			addBrowserScopeFlag(cmd, &scope)
-			cmd.Flags().StringVar(&profile, "profile", "", "browser profile")
+			addBrowserProfileFlag(cmd, &profile)
 		},
 		run: func(ctx context.Context, _ []string) (any, error) {
 			if interaction.DryRun {
@@ -88,13 +90,14 @@ func newBrowserSessionStatusCommand(rootOptions *rootFlags, deps *Dependencies, 
 	var profile string
 	scope := browserScopeAuto
 	return newBrowserCommand(rootOptions, catalog, browserCommand{
-		id:    browserSessionStatusID,
-		use:   "status",
-		short: "Show persistent browser status",
-		scope: func() string { return scope },
+		id:       browserSessionStatusID,
+		use:      "status",
+		short:    "Show persistent browser status",
+		scope:    func() string { return scope },
+		validate: browserProfileValidator(&profile),
 		flags: func(cmd *cobra.Command) {
 			addBrowserScopeFlag(cmd, &scope)
-			cmd.Flags().StringVar(&profile, "profile", "", "browser profile")
+			addBrowserProfileFlag(cmd, &profile)
 		},
 		run: func(ctx context.Context, _ []string) (any, error) {
 			status, err := deps.Browser.Status(ctx, browser.StatusRequest{Scope: scope, Profile: profile})

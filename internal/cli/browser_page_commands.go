@@ -37,6 +37,7 @@ func newBrowserPageOpenCommand(rootOptions *rootFlags, deps *Dependencies, catal
 		args:          1,
 		expectation:   "exactly one URL",
 		navigationURL: true,
+		validate:      browserProfileValidator(&flags.Profile),
 		scope:         func() string { return scope },
 		flags: func(cmd *cobra.Command) {
 			addBrowserScopeFlag(cmd, &scope)
@@ -60,10 +61,11 @@ func newBrowserPageListCommand(rootOptions *rootFlags, deps *Dependencies, catal
 	flags := browserSessionFlags{}
 	scope := browserScopeAuto
 	return newBrowserCommand(rootOptions, catalog, browserCommand{
-		id:    browserPageListID,
-		use:   "list",
-		short: "List browser pages",
-		scope: func() string { return scope },
+		id:       browserPageListID,
+		use:      "list",
+		short:    "List browser pages",
+		validate: browserProfileValidator(&flags.Profile),
+		scope:    func() string { return scope },
 		flags: func(cmd *cobra.Command) {
 			addBrowserScopeFlag(cmd, &scope)
 			addBrowserSessionFlags(cmd, &flags)
@@ -90,6 +92,7 @@ func newBrowserPageSelectCommand(rootOptions *rootFlags, deps *Dependencies, cat
 		short:       "Select the active browser page",
 		args:        1,
 		expectation: "exactly one page ID",
+		validate:    browserProfileValidator(&flags.Profile),
 		scope:       func() string { return scope },
 		flags: func(cmd *cobra.Command) {
 			addBrowserScopeFlag(cmd, &scope)
@@ -115,6 +118,7 @@ func newBrowserPageCloseCommand(rootOptions *rootFlags, deps *Dependencies, cata
 		short:       "Close a browser page",
 		args:        1,
 		expectation: "exactly one page ID",
+		validate:    browserProfileValidator(&flags.Profile),
 		scope:       func() string { return scope },
 		interaction: &interaction,
 		flags: func(cmd *cobra.Command) {

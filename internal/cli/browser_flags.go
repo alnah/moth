@@ -28,7 +28,7 @@ func addBrowserScopeFlag(cmd *cobra.Command, scope *string) {
 
 // addBrowserSessionFlags registers the profile and session selection flags.
 func addBrowserSessionFlags(cmd *cobra.Command, flags *browserSessionFlags) {
-	cmd.Flags().StringVar(&flags.Profile, "profile", "", "browser profile")
+	addBrowserProfileFlag(cmd, &flags.Profile)
 	cmd.Flags().StringVar(&flags.Session, "session", "", "browser session")
 }
 

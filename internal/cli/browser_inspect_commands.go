@@ -49,6 +49,9 @@ func newBrowserInspectAccessibilityCommand(
 			cmd.Flags().IntVar(&maxDepth, maxDepthFlagName, 0, accessibilityMaxDepthUsage())
 		},
 		validate: func(cmd *cobra.Command) error {
+			if err := validateBrowserProfileName(cmd, flags.Profile); err != nil {
+				return err
+			}
 			return validateAccessibilityMaxDepth(cmd, maxDepth)
 		},
 		run: func(ctx context.Context, _ []string) (any, error) {
@@ -101,9 +104,10 @@ func newBrowserInspectChallengeCommand(
 ) *cobra.Command {
 	flags := browserSessionFlags{}
 	return newBrowserCommand(rootOptions, catalog, browserCommand{
-		id:    browserInspectChallengeID,
-		use:   "challenge",
-		short: "Detect manual challenge state",
+		id:       browserInspectChallengeID,
+		use:      "challenge",
+		short:    "Detect manual challenge state",
+		validate: browserProfileValidator(&flags.Profile),
 		flags: func(cmd *cobra.Command) {
 			addBrowserPageFlags(cmd, &flags)
 		},
