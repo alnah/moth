@@ -33,6 +33,9 @@ func addPodcastTranscriptCommand(
 			if err != nil {
 				return newInvalidArgumentsError(fmt.Errorf("invalid feed ID: %w", err))
 			}
+			if err = validatePodcastFeedID(feedID); err != nil {
+				return err
+			}
 			transcriptType, err := resolvePodcastTranscriptType(options.Type, options.Format)
 			if err != nil {
 				return err
