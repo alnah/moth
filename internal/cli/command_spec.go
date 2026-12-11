@@ -61,14 +61,14 @@ type CommandSpec struct {
 	Effects          []Effect        // Effects lists the observable side effects.
 	Idempotent       bool            // Idempotent reports repeated runs with the same result.
 	SupportsDryRun   bool            // SupportsDryRun reports a --dry-run that changes no state.
-	ApprovalRequired bool            // ApprovalRequired reports a mutation gated by --yes.
+	ApprovalRequired bool            // ApprovalRequired reports a mutation gated by the global --yes flag.
 	OutputKind       OutputKind      // OutputKind identifies the primary command output.
 	Artifacts        []ArtifactKind  // Artifacts lists the artifact flags the command honors.
 	OutputSchema     string          // OutputSchema names the JSON schema of the result.
 	InputSchema      json.RawMessage // InputSchema validates the command inputs.
 
 	// Interface.
-	Flags     []FlagSpec
+	Flags     []FlagSpec     // Flags lists command-local flags; global flags such as --yes live in global_flags only.
 	ExitCodes []ExitCodeSpec // ExitCodes lists the process statuses the command documents.
 }
 

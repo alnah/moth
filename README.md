@@ -368,10 +368,10 @@ Agent contract:
   destination reject these flags. `--output-file -` and `--output-dir -` are
   rejected too: only `--output -` selects standard output.
 - `--no-input` disables interactive approval prompts. A non-TTY run never waits
-  for input.
+  for input. `--no-input` never grants approval: only `--yes` does.
 - Destructive commands support `--dry-run` to report decisions without changing
-  state, and the global `--yes` to approve the action. Without `--yes`, the
-  command fails with an approval error.
+  state, and require the global `--yes` to approve the action. Without `--yes`,
+  the command fails with an approval error before changing state.
 - Commands that can trigger a browser approval prompt honor the same global
   `--yes`: `browser page open`, `browser capture screenshot`, `browser capture
   pdf`, `browser capture download`, `browser interact click`, and `browser
@@ -794,7 +794,8 @@ machines or users.
 
 `moth browser maintenance prune` removes dead state and expired pages.
 `moth browser maintenance reap` closes expired resources and verified stale
-owned browsers. Both accept `--dry-run`, `--yes`, and `--strict`.
+owned browsers. Both accept `--dry-run` and `--strict`, and both honor the
+global `--yes`.
 
 ## Benchmark
 
@@ -900,12 +901,14 @@ does not protect against an arbitrary shell: such a process can read the daemon
 token, sign its own grants, or bypass Moth entirely. Tokens are replayable
 within their short lifetime.
 
-`--yes` is a global flag that records explicit consent for one invocation. On
-approval-capable browser commands it bypasses the TTY prompt by design, so a
-script that passes `--yes` must be trusted to consent on the user's behalf. The
-consent marker lives in the process context; it is not an authentication token,
-and any in-process caller can set it. Without `--yes`, approval stays
-fail-closed, and `--no-input` disables prompts entirely.
+`--yes` is a global flag that records explicit consent for one invocation.
+Every command accepts it, but it gates only destructive commands and
+approval-capable browser commands. On those commands it bypasses the TTY prompt
+by design, so a script that passes `--yes` must be trusted to consent on the
+user's behalf. The consent marker lives in the process context; it is not an
+authentication token, and any in-process caller can set it. `--no-input` never
+grants approval: it only disables prompts, so without `--yes` approval stays
+fail-closed and a non-TTY run fails with `approval_required`.
 
 Security boundaries:
 

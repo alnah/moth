@@ -102,7 +102,7 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		ApprovalRequired: true,
 		OutputSchema:     "browser_status",
 		InputSchema:      browserInputSchema(),
-		Flags:            []FlagSpec{browserScopeFlag, browserProfileFlag, interactionDryRunFlag},
+		Flags:            []FlagSpec{browserScopeFlag, browserProfileFlag, dryRunFlagSpec},
 	},
 	"browser.session.status": {
 		Summary:     "Show persistent browser status",
@@ -181,7 +181,7 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 			browserScopeFlag,
 			browserProfileFlag,
 			browserSessionFlag,
-			interactionDryRunFlag,
+			dryRunFlagSpec,
 		},
 	},
 	"browser.interact.click": {
@@ -330,7 +330,7 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Flags: []FlagSpec{
 			browserScopeFlag,
 			browserProfileFlag,
-			interactionDryRunFlag,
+			dryRunFlagSpec,
 			browserStrictFlag,
 		},
 	},
@@ -352,7 +352,7 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 			browserScopeFlag,
 			browserProfileFlag,
 			{Name: "all", Type: "bool", Description: "reap all scopes and kill verified stale owned browsers"},
-			interactionDryRunFlag,
+			dryRunFlagSpec,
 			browserStrictFlag,
 		},
 	},
