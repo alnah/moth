@@ -28,6 +28,7 @@ type contractSchemaCommand struct {
 	Effects      []string                 `json:"effects"`
 	InputSchema  json.RawMessage          `json:"input_schema"`
 	OutputSchema string                   `json:"output_schema"`
+	Artifacts    []string                 `json:"artifacts"`
 	Flags        []contractSchemaFlag     `json:"flags"`
 	ExitCodes    []contractSchemaExitCode `json:"exit_codes"`
 	Examples     []string                 `json:"examples"`
@@ -286,6 +287,7 @@ func contractCatalog(t *testing.T, document contractSchemaDocument) *Catalog {
 			Examples:     slices.Clone(command.Examples),
 			Effects:      contractEffects(command.Effects),
 			OutputSchema: command.OutputSchema,
+			Artifacts:    contractArtifacts(command.Artifacts),
 			InputSchema:  slices.Clone(command.InputSchema),
 			Flags:        contractFlags(command.Flags),
 			ExitCodes:    contractExitCodes(command.ExitCodes),
@@ -325,6 +327,15 @@ func contractEffects(names []string) []Effect {
 		effects = append(effects, Effect(name))
 	}
 	return effects
+}
+
+// contractArtifacts converts schema artifact names to catalog artifact kinds.
+func contractArtifacts(names []string) []ArtifactKind {
+	kinds := make([]ArtifactKind, 0, len(names))
+	for _, name := range names {
+		kinds = append(kinds, ArtifactKind(name))
+	}
+	return kinds
 }
 
 // contractFlags converts schema flags to catalog flags.
@@ -481,7 +492,7 @@ const contractVersionSchemaGolden = `{"type":"cli_schema","schema_version":"1","
 	`"commands":[` +
 	`{"id":"version","path":["version"],"description":"Print Moth version",` +
 	`"usage":"moth version","effects":["read_only"],` +
-	`"input_schema":{"type":"object"},"output_schema":"version","flags":[],` +
+	`"input_schema":{"type":"object"},"output_schema":"version","artifacts":[],"flags":[],` +
 	`"exit_codes":[{"code":0,"meaning":"success"},{"code":1,"meaning":"negative result"},` +
 	`{"code":2,"meaning":"invalid arguments"},{"code":3,"meaning":"local failure"},` +
 	`{"code":4,"meaning":"remote failure"},{"code":5,"meaning":"policy refusal"}],` +

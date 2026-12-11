@@ -37,6 +37,7 @@ type schemaTestCommand struct {
 	Effects      []string             `json:"effects"`
 	InputSchema  json.RawMessage      `json:"input_schema"`
 	OutputSchema string               `json:"output_schema"`
+	Artifacts    []string             `json:"artifacts"`
 	Flags        []schemaTestFlag     `json:"flags"`
 	ExitCodes    []schemaTestExitCode `json:"exit_codes"`
 	Examples     []string             `json:"examples"`
@@ -192,6 +193,7 @@ func assertSchemaCommandFields(t *testing.T, raw json.RawMessage) {
 		"effects",
 		"input_schema",
 		"output_schema",
+		"artifacts",
 		"flags",
 		"exit_codes",
 		"examples",
@@ -232,6 +234,12 @@ func assertSchemaCommandMatchesSpec(t *testing.T, raw json.RawMessage, spec Comm
 	}
 	if command.OutputSchema != spec.OutputSchema {
 		t.Errorf("schema command output_schema = %q, want %q", command.OutputSchema, spec.OutputSchema)
+	}
+	if command.Artifacts == nil {
+		t.Errorf("schema command artifacts = null, want a JSON array")
+	}
+	if wantArtifacts := artifactKindNames(spec.Artifacts); !slices.Equal(command.Artifacts, wantArtifacts) {
+		t.Errorf("schema command artifacts = %v, want %v", command.Artifacts, wantArtifacts)
 	}
 	assertSchemaFlags(t, command.Flags, spec.Flags)
 	assertSchemaExitCodes(t, command.ExitCodes, spec.ExitCodes)
