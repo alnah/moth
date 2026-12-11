@@ -43,7 +43,7 @@ own terms and rights.
   OpenAI, with optional diarization and speaker names.
 - Starts and controls a persistent Chrome/Chromium browser.
 - Captures browser screenshots, PDFs, downloads, response metadata,
-  accessibility trees, and manual challenge state.
+  accessibility trees with node ids and bounds, and manual challenge state.
 - Reports external tool availability with `moth tools check`.
 - Prints a machine-readable command schema with `moth schema`.
 
@@ -287,6 +287,12 @@ Agent contract:
   explicit empty or invalid name fails with an invalid arguments error before
   any browser call or approval prompt. Omit the flag to use the default
   profile.
+- `moth browser inspect accessibility` prints `tree.nodes`, one entry per
+  unignored accessibility node. `role` and `name` hold the accessibility
+  values. `id` is the decimal backend DOM node id, or the accessibility node id
+  when the backend id is absent. `bounds` holds the node rectangle in CSS
+  pixels as `x`, `y`, `width`, and `height`; it is omitted when the node has no
+  rect bounds property.
 - `--timeout D`, `--max-bytes N`, `--retries N`, `--retry-base D`, and
   `--retry-max D` bound runtime work. `--timeout 0` disables the command
   deadline. `--max-bytes`, `--retry-base`, and `--retry-max` must be greater

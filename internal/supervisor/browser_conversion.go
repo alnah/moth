@@ -33,6 +33,7 @@ func newBrowserPageResult(value browser.PageInfo) BrowserPageResult {
 	}
 }
 
+// newBrowserAccessibilityResult maps an accessibility tree to the wire protocol.
 func newBrowserAccessibilityResult(value browser.AccessibilityTree) BrowserAccessibilityResult {
 	nodes := make([]BrowserAccessibilityNode, 0, len(value.Nodes))
 	for _, node := range value.Nodes {
@@ -46,11 +47,34 @@ func newBrowserAccessibilityResult(value browser.AccessibilityTree) BrowserAcces
 	return BrowserAccessibilityResult{Nodes: nodes}
 }
 
+// newBrowserAccessibilityBounds maps rect bounds to the wire protocol, nil stays nil.
 func newBrowserAccessibilityBounds(value *browser.AccessibilityBounds) *BrowserAccessibilityBounds {
 	if value == nil {
 		return nil
 	}
 	return &BrowserAccessibilityBounds{X: value.X, Y: value.Y, Width: value.Width, Height: value.Height}
+}
+
+// newAccessibilityNodes maps protocol accessibility nodes to the browser domain.
+func newAccessibilityNodes(nodes []BrowserAccessibilityNode) []browser.AccessibilityNode {
+	converted := make([]browser.AccessibilityNode, 0, len(nodes))
+	for _, node := range nodes {
+		converted = append(converted, browser.AccessibilityNode{
+			ID:     node.ID,
+			Role:   node.Role,
+			Name:   node.Name,
+			Bounds: newAccessibilityBounds(node.Bounds),
+		})
+	}
+	return converted
+}
+
+// newAccessibilityBounds maps protocol rect bounds to the browser domain, nil stays nil.
+func newAccessibilityBounds(value *BrowserAccessibilityBounds) *browser.AccessibilityBounds {
+	if value == nil {
+		return nil
+	}
+	return &browser.AccessibilityBounds{X: value.X, Y: value.Y, Width: value.Width, Height: value.Height}
 }
 
 func newBrowserChallengeResult(value browser.ManualChallengeResult) BrowserChallengeResult {

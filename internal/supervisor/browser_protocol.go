@@ -250,12 +250,14 @@ type BrowserPageResult struct {
 	SessionName string `json:"session_name,omitempty"`
 }
 
-// BrowserAccessibilityResult contains accessibility nodes.
+// BrowserAccessibilityResult lists accessibility nodes in tree order.
 type BrowserAccessibilityResult struct {
 	Nodes []BrowserAccessibilityNode `json:"nodes"`
 }
 
-// BrowserAccessibilityNode is one accessibility node.
+// BrowserAccessibilityNode is one accessibility node with optional identity and
+// bounds. ID is the decimal backend DOM node id, or the AX node id when the
+// backend id is absent. Bounds is absent when the node has no rect bounds.
 type BrowserAccessibilityNode struct {
 	ID     string                      `json:"id,omitempty"`
 	Role   string                      `json:"role,omitempty"`

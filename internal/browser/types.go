@@ -334,7 +334,8 @@ type WaitRequest struct {
 	State       WaitState
 }
 
-// AccessibilityRequest describes accessibility tree extraction.
+// AccessibilityRequest describes accessibility tree extraction. MaxDepth zero
+// returns the full tree; a positive value caps the tree depth.
 type AccessibilityRequest struct {
 	ProfileName string
 	SessionName string
@@ -342,7 +343,7 @@ type AccessibilityRequest struct {
 	MaxDepth    int
 }
 
-// AccessibilityTree is a stable accessibility snapshot.
+// AccessibilityTree is a stable accessibility snapshot of unignored nodes.
 type AccessibilityTree struct {
 	Nodes []AccessibilityNode `json:"nodes"`
 }
@@ -355,7 +356,9 @@ type AccessibilityBounds struct {
 	Height float64 `json:"height"`
 }
 
-// AccessibilityNode is a stable accessibility node with optional identity and bounds.
+// AccessibilityNode is a stable accessibility node with optional identity and
+// bounds. ID is the decimal backend DOM node id, or the AX node id when the
+// backend id is absent. Bounds is nil when the node has no rect bounds.
 type AccessibilityNode struct {
 	ID     string               `json:"id,omitempty"`
 	Role   string               `json:"role,omitempty"`
