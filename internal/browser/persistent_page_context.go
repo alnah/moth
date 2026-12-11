@@ -1,0 +1,75 @@
+package browser
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+)
+
+// pageContextRehydrator drops cached page handles so the next lookup rebuilds
+// them from the live browser. A connection that caches no handle does not
+// implement it and is simply retried.
+type pageContextRehydrator interface {
+	RehydratePageContexts(context.Context) error
+}
+
+// listPagesForOperation lists pages under the caller context. A stale internal
+// page context or a closed transport is rehydrated and retried once, so a page
+// lookup never reuses a canceled page context. A canceled caller context is
+// returned untouched: it is neither retried nor relabeled as unavailable state.
+// A failure that survives rehydration and stems from a stale context is named
+// ErrBrowserStateUnavailable while keeping its cause reachable.
+func (service *PersistentService) listPagesForOperation(
+	ctx context.Context,
+	scope string,
+	connection BrowserConnection,
+	request SessionRequest,
+) ([]PageInfo, error) {
+	pages, err := connection.ListPages(ctx, request)
+	if err == nil {
+		return pages, nil
+	}
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return nil, ctxErr
+	}
+	service.rehydratePageContexts(ctx, connection)
+	pages, err = connection.ListPages(ctx, request)
+	if err == nil {
+		return pages, nil
+	}
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return nil, ctxErr
+	}
+	if !isStalePageContextError(err) {
+		return nil, err
+	}
+	// The cached connection could not recover, so the next operation reconnects
+	// instead of reusing a dead transport.
+	service.invalidateConnection(scope)
+	return nil, fmt.Errorf("%w: %w", ErrBrowserStateUnavailable, err)
+}
+
+// rehydratePageContexts drops cached page handles before one retry. The caller
+// context stays the operation context, never a background one.
+func (service *PersistentService) rehydratePageContexts(ctx context.Context, connection BrowserConnection) {
+	rehydrator, ok := connection.(pageContextRehydrator)
+	if !ok {
+		return
+	}
+	if err := rehydrator.RehydratePageContexts(ctx); err != nil {
+		service.logger.Debug("browser page context rehydration failed", "error", err)
+	}
+}
+
+// isStalePageContextError reports whether err describes a canceled internal
+// context or a transport that rehydration could not recover. Caller
+// cancellation is filtered out before this check.
+func isStalePageContextError(err error) bool {
+	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+		return true
+	}
+	message := strings.ToLower(err.Error())
+	return strings.Contains(message, "connection closed") ||
+		strings.Contains(message, "websocket closed")
+}

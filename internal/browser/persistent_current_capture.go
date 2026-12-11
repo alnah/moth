@@ -35,7 +35,7 @@ func (service *PersistentService) resolveCapturePage(
 		SessionName: capture.SessionName,
 		PageID:      pageID,
 	}
-	pages, err := connection.ListPages(ctx, selectionSession(selection))
+	pages, err := service.listPagesForOperation(ctx, state.Scope, connection, selectionSession(selection))
 	if err != nil {
 		return persistentBrowserState{}, nil, PageSelection{}, "", err
 	}

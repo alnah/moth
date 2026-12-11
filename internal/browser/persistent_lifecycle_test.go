@@ -545,6 +545,7 @@ func pageRange(last int) []PageInfo {
 	return pages
 }
 
+//nolint:unparam // Test helper keeps the range explicit.
 func pageIDRange(first int, last int) []string {
 	ids := make([]string, 0, last-first+1)
 	for id := first; id <= last; id++ {

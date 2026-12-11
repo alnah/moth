@@ -61,6 +61,7 @@ func (connector *pageLifecycleConnector) ConnectBrowser(
 	return connector.browsers[index], nil
 }
 
+//nolint:unparam // The connector is part of the fixture contract.
 func newPageLifecycleService(
 	dirs StateDirs,
 	browser *pageLifecycleBrowser,

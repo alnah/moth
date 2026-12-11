@@ -226,7 +226,7 @@ func (service *PersistentService) sessionPageExists(
 	key persistentSessionKey,
 	pageID string,
 ) (bool, error) {
-	pages, err := connection.ListPages(ctx, sessionRequest(key))
+	pages, err := service.listPagesForOperation(ctx, key.Scope, connection, sessionRequest(key))
 	if err != nil {
 		return false, err
 	}
@@ -247,7 +247,7 @@ func (service *PersistentService) rejectNonNavigablePage(
 	if pageID == "" {
 		return nil
 	}
-	pages, err := connection.ListPages(ctx, sessionRequest(key))
+	pages, err := service.listPagesForOperation(ctx, key.Scope, connection, sessionRequest(key))
 	if err != nil {
 		return err
 	}
@@ -269,7 +269,7 @@ func (service *PersistentService) ListPages(ctx context.Context, request Session
 	now := service.clock()
 	service.ensureBrowser(state.Scope, now, state.Owned)
 	key := newPersistentSessionKey(state.Scope, request.ProfileName, request.SessionName)
-	pages, err := connection.ListPages(ctx, request)
+	pages, err := service.listPagesForOperation(ctx, state.Scope, connection, request)
 	if err != nil {
 		return nil, err
 	}
@@ -383,7 +383,7 @@ func (service *PersistentService) ClosePage(ctx context.Context, request PageSel
 	if persistErr := service.persistLifecycle(state.Scope); persistErr != nil {
 		return persistErr
 	}
-	pages, err := connection.ListPages(ctx, selectionSession(request))
+	pages, err := service.listPagesForOperation(ctx, state.Scope, connection, selectionSession(request))
 	if err != nil {
 		return err
 	}

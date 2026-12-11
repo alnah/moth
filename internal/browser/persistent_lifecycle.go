@@ -216,7 +216,7 @@ func (service *PersistentService) syncSessionPages(
 	if record == nil {
 		return nil, false, nil
 	}
-	pages, err := connection.ListPages(ctx, sessionRequest(key))
+	pages, err := service.listPagesForOperation(ctx, scope, connection, sessionRequest(key))
 	if err != nil {
 		return nil, false, err
 	}

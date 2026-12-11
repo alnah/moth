@@ -236,6 +236,17 @@ func (connection *rodBrowserConnection) Disconnect(context.Context) error {
 	return connection.disconnectErr
 }
 
+// RehydratePageContexts drops cached page handles so the next lookup rebuilds
+// them from the live browser. Open targets stay untouched; only Moth's cached
+// handles and their contexts are discarded.
+func (connection *rodBrowserConnection) RehydratePageContexts(context.Context) error {
+	if connection == nil || connection.worker == nil {
+		return errors.New("browser connection unavailable")
+	}
+	connection.worker.invalidatePage("")
+	return nil
+}
+
 func (connection *rodBrowserConnection) hydrateSession(
 	ctx context.Context,
 	request SessionRequest,
@@ -244,7 +255,10 @@ func (connection *rodBrowserConnection) hydrateSession(
 	if connection.worker.hasPersistentPage(request.ProfileName, request.SessionName, activePageID) {
 		return nil
 	}
-	pages, err := connection.worker.browser.Context(ctx).Pages()
+	// Cache page handles from the long-lived browser only. A browser clone
+	// carrying the operation context would make every cached handle fail later
+	// with "context canceled" once that operation returns.
+	pages, err := connection.worker.browser.Pages()
 	if err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return ctxErr
