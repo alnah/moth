@@ -3,7 +3,6 @@ package webfetch
 import (
 	"bytes"
 	"context"
-	"strings"
 
 	"github.com/alnah/moth/internal/egress"
 )
@@ -22,7 +21,7 @@ func isBlockedDestinationBody(ctx context.Context, body []byte) bool {
 	if err != nil {
 		return false
 	}
-	return strings.EqualFold(strings.TrimSpace(result.Text), egress.BlockedDestinationText)
+	return egress.IsBlockedDestinationText(result.Text)
 }
 
 // mentionsBlockedDestination reports whether body contains the refusal text, ignoring case.

@@ -506,7 +506,7 @@ moth
 | Command group | Purpose |
 | --- | --- |
 | `moth web search <query>` | Search web pages. |
-| `moth web fetch <url>...` | Retrieve 1 to 20 URLs sequentially into one `content_pack`. `--text` extracts text, `--render` uses the browser, `--extractor` selects auto, trafilatura, or visible, and `--raw --output-file <path>` writes the exact response body of one URL. |
+| `moth web fetch <url>...` | Retrieve 1 to 20 URLs sequentially into one `content_pack`. `--text` extracts text, `--render` uses the browser and fails with `egress_blocked` when the rendered page is the egress refusal, `--extractor` selects auto, trafilatura, or visible, and `--raw --output-file <path>` writes the exact response body of one URL. |
 | `moth images search <query>` | Search images. |
 | `moth videos search <query>` | Search videos. |
 | `moth audio transcribe <file>` | Transcribe one local audio file through AssemblyAI or OpenAI. |
@@ -521,7 +521,7 @@ moth
 | `moth podcast transcribe <feed-url> <episode-guid>` | Download and transcribe one podcast episode. |
 | `moth podcast transcript <feed-id> <episode-guid>` | Read one published episode transcript. |
 | `moth browser session start`, `moth browser session stop`, `moth browser session status`, `moth browser session connect` | Manage the persistent browser session. |
-| `moth browser page open` | Open a URL in the persistent session. Reuses and activates an existing page whose URL matches exactly after trimming surrounding whitespace, instead of opening a new page. |
+| `moth browser page open` | Open a URL in the persistent session. Reuses and activates an existing page whose URL matches exactly after trimming surrounding whitespace, instead of opening a new page. A page that is the egress refusal fails with `egress_blocked` and is never registered. |
 | `moth browser page list`, `moth browser page select`, `moth browser page close` | List, select, or close pages in the persistent session. |
 | `moth browser interact click`, `moth browser interact type`, `moth browser interact wait` | Interact with the selected page. |
 | `moth browser capture screenshot`, `moth browser capture pdf`, `moth browser capture download` | Write browser artifacts through `--output-file`. |

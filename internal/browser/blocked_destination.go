@@ -3,7 +3,6 @@ package browser
 import (
 	"context"
 	"fmt"
-	"strings"
 
 	"github.com/go-rod/rod"
 
@@ -13,15 +12,17 @@ import (
 
 // isBlockedDestinationBody reports whether body is the egress refusal page.
 //
-// The proxy returns a short plain-text refusal that the renderer wraps in HTML.
-// Only a document whose visible text equals the refusal text matches; prose
-// that merely mentions the phrase is not a refusal.
+// body is a full HTML document. Only a document whose visible text equals the
+// refusal text matches; prose that merely mentions the phrase is not a refusal.
 func isBlockedDestinationBody(body []byte) bool {
-	text := htmltext.Plain(string(body))
-	return strings.EqualFold(strings.TrimSpace(text), egress.BlockedDestinationText)
+	return egress.IsBlockedDestinationText(htmltext.Plain(string(body)))
 }
 
-// isBlockedDestinationPage reports whether the loaded page shows the egress refusal.
+// isBlockedDestinationPage reports whether the loaded page shows the egress
+// refusal, reading the document the browser actually rendered.
+//
+// A read failure caused by ctx cancellation returns ctx.Err(), so callers can
+// tell a cancelled open from a broken page; other read failures are wrapped.
 func isBlockedDestinationPage(ctx context.Context, page *rod.Page) (bool, error) {
 	body, err := page.Context(ctx).HTML()
 	if err != nil {
