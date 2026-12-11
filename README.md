@@ -240,7 +240,8 @@ Agent contract:
   with warnings. `web`, `images`, and `videos search`, `youtube search` and
   `metadata`, and `podcast search` and `episodes` report empty `items` with the
   `no_results` warning; `podcast transcript` reports `no_transcript_found` when
-  no transcript matches.
+  no transcript matches; `youtube subtitles` reports `language_unavailable`
+  when at least one requested `--language` has no subtitle file.
 - `moth schema [command-path]` prints the versioned `cli_schema` document.
   Pass an exact command ID such as `web.search`, or a command path such as
   `web` or `browser page`, to print that command or every command below it.
