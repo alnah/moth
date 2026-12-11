@@ -62,14 +62,7 @@ func newSchemaCommand(catalog *Catalog) *cobra.Command {
 		Long:  "Print the machine-readable CLI schema, optionally for one exact command ID or one command path prefix.",
 		Args:  cobra.ArbitraryArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			document, err := newSchemaDocument(catalog, cmd.Root().PersistentFlags(), args)
-			if err != nil {
-				return err
-			}
-			if err := writeJSON(cmd.OutOrStdout(), pretty, document); err != nil {
-				return fmt.Errorf("write schema: %w", err)
-			}
-			return nil
+			return writeSchemaSelection(cmd, catalog, args, pretty, "write schema")
 		},
 	}
 	command.Flags().BoolVar(&pretty, prettyFlagSpec.Name, false, prettyFlagSpec.Description)
@@ -99,6 +92,22 @@ func newCLISchemaCommandSpec() CommandSpec {
 		Flags:     []FlagSpec{prettyFlagSpec},
 		ExitCodes: standardExitCodes(),
 	}
+}
+
+// writeSchemaSelection writes the cli_schema document for selectors to the command output,
+// indented when pretty is set. Schema and help --json share it so both publish the same
+// document and the same selection. It never loads configuration or dependencies.
+func writeSchemaSelection(
+	cmd *cobra.Command, catalog *Catalog, selectors []string, pretty bool, writeContext string,
+) error {
+	document, err := newSchemaDocument(catalog, cmd.Root().PersistentFlags(), selectors)
+	if err != nil {
+		return err
+	}
+	if err := writeJSON(cmd.OutOrStdout(), pretty, document); err != nil {
+		return fmt.Errorf("%s: %w", writeContext, err)
+	}
+	return nil
 }
 
 // newSchemaDocument builds the schema document for all specs or for the selection in selectors.

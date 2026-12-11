@@ -37,15 +37,28 @@ func installCommandHelpFuncs(command *cobra.Command, catalog *Catalog) {
 	}
 }
 
+// jsonFlagSpec documents the --json flag that switches help to the CLI schema document.
+var jsonFlagSpec = FlagSpec{
+	Name:        "json",
+	Type:        "bool",
+	Description: "print the CLI schema document instead of text help",
+}
+
 // newHelpCommand builds the help command that resolves a command path below root.
+// With --json it prints the same cli_schema document as schema, for the same selection.
 // It never loads configuration or dependencies.
 func newHelpCommand(root *cobra.Command, catalog *Catalog) *cobra.Command {
+	var jsonOutput bool
+	var pretty bool
 	command := &cobra.Command{
 		Use:   "help [command]",
 		Short: "Help about any command",
-		Long:  "Print catalog help for a command path.",
+		Long:  "Print catalog help for a command path, or the CLI schema document with --json.",
 		Args:  cobra.ArbitraryArgs,
-		RunE: func(_ *cobra.Command, args []string) error {
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if jsonOutput {
+				return writeSchemaSelection(cmd, catalog, args, pretty, "write help")
+			}
 			target, remaining, err := root.Find(args)
 			if err != nil || len(remaining) > 0 {
 				return newInvalidHelpTopicError(args)
@@ -53,6 +66,8 @@ func newHelpCommand(root *cobra.Command, catalog *Catalog) *cobra.Command {
 			return target.Help()
 		},
 	}
+	command.Flags().BoolVar(&jsonOutput, jsonFlagSpec.Name, false, jsonFlagSpec.Description)
+	command.Flags().BoolVar(&pretty, prettyFlagSpec.Name, false, prettyFlagSpec.Description)
 	attachCommandSpec(catalog, command, newHelpCommandSpec())
 	markWithoutDependencies(command)
 	return command
@@ -64,11 +79,12 @@ func newHelpCommandSpec() CommandSpec {
 		ID:          "help",
 		Path:        []string{"help"},
 		Summary:     "Help about any command",
-		Description: "Print catalog help for a command path.",
-		Usage:       "moth help [command]",
+		Description: "Print catalog help for a command path, or the CLI schema document with --json.",
+		Usage:       "moth help [command] [flags]",
 		Examples: []string{
 			"moth help",
 			"moth help browser page select",
+			"moth help --json browser page select --pretty",
 		},
 		Effects:      []Effect{EffectReadOnly},
 		Idempotent:   true,
@@ -76,6 +92,7 @@ func newHelpCommandSpec() CommandSpec {
 		InputSchema: json.RawMessage(
 			`{"type":"object","properties":{"command":{"type":"string"}}}`,
 		),
+		Flags:     []FlagSpec{jsonFlagSpec, prettyFlagSpec},
 		ExitCodes: standardExitCodes(),
 	}
 }
