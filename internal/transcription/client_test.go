@@ -47,11 +47,10 @@ func TestTranscribeSendsRawMultipartRequestWithDocumentedDefaults(t *testing.T) 
 	assertTranscriptResult(t, result, Result{
 		Text: "bonjour le monde",
 		Metadata: map[string]any{
-			"provider":         "openai",
-			"model":            "gpt-4o-mini-transcribe",
-			"language":         "fr",
-			"duration_seconds": 0.0,
-			"chunks":           1,
+			"provider": "openai",
+			"model":    "gpt-4o-mini-transcribe",
+			"language": "fr",
+			"chunks":   1,
 		},
 	})
 }

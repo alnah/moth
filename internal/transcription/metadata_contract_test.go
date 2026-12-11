@@ -10,8 +10,9 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
-// unifiedTranscriptionMetadataKeys is the stable provider-independent metadata
-// shape shared by AssemblyAI and OpenAI results.
+// unifiedTranscriptionMetadataKeys lists every key of the stable
+// provider-independent metadata shape shared by AssemblyAI and OpenAI results.
+// Language and duration_seconds stay optional.
 var unifiedTranscriptionMetadataKeys = []string{
 	"chunks",
 	"duration_seconds",
@@ -20,22 +21,16 @@ var unifiedTranscriptionMetadataKeys = []string{
 	"provider",
 }
 
-// assertUnifiedTranscriptionMetadata requires metadata to carry exactly the
-// stable provider-independent keys with the expected values.
+// assertUnifiedTranscriptionMetadata requires metadata to carry only stable
+// provider-independent keys with the expected values. Unknown language and
+// duration stay absent from both maps.
 func assertUnifiedTranscriptionMetadata(t *testing.T, got map[string]any, want map[string]any) {
 	t.Helper()
 
-	keys := make([]string, 0, len(got))
 	for key := range got {
-		keys = append(keys, key)
-	}
-	slices.Sort(keys)
-	if !slices.Equal(keys, unifiedTranscriptionMetadataKeys) {
-		t.Fatalf(
-			"metadata keys = %v, want %v",
-			keys,
-			unifiedTranscriptionMetadataKeys,
-		)
+		if !slices.Contains(unifiedTranscriptionMetadataKeys, key) {
+			t.Fatalf("metadata key %q is not part of the stable shape", key)
+		}
 	}
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Fatalf("metadata mismatch (-want +got):\n%s", diff)
@@ -70,10 +65,9 @@ func TestOpenAIMapsUnifiedMetadata(t *testing.T) {
 	}
 
 	assertUnifiedTranscriptionMetadata(t, result.Metadata, map[string]any{
-		"provider":         "openai",
-		"model":            "whisper-1",
-		"language":         "fr",
-		"duration_seconds": 0.0,
-		"chunks":           1,
+		"provider": "openai",
+		"model":    "whisper-1",
+		"language": "fr",
+		"chunks":   1,
 	})
 }

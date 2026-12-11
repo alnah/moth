@@ -110,10 +110,9 @@ func TestOpenAIFallsBackToRequestLanguage(t *testing.T) {
 	})
 
 	assertUnifiedTranscriptionMetadata(t, result.Metadata, map[string]any{
-		"provider":         "openai",
-		"model":            ModelWhisper1,
-		"language":         "fr",
-		"duration_seconds": 0.0,
-		"chunks":           1,
+		"provider": "openai",
+		"model":    ModelWhisper1,
+		"language": "fr",
+		"chunks":   1,
 	})
 }

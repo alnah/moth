@@ -88,6 +88,34 @@ func TestReadmeDocumentsTranscriptionUnits(t *testing.T) {
 	}
 }
 
+// TestReadmeDocumentsOptionalTranscriptionMetadata pins the optional metadata
+// contract: language and duration_seconds disappear when the provider reports
+// no value, so the README no longer promises a fixed five-key shape.
+func TestReadmeDocumentsOptionalTranscriptionMetadata(t *testing.T) {
+	readme := readReadmeLowercase(t)
+
+	for _, fragment := range []string{"duration_seconds", "language"} {
+		if !strings.Contains(readme, fragment) {
+			t.Errorf("README does not document %q", fragment)
+		}
+	}
+	if !containsAny(readme,
+		"duration_seconds` is optional",
+		"duration_seconds is optional",
+		"optional `duration_seconds`",
+		"optional duration_seconds",
+		"`language` is optional",
+		"language is optional",
+		"optional `language`",
+		"optional language",
+	) {
+		t.Error("README does not document language and duration_seconds as optional")
+	}
+	if strings.Contains(readme, "same five keys") {
+		t.Error("README still promises a fixed five-key metadata shape")
+	}
+}
+
 // TestTranscriptionHelpDocumentsFlagsWithoutCredentials checks that both
 // transcribe commands expose the same provider flags and that help never needs
 // API credentials.
