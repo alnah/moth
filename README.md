@@ -225,8 +225,15 @@ moth browser session stop --profile research --yes
 
 Agent contract:
 
-- Data commands write JSON documents to standard output by default. Errors are
-  JSON too.
+- Data commands print exactly one JSON document per run. Without `--output`,
+  that document goes to standard output and stderr is empty.
+- Failures are JSON documents too: the error document goes to standard error
+  and stdout is empty, with a non-zero exit code. Error documents carry
+  `code`, `message`, `hint`, and `docs` fields.
+- Command result documents always include a `warnings` array,
+  present even when empty. Read warnings even when the exit code is 0:
+  an empty result can be a success with warnings, such as
+  `no_transcript_found` from `podcast transcript`.
 - `moth schema [command-id]` prints the versioned `cli_schema` document.
   `global_flags` lists the root flags; command `flags` mark required
   destinations. The `artifacts` array names the destination kinds a command
@@ -246,8 +253,9 @@ Agent contract:
   subtitles, podcast episode audio, and extracted PDF text. YouTube audio and
   subtitles use `--output-dir`; the other artifact commands use `--output-file`.
   `web fetch --raw` requires `--output-file`. Artifact commands print a
-  `content_pack` manifest on stdout with one item whose
-  `metadata.artifacts` list names every file on disk in command order, with
+  `content_pack` manifest on stdout while the artifact file itself is written
+  to disk. The manifest holds one item whose `metadata.artifacts` list names
+  every file on disk in command order, with
   `path`, `bytes`, and `content_type`; `--output` writes the manifest to a file
   instead. Legacy `metadata.path` and `metadata.paths` fields remain for
   compatibility, and missing files are omitted. Commands that do not declare an

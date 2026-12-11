@@ -9,6 +9,8 @@ import (
 // TestReadmeDocumentsAgentOutputStreamContract pins the machine-facing stream
 // contract: one JSON document per run, errors on stderr, warning semantics,
 // shared exit codes, and artifact manifests.
+//
+//nolint:gocyclo // Documentation assertions stay in one table.
 func TestReadmeDocumentsAgentOutputStreamContract(t *testing.T) {
 	rawReadme, err := os.ReadFile(repositoryReadmePath(t))
 	if err != nil {
