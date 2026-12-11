@@ -994,6 +994,7 @@ type fakeBrowser struct {
 	wait           browser.WaitRequest
 	metadata       browser.ResponseMetadataRequest
 	ax             browser.AccessibilityRequest
+	axCalls        int
 	challenge      browser.ManualChallengeRequest
 	screenshot     browser.ScreenshotRequest
 	pdf            browser.PDFRequest
@@ -1090,6 +1091,7 @@ func (fake *fakeBrowser) AccessibilityTree(
 	request browser.AccessibilityRequest,
 ) (browser.AccessibilityTree, error) {
 	fake.ax = request
+	fake.axCalls++
 	if fake.err != nil {
 		return browser.AccessibilityTree{}, fake.err
 	}
