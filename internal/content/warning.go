@@ -9,6 +9,7 @@ const (
 	WarningLoginRequired       Warning = "login_required"
 	WarningCaptchaPossible     Warning = "captcha_possible"
 	WarningNoTranscriptFound   Warning = "no_transcript_found"
+	WarningNoText              Warning = "no_text"
 	WarningFileTooLarge        Warning = "file_too_large"
 	WarningPartialContent      Warning = "partial_content"
 	WarningToolMissing         Warning = "tool_missing"

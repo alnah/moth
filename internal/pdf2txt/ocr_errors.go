@@ -12,7 +12,7 @@ import (
 func (extractor *Extractor) handleOCRError(item content.Item, err error) (content.Item, error) {
 	if !errors.Is(err, tools.ErrToolMissing) {
 		item.Warnings = append(item.Warnings, content.WarningOCRFailed)
-		return item, fmt.Errorf("OCR PDF: %w", err)
+		return appendNoTextWarning(item), fmt.Errorf("OCR PDF: %w", err)
 	}
 
 	item.Warnings = append(item.Warnings, content.WarningToolMissing)
@@ -20,5 +20,5 @@ func (extractor *Extractor) handleOCRError(item content.Item, err error) (conten
 		return item, nil
 	}
 
-	return item, fmt.Errorf("OCR PDF: %w", err)
+	return appendNoTextWarning(item), fmt.Errorf("OCR PDF: %w", err)
 }

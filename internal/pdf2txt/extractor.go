@@ -4,6 +4,7 @@ package pdf2txt
 import (
 	"context"
 	"path/filepath"
+	"strings"
 
 	"github.com/alnah/moth/internal/content"
 	"github.com/alnah/moth/internal/limits"
@@ -93,7 +94,7 @@ func (extractor *Extractor) Extract(ctx context.Context, inputPDF string) (conte
 	}
 	item.Text = text
 	if isStrongText(text) || !extractor.ocrAllowed {
-		return item, nil
+		return appendNoTextWarning(item), nil
 	}
 
 	ocrPDFPath := filepath.Join(workDir.path, "ocr.pdf")
@@ -110,5 +111,16 @@ func (extractor *Extractor) Extract(ctx context.Context, inputPDF string) (conte
 	item.Text = text
 	item.Warnings = append(item.Warnings, content.WarningOCRUsed)
 
-	return item, nil
+	return appendNoTextWarning(item), nil
+}
+
+// appendNoTextWarning records the no_text warning when the final text is empty.
+func appendNoTextWarning(item content.Item) content.Item {
+	if strings.TrimSpace(item.Text) != "" {
+		return item
+	}
+
+	item.Warnings = append(item.Warnings, content.WarningNoText)
+
+	return item
 }
