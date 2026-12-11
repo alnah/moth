@@ -128,8 +128,8 @@ moth web fetch https://example.com https://example.org --text --pretty
 One call accepts 1 to 20 URLs and fetches them sequentially in argument
 order, so a batch costs one process instead of one per URL. The result is one
 `content_pack` whose items are concatenated and whose warnings are merged once
-in first-seen order. A failing URL fails the whole call and names that URL
-without printing partial output.
+in first-seen order, item warnings included. A failing URL fails the whole call
+and names that URL without printing partial output.
 
 Select the extractor explicitly:
 
@@ -249,6 +249,10 @@ Agent contract:
 - Content, browser, daemon, and tools result documents always include a
   `warnings` array, present even when empty. `version`, `schema`, and
   `--capabilities` documents carry no warnings.
+- Content packs repeat item warnings at pack level: pack warnings keep their
+  order, item warnings follow in item order, and an item warning is added only
+  when the pack does not already carry it. Items keep their own `warnings`
+  array, so a consumer reading only pack warnings still sees every code.
 - Read warnings even when the exit code is 0: an empty result can be a success
   with warnings. `web`, `images`, and `videos search`, `youtube search` and
   `metadata`, and `podcast search` and `episodes` report empty `items` with the
@@ -286,7 +290,7 @@ Agent contract:
   the local path as given, `metadata.ocr_used` is true only when the OCR pass
   produced the returned text, and `metadata.pages` counts pdftotext pages from
   form feed separators, omitted when the text is blank. Blank text also adds
-  the `no_text` warning.
+  the `no_text` warning to the item and repeats it at pack level.
 - `moth images search` reports image metadata. `metadata.width` and
   `metadata.height` hold the full image dimensions, while
   `metadata.thumbnail_width` and `metadata.thumbnail_height` hold the thumbnail
