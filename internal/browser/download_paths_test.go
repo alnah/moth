@@ -73,7 +73,7 @@ func TestDownloadDirectoryHelpers(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
-	download, err := waitForDownloadFile(ctx, dir)
+	download, err := waitForDownloadFile(ctx, dir, "a.save", time.Second)
 	if err != nil {
 		t.Fatalf("waitForDownloadFile() error = %v", err)
 	}
@@ -86,8 +86,12 @@ func TestDownloadDirectoryHelpers(t *testing.T) {
 func TestWaitForDownloadFileHonorsContext(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if _, err := waitForDownloadFile(ctx, t.TempDir()); !errors.Is(err, context.Canceled) {
+	_, err := waitForDownloadFile(ctx, t.TempDir(), "a.save", time.Second)
+	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("waitForDownloadFile(canceled) error = %v", err)
+	}
+	if errors.Is(err, ErrDownloadTimeout) {
+		t.Fatalf("waitForDownloadFile(canceled) error = %v, want no ErrDownloadTimeout", err)
 	}
 }
 
@@ -103,7 +107,7 @@ func TestDownloadErrorPaths(t *testing.T) {
 	if err := removeDownloadFiles(missing); err == nil {
 		t.Fatal("removeDownloadFiles(missing) error = nil")
 	}
-	if _, err := waitForDownloadFile(context.Background(), missing); err == nil {
+	if _, err := waitForDownloadFile(context.Background(), missing, "a.save", time.Second); err == nil {
 		t.Fatal("waitForDownloadFile(missing) error = nil")
 	}
 }

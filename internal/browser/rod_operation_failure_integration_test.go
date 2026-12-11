@@ -110,16 +110,20 @@ func TestRodPoolReportsInteractionFailures(t *testing.T) {
 	if !errors.Is(waitErr, context.Canceled) {
 		t.Fatalf("Wait(canceled attached selector) error = %v, want context.Canceled preserved", waitErr)
 	}
-	downloadCtx, cancelDownload := context.WithTimeout(ctx, 300*time.Millisecond)
+	downloadCtx, cancelDownload := context.WithTimeout(ctx, 5*time.Second)
 	defer cancelDownload()
-	if _, err := rodWorker.CaptureDownload(downloadCtx, DownloadRequest{
+	_, downloadErr := rodWorker.CaptureDownload(downloadCtx, DownloadRequest{
 		ProfileName: selection.ProfileName,
 		SessionName: selection.SessionName,
 		PageID:      selection.PageID,
 		Selector:    "#missing",
 		Path:        filepath.Join(t.TempDir(), "missing.txt"),
-	}); err == nil || !strings.Contains(err.Error(), "find download target") {
-		t.Fatalf("Download(missing selector) error = %v, want find download target", err)
+	})
+	if !errors.Is(downloadErr, ErrSelectorNotFound) {
+		t.Fatalf("Download(missing selector) error = %v, want ErrSelectorNotFound", downloadErr)
+	}
+	if !strings.Contains(downloadErr.Error(), "#missing") {
+		t.Fatalf("Download(missing selector) error = %q, want selector named", downloadErr)
 	}
 	pool.Release(worker)
 }
