@@ -11,6 +11,8 @@ import (
 
 // globalFlagExpectations pins the root persistent flags the schema must publish.
 // The order is ascending by flag name and matches the documented global surface.
+// Artifact destinations are published per command instead: --output-file and
+// --output-dir are not promised to commands that write no artifact.
 var globalFlagExpectations = []struct {
 	name     string
 	flagType string
@@ -20,8 +22,6 @@ var globalFlagExpectations = []struct {
 	{name: "max-bytes", flagType: "int64"},
 	{name: "no-input", flagType: "bool"},
 	{name: "output", flagType: "string"},
-	{name: "output-dir", flagType: "string"},
-	{name: "output-file", flagType: "string"},
 	{name: "pretty", flagType: "bool"},
 	{name: "retries", flagType: "int"},
 	{name: "retry-base", flagType: "duration"},

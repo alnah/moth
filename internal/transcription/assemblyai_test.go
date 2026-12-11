@@ -387,12 +387,11 @@ func TestAssemblyAIMapsMetadata(t *testing.T) {
 	}
 
 	wantMetadata := map[string]any{
-		"provider":               "assemblyai",
-		"model":                  "assemblyai-stt-3-5",
-		"language_code":          "fr",
-		"audio_duration_seconds": 212.5,
-		"speaker_labels":         true,
-		"speaker_identification": true,
+		"provider":         "assemblyai",
+		"model":            "assemblyai-stt-3-5",
+		"language":         "fr",
+		"duration_seconds": 212.5,
+		"chunks":           1,
 	}
 	if diff := cmp.Diff(wantMetadata, result.Metadata); diff != "" {
 		t.Fatalf("metadata mismatch (-want +got):\n%s", diff)

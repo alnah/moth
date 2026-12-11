@@ -61,15 +61,14 @@ func metadataTranscribeCommands() []metadataTranscribeCommand {
 	}
 }
 
-// providerMetadata returns the AssemblyAI metadata one transcribe result carries.
+// providerMetadata returns the unified metadata one transcribe result carries.
 func providerMetadata() map[string]any {
 	return map[string]any{
-		"provider":               "assemblyai",
-		"model":                  "assemblyai-stt-3-5",
-		"language_code":          "fr",
-		"audio_duration_seconds": 212.5,
-		"speaker_labels":         true,
-		"speaker_identification": false,
+		"provider":         "assemblyai",
+		"model":            "assemblyai-stt-3-5",
+		"language":         "fr",
+		"duration_seconds": 212.5,
+		"chunks":           1,
 	}
 }
 
@@ -99,7 +98,7 @@ func TestTranscribeCommandsFlattenProviderMetadata(t *testing.T) {
 			}
 
 			for key, want := range providerMetadata() {
-				if got := item.Metadata[key]; got != want {
+				if got := item.Metadata[key]; got != jsonScalar(t, want) {
 					t.Errorf("item metadata %q = %#v, want %#v", key, got, want)
 				}
 			}
@@ -170,6 +169,22 @@ func TestTranscribeCommandsReserveSegmentsMetadataKey(t *testing.T) {
 			}
 		})
 	}
+}
+
+// jsonScalar returns value as the JSON decoder represents it, so integer
+// fixtures compare equal to float64 values decoded from command output.
+func jsonScalar(t *testing.T, value any) any {
+	t.Helper()
+
+	encoded, err := json.Marshal(value)
+	if err != nil {
+		t.Fatalf("encode metadata value %#v: %v", value, err)
+	}
+	var decoded any
+	if err := json.Unmarshal(encoded, &decoded); err != nil {
+		t.Fatalf("decode metadata value %#v: %v", value, err)
+	}
+	return decoded
 }
 
 // decodeTranscriptionPackItem decodes one content_pack with exactly one item.

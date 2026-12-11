@@ -47,9 +47,11 @@ func TestTranscribeSendsRawMultipartRequestWithDocumentedDefaults(t *testing.T) 
 	assertTranscriptResult(t, result, Result{
 		Text: "bonjour le monde",
 		Metadata: map[string]any{
-			"model":           "gpt-4o-mini-transcribe",
-			"response_format": "json",
-			"chunks":          1,
+			"provider":         "openai",
+			"model":            "gpt-4o-mini-transcribe",
+			"language":         "fr",
+			"duration_seconds": 0.0,
+			"chunks":           1,
 		},
 	})
 }
@@ -91,9 +93,11 @@ func TestTranscribeSendsWhisperVerboseJSONForTimestampGranularities(t *testing.T
 			{Start: 1250 * time.Millisecond, End: 2500 * time.Millisecond, Text: "hello world"},
 		},
 		Metadata: map[string]any{
-			"model":           "whisper-1",
-			"response_format": "verbose_json",
-			"chunks":          1,
+			"provider":         "openai",
+			"model":            "whisper-1",
+			"language":         "en",
+			"duration_seconds": 0.0,
+			"chunks":           1,
 		},
 	})
 }
@@ -274,9 +278,11 @@ func TestTranscribeSplitsLargeAudioUploadsChunksAndMergesOffsets(t *testing.T) {
 			{Start: 53 * time.Second, End: 54 * time.Second, Text: "beta"},
 		},
 		Metadata: map[string]any{
-			"model":           "whisper-1",
-			"response_format": "verbose_json",
-			"chunks":          2,
+			"provider":         "openai",
+			"model":            "whisper-1",
+			"language":         "en",
+			"duration_seconds": 75.0,
+			"chunks":           2,
 		},
 	})
 	assertPathExists(t, filepath.Join(outputDir, "chunk-000.mp3"))
@@ -321,9 +327,11 @@ func TestTranscribeLargeAudioCleansTemporaryChunkDirectory(t *testing.T) {
 		Text:     "alpha beta",
 		Segments: []Segment{},
 		Metadata: map[string]any{
-			"model":           "whisper-1",
-			"response_format": "verbose_json",
-			"chunks":          2,
+			"provider":         "openai",
+			"model":            "whisper-1",
+			"language":         "en",
+			"duration_seconds": 75.0,
+			"chunks":           2,
 		},
 	})
 	for _, path := range runner.ffmpegOutputPaths() {

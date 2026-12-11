@@ -52,9 +52,11 @@ func TestTranscribeLargeAudioUsesDefaultParallelLimit(t *testing.T) {
 			{Start: 54 * time.Second, End: 55 * time.Second, Text: "beta"},
 		},
 		Metadata: map[string]any{
-			"model":           "whisper-1",
-			"response_format": "verbose_json",
-			"chunks":          2,
+			"provider":         "openai",
+			"model":            "whisper-1",
+			"language":         "en",
+			"duration_seconds": 75.0,
+			"chunks":           2,
 		},
 	})
 }
@@ -102,9 +104,11 @@ func TestTranscribeLargeAudioUploadsChunksInParallelWithLimit(t *testing.T) {
 			{Start: 107 * time.Second, End: 108 * time.Second, Text: "gamma"},
 		},
 		Metadata: map[string]any{
-			"model":           "whisper-1",
-			"response_format": "verbose_json",
-			"chunks":          3,
+			"provider":         "openai",
+			"model":            "whisper-1",
+			"language":         "en",
+			"duration_seconds": 125.75,
+			"chunks":           3,
 		},
 	})
 }

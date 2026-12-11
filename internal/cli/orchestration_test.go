@@ -1093,6 +1093,9 @@ func (fake *fakeBrowser) ResponseMetadata(
 	request browser.ResponseMetadataRequest,
 ) (browser.ResponseMetadata, error) {
 	fake.metadata = request
+	if fake.err != nil {
+		return browser.ResponseMetadata{}, fake.err
+	}
 	return browser.ResponseMetadata{URL: request.URL, Status: 200, ContentType: "text/html"}, nil
 }
 

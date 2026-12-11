@@ -77,9 +77,11 @@ func TestTranscribeReadsPlainTextResponseFormatsWithoutJSONDecoding(t *testing.T
 			assertTranscriptResult(t, result, Result{
 				Text: tt.body,
 				Metadata: map[string]any{
-					"model":           wantModel,
-					"response_format": tt.format,
-					"chunks":          1,
+					"provider":         "openai",
+					"model":            wantModel,
+					"language":         "",
+					"duration_seconds": 0.0,
+					"chunks":           1,
 				},
 			})
 		})

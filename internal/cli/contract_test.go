@@ -485,8 +485,6 @@ const contractVersionSchemaGolden = `{"type":"cli_schema","schema_version":"1","
 	`"maximum downloaded bytes (--max-bytes must be greater than 0)"},` +
 	`{"name":"no-input","type":"bool","required":false,"description":"disable interactive approval prompts"},` +
 	`{"name":"output","type":"string","required":false,"description":"output JSON document path"},` +
-	`{"name":"output-dir","type":"string","required":false,"description":"write the command artifacts to a directory"},` +
-	`{"name":"output-file","type":"string","required":false,"description":"write the command artifact to a file"},` +
 	`{"name":"pretty","type":"bool","required":false,"description":"pretty-print JSON output"},` +
 	`{"name":"retries","type":"int","required":false,"description":` +
 	`"retry count (--retries must be at least 0)"},` +
