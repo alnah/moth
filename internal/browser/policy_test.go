@@ -1,7 +1,10 @@
 //nolint:lll // Table-driven policy assertions keep subjects and decisions explicit.
 package browser
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestReadOnlyRequestPolicyMethods(t *testing.T) {
 	policy := ReadOnlyRequestPolicy()
@@ -121,7 +124,7 @@ func TestRequestPolicyActions(t *testing.T) {
 		{name: "readonly open", policy: ReadOnlyRequestPolicy(), action: ActionOpen, allowed: true},
 		{name: "readonly screenshot", policy: ReadOnlyRequestPolicy(), action: ActionScreenshot, allowed: true},
 		{name: "readonly pdf", policy: ReadOnlyRequestPolicy(), action: ActionPDF, allowed: true},
-		{name: "readonly click", policy: ReadOnlyRequestPolicy(), action: ActionClick, allowed: true},
+		{name: "readonly click", policy: ReadOnlyRequestPolicy(), action: ActionClick, allowed: false},
 		{name: "readonly input", policy: ReadOnlyRequestPolicy(), action: ActionInput, allowed: false},
 		{name: "readonly download", policy: ReadOnlyRequestPolicy(), action: ActionDownload, allowed: false},
 		{name: "readonly connect", policy: ReadOnlyRequestPolicy(), action: ActionConnect, allowed: false},
@@ -151,6 +154,45 @@ func TestRequestPolicyActions(t *testing.T) {
 				t.Fatal("Decision.Reason is empty")
 			}
 		})
+	}
+}
+
+func TestReadOnlyActionClickDenied(t *testing.T) {
+	policy := ReadOnlyRequestPolicy()
+	for _, host := range []string{"", "example.test"} {
+		t.Run("host="+host, func(t *testing.T) {
+			decision := policy.AllowAction(ActionClick, host)
+			if decision.Allowed || decision.ApprovalRequired {
+				t.Fatalf("readonly AllowAction(click, %q) = %#v, want denied", host, decision)
+			}
+			if !strings.Contains(strings.ToLower(decision.Reason), "readonly") {
+				t.Fatalf("readonly AllowAction(click, %q) reason = %q, want explicit readonly reason", host, decision.Reason)
+			}
+		})
+	}
+}
+
+func TestReadOnlyClickActionRefusesHTTPLinkDestination(t *testing.T) {
+	policy := ReadOnlyRequestPolicy()
+	if decision := policy.AllowAction(ActionClick, "example.test"); decision.Allowed {
+		t.Fatalf("readonly AllowAction(click, http link host) = %#v, want denied", decision)
+	}
+}
+
+func TestInteractiveAndApprovalActionClickUnchanged(t *testing.T) {
+	if decision := InteractiveRequestPolicy().AllowAction(ActionClick, "example.test"); !decision.Allowed || decision.ApprovalRequired {
+		t.Fatalf("interactive AllowAction(click) = %#v, want allowed without approval", decision)
+	}
+	if decision := ApprovalRequestPolicy().AllowAction(ActionClick, "other.test"); !decision.Allowed || decision.ApprovalRequired {
+		t.Fatalf("approval AllowAction(click, other host) = %#v, want allowed without approval", decision)
+	}
+	hostApproval := ApprovalRequestPolicy().WithApprovalHosts("example.org")
+	if decision := hostApproval.AllowAction(ActionClick, "example.org"); !decision.Allowed || !decision.ApprovalRequired {
+		t.Fatalf("approval AllowAction(click, approval host) = %#v, want approval", decision)
+	}
+	critical := ApprovalRequestPolicy().WithCriticalActions(ActionClick)
+	if decision := critical.AllowAction(ActionClick, "other.test"); !decision.Allowed || !decision.ApprovalRequired {
+		t.Fatalf("approval AllowAction(click, critical action) = %#v, want approval", decision)
 	}
 }
 

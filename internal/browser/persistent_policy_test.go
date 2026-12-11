@@ -33,6 +33,40 @@ func TestPersistentServiceReadOnlyRefusesEffectsBeforeState(t *testing.T) {
 	}
 }
 
+func TestPersistentServiceReadOnlyRefusesClickBeforeConnecting(t *testing.T) {
+	stateDirs := newTestStateDirs(t)
+	browser := newFakePersistentBrowser()
+	connector := newFakePersistentConnector(map[string]*fakePersistentBrowser{"ws://owned": browser})
+	service := NewPersistentService(PersistentServiceOptions{
+		StateDirs: stateDirs,
+		Connector: connector,
+		Policy:    ReadOnlyRequestPolicy(),
+		Clock:     fixedPersistentClock,
+	})
+	writeTestState(t, stateDirs.Local, map[string]any{
+		"debug_url":      "ws://owned",
+		"owned":          true,
+		"active_page_id": "page-1",
+	})
+
+	err := service.Click(context.Background(), InteractionRequest{
+		Selector: "a",
+		Host:     "example.test",
+	})
+	if !errors.Is(err, ErrPolicyDenied) {
+		t.Fatalf("Click(readonly) error = %v, want ErrPolicyDenied", err)
+	}
+	if errors.Is(err, ErrApprovalRequired) {
+		t.Fatalf("Click(readonly) error = %v, want no approval path", err)
+	}
+	if len(connector.connected) != 0 {
+		t.Fatalf("Click(readonly) connections = %#v, want none", connector.connected)
+	}
+	if len(browser.actions) != 0 {
+		t.Fatalf("Click(readonly) browser actions = %#v, want none", browser.actions)
+	}
+}
+
 func TestPersistentServiceApprovalRequiresConfiguredAction(t *testing.T) {
 	policy := ApprovalRequestPolicy().WithCriticalActions(ActionInput, ActionDownload)
 	service := NewPersistentService(PersistentServiceOptions{Policy: policy})
