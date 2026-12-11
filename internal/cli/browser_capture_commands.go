@@ -39,7 +39,7 @@ func newBrowserCaptureScreenshotCommand(
 		args:          1,
 		expectation:   "exactly one URL",
 		navigationURL: true,
-		validate: func() error {
+		validate: func(*cobra.Command) error {
 			return requireBrowserOutputFile(browserCaptureScreenshotID, rootOptions.Output.OutputFile)
 		},
 		flags: func(cmd *cobra.Command) {
@@ -72,7 +72,7 @@ func newBrowserCapturePDFCommand(rootOptions *rootFlags, deps *Dependencies, cat
 		args:          1,
 		expectation:   "exactly one URL",
 		navigationURL: true,
-		validate: func() error {
+		validate: func(*cobra.Command) error {
 			return requireBrowserOutputFile(browserCapturePDFID, rootOptions.Output.OutputFile)
 		},
 		run: func(ctx context.Context, args []string) (any, error) {
@@ -106,7 +106,7 @@ func newBrowserCaptureDownloadCommand(
 		short:       "Capture a browser download",
 		args:        1,
 		expectation: "exactly one selector",
-		validate: func() error {
+		validate: func(*cobra.Command) error {
 			return requireBrowserOutputFile(browserCaptureDownloadID, rootOptions.Output.OutputFile)
 		},
 		flags: func(cmd *cobra.Command) {

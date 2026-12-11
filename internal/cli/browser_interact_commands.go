@@ -84,7 +84,7 @@ func newBrowserInteractWaitCommand(rootOptions *rootFlags, deps *Dependencies, c
 		short:       "Wait for a browser selector",
 		args:        1,
 		expectation: "exactly one selector",
-		validate: func() error {
+		validate: func(*cobra.Command) error {
 			waitState = browser.WaitState(state)
 			if waitState != browser.WaitAttached && waitState != browser.WaitVisible {
 				return newInvalidArgumentsError(fmt.Errorf("invalid wait state %q", state))

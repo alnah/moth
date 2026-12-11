@@ -21,7 +21,7 @@ type browserCommand struct {
 	short         string
 	args          int
 	expectation   string
-	validate      func() error
+	validate      func(*cobra.Command) error
 	navigationURL bool
 	scope         func() string
 	interaction   *interactionFlags
@@ -78,7 +78,7 @@ func runBrowserCommand(
 		return err
 	}
 	if config.validate != nil {
-		if err := config.validate(); err != nil {
+		if err := config.validate(cmd); err != nil {
 			return err
 		}
 	}

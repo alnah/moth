@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/spf13/cobra"
 
@@ -12,6 +13,9 @@ const (
 	browserInspectAccessibilityID CommandID = "browser.inspect.accessibility"
 	browserInspectChallengeID     CommandID = "browser.inspect.challenge"
 	browserInspectMetadataID      CommandID = "browser.inspect.metadata"
+
+	minAccessibilityMaxDepth = 1
+	maxAccessibilityMaxDepth = 100
 )
 
 // newBrowserInspectGroup builds the browser inspection command group.
@@ -38,7 +42,10 @@ func newBrowserInspectAccessibilityCommand(
 		short: "Extract the accessibility tree",
 		flags: func(cmd *cobra.Command) {
 			addBrowserPageFlags(cmd, &flags)
-			cmd.Flags().IntVar(&maxDepth, "max-depth", 0, "maximum tree depth")
+			cmd.Flags().IntVar(&maxDepth, "max-depth", 0, accessibilityMaxDepthUsage())
+		},
+		validate: func(cmd *cobra.Command) error {
+			return validateAccessibilityMaxDepth(cmd, maxDepth)
 		},
 		run: func(ctx context.Context, _ []string) (any, error) {
 			tree, err := deps.Browser.AccessibilityTree(ctx, browser.AccessibilityRequest{
@@ -53,6 +60,34 @@ func newBrowserInspectAccessibilityCommand(
 			return browserAccessibilityResult(tree), nil
 		},
 	})
+}
+
+// accessibilityMaxDepthUsage returns the --max-depth help text with the
+// inclusive bounds. Cobra appends the default value.
+func accessibilityMaxDepthUsage() string {
+	return fmt.Sprintf(
+		"maximum tree depth (%d-%d inclusive)",
+		minAccessibilityMaxDepth,
+		maxAccessibilityMaxDepth,
+	)
+}
+
+// validateAccessibilityMaxDepth rejects an explicit --max-depth outside the
+// inclusive bounds before any browser call. An absent flag keeps the full tree.
+func validateAccessibilityMaxDepth(cmd *cobra.Command, maxDepth int) error {
+	if !cmd.Flags().Changed("max-depth") {
+		return nil
+	}
+	if maxDepth >= minAccessibilityMaxDepth && maxDepth <= maxAccessibilityMaxDepth {
+		return nil
+	}
+	cause := fmt.Errorf(
+		"--max-depth must be between %d and %d inclusive, got %d",
+		minAccessibilityMaxDepth,
+		maxAccessibilityMaxDepth,
+		maxDepth,
+	)
+	return newInvalidArgumentsError(cause)
 }
 
 func newBrowserInspectChallengeCommand(

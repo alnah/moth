@@ -256,7 +256,7 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 			browserProfileFlag,
 			browserSessionFlag,
 			browserPageFlag,
-			{Name: "max-depth", Type: "int", Description: "maximum tree depth"},
+			{Name: "max-depth", Type: "int", Description: accessibilityMaxDepthUsage()},
 		},
 	},
 	"browser.inspect.challenge": {
