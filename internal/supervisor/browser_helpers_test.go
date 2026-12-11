@@ -70,6 +70,7 @@ type browserTestConnection struct {
 	tree        browser.AccessibilityTree
 	challenge   browser.ManualChallengeResult
 	openRequest browser.OpenPageRequest
+	openErr     error
 	downloads   []browser.DownloadRequest
 	openStarted chan struct{}
 	openRelease chan struct{}
@@ -112,6 +113,9 @@ func (connection *browserTestConnection) OpenPage(ctx context.Context, request b
 
 	connection.mu.Lock()
 	defer connection.mu.Unlock()
+	if connection.openErr != nil {
+		return browser.PageInfo{}, connection.openErr
+	}
 	page := browser.PageInfo{
 		ID:          "page-1",
 		URL:         request.URL,
