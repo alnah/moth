@@ -40,6 +40,7 @@ type Options struct {
 	SafeSearch string // SafeSearch selects the provider safe-search mode.
 	Freshness  string // Freshness is the Brave window token (pd, pw, pm, py); empty omits the parameter.
 	Offset     int    // Offset skips results for pagination.
+	Strict     bool   // Strict keeps only items matching every query term; off by default.
 }
 
 type searchEndpoint struct {
@@ -113,9 +114,14 @@ func searchBrave[T any](
 		return content.Pack{}, err
 	}
 
+	items := mapResponseItems(response)
+	if options.Strict {
+		items = strictFilter(items, queryTerms(options.Query))
+	}
+
 	return content.Pack{
 		Type:     content.TypeContentPack,
-		Items:    mapResponseItems(response),
+		Items:    items,
 		Metadata: metadata,
 	}, nil
 }

@@ -346,8 +346,10 @@ func (fetcher *Fetcher) pageItem(
 		return content.Item{}, err
 	}
 	item.Text = extraction.result.Text
-	if bounded, truncated := boundText(item.Text, fetcher.textBudget); truncated {
-		item.Text = bounded
+	bounded, truncated := boundText(item.Text, fetcher.textBudget)
+	item.Text = bounded
+	publishTextBudget(item.Metadata, fetcher.textBudget, item.Text, truncated)
+	if truncated {
 		item.Truncated = true
 		item.Warnings = append(item.Warnings, content.WarningTruncated)
 	}

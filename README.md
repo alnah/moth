@@ -141,7 +141,11 @@ a whole word, then the item sets `truncated` to true and both the item and the
 pack carry the `truncated` warning. `--max-text-bytes N` replaces that ceiling
 for one call, upward or downward; zero and negative values fail as
 `invalid_arguments`. The budget applies only when text extraction runs, so
-`--text=false` and `--raw` ignore it.
+`--text=false` and `--raw` ignore it. Every text-bearing item publishes
+`metadata.text_budget_bytes`, the effective ceiling in bytes, and a truncated
+item publishes the byte offset of the kept text under
+`metadata.text_truncated_at`, so a consumer locates the cut without guessing
+the default.
 
 Select the extractor explicitly:
 
@@ -625,7 +629,7 @@ moth
 
 | Command group | Purpose |
 | --- | --- |
-| `moth web search <query>` | Search web pages. |
+| `moth web search <query>` | Search web pages. `--strict` is opt-in and off by default: it keeps only items whose title or text matches every query term, in provider order. When filtering removes every item, the pack reports `no_results` after the filter. |
 | `moth web fetch <url>...` | Retrieve 1 to 20 URLs sequentially into one `content_pack`. Page text is extracted by default; `--text=false` skips it. Text stops at 64 KiB on a whole word by default with `truncated`; `--max-text-bytes N` replaces that ceiling. A failing URL keeps the other items, adds `fetch_failed`, and exits 0. `--render` uses the browser and fails with `egress_blocked` when the rendered page is the egress refusal, `--extractor` selects auto, trafilatura, or visible, `--cache-dir` reuses stored HTTP responses and reports `metadata.cache` as `hit` or `miss` on plain HTTP items, `--no-cache` disables caching, and `--raw --output-file <path>` writes the exact response body of one URL, or `--raw --output -` streams it to stdout, while rejecting `--text` and `--render`. |
 | `moth images search <query>` | Search images. |
 | `moth videos search <query>` | Search videos. |

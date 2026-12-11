@@ -20,13 +20,15 @@ import (
 )
 
 // searchFlags holds the provider filters and pagination of one group search
-// command. Freshness stays empty unless the group exposes the filter.
+// command. Freshness stays empty unless the group exposes the filter. Strict
+// keeps only items matching every query term and stays off by default.
 type searchFlags struct {
 	Country    string
 	Language   string
 	SafeSearch string
 	Freshness  string
 	Offset     int
+	Strict     bool
 }
 
 // fetchFlags holds the acquisition options shared by every fetched URL. Raw
@@ -221,6 +223,7 @@ func newSearchCommand(group searchGroup, rootOptions *rootFlags, catalog *Catalo
 				SafeSearch: options.SafeSearch,
 				Freshness:  options.Freshness,
 				Offset:     options.Offset,
+				Strict:     options.Strict,
 			})
 			if err != nil {
 				return fmt.Errorf("%s search: %w", group.name, err)
@@ -240,6 +243,12 @@ func newSearchCommand(group searchGroup, rootOptions *rootFlags, catalog *Catalo
 		)
 	}
 	command.Flags().IntVar(&options.Offset, "offset", searchOffsetMin, searchOffsetFlagDescription)
+	command.Flags().BoolVar(
+		&options.Strict,
+		"strict",
+		false,
+		"keep only items whose title or text matches every query term",
+	)
 
 	attachCommandSpec(catalog, command, newSearchCommandSpec(group))
 	return command
@@ -260,6 +269,11 @@ func newSearchCommandSpec(group searchGroup) CommandSpec {
 		})
 	}
 	flags = append(flags, FlagSpec{Name: "offset", Type: "int", Description: searchOffsetFlagDescription})
+	flags = append(flags, FlagSpec{
+		Name:        "strict",
+		Type:        "bool",
+		Description: "keep only items whose title or text matches every query term",
+	})
 
 	return CommandSpec{
 		ID:           CommandID(group.name + ".search"),
