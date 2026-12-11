@@ -78,9 +78,15 @@ func New(options Options) *Extractor {
 
 // Extract returns PDF text for a local PDF file path. It preserves weak non-empty
 // text when OCR tools are missing and reports no_text, always last, when the
-// returned text has no visible content.
+// returned text has no visible content. Metadata echoes the provided source path,
+// flags ocr_used when the OCR pass produced the returned text, and counts pages
+// from pdftotext form feeds when the returned text has visible content.
 func (extractor *Extractor) Extract(ctx context.Context, inputPDF string) (content.Item, error) {
-	item := content.Item{Kind: content.KindPDF, Warnings: []content.Warning{}}
+	item := content.Item{
+		Kind:     content.KindPDF,
+		Metadata: map[string]any{"source": inputPDF, "ocr_used": false},
+		Warnings: []content.Warning{},
+	}
 	workDir, err := extractor.createWorkDir()
 	if err != nil {
 		return item, err
@@ -109,13 +115,24 @@ func (extractor *Extractor) Extract(ctx context.Context, inputPDF string) (conte
 		return item, err
 	}
 	item.Warnings = append(item.Warnings, content.WarningOCRUsed)
+	item.Metadata["ocr_used"] = true
 
 	return withText(item, ocrText), nil
 }
 
-// withText stores the returned text and flags blank output with no_text.
+// withText stores the returned text and derives its metadata.
 func withText(item content.Item, text string) content.Item {
 	item.Text = text
+
+	return withTextMetadata(item)
+}
+
+// withTextMetadata records the page count of item.Text when it has visible
+// content and flags blank output with no_text.
+func withTextMetadata(item content.Item) content.Item {
+	if hasVisibleText(item.Text) {
+		item.Metadata["pages"] = countPages(item.Text)
+	}
 
 	return withNoTextWarning(item)
 }

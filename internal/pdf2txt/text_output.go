@@ -7,6 +7,12 @@ import (
 	"strings"
 )
 
+// countPages counts pages from the pdftotext form feeds in text. One page means
+// no form feed, so text must have visible content before calling.
+func countPages(text string) int {
+	return strings.Count(text, "\f") + 1
+}
+
 func readTextFile(path string, maxBytes int64) (string, error) {
 	file, err := os.Open(path) //nolint:gosec // The path is a temp output file created for this extraction.
 	if err != nil {

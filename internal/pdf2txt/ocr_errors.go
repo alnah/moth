@@ -15,11 +15,11 @@ func handleOCRError(item content.Item, err error) (content.Item, error) {
 	if errors.Is(err, tools.ErrToolMissing) {
 		item.Warnings = append(item.Warnings, content.WarningToolMissing)
 		if hasVisibleText(item.Text) {
-			return item, nil
+			return withTextMetadata(item), nil
 		}
 	} else {
 		item.Warnings = append(item.Warnings, content.WarningOCRFailed)
 	}
 
-	return withNoTextWarning(item), fmt.Errorf("OCR PDF: %w", err)
+	return withTextMetadata(item), fmt.Errorf("OCR PDF: %w", err)
 }
