@@ -52,14 +52,14 @@ type schemaExitCode struct {
 	Meaning string `json:"meaning"`
 }
 
-// newSchemaCommand builds the schema command, optionally filtered by a command ID or group path.
-// It never loads configuration or dependencies.
+// newSchemaCommand builds the schema command, optionally filtered by an exact
+// command ID or a command path prefix. It never loads configuration or dependencies.
 func newSchemaCommand(catalog *Catalog) *cobra.Command {
 	var pretty bool
 	command := &cobra.Command{
 		Use:   "schema [command-path]",
 		Short: "Print the CLI command schema",
-		Long:  "Print the machine-readable CLI schema, optionally for one command ID or group path.",
+		Long:  "Print the machine-readable CLI schema, optionally for one exact command ID or one command path prefix.",
 		Args:  cobra.ArbitraryArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			document, err := newSchemaDocument(catalog, cmd.Root().PersistentFlags(), args)
@@ -83,7 +83,7 @@ func newCLISchemaCommandSpec() CommandSpec {
 		ID:          "schema",
 		Path:        []string{"schema"},
 		Summary:     "Print the CLI command schema",
-		Description: "Print the machine-readable CLI schema for every command, one command ID, or one command group path.",
+		Description: "Print the CLI schema for every command, one exact command ID, or one command path prefix.",
 		Usage:       "moth schema [command-path] [flags]",
 		Examples: []string{
 			"moth schema",
@@ -101,10 +101,10 @@ func newCLISchemaCommandSpec() CommandSpec {
 	}
 }
 
-// newSchemaDocument builds the schema document for all specs or for one selected ID.
+// newSchemaDocument builds the schema document for all specs or for the selection in selectors.
 // globalFlags holds the root persistent flags published in the global_flags section.
-func newSchemaDocument(catalog *Catalog, globalFlags *pflag.FlagSet, ids []string) (schemaDocument, error) {
-	commands, err := newSchemaCommands(catalog, ids)
+func newSchemaDocument(catalog *Catalog, globalFlags *pflag.FlagSet, selectors []string) (schemaDocument, error) {
+	commands, err := newSchemaCommands(catalog, selectors)
 	if err != nil {
 		return schemaDocument{}, err
 	}
@@ -152,18 +152,17 @@ func newSchemaCommands(catalog *Catalog, selectors []string) ([]schemaCommand, e
 	if len(selectors) == 0 {
 		return newSchemaCatalogCommands(catalog), nil
 	}
-	selection := strings.Join(selectors, ".")
-	if spec, found := catalog.Lookup(CommandID(selection)); found {
+	if spec, found := catalog.Lookup(CommandID(strings.Join(selectors, "."))); found {
 		return []schemaCommand{newSchemaCommandSpec(spec)}, nil
 	}
-	commands := newSchemaGroupCommands(catalog, selectors)
-	if len(commands) == 0 {
-		return nil, newSchemaSelectionError("unknown command ID or group path: " + selection)
+	if commands := newSchemaGroupCommands(catalog, selectors); len(commands) > 0 {
+		return commands, nil
 	}
-	return commands, nil
+	return nil, newSchemaSelectionError(selectors)
 }
 
-// newSchemaGroupCommands returns every spec below prefix, sorted by command ID.
+// newSchemaGroupCommands returns every spec whose path starts with prefix, in
+// catalog order, which is ascending command ID order.
 func newSchemaGroupCommands(catalog *Catalog, prefix []string) []schemaCommand {
 	commands := make([]schemaCommand, 0)
 	for _, spec := range catalog.List() {
@@ -177,10 +176,7 @@ func newSchemaGroupCommands(catalog *Catalog, prefix []string) []schemaCommand {
 
 // hasCommandPathPrefix reports whether path starts with every prefix segment.
 func hasCommandPathPrefix(path []string, prefix []string) bool {
-	if len(prefix) > len(path) {
-		return false
-	}
-	return slices.Equal(path[:len(prefix)], prefix)
+	return len(prefix) <= len(path) && slices.Equal(path[:len(prefix)], prefix)
 }
 
 // newSchemaCatalogCommands converts every catalog spec in ascending command ID order.
@@ -243,7 +239,9 @@ func newSchemaExitCodes(exitCodes []ExitCodeSpec) []schemaExitCode {
 	return converted
 }
 
-// newSchemaSelectionError reports an invalid schema command ID selection.
-func newSchemaSelectionError(message string) error {
+// newSchemaSelectionError reports a schema selection that matches no command ID
+// and no command path prefix.
+func newSchemaSelectionError(selectors []string) error {
+	message := "unknown command ID or group path: " + strings.Join(selectors, ".")
 	return newCommandError(codeInvalidArguments, message, errors.New(message), "write schema error")
 }

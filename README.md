@@ -211,6 +211,7 @@ exit codes without network access or credentials. Required flags, such as
 # Discover the machine-readable contract.
 moth schema
 moth schema web.search --pretty
+moth schema web --pretty
 
 # Search, then retrieve one result.
 moth web search "open data portals" --limit 5 --pretty
@@ -237,7 +238,9 @@ Agent contract:
   `--capabilities` documents carry no warnings.
 - Read warnings even when the exit code is 0: an empty result can be a success
   with warnings, such as `no_transcript_found` from `podcast transcript`.
-- `moth schema [command-id]` prints the versioned `cli_schema` document.
+- `moth schema [command-path]` prints the versioned `cli_schema` document.
+  Pass an exact command ID such as `web.search`, or a command path such as
+  `web` or `browser page`, to print that command or every command below it.
   `global_flags` lists the root flags; command `flags` set `required: true`
   only for flags every run needs and describe conditional requirements in the
   flag text. The `artifacts` array names the destination kinds a command can
@@ -344,7 +347,7 @@ on stdout. `--output` writes the manifest to a file instead. Other commands
 reject `--output-file` and `--output-dir` with `invalid_arguments`.
 
 The `Output` section of `moth help <command>` lists the declared artifact kinds
-as sorted `artifacts:` lines. `moth schema <command-id>` publishes the same
+as sorted `artifacts:` lines. `moth schema <command-path>` publishes the same
 kinds as the sorted `artifacts` array.
 
 ## Commands
@@ -386,7 +389,7 @@ moth
     search <query>
     transcribe <feed-url> <episode-guid>
     transcript <feed-id> <episode-guid>
-  schema [command-id]
+  schema [command-path]
   tools check
   version
   videos search <query>
@@ -424,7 +427,7 @@ moth
 | `moth browser inspect accessibility`, `moth browser inspect challenge`, `moth browser inspect metadata` | Inspect page structure, challenge state, and response metadata. |
 | `moth browser maintenance prune`, `moth browser maintenance reap` | Remove dead browser state and stale owned browsers. |
 | `moth tools check` | Report external tool availability. |
-| `moth schema [command-id]` | Print the machine-readable command schema. |
+| `moth schema [command-path]` | Print the machine-readable command schema, or one command ID or group path. |
 | `moth help [command]` | Print catalog help for a command path. |
 | `moth version`, `moth --version` | Print the Moth version. |
 
