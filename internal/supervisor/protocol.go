@@ -35,6 +35,9 @@ const (
 	CodeEgressBlocked = "egress_blocked"
 	// CodeUnauthorized reports a missing or invalid daemon token.
 	CodeUnauthorized = "daemon_unauthorized"
+	// CodeDownloadTimeout reports a browser download that produced no file
+	// before the caller deadline.
+	CodeDownloadTimeout = "download_timeout"
 
 	daemonProbeAttempts = 2
 	maxRequestBody      = 1 << 20

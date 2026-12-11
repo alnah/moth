@@ -257,6 +257,8 @@ func callErrorCode(err error) string {
 		return CodeSelectorNotFound
 	case errors.Is(err, browser.ErrElementNotInteractive):
 		return CodeElementNotInteractive
+	case errors.Is(err, browser.ErrDownloadTimeout):
+		return CodeDownloadTimeout
 	default:
 		return CodeMethodFailed
 	}

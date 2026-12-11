@@ -475,6 +475,8 @@ func callReplyError(callErr *CallError) error {
 		return fmt.Errorf("%w: %s", browser.ErrSelectorNotFound, callErr.Message)
 	case CodeElementNotInteractive:
 		return fmt.Errorf("%w: %s", browser.ErrElementNotInteractive, callErr.Message)
+	case CodeDownloadTimeout:
+		return fmt.Errorf("%w: %s", browser.ErrDownloadTimeout, callErr.Message)
 	default:
 		return fmt.Errorf("%w: %s", ErrDaemonUnavailable, callErr.Message)
 	}

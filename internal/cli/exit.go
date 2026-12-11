@@ -27,6 +27,7 @@ const (
 	codeBrowserLifecycleUnsupported = "browser_lifecycle_unsupported"
 	codeSelectorNotFound            = "selector_not_found"
 	codeElementNotInteractive       = "element_not_interactive"
+	codeDownloadTimeout             = "download_timeout"
 )
 
 // Stable process exit statuses returned by ExitCode.
@@ -48,7 +49,8 @@ func ExitCode(err error) int {
 	}
 	if errors.Is(err, ErrNegativeResult) ||
 		errors.Is(err, browser.ErrSelectorNotFound) ||
-		errors.Is(err, browser.ErrElementNotInteractive) {
+		errors.Is(err, browser.ErrElementNotInteractive) ||
+		errors.Is(err, browser.ErrDownloadTimeout) {
 		return exitNegativeResult
 	}
 	if isInvalidArguments(err) {

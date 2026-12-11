@@ -17,6 +17,7 @@ func (worker *rodWorker) CaptureDownload(ctx context.Context, request DownloadRe
 	if err != nil {
 		return CapturedDownload{}, err
 	}
+	limit := downloadWaitLimit(ctx)
 	downloadDir := worker.downloadHostDir
 	if downloadDir == "" {
 		tmpErr := error(nil)
@@ -33,28 +34,28 @@ func (worker *rodWorker) CaptureDownload(ctx context.Context, request DownloadRe
 			return CapturedDownload{}, clearErr
 		}
 	}
-	element, err := page.Element(request.Selector)
+	element, err := lookupElement(ctx, page, request.Selector)
 	if err != nil {
-		return CapturedDownload{}, fmt.Errorf("find download target: %w", err)
+		return CapturedDownload{}, newSelectorNotFoundError(ctx, request.Selector, stateInteractable, err)
 	}
 	if worker.downloadHostDir == "" {
 		waitDownload := worker.browser.Context(ctx).WaitDownload(downloadDir)
 		if clickErr := element.Context(ctx).Click(proto.InputMouseButtonLeft, 1); clickErr != nil {
-			return CapturedDownload{}, fmt.Errorf("click download target: %w", clickErr)
+			return CapturedDownload{}, newElementNotInteractiveError(ctx, request.Selector, stateInteractable, clickErr)
 		}
 		info := waitDownload()
 		if info == nil {
 			if ctxErr := ctx.Err(); ctxErr != nil {
-				return CapturedDownload{}, ctxErr
+				return CapturedDownload{}, newDownloadTimeoutError(ctx, request.Selector, limit, ctxErr)
 			}
 			return CapturedDownload{}, errors.New("download did not start")
 		}
 		return readDownloadFile(filepath.Join(downloadDir, info.GUID))
 	}
 	if clickErr := element.Context(ctx).Click(proto.InputMouseButtonLeft, 1); clickErr != nil {
-		return CapturedDownload{}, fmt.Errorf("click download target: %w", clickErr)
+		return CapturedDownload{}, newElementNotInteractiveError(ctx, request.Selector, stateInteractable, clickErr)
 	}
-	return waitForDownloadFile(ctx, downloadDir)
+	return waitForDownloadFile(ctx, downloadDir, request.Selector, limit)
 }
 
 func readDownloadFile(path string) (CapturedDownload, error) {
@@ -81,7 +82,12 @@ func removeDownloadFiles(dir string) error {
 	return nil
 }
 
-func waitForDownloadFile(ctx context.Context, dir string) (CapturedDownload, error) {
+func waitForDownloadFile(
+	ctx context.Context,
+	dir string,
+	selector string,
+	limit time.Duration,
+) (CapturedDownload, error) {
 	for {
 		entries, err := os.ReadDir(dir)
 		if err != nil {
@@ -95,7 +101,7 @@ func waitForDownloadFile(ctx context.Context, dir string) (CapturedDownload, err
 		}
 		select {
 		case <-ctx.Done():
-			return CapturedDownload{}, ctx.Err()
+			return CapturedDownload{}, newDownloadTimeoutError(ctx, selector, limit, ctx.Err())
 		case <-time.After(50 * time.Millisecond):
 		}
 	}

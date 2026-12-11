@@ -49,6 +49,10 @@ var ErrSelectorNotFound = errors.New("selector not found")
 // ErrElementNotInteractive reports a matched selector that rejected the action.
 var ErrElementNotInteractive = errors.New("element not interactive")
 
+// ErrDownloadTimeout reports a clicked download target that produced no file
+// before the caller deadline.
+var ErrDownloadTimeout = errors.New("download timeout")
+
 // WorkerFactory creates a browser worker for a pool slot.
 type WorkerFactory func(context.Context) (Worker, error)
 

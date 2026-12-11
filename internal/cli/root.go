@@ -394,6 +394,11 @@ var commandErrorMappings = []struct {
 		code:         codeElementNotInteractive,
 		writeContext: "write interaction error",
 	},
+	{
+		err:          browser.ErrDownloadTimeout,
+		code:         codeDownloadTimeout,
+		writeContext: "write download timeout error",
+	},
 }
 
 func commandErrorFields(err error) (string, string, string, string, string) {
