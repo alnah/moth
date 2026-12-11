@@ -276,3 +276,77 @@ func assertPodcastTranscriptMetadata(
 		t.Fatalf("metadata language = %#v, want %q", got, document.Language)
 	}
 }
+
+func TestPodcastTranscriptRejectsInvalidArguments(t *testing.T) {
+	tests := []struct {
+		name string
+		args []string
+		want string
+	}{
+		{
+			name: "missing episode GUID",
+			args: []string{"podcast", "transcript", "101"},
+			want: "podcast transcript accepts feed ID and episode GUID",
+		},
+		{
+			name: "unknown format",
+			args: []string{"podcast", "transcript", "101", "episode-17", "--format", "yaml"},
+			want: `invalid transcript format "yaml"`,
+		},
+		{
+			name: "conflicting type and format",
+			args: []string{
+				"podcast", "transcript", "101", "episode-17",
+				"--type", "text/plain",
+				"--format", "vtt",
+			},
+			want: "podcast transcript accepts matching --type and --format values",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			harness, fake := newPodcastTranscriptHarness()
+
+			stdout, stderr, err := harness.execute(tt.args...)
+			if err == nil {
+				t.Fatalf("execute %q: error = nil, want invalid arguments", tt.name)
+			}
+			if stdout != "" {
+				t.Fatalf("stdout = %q, want empty stdout for rejected arguments", stdout)
+			}
+			if fake.calls != 0 {
+				t.Fatalf("EpisodeTranscript calls = %d, want 0 before validation", fake.calls)
+			}
+
+			document := decodeSingleJSONErrorDocument(t, stderr)
+			if document.Error.Code != "invalid_arguments" {
+				t.Fatalf("error.code = %q, want invalid_arguments", document.Error.Code)
+			}
+			if !strings.Contains(document.Error.Message, tt.want) {
+				t.Fatalf("error.message = %q, want %q", document.Error.Message, tt.want)
+			}
+		})
+	}
+}
+
+func TestPodcastTranscriptWrapsProviderFailure(t *testing.T) {
+	harness, fake := newPodcastTranscriptHarness()
+	fake.err = errors.New("transcript unavailable")
+
+	stdout, stderr, err := harness.execute("podcast", "transcript", "101", "episode-17")
+	if err == nil {
+		t.Fatal("execute podcast transcript with provider failure: error = nil, want error")
+	}
+	if stdout != "" {
+		t.Fatalf("stdout = %q, want empty stdout on provider failure", stdout)
+	}
+	if !strings.Contains(err.Error(), "podcast transcript: transcript unavailable") {
+		t.Fatalf("error = %v, want wrapped provider failure", err)
+	}
+
+	document := decodeSingleJSONErrorDocument(t, stderr)
+	if document.Error.Code != "command_failed" {
+		t.Fatalf("error.code = %q, want command_failed", document.Error.Code)
+	}
+}

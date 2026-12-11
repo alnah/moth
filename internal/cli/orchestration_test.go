@@ -731,21 +731,29 @@ func (fake *fakeWebFetch) Fetch(_ context.Context, request webfetch.Request) (co
 type fakeYouTube struct {
 	search  youtube.SearchOptions
 	details youtube.VideoDetailsOptions
+	err     error
 }
 
 func (fake *fakeYouTube) SearchVideos(_ context.Context, options youtube.SearchOptions) (content.Pack, error) {
 	fake.search = options
+	if fake.err != nil {
+		return content.Pack{}, fake.err
+	}
 	return samplePack(content.KindVideo), nil
 }
 
 func (fake *fakeYouTube) VideoDetails(_ context.Context, options youtube.VideoDetailsOptions) (content.Pack, error) {
 	fake.details = options
+	if fake.err != nil {
+		return content.Pack{}, fake.err
+	}
 	return samplePack(content.KindVideo), nil
 }
 
 type fakeYTDLP struct {
 	subtitles ytdlp.SubtitleRequest
 	audio     ytdlp.AudioRequest
+	err       error
 }
 
 func (fake *fakeYTDLP) Metadata(_ context.Context, request ytdlp.MetadataRequest) (content.Item, error) {
@@ -757,11 +765,17 @@ func (fake *fakeYTDLP) DownloadSubtitles(
 	request ytdlp.SubtitleRequest,
 ) (ytdlp.SubtitleFiles, error) {
 	fake.subtitles = request
+	if fake.err != nil {
+		return ytdlp.SubtitleFiles{}, fake.err
+	}
 	return ytdlp.SubtitleFiles{Paths: []string{filepath.Join(request.OutputDir, "video.fr.vtt")}}, nil
 }
 
 func (fake *fakeYTDLP) ExtractAudio(_ context.Context, request ytdlp.AudioRequest) (ytdlp.AudioFile, error) {
 	fake.audio = request
+	if fake.err != nil {
+		return ytdlp.AudioFile{}, fake.err
+	}
 	return ytdlp.AudioFile{Path: filepath.Join(request.OutputDir, "video.mp3")}, nil
 }
 

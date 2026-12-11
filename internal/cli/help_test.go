@@ -128,6 +128,50 @@ func TestHelpRequiresNoSecretOrDependency(t *testing.T) {
 	}
 }
 
+func TestHelpUnknownTopicIsInvalidArguments(t *testing.T) {
+	stdout, stderr, err := executeRootCommand("help", "does-not-exist")
+	if err == nil {
+		t.Fatal("execute help for unknown topic: error = nil, want invalid arguments")
+	}
+	if stdout != "" {
+		t.Fatalf("stdout = %q, want empty stdout for unknown help topic", stdout)
+	}
+
+	document := decodeSingleJSONErrorDocument(t, stderr)
+	if document.Error.Code != "invalid_arguments" {
+		t.Fatalf("error.code = %q, want invalid_arguments", document.Error.Code)
+	}
+	if !strings.Contains(document.Error.Message, "unknown help topic: does-not-exist") {
+		t.Fatalf("error.message = %q, want unknown topic context", document.Error.Message)
+	}
+}
+
+func TestRenderCommandHelpWithoutSpecIsEmpty(t *testing.T) {
+	output := renderCommandHelp(&cobra.Command{Use: "orphan"}, NewCatalog())
+	if output != "" {
+		t.Fatalf("render help without catalog spec = %q, want empty", output)
+	}
+}
+
+func TestNewFlagLineRendersRequiredFlag(t *testing.T) {
+	got := newFlagLine(FlagSpec{
+		Name:        "query",
+		Type:        "string",
+		Required:    true,
+		Description: "search query",
+	})
+	want := "--query string (required)\tsearch query"
+	if got != want {
+		t.Fatalf("flag line = %q, want %q", got, want)
+	}
+}
+
+func TestNewSeeAlsoLinesWithoutParentIsEmpty(t *testing.T) {
+	if lines := newSeeAlsoLines(&cobra.Command{Use: "orphan"}); lines != nil {
+		t.Fatalf("see also lines without parent = %#v, want nil", lines)
+	}
+}
+
 func newHelpTestFixture(t *testing.T) helpTestFixture {
 	t.Helper()
 

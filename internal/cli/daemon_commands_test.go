@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -199,5 +200,117 @@ func TestDaemonRunPassesDefaultLogPath(t *testing.T) {
 	}
 	if _, statErr := os.Stat(want); !errors.Is(statErr, os.ErrNotExist) {
 		t.Fatalf("CLI created log file, stat error = %v", statErr)
+	}
+}
+
+func TestDaemonStatusStaleRendersStatusJSON(t *testing.T) {
+	runtimeDir := t.TempDir()
+	if err := os.WriteFile(supervisor.RuntimePath(runtimeDir), []byte("{"), 0o600); err != nil {
+		t.Fatalf("write corrupt runtime file: %v", err)
+	}
+
+	stdout, stderr, err := executeRootCommand("daemon", "status", "--runtime-dir", runtimeDir)
+	if err != nil {
+		t.Fatalf("execute daemon status with stale runtime: %v\nstderr: %s", err, stderr)
+	}
+	document := decodeDaemonStatus(t, stdout)
+	if document.Type != "daemon_status" || document.Status != "stale" {
+		t.Fatalf("daemon status = %#v, want stale daemon_status", document)
+	}
+}
+
+func TestDaemonStatusAndStopRejectPositionalArguments(t *testing.T) {
+	tests := []struct {
+		name string
+		args []string
+		want string
+	}{
+		{
+			name: "status",
+			args: []string{"daemon", "status", "extra"},
+			want: "daemon status accepts no positional arguments",
+		},
+		{
+			name: "stop",
+			args: []string{"daemon", "stop", "extra"},
+			want: "daemon stop accepts no positional arguments",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			stdout, stderr, err := executeRootCommand(tt.args...)
+			if err == nil {
+				t.Fatalf("execute %q: error = nil, want invalid arguments", tt.name)
+			}
+			if stdout != "" {
+				t.Fatalf("stdout = %q, want empty stdout for rejected arguments", stdout)
+			}
+			document := decodeSingleJSONErrorDocument(t, stderr)
+			if document.Error.Code != "invalid_arguments" {
+				t.Fatalf("error.code = %q, want invalid_arguments", document.Error.Code)
+			}
+			if !strings.Contains(document.Error.Message, tt.want) {
+				t.Fatalf("error.message = %q, want %q", document.Error.Message, tt.want)
+			}
+		})
+	}
+}
+
+func TestDaemonRunRejectsInvalidSpecEnvironment(t *testing.T) {
+	t.Setenv(supervisor.DaemonSpecEnv, "{")
+
+	stdout, stderr, err := executeRootCommand("daemon", "run")
+	if err == nil {
+		t.Fatalf("execute daemon run with invalid spec: error = nil, want decode error; stderr: %s", stderr)
+	}
+	if stdout != "" {
+		t.Fatalf("stdout = %q, want empty stdout for invalid daemon spec", stdout)
+	}
+	if !strings.Contains(err.Error(), "decode daemon spec") {
+		t.Fatalf("error = %v, want daemon spec decode context", err)
+	}
+}
+
+func TestDaemonRuntimeDirDefaults(t *testing.T) {
+	if got := (*daemonFlags)(nil).runtimeDir(); got != supervisor.DefaultRuntimeDir() {
+		t.Fatalf("nil daemon flags runtime dir = %q, want %q", got, supervisor.DefaultRuntimeDir())
+	}
+
+	dir := t.TempDir()
+	if got := (&daemonFlags{RuntimeDir: "  " + dir + "  "}).runtimeDir(); got != dir {
+		t.Fatalf("trimmed runtime dir = %q, want %q", got, dir)
+	}
+}
+
+func TestDaemonBrowserBinPrefersConfiguredPath(t *testing.T) {
+	if got := daemonBrowserBin("/opt/chrome", newRootFlags()); got != "/opt/chrome" {
+		t.Fatalf("daemon browser bin = %q, want configured path", got)
+	}
+}
+
+func TestDaemonStatusReportsUnreachableDaemonAsStale(t *testing.T) {
+	runtimeDir := t.TempDir()
+	runtime := supervisor.Runtime{
+		Version: version,
+		Network: "unix",
+		Address: filepath.Join(runtimeDir, "absent.sock"),
+		Token:   "test-token",
+	}
+	payload, err := json.Marshal(runtime)
+	if err != nil {
+		t.Fatalf("encode runtime fixture: %v", err)
+	}
+	if writeErr := os.WriteFile(supervisor.RuntimePath(runtimeDir), payload, 0o600); writeErr != nil {
+		t.Fatalf("write runtime fixture: %v", writeErr)
+	}
+
+	stdout, stderr, err := executeRootCommand("daemon", "status", "--runtime-dir", runtimeDir)
+	if err != nil {
+		t.Fatalf("execute daemon status with unreachable daemon: %v\nstderr: %s", err, stderr)
+	}
+	document := decodeDaemonStatus(t, stdout)
+	if document.Status != "stale" {
+		t.Fatalf("daemon status = %q, want stale", document.Status)
 	}
 }
