@@ -28,7 +28,9 @@ type searchFlags struct {
 	Offset     int
 }
 
-// fetchFlags holds the acquisition options shared by every fetched URL.
+// fetchFlags holds the acquisition options shared by every fetched URL. Raw
+// selects one exact-body download and rejects Render and IncludeText; the
+// extractor only applies to normalized fetches.
 type fetchFlags struct {
 	Render      bool
 	IncludeText bool
@@ -274,7 +276,7 @@ func newFetchCommandSpec() CommandSpec {
 			{
 				Name:        "raw",
 				Type:        "bool",
-				Description: "write the exact HTTP response body; requires --output-file",
+				Description: "write the exact HTTP response body; requires --output-file and excludes --render and --text",
 			},
 			{
 				Name:        "output-file",
@@ -306,8 +308,9 @@ func validateFetchArguments(args []string, options fetchFlags) error {
 	return nil
 }
 
-// validateFetchRequest rejects the arguments, flag combinations, and render
-// targets the command cannot honor, before any network call or artifact write.
+// validateFetchRequest checks, in order, the positional URLs, the stdin
+// placeholder, the flag combinations, and the render targets. It returns the
+// first failure before any network call or artifact write.
 func validateFetchRequest(args []string, options fetchFlags, output outputFlags) error {
 	if err := validateFetchArguments(args, options); err != nil {
 		return err
@@ -405,31 +408,37 @@ func registerFetchFlags(cmd *cobra.Command, options *fetchFlags) {
 		&options.Raw,
 		"raw",
 		false,
-		"write the exact HTTP response body; requires --output-file",
+		"write the exact HTTP response body; requires --output-file and excludes --render and --text",
 	)
 }
 
 // validateFetchFlags rejects the flag combinations the fetch command cannot
-// honor. Raw mode writes the exact server body: it requires --output-file,
-// cannot render, and cannot extract text. Every other mode writes no artifact,
-// so --output-file is rejected rather than silently ignored.
+// honor. Raw mode writes the exact server body, so it rejects --render and
+// --text and requires --output-file; every other mode writes no artifact, so it
+// rejects --output-file rather than silently ignoring it. Conflicts are
+// reported before the output file requirement, so one call names the flags to
+// drop instead of a file a conflicted call could never write.
 func validateFetchFlags(options fetchFlags, output outputFlags) error {
+	if !options.Raw {
+		if output.OutputFile != "" {
+			return newInvalidArgumentsError(errors.New(
+				"web fetch --output-file requires --raw: only raw mode writes the response body",
+			))
+		}
+		return nil
+	}
 	switch {
-	case !options.Raw && output.OutputFile != "":
+	case options.Render:
 		return newInvalidArgumentsError(errors.New(
-			"web fetch --output-file requires --raw: only raw mode writes the response body",
+			"web fetch --raw and --render are mutually exclusive: raw mode never renders",
 		))
-	case options.Raw && options.IncludeText:
+	case options.IncludeText:
 		return newInvalidArgumentsError(errors.New(
 			"web fetch --raw and --text are mutually exclusive: raw mode writes the exact response body, not extracted text",
 		))
-	case options.Raw && output.OutputFile == "":
+	case output.OutputFile == "":
 		return newInvalidArgumentsError(errors.New(
 			"web fetch --raw requires --output-file: raw mode writes the exact response body to a file",
-		))
-	case options.Raw && options.Render:
-		return newInvalidArgumentsError(errors.New(
-			"web fetch --raw and --render are mutually exclusive: raw mode never renders",
 		))
 	}
 	return nil

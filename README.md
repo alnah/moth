@@ -158,10 +158,10 @@ moth web fetch https://example.com/data.json --raw --output-file data.json
 
 `--raw` performs one HTTP download and writes the exact server bytes with
 owner-only permissions. It accepts exactly one URL, requires `--output-file`,
-and rejects `--render`; `--text` and `--extractor` do not apply. The manifest
-is a `content_pack` with one `file` item whose `metadata.artifacts` entry
-records the server `content_type`, or `application/octet-stream` when the
-server omits one.
+and rejects `--render` and `--text`: raw mode never renders and never extracts
+text, and `--extractor` does not apply. The manifest is a `content_pack` with
+one `file` item whose `metadata.artifacts` entry records the server
+`content_type`, or `application/octet-stream` when the server omits one.
 
 Search the web, images, and videos:
 
@@ -514,7 +514,7 @@ moth
 | Command group | Purpose |
 | --- | --- |
 | `moth web search <query>` | Search web pages. |
-| `moth web fetch <url>...` | Retrieve 1 to 20 URLs sequentially into one `content_pack`. `--text` extracts text, `--render` uses the browser and fails with `egress_blocked` when the rendered page is the egress refusal, `--extractor` selects auto, trafilatura, or visible, and `--raw --output-file <path>` writes the exact response body of one URL. |
+| `moth web fetch <url>...` | Retrieve 1 to 20 URLs sequentially into one `content_pack`. `--text` extracts text, `--render` uses the browser and fails with `egress_blocked` when the rendered page is the egress refusal, `--extractor` selects auto, trafilatura, or visible, and `--raw --output-file <path>` writes the exact response body of one URL while rejecting `--text` and `--render`. |
 | `moth images search <query>` | Search images. |
 | `moth videos search <query>` | Search videos. |
 | `moth audio transcribe <file>` | Transcribe one local audio file through AssemblyAI or OpenAI. |
