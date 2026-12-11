@@ -60,7 +60,7 @@ func TestPodcastEpisodesRequiresFeedIDFlag(t *testing.T) {
 	}
 	assertContentPackJSON(t, stdout)
 
-	want := podcast.EpisodesByFeedIDOptions{FeedID: 101}
+	want := podcast.EpisodesByFeedIDOptions{FeedID: 101, MaxResults: limits.DefaultLimit}
 	if !reflect.DeepEqual(harness.podcast.episodes, want) {
 		t.Fatalf("episodes options = %#v, want %#v", harness.podcast.episodes, want)
 	}
@@ -316,6 +316,7 @@ func TestYouTubeSearchRoutesProviderFlags(t *testing.T) {
 			},
 			want: youtube.SearchOptions{
 				Query:             "golang concurrency",
+				MaxResults:        limits.DefaultLimit,
 				RegionCode:        "FR",
 				RelevanceLanguage: "fr",
 				SafeSearch:        "strict",
@@ -326,8 +327,9 @@ func TestYouTubeSearchRoutesProviderFlags(t *testing.T) {
 			name:  "page token",
 			flags: []string{"--page-token", "next-page"},
 			want: youtube.SearchOptions{
-				Query:     "golang concurrency",
-				PageToken: "next-page",
+				Query:      "golang concurrency",
+				MaxResults: limits.DefaultLimit,
+				PageToken:  "next-page",
 			},
 		},
 	}

@@ -87,6 +87,7 @@ func TestSearchCommandsRouteTypedOptionsAndRenderContentPack(t *testing.T) {
 			wantMethod: "videos",
 			want: websearch.Options{
 				Query: "nocturnal insects",
+				Count: limits.DefaultLimit,
 			},
 		},
 	}
@@ -822,9 +823,10 @@ func (fake *fakeYTDLP) ExtractAudio(_ context.Context, request ytdlp.AudioReques
 }
 
 type fakePodcast struct {
-	search      podcast.SearchOptions
-	episodes    podcast.EpisodesByFeedIDOptions
-	searchCalls int
+	search        podcast.SearchOptions
+	episodes      podcast.EpisodesByFeedIDOptions
+	searchCalls   int
+	episodesCalls int
 }
 
 func (fake *fakePodcast) Search(_ context.Context, options podcast.SearchOptions) (content.Pack, error) {
@@ -837,6 +839,7 @@ func (fake *fakePodcast) EpisodesByFeedID(
 	_ context.Context,
 	options podcast.EpisodesByFeedIDOptions,
 ) (content.Pack, error) {
+	fake.episodesCalls++
 	fake.episodes = options
 	return samplePack(content.KindAudio), nil
 }

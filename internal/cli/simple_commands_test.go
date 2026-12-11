@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/alnah/moth/internal/extract"
+	"github.com/alnah/moth/internal/limits"
 	"github.com/alnah/moth/internal/transcription"
 	"github.com/alnah/moth/internal/websearch"
 )
@@ -27,6 +28,7 @@ func TestWebImagesVideosSearchRouteOptions(t *testing.T) {
 			wantMethod: "web",
 			want: websearch.Options{
 				Query:      "golang testing",
+				Count:      limits.DefaultLimit,
 				Country:    "fr",
 				Language:   "fr",
 				SafeSearch: "active",
@@ -42,6 +44,7 @@ func TestWebImagesVideosSearchRouteOptions(t *testing.T) {
 			wantMethod: "images",
 			want: websearch.Options{
 				Query:      "mountain sunrise",
+				Count:      limits.DefaultLimit,
 				Country:    "us",
 				Language:   "en",
 				SafeSearch: "strict",
@@ -57,6 +60,7 @@ func TestWebImagesVideosSearchRouteOptions(t *testing.T) {
 			wantMethod: "videos",
 			want: websearch.Options{
 				Query:      "conference talk",
+				Count:      limits.DefaultLimit,
 				Country:    "de",
 				Language:   "de",
 				SafeSearch: "moderate",
@@ -339,6 +343,9 @@ func assertSearchOptions(t *testing.T, got websearch.Options, want websearch.Opt
 
 	if got.Query != want.Query {
 		t.Errorf("search Query = %q, want %q", got.Query, want.Query)
+	}
+	if got.Count != want.Count {
+		t.Errorf("search Count = %d, want %d", got.Count, want.Count)
 	}
 	if got.Country != want.Country {
 		t.Errorf("search Country = %q, want %q", got.Country, want.Country)

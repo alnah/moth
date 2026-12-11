@@ -392,8 +392,8 @@ func TestConfigDoesNotAffectCommandsWhenFlagIsAbsent(t *testing.T) {
 		t.Fatalf("execute search command without config: %v\nstderr: %s", err, stderr)
 	}
 	assertContentPackJSON(t, stdout)
-	if harness.webSearch.options != (websearch.Options{Query: "moth"}) {
-		t.Fatalf("websearch options = %#v, want no implicit config/default limit override", harness.webSearch.options)
+	if harness.webSearch.options != (websearch.Options{Query: "moth", Count: limits.DefaultLimit}) {
+		t.Fatalf("websearch options = %#v, want documented default limit without config override", harness.webSearch.options)
 	}
 }
 

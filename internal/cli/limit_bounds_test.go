@@ -49,6 +49,12 @@ func limitProviderProbes() []limitProviderProbe {
 			calls: func(harness *commandHarness) int { return harness.podcast.searchCalls },
 			count: func(harness *commandHarness) int { return harness.podcast.search.MaxResults },
 		},
+		{
+			name:  "podcast episodes",
+			args:  []string{"podcast", "episodes", "--feed-id", "42"},
+			calls: func(harness *commandHarness) int { return harness.podcast.episodesCalls },
+			count: func(harness *commandHarness) int { return harness.podcast.episodes.MaxResults },
+		},
 	}
 }
 
