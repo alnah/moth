@@ -176,6 +176,8 @@ OPENAI_API_KEY=... moth audio transcribe talk.mp3 --provider openai
 moth audio transcribe --capabilities --provider openai --pretty
 ```
 
+Pass `-` as the file to read the audio from standard input.
+
 Extract PDF text:
 
 ```sh
@@ -184,6 +186,7 @@ moth pdf extract-text scan.pdf --ocr --ocr-language fra --output-file scan.txt
 ```
 
 Remote PDFs are not fetched: download the file first, then pass its local path.
+Pass `-` as the file to read the PDF from standard input.
 
 Start a persistent browser, open a page, and inspect it:
 
@@ -299,6 +302,11 @@ Agent contract:
   than 0, and `--retry-base` must not exceed `--retry-max`. `--retries` must be
   at least 0. Out-of-range values, from flags or config, fail with an invalid
   arguments error before any provider call.
+- `moth pdf extract-text -` and `moth audio transcribe -` read their payload
+  from standard input. Moth copies stdin into one owner-only temporary file,
+  applies `--max-bytes`, rejects an empty payload with `invalid_arguments`, and
+  removes the file before exiting. `web fetch` and `podcast audio` read no
+  stdin and reject `-`.
 - `--retries N` retries transient HTTP failures with exponential backoff
   derived from `--retry-base` and capped by `--retry-max`. Retryable failures
   are connection timeouts, connection resets, and HTTP 408, 409, 425, 429,

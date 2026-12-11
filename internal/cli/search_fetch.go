@@ -160,10 +160,8 @@ func addFetchCommand(webCmd *cobra.Command, rootOptions *rootFlags, deps *Depend
 			if len(args) != 1 {
 				return newInvalidArgumentsError(errors.New("fetch accepts exactly one URL"))
 			}
-			if args[0] == stdinArgument {
-				return newInvalidArgumentsError(errors.New(
-					`web fetch URL "-" is invalid: fetch reads URLs, not stdin`,
-				))
+			if err := rejectStdinPlaceholder(args, `web fetch URL "-" is invalid: fetch reads URLs, not stdin`); err != nil {
+				return err
 			}
 			if err := validateFetchFlags(options, rootOptions.Output); err != nil {
 				return err

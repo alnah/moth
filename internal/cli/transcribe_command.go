@@ -122,7 +122,8 @@ func addTranscribeFlags(flags *pflag.FlagSet, options *transcribeOptions) {
 }
 
 // runTranscribe validates provider options before any audio or network work,
-// then prepares the file, transcribes it, and always cleans generated audio.
+// then prepares the file, transcribes it, and always cleans generated audio. A
+// "-" file reads the audio payload from stdin.
 func runTranscribe(
 	cmd *cobra.Command,
 	rootOptions *rootFlags,

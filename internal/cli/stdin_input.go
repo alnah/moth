@@ -14,8 +14,9 @@ import (
 // to read its payload from standard input.
 const stdinArgument = "-"
 
-// stdinBufferPattern names the owner-only temporary file that holds one stdin
-// payload, so a leftover shows up as a recognisable path.
+// stdinBufferPattern names the temporary file that buffers one stdin payload.
+// os.CreateTemp creates it owner-only, and the moth-stdin prefix keeps a
+// leftover recognisable.
 const stdinBufferPattern = "moth-stdin-*"
 
 // localInput is one resolved local file path plus the cleanup that removes the
@@ -25,8 +26,7 @@ type localInput struct {
 	cleanup func() error
 }
 
-// Cleanup removes the stdin buffer. It is safe on a caller-supplied path and
-// safe to call repeatedly.
+// Cleanup removes the stdin buffer. It is a no-op on a caller-supplied path.
 func (input localInput) Cleanup() error {
 	if input.cleanup == nil {
 		return nil
@@ -36,7 +36,7 @@ func (input localInput) Cleanup() error {
 
 // resolveLocalInput maps one local input argument onto a readable file path.
 //
-// A regular path is returned unchanged. The "-" placeholder streams standard
+// A regular path is returned unchanged. The "-" placeholder copies standard
 // input into one owner-only temporary file bounded by maxBytes, so services keep
 // reading regular files. Empty stdin is an invalid argument naming stdin; a
 // payload over maxBytes is a file_too_large error. Callers must always run
@@ -46,6 +46,19 @@ func resolveLocalInput(cmd *cobra.Command, path string, maxBytes int64) (localIn
 		return localInput{Path: path}, nil
 	}
 	return bufferStdin(cmd.InOrStdin(), maxBytes)
+}
+
+// rejectStdinPlaceholder reports the "-" placeholder as an invalid argument for
+// a command that reads no stdin. message names the operand that took the
+// placeholder, so callers explain why stdin does not apply.
+func rejectStdinPlaceholder(args []string, message string) error {
+	for _, arg := range args {
+		if arg == stdinArgument {
+			return newInvalidArgumentsError(errors.New(message))
+		}
+	}
+
+	return nil
 }
 
 // withLocalInput resolves path, runs run on the resolved path, and always
@@ -74,29 +87,38 @@ func bufferStdin(stdin io.Reader, maxBytes int64) (localInput, error) {
 		return localInput{}, fmt.Errorf("create stdin buffer: %w", err)
 	}
 	bufferPath := file.Name()
-	cleanup := func() error { return os.Remove(bufferPath) }
-	input := localInput{Path: bufferPath, cleanup: cleanup}
+	input := localInput{
+		Path:    bufferPath,
+		cleanup: func() error { return os.Remove(bufferPath) },
+	}
 
-	written, copyErr := io.Copy(file, io.LimitReader(stdin, stdinReadLimit(maxBytes)))
-	closeErr := file.Close()
-	switch {
-	case copyErr != nil:
-		return localInput{}, errors.Join(fmt.Errorf("read stdin: %w", copyErr), input.Cleanup())
-	case closeErr != nil:
-		return localInput{}, errors.Join(fmt.Errorf("close stdin buffer: %w", closeErr), input.Cleanup())
-	case written == 0:
-		return localInput{}, errors.Join(
-			newInvalidArgumentsError(errors.New(`stdin is empty: pipe content into "-"`)),
-			input.Cleanup(),
-		)
-	case written > maxBytes:
-		return localInput{}, errors.Join(
-			newFileTooLargeError(fmt.Errorf("stdin payload over %d bytes", maxBytes)),
-			input.Cleanup(),
-		)
+	payloadErr := copyStdinBounded(file, stdin, maxBytes)
+	if closeErr := file.Close(); payloadErr == nil && closeErr != nil {
+		payloadErr = fmt.Errorf("close stdin buffer: %w", closeErr)
+	}
+	if payloadErr != nil {
+		return localInput{}, errors.Join(payloadErr, input.Cleanup())
 	}
 
 	return input, nil
+}
+
+// copyStdinBounded copies one stdin payload into dst, keeping at most one byte
+// over maxBytes so an oversized payload stays detectable. It rejects an empty
+// payload as an invalid argument and an oversized one as file_too_large.
+func copyStdinBounded(dst io.Writer, stdin io.Reader, maxBytes int64) error {
+	written, err := io.Copy(dst, io.LimitReader(stdin, stdinReadLimit(maxBytes)))
+	if err != nil {
+		return fmt.Errorf("read stdin: %w", err)
+	}
+	switch {
+	case written == 0:
+		return newInvalidArgumentsError(errors.New(`stdin is empty: pipe content into "-"`))
+	case written > maxBytes:
+		return newFileTooLargeError(fmt.Errorf("stdin payload over %d bytes", maxBytes))
+	}
+
+	return nil
 }
 
 // stdinReadLimit returns the copy bound that reveals one byte over maxBytes
