@@ -42,7 +42,8 @@ var ErrPolicyDenied = errors.New("browser policy denied")
 // ErrApprovalRequired reports an action that requires explicit approval.
 var ErrApprovalRequired = errors.New("browser approval required")
 
-// ErrSelectorNotFound reports a selector that never matched within the bounded lookup wait.
+// ErrSelectorNotFound reports a selector that never matched within the bounded
+// click or input lookup, or within the caller wait window.
 var ErrSelectorNotFound = errors.New("selector not found")
 
 // ErrElementNotInteractive reports a matched selector that rejected the action.
@@ -314,13 +315,13 @@ type InputRequest struct {
 type WaitState string
 
 const (
-	// WaitAttached waits until a selector exists in the DOM.
+	// WaitAttached waits until a selector exists in the DOM, up to the caller deadline.
 	WaitAttached WaitState = "attached"
-	// WaitVisible waits until a selector is visible.
+	// WaitVisible waits until a selector is visible, up to the caller deadline.
 	WaitVisible WaitState = "visible"
 )
 
-// WaitRequest describes a selector wait action.
+// WaitRequest describes a selector wait action bounded by the caller context.
 type WaitRequest struct {
 	ProfileName string
 	SessionName string

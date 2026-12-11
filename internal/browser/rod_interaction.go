@@ -48,30 +48,32 @@ func (worker *rodWorker) Wait(ctx context.Context, request WaitRequest) error {
 	return waitAttached(ctx, page, request.Selector)
 }
 
+// lookupElement bounds one click or input lookup so a missing selector fails
+// fast instead of consuming the caller deadline.
 func lookupElement(ctx context.Context, page *rod.Page, selector string) (*rod.Element, error) {
 	lookupCtx, cancel := lookupContext(ctx)
 	defer cancel()
 	return page.Context(lookupCtx).Element(selector)
 }
 
+// waitVisible blocks until the selector is attached and visible. It runs on the
+// caller context, so the wait lasts as long as the caller allows.
 func waitVisible(ctx context.Context, page *rod.Page, selector string) error {
-	lookupCtx, cancel := lookupContext(ctx)
-	element, err := page.Context(lookupCtx).Element(selector)
-	cancel()
+	element, err := page.Context(ctx).Element(selector)
 	if err != nil {
-		return newSelectorNotFoundError(ctx, selector, string(WaitVisible), err)
+		return newSelectorWaitError(ctx, selector, string(WaitVisible), err)
 	}
 	if err := element.Context(ctx).WaitVisible(); err != nil {
-		return newSelectorNotFoundError(ctx, selector, string(WaitVisible), err)
+		return newSelectorWaitError(ctx, selector, string(WaitVisible), err)
 	}
 	return nil
 }
 
+// waitAttached blocks until the selector exists in the DOM. It runs on the
+// caller context, so the wait lasts as long as the caller allows.
 func waitAttached(ctx context.Context, page *rod.Page, selector string) error {
-	lookupCtx, cancel := lookupContext(ctx)
-	defer cancel()
-	if err := page.Context(lookupCtx).WaitElementsMoreThan(selector, 0); err != nil {
-		return newSelectorNotFoundError(ctx, selector, string(WaitAttached), err)
+	if err := page.Context(ctx).WaitElementsMoreThan(selector, 0); err != nil {
+		return newSelectorWaitError(ctx, selector, string(WaitAttached), err)
 	}
 	return nil
 }
