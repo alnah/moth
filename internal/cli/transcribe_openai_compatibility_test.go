@@ -7,8 +7,8 @@ import (
 )
 
 // openAIResponseFormatProbe binds one OpenAI response-format combination to the
-// local compatibility contract: srt, vtt, and verbose_json exist only for
-// whisper-1, while an absent --model still defaults to whisper-1.
+// local compatibility contract: srt, vtt, and verbose_json exist only for an
+// explicit whisper-1 model, while json and text also accept the default model.
 type openAIResponseFormatProbe struct {
 	name     string
 	model    string
@@ -20,11 +20,15 @@ type openAIResponseFormatProbe struct {
 // openAIResponseFormatProbes covers whisper-1-only formats, formats shared by
 // every model, and the default model path.
 func openAIResponseFormatProbes() []openAIResponseFormatProbe {
-	probes := make([]openAIResponseFormatProbe, 0, 16)
+	probes := make([]openAIResponseFormatProbe, 0, 20)
 	for _, format := range []string{"srt", "vtt", "verbose_json"} {
 		probes = append(
 			probes,
-			openAIResponseFormatProbe{name: "default model", format: format},
+			openAIResponseFormatProbe{
+				name:     "default model",
+				format:   format,
+				rejected: true,
+			},
 			openAIResponseFormatProbe{
 				name:     "explicit whisper-1",
 				model:    "whisper-1",
@@ -48,21 +52,33 @@ func openAIResponseFormatProbes() []openAIResponseFormatProbe {
 		)
 	}
 	for _, format := range []string{"json", "text"} {
-		probes = append(probes, openAIResponseFormatProbe{
-			name:     "gpt-4o-transcribe",
-			model:    "gpt-4o-transcribe",
-			useModel: true,
-			format:   format,
-		})
+		probes = append(
+			probes,
+			openAIResponseFormatProbe{name: "default model", format: format},
+			openAIResponseFormatProbe{
+				name:     "gpt-4o-transcribe",
+				model:    "gpt-4o-transcribe",
+				useModel: true,
+				format:   format,
+			},
+			openAIResponseFormatProbe{
+				name:     "gpt-4o-mini-transcribe",
+				model:    "gpt-4o-mini-transcribe",
+				useModel: true,
+				format:   format,
+			},
+		)
 	}
 
 	return probes
 }
 
-// TestTranscribeRejectsOpenAIResponseFormatIncompatibleWithExplicitModel checks
-// that a whisper-1-only format paired with another explicit model fails locally,
-// names the format, the model, and whisper-1, and never reaches audio work.
-func TestTranscribeRejectsOpenAIResponseFormatIncompatibleWithExplicitModel(t *testing.T) {
+// TestTranscribeRejectsOpenAIResponseFormatWithoutExplicitWhisperOneModel
+// checks that a whisper-1-only format fails locally unless the command spells
+// --model whisper-1, including when the model is absent and would default to
+// gpt-4o-mini-transcribe. It names the format and whisper-1 and never reaches
+// audio work.
+func TestTranscribeRejectsOpenAIResponseFormatWithoutExplicitWhisperOneModel(t *testing.T) {
 	for _, command := range transcribeProbes() {
 		for _, probe := range openAIResponseFormatProbes() {
 			t.Run(command.name+"/"+probe.name+"/"+probe.format, func(t *testing.T) {
@@ -76,7 +92,11 @@ func TestTranscribeRejectsOpenAIResponseFormatIncompatibleWithExplicitModel(t *t
 				stdout, stderr, err := harness.execute(args...)
 				if probe.rejected {
 					document := assertInvalidArguments(t, stdout, stderr, err)
-					assertErrorMessageNames(t, document.Error.Message, probe.format, probe.model, "whisper-1")
+					tokens := []string{probe.format, "whisper-1"}
+					if probe.useModel {
+						tokens = append(tokens, probe.model)
+					}
+					assertErrorMessageNames(t, document.Error.Message, tokens...)
 					assertNoTranscriptionWork(t, harness)
 					return
 				}
