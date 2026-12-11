@@ -336,6 +336,12 @@ func (service *PersistentService) saveState(state persistentBrowserState) error 
 	return nil
 }
 
+// saveActivePageID saves state with pageID as its active page.
+func (service *PersistentService) saveActivePageID(state persistentBrowserState, pageID string) error {
+	state.ActivePageID = pageID
+	return service.saveState(state)
+}
+
 func (service *PersistentService) removeState(scope string) error {
 	err := os.Remove(filepath.Join(service.stateDir(scope), persistentStateFileName))
 	if err == nil || errors.Is(err, os.ErrNotExist) {

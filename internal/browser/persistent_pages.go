@@ -7,7 +7,11 @@ import (
 	"time"
 )
 
-// OpenPage opens a page in the stored persistent browser and records it active.
+// OpenPage opens request.URL in the stored persistent browser and returns the
+// active page. When the session already tracks a page whose URL matches after
+// trimming surrounding space, OpenPage reuses that page instead of opening a
+// new one and switches to it unless it is already active. A new page is
+// recorded in the lifecycle before the active page is saved.
 func (service *PersistentService) OpenPage(ctx context.Context, request OpenPageRequest) (PageInfo, error) {
 	if err := ValidateNavigationURL(request.URL); err != nil {
 		return PageInfo{}, err
@@ -28,7 +32,7 @@ func (service *PersistentService) OpenPage(ctx context.Context, request OpenPage
 	}
 	service.ensureSession(record, key, now)
 
-	if page, reused := reusablePage(session, request.URL, state.ActivePageID); reused {
+	if page, reused := findReusablePage(session, request.URL, state.ActivePageID); reused {
 		return service.activateReusedPage(ctx, state, connection, key, page, now)
 	}
 
@@ -44,33 +48,35 @@ func (service *PersistentService) OpenPage(ctx context.Context, request OpenPage
 		rollbackErr := service.closePage(ctx, connection, key, page.ID)
 		return PageInfo{}, errors.Join(err, rollbackErr)
 	}
-	state.ActivePageID = page.ID
-	if err := service.saveState(state); err != nil {
+	if err := service.saveActivePageID(state, page.ID); err != nil {
 		return PageInfo{}, err
 	}
 	return page, nil
 }
 
-// reusablePage finds a session page whose URL equals rawURL after trimming.
-func reusablePage(session *sessionRecord, rawURL string, activePageID string) (PageInfo, bool) {
+// findReusablePage returns the tracked session page whose URL equals rawURL
+// after trimming surrounding space. It prefers the active page and reports
+// whether that page is active.
+func findReusablePage(session *sessionRecord, rawURL string, activePageID string) (PageInfo, bool) {
 	if session == nil {
 		return PageInfo{}, false
 	}
 	target := strings.TrimSpace(rawURL)
-	if active := session.Pages[activePageID]; active != nil && active.URL == target {
-		return PageInfo{ID: activePageID, URL: active.URL, Active: true}, true
+	pageIDs := sortedPageIDs(session.Pages)
+	if session.Pages[activePageID] != nil {
+		pageIDs = append([]string{activePageID}, pageIDs...)
 	}
-	for _, pageID := range sortedPageIDs(session.Pages) {
+	for _, pageID := range pageIDs {
 		page := session.Pages[pageID]
-		if page.URL != target {
-			continue
+		if page.URL == target {
+			return PageInfo{ID: pageID, URL: page.URL, Active: pageID == activePageID}, true
 		}
-		return PageInfo{ID: pageID, URL: page.URL, Active: pageID == activePageID}, true
 	}
 	return PageInfo{}, false
 }
 
-// activateReusedPage returns an active reused page or switches to it and records it active.
+// activateReusedPage returns an already active page unchanged. Any other
+// reused page is switched, recorded in the lifecycle, and saved as active.
 func (service *PersistentService) activateReusedPage(
 	ctx context.Context,
 	state persistentBrowserState,
@@ -90,18 +96,30 @@ func (service *PersistentService) activateReusedPage(
 	if err != nil {
 		return PageInfo{}, err
 	}
-	service.recordPage(state.Scope, key, switched, now)
+	return service.activatePage(state, key, switched, now)
+}
+
+// activatePage records page in the lifecycle, persists it, and saves it as the
+// active page of state. It does not switch the browser.
+func (service *PersistentService) activatePage(
+	state persistentBrowserState,
+	key persistentSessionKey,
+	page PageInfo,
+	now time.Time,
+) (PageInfo, error) {
+	service.recordPage(state.Scope, key, page, now)
 	if err := service.persistLifecycle(state.Scope); err != nil {
 		return PageInfo{}, err
 	}
-	state.ActivePageID = switched.ID
-	if err := service.saveState(state); err != nil {
+	if err := service.saveActivePageID(state, page.ID); err != nil {
 		return PageInfo{}, err
 	}
-	return switched, nil
+	return page, nil
 }
 
-// ListPages lists pages from the stored persistent browser.
+// ListPages lists the pages tracked by the stored persistent browser. It
+// synchronizes the lifecycle, marks the active page, and saves the active page
+// reported by the browser.
 func (service *PersistentService) ListPages(ctx context.Context, request SessionRequest) ([]PageInfo, error) {
 	state, connection, err := service.connectFromState(ctx)
 	if err != nil {
@@ -126,15 +144,15 @@ func (service *PersistentService) ListPages(ctx context.Context, request Session
 	}
 	service.markActivePage(pages, state.ActivePageID)
 	if active := activePageID(pages); active != "" && active != state.ActivePageID {
-		state.ActivePageID = active
-		if err := service.saveState(state); err != nil {
+		if err := service.saveActivePageID(state, active); err != nil {
 			return nil, err
 		}
 	}
 	return pages, nil
 }
 
-// SwitchPage records a stored persistent browser page as active.
+// SwitchPage activates request.PageID in the browser, records it in the
+// lifecycle, and saves it as the active page.
 func (service *PersistentService) SwitchPage(ctx context.Context, request PageSelection) (PageInfo, error) {
 	state, connection, err := service.connectFromState(ctx)
 	if err != nil {
@@ -150,18 +168,11 @@ func (service *PersistentService) SwitchPage(ctx context.Context, request PageSe
 	if err != nil {
 		return PageInfo{}, err
 	}
-	service.recordPage(state.Scope, key, page, now)
-	if err := service.persistLifecycle(state.Scope); err != nil {
-		return PageInfo{}, err
-	}
-	state.ActivePageID = page.ID
-	if err := service.saveState(state); err != nil {
-		return PageInfo{}, err
-	}
-	return page, nil
+	return service.activatePage(state, key, page, now)
 }
 
-// ClosePage closes a stored persistent browser page and updates active state.
+// ClosePage closes request.PageID, removes it from the lifecycle, and saves
+// the page the browser reports active afterwards.
 func (service *PersistentService) ClosePage(ctx context.Context, request PageSelection) error {
 	state, connection, err := service.connectFromState(ctx)
 	if err != nil {
@@ -183,8 +194,7 @@ func (service *PersistentService) ClosePage(ctx context.Context, request PageSel
 	if err != nil {
 		return err
 	}
-	state.ActivePageID = activePageID(pages)
-	return service.saveState(state)
+	return service.saveActivePageID(state, activePageID(pages))
 }
 
 // Click clicks a selector on the active or selected persistent page.
