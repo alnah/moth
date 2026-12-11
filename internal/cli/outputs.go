@@ -10,6 +10,8 @@ import (
 	"slices"
 
 	"github.com/spf13/cobra"
+
+	"github.com/alnah/moth/internal/content"
 )
 
 // outputFlags holds the global JSON document and artifact destinations.
@@ -164,8 +166,29 @@ func outputFlagsFromCommand(cmd *cobra.Command) outputFlags {
 
 // renderResult writes one command JSON document to stdout or --output.
 // Artifact commands pass their manifest through the same destination contract.
+// Content packs repeat their item warnings at pack level before rendering.
 func renderResult(cmd *cobra.Command, output outputFlags, value any) error {
+	if pack, ok := value.(content.Pack); ok {
+		value = withItemWarnings(pack)
+	}
 	return renderDocument(cmd.OutOrStdout(), output, value)
+}
+
+// withItemWarnings returns pack with its item warnings appended to the pack
+// warnings: pack warnings keep their order, item warnings follow in item order,
+// and a code appears once. The items themselves are copied, never mutated.
+func withItemWarnings(pack content.Pack) content.Pack {
+	warnings := make([]content.Warning, 0, len(pack.Warnings))
+	warnings = append(warnings, pack.Warnings...)
+	for _, item := range pack.Items {
+		for _, warning := range item.Warnings {
+			if !slices.Contains(warnings, warning) {
+				warnings = append(warnings, warning)
+			}
+		}
+	}
+	pack.Warnings = warnings
+	return pack
 }
 
 // renderDocument writes value as one JSON document. An empty OutputPath and the
