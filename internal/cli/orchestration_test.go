@@ -704,12 +704,14 @@ func (harness *commandHarness) execute(args ...string) (string, string, error) {
 type fakeWebSearch struct {
 	method      string
 	options     websearch.Options
+	calls       int
 	hadDeadline bool
 	deadline    time.Time
 	err         error
 }
 
 func (fake *fakeWebSearch) SearchWeb(ctx context.Context, options websearch.Options) (content.Pack, error) {
+	fake.calls++
 	fake.method = "web"
 	fake.options = options
 	fake.recordDeadline(ctx)
@@ -717,6 +719,7 @@ func (fake *fakeWebSearch) SearchWeb(ctx context.Context, options websearch.Opti
 }
 
 func (fake *fakeWebSearch) SearchImages(ctx context.Context, options websearch.Options) (content.Pack, error) {
+	fake.calls++
 	fake.method = "images"
 	fake.options = options
 	fake.recordDeadline(ctx)
@@ -724,6 +727,7 @@ func (fake *fakeWebSearch) SearchImages(ctx context.Context, options websearch.O
 }
 
 func (fake *fakeWebSearch) SearchVideos(ctx context.Context, options websearch.Options) (content.Pack, error) {
+	fake.calls++
 	fake.method = "videos"
 	fake.options = options
 	fake.recordDeadline(ctx)
@@ -747,12 +751,14 @@ func (fake *fakeWebFetch) Fetch(_ context.Context, request webfetch.Request) (co
 }
 
 type fakeYouTube struct {
-	search  youtube.SearchOptions
-	details youtube.VideoDetailsOptions
-	err     error
+	search      youtube.SearchOptions
+	details     youtube.VideoDetailsOptions
+	searchCalls int
+	err         error
 }
 
 func (fake *fakeYouTube) SearchVideos(_ context.Context, options youtube.SearchOptions) (content.Pack, error) {
+	fake.searchCalls++
 	fake.search = options
 	if fake.err != nil {
 		return content.Pack{}, fake.err
@@ -816,11 +822,13 @@ func (fake *fakeYTDLP) ExtractAudio(_ context.Context, request ytdlp.AudioReques
 }
 
 type fakePodcast struct {
-	search   podcast.SearchOptions
-	episodes podcast.EpisodesByFeedIDOptions
+	search      podcast.SearchOptions
+	episodes    podcast.EpisodesByFeedIDOptions
+	searchCalls int
 }
 
 func (fake *fakePodcast) Search(_ context.Context, options podcast.SearchOptions) (content.Pack, error) {
+	fake.searchCalls++
 	fake.search = options
 	return samplePack(content.KindPodcast), nil
 }
