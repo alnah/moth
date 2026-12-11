@@ -38,10 +38,11 @@ type Request struct {
 	MaxBytes int64
 }
 
-// Result contains extracted text and metadata.
+// Result contains extracted text, metadata, and page links.
 type Result struct {
 	Text     string
 	Title    string
+	Links    []Link
 	Metadata map[string]any
 }
 

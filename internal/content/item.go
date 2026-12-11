@@ -26,6 +26,7 @@ type Item struct {
 	Title      string         `json:"title,omitempty"`
 	Text       string         `json:"text,omitempty"`
 	Transcript string         `json:"transcript,omitempty"`
+	Links      []Link         `json:"links"`
 	Metadata   map[string]any `json:"metadata,omitempty"`
 	Warnings   []Warning      `json:"warnings"`
 }

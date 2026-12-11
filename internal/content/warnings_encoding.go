@@ -2,11 +2,14 @@ package content
 
 import "encoding/json"
 
-// MarshalJSON encodes nil warning slices as empty arrays.
+// MarshalJSON encodes nil link and warning slices as empty arrays.
 func (item Item) MarshalJSON() ([]byte, error) {
 	type itemJSON Item
 
 	encoded := itemJSON(item)
+	if encoded.Links == nil {
+		encoded.Links = []Link{}
+	}
 	if encoded.Warnings == nil {
 		encoded.Warnings = []Warning{}
 	}

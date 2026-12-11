@@ -12,7 +12,8 @@ import (
 // Visible extracts text rendered by standard HTML elements.
 type Visible struct{}
 
-// Extract returns the document title and visible text with empty metadata.
+// Extract returns the document title, visible text, and resolved page links
+// with empty metadata. Links resolve against request.URL.
 func (Visible) Extract(_ context.Context, request Request) (Result, error) {
 	document, err := html.Parse(bytes.NewReader(request.HTML))
 	if err != nil {
@@ -22,6 +23,7 @@ func (Visible) Extract(_ context.Context, request Request) (Result, error) {
 	return Result{
 		Title: firstTitle(document),
 		Text:  visibleText(document),
+		Links: documentLinks(document, parseBaseURL(request.URL)),
 	}, nil
 }
 

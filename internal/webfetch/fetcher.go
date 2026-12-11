@@ -224,6 +224,7 @@ func (fetcher *Fetcher) pageItem(
 	item := content.Item{
 		Kind:     content.KindPage,
 		URL:      url,
+		Links:    pageLinks(htmlBody, url),
 		Metadata: metadata,
 		Warnings: []content.Warning{},
 	}
