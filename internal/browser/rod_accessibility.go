@@ -12,6 +12,7 @@ import (
 const (
 	axPropertyBounds proto.AccessibilityAXPropertyName = "bounds"
 	axValueTypeRect  proto.AccessibilityAXValueType    = "rect"
+	axTristateTrue                                     = "true"
 )
 
 // Accessibility property names mapped to AccessibilityState fields.
@@ -26,6 +27,11 @@ const (
 	axPropertyMultiline proto.AccessibilityAXPropertyName = "multiline"
 )
 
+// AccessibilityTree returns the unignored accessibility nodes of the selected
+// page in tree order. MaxDepth zero returns the full tree; a positive value
+// caps the tree depth. Bounds that the AX tree omits are filled from the DOM
+// layout, and one failed layout lookup leaves that node without bounds instead
+// of failing the whole tree.
 func (worker *rodWorker) AccessibilityTree(
 	ctx context.Context,
 	request AccessibilityRequest,
@@ -58,7 +64,7 @@ func (worker *rodWorker) accessibilityNodes(
 ) []AccessibilityNode {
 	converted := make([]AccessibilityNode, 0, len(nodes))
 	for _, node := range nodes {
-		if node == nil || node.Ignored {
+		if !axNodeVisible(node) {
 			continue
 		}
 		item := convertAccessibilityNode(node)
@@ -72,12 +78,18 @@ func (worker *rodWorker) accessibilityNodes(
 	return converted
 }
 
+// axNodeVisible reports whether an AX node belongs in the stable tree. Nil and
+// ignored nodes carry no usable identity.
+func axNodeVisible(node *proto.AccessibilityAXNode) bool {
+	return node != nil && !node.Ignored
+}
+
 // convertAccessibilityNodes drops nil and ignored nodes and keeps role, name,
 // value, state, identity, and rect bounds.
 func convertAccessibilityNodes(nodes []*proto.AccessibilityAXNode) []AccessibilityNode {
 	converted := make([]AccessibilityNode, 0, len(nodes))
 	for _, node := range nodes {
-		if node == nil || node.Ignored {
+		if !axNodeVisible(node) {
 			continue
 		}
 		converted = append(converted, convertAccessibilityNode(node))
@@ -112,22 +124,42 @@ func axNodeState(node *proto.AccessibilityAXNode) AccessibilityState {
 	}
 }
 
-// axPropertyBool reports whether the named property is present and true. Chrome
-// reports some state as tristate, so the string form "true" counts as true.
+// axPropertyBool reports whether the named property is present and true. An
+// absent, non-boolean, or undefined property stays false.
 func axPropertyBool(node *proto.AccessibilityAXNode, name proto.AccessibilityAXPropertyName) bool {
-	for _, property := range node.Properties {
-		if property == nil || property.Name != name || property.Value == nil {
-			continue
-		}
-		switch property.Value.Type {
-		case proto.AccessibilityAXValueTypeBoolean, proto.AccessibilityAXValueTypeBooleanOrUndefined:
-			return property.Value.Value.Bool()
-		case proto.AccessibilityAXValueTypeTristate:
-			return property.Value.Value.Str() == "true"
-		}
+	property := axProperty(node, name)
+	if property == nil {
 		return false
 	}
-	return false
+	return axValueTrue(property.Value)
+}
+
+// axProperty returns the first named property that carries a value, nil when
+// absent.
+func axProperty(
+	node *proto.AccessibilityAXNode,
+	name proto.AccessibilityAXPropertyName,
+) *proto.AccessibilityAXProperty {
+	for _, property := range node.Properties {
+		if property != nil && property.Name == name && property.Value != nil {
+			return property
+		}
+	}
+	return nil
+}
+
+// axValueTrue reports whether one AX value is a definitive true. Chrome reports
+// checkbox-like state as tristate: only the "true" string counts, so "mixed"
+// stays false and the boolean state stays definitive. Unknown types stay false.
+func axValueTrue(value *proto.AccessibilityAXValue) bool {
+	switch value.Type {
+	case proto.AccessibilityAXValueTypeBoolean, proto.AccessibilityAXValueTypeBooleanOrUndefined:
+		return value.Value.Bool()
+	case proto.AccessibilityAXValueTypeTristate:
+		return value.Value.Str() == axTristateTrue
+	default:
+		return false
+	}
 }
 
 // axNodeID returns the decimal backend DOM node id, or the AX node id when the
@@ -141,16 +173,11 @@ func axNodeID(node *proto.AccessibilityAXNode) string {
 
 // axNodeBounds reads the first bounds property, nil when absent or not a rect.
 func axNodeBounds(node *proto.AccessibilityAXNode) *AccessibilityBounds {
-	for _, property := range node.Properties {
-		if property == nil || property.Name != axPropertyBounds || property.Value == nil {
-			continue
-		}
-		if property.Value.Type != axValueTypeRect {
-			return nil
-		}
-		return axRectBounds(property.Value)
+	property := axProperty(node, axPropertyBounds)
+	if property == nil || property.Value.Type != axValueTypeRect {
+		return nil
 	}
-	return nil
+	return axRectBounds(property.Value)
 }
 
 // axRectBounds reads a rect value, nil when any of x, y, width, or height is absent.

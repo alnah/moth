@@ -31,24 +31,34 @@ func (worker *rodWorker) resolveAccessibilityNode(
 	if page == nil {
 		return nil, newAccessibilityTargetError(ctx, target, stateInteractable, errors.New("no browser page selected"))
 	}
-	backendID, err := strconv.Atoi(target)
+	backendID, err := parseBackendNodeID(target)
 	if err != nil {
-		return nil, newAccessibilityTargetError(ctx, target, stateInteractable,
-			fmt.Errorf("accessibility id is not a decimal backend DOM node id: %w", err))
+		return nil, newAccessibilityTargetError(ctx, target, stateInteractable, err)
 	}
-	if backendID <= 0 {
-		return nil, newAccessibilityTargetError(ctx, target, stateInteractable,
-			fmt.Errorf("accessibility id must be a positive backend DOM node id: %d", backendID))
-	}
-	element, err := elementFromBackendNode(ctx, page, proto.DOMBackendNodeID(backendID))
+	element, err := elementFromBackendNode(ctx, page, backendID)
 	if err != nil {
 		return nil, newAccessibilityTargetError(ctx, target, stateInteractable, err)
 	}
 	return element, nil
 }
 
-// elementFromBackendNode describes one backend DOM node and resolves it to an
-// element. The lookup is bounded like a selector lookup so a stale id fails fast.
+// parseBackendNodeID parses the decimal backend DOM node id carried by an
+// accessibility node. The id must fit a CDP node id and be positive: zero
+// addresses no node.
+func parseBackendNodeID(id string) (proto.DOMBackendNodeID, error) {
+	parsed, err := strconv.ParseInt(id, 10, 32)
+	if err != nil {
+		return 0, fmt.Errorf("accessibility id is not a decimal backend DOM node id: %w", err)
+	}
+	if parsed <= 0 {
+		return 0, fmt.Errorf("accessibility id must be a positive backend DOM node id: %d", parsed)
+	}
+	return proto.DOMBackendNodeID(parsed), nil
+}
+
+// elementFromBackendNode resolves one backend DOM node id to its element. It
+// runs under the bounded lookup context, so a stale id fails fast instead of
+// consuming the caller deadline.
 func elementFromBackendNode(
 	ctx context.Context,
 	page *rod.Page,
@@ -56,20 +66,19 @@ func elementFromBackendNode(
 ) (*rod.Element, error) {
 	lookupCtx, cancel := lookupContext(ctx)
 	defer cancel()
-	described, err := proto.DOMDescribeNode{BackendNodeID: id}.Call(page.Context(lookupCtx))
-	if err != nil {
-		return nil, fmt.Errorf("describe backend node %d: %w", int(id), err)
-	}
-	element, err := page.Context(lookupCtx).ElementFromNode(described.Node)
+	element, err := page.Context(lookupCtx).ElementFromNode(&proto.DOMNode{BackendNodeID: id})
 	if err != nil {
 		return nil, fmt.Errorf("resolve backend node %d: %w", int(id), err)
 	}
 	return element, nil
 }
 
-// accessibilityBounds returns the DOM layout rect of one AX node in CSS pixels.
-// AX nodes carry bounds only for some roles, so the layout is the source of
-// truth. Nodes without a backend DOM node id have no DOM rect and yield nil.
+// accessibilityBounds returns the DOM content rect of one AX node in CSS
+// pixels. AX nodes rarely carry bounds, so the layout is the source of truth.
+// One CDP call per node is enough: getContentQuads addresses the node by
+// backend id and reports the same quads as Element.Shape, without resolving the
+// node to a JavaScript object. Nodes without a backend DOM node id have no DOM
+// rect and yield nil.
 func (worker *rodWorker) accessibilityBounds(
 	ctx context.Context,
 	page *rod.Page,
@@ -78,15 +87,13 @@ func (worker *rodWorker) accessibilityBounds(
 	if node == nil || node.BackendDOMNodeID == 0 || page == nil {
 		return nil, nil //nolint:nilnil // A node without a backend DOM node id has no DOM rect and no error.
 	}
-	element, err := elementFromBackendNode(ctx, page, node.BackendDOMNodeID)
+	lookupCtx, cancel := lookupContext(ctx)
+	defer cancel()
+	quads, err := proto.DOMGetContentQuads{BackendNodeID: node.BackendDOMNodeID}.Call(page.Context(lookupCtx))
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("get content quads of backend node %d: %w", int(node.BackendDOMNodeID), err)
 	}
-	shape, err := element.Context(ctx).Shape()
-	if err != nil {
-		return nil, fmt.Errorf("get shape of backend node %d: %w", int(node.BackendDOMNodeID), err)
-	}
-	return quadsBounds(shape.Quads), nil
+	return quadsBounds(quads.Quads), nil
 }
 
 // quadsBounds returns the bounding rect of every layout quad, nil when the quads

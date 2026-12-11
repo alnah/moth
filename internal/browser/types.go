@@ -361,21 +361,22 @@ type AccessibilityBounds struct {
 }
 
 // AccessibilityNode is a stable accessibility node with optional identity,
-// value, state, and bounds. ID is the decimal backend DOM node id, or the AX
-// node id when the backend id is absent. Bounds is nil when the node has no
-// rect bounds.
+// value, state, and bounds. ID is the decimal backend DOM node id, which also
+// targets the node for click and input, or the AX node id when the backend id
+// is absent, which does not. Bounds is the AX rect when the tree carries one,
+// otherwise the DOM content rect, and nil when the node has no layout box.
 type AccessibilityNode struct {
 	ID     string               `json:"id,omitempty"`
 	Role   string               `json:"role,omitempty"`
 	Name   string               `json:"name,omitempty"`
 	Value  string               `json:"value,omitempty"`
-	State  AccessibilityState   `json:"state,omitempty"`
+	State  AccessibilityState   `json:"state"`
 	Bounds *AccessibilityBounds `json:"bounds,omitempty"`
 }
 
 // AccessibilityState holds the boolean accessibility properties that decide
-// whether a node is actionable. A false field means the property is absent or
-// false in the accessibility tree.
+// whether a node is actionable. A false field means the property is absent,
+// false, or a tristate "mixed" value.
 type AccessibilityState struct {
 	Disabled  bool `json:"disabled,omitempty"`
 	Checked   bool `json:"checked,omitempty"`

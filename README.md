@@ -205,6 +205,7 @@ moth browser session start --scope local
 moth browser page open https://example.com --scope local --profile research
 moth browser page list --scope local --profile research --pretty
 moth browser interact click '#accept' --page PAGE_ID
+moth browser interact click --a11y-id 27 --page PAGE_ID
 moth browser capture screenshot https://example.com --output-file shot.png
 moth browser inspect accessibility --page PAGE_ID --max-depth 3
 moth browser session stop --scope local --profile research --yes
@@ -236,6 +237,7 @@ moth browser session start --scope local
 moth browser page open https://example.com --profile research
 moth browser page list --profile research --pretty
 moth browser inspect accessibility --page PAGE_ID --max-depth 3
+moth browser interact click --a11y-id 27 --page PAGE_ID
 moth browser session stop --profile research --yes
 ```
 
@@ -310,11 +312,24 @@ Agent contract:
   any browser call or approval prompt. Omit the flag to use the default
   profile.
 - `moth browser inspect accessibility` prints `tree.nodes`, one entry per
-  unignored accessibility node. `role` and `name` hold the accessibility
-  values. `id` is the decimal backend DOM node id, or the accessibility node id
-  when the backend id is absent. `bounds` holds the node rectangle in CSS
-  pixels as `x`, `y`, `width`, and `height`; it is omitted when the node has no
-  rect bounds property.
+  unignored accessibility node. `role`, `name`, and `value` hold the
+  accessibility values. `id` is the decimal backend DOM node id, or the
+  accessibility node id when the backend id is absent. `state` carries the
+  boolean properties `disabled`, `checked`, `expanded`, `selected`, `focused`,
+  `required`, `readonly`, and `multiline`, each present only when true, so
+  `state` is an empty object when no property is set. An absent, false, or
+  tristate `mixed` property reports false.
+  `bounds` holds the node rectangle in CSS pixels as `x`, `y`, `width`, and
+  `height`: the accessibility rect when the tree reports one, otherwise the DOM
+  content rect. It is omitted when the node has no layout box or no backend DOM
+  node id. Rect coordinates are relative to the viewport of the frame that owns
+  the node, so nodes inside a nested frame report frame-local coordinates.
+- `moth browser interact click --a11y-id ID` and `moth browser interact type
+  --a11y-id ID TEXT` act on the node with that accessibility `id` instead of a
+  selector. Only decimal backend DOM node ids are targetable: an empty,
+  non-decimal, or unknown id fails with `selector_not_found` and names the id.
+  Pair `--a11y-id` with the flags of the selected page, and pass no selector to
+  `click` and no selector with the text to `type`.
 - `moth browser inspect metadata` prints `response` with the final `url`,
   `status`, `content_type`, bounded `headers`, `body_bytes`, `body_truncated`,
   `redirects`, and `elapsed_ms`. URL fragments are removed from `url` and from

@@ -268,7 +268,7 @@ type BrowserAccessibilityNode struct {
 	Role   string                      `json:"role,omitempty"`
 	Name   string                      `json:"name,omitempty"`
 	Value  string                      `json:"value,omitempty"`
-	State  BrowserAccessibilityState   `json:"state,omitempty"`
+	State  BrowserAccessibilityState   `json:"state"`
 	Bounds *BrowserAccessibilityBounds `json:"bounds,omitempty"`
 }
 
