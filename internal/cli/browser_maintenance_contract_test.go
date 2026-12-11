@@ -74,9 +74,9 @@ func TestBrowserReapReportsProcessKillDecisions(t *testing.T) {
 	harness := newCommandHarness()
 	harness.browser.maintenance = maintenanceDecisionReport()
 
-	stdout, stderr, err := harness.execute("browser", "maintenance", "reap", "--yes")
+	stdout, stderr, err := harness.execute("browser", "maintenance", "reap", "--all", "--yes")
 	if err != nil {
-		t.Fatalf("execute browser maintenance reap: %v\nstderr: %s", err, stderr)
+		t.Fatalf("execute browser maintenance reap --all: %v\nstderr: %s", err, stderr)
 	}
 
 	var document maintenanceDocument

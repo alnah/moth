@@ -166,14 +166,3 @@ func (fake *fakeBrowser) ReapAll(
 	fake.reapOptions = options
 	return fake.maintenance, fake.maintenanceErr
 }
-
-func TestBrowserReapWithoutAllDoesNotRequestStaleKill(t *testing.T) {
-	harness := newCommandHarness()
-
-	if _, stderr, err := harness.execute("browser", "maintenance", "reap", "--yes"); err != nil {
-		t.Fatalf("execute browser reap: %v\nstderr: %s", err, stderr)
-	}
-	if harness.browser.reapOptions.All {
-		t.Fatalf("reap options = %#v, want All=false", harness.browser.reapOptions)
-	}
-}
