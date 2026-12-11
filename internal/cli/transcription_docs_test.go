@@ -71,6 +71,23 @@ func TestReadmeDocumentsTranscriptionContract(t *testing.T) {
 	}
 }
 
+// TestReadmeDocumentsTranscriptionUnits pins the documented units of the
+// transcription JSON: integer millisecond segment bounds and seconds for the
+// provider audio duration.
+func TestReadmeDocumentsTranscriptionUnits(t *testing.T) {
+	readme := readReadmeLowercase(t)
+
+	for _, fragment := range []string{
+		"start_ms",
+		"end_ms",
+		"audio_duration_seconds",
+	} {
+		if !strings.Contains(readme, fragment) {
+			t.Errorf("README does not document %q", fragment)
+		}
+	}
+}
+
 // TestTranscriptionHelpDocumentsFlagsWithoutCredentials checks that both
 // transcribe commands expose the same provider flags and that help never needs
 // API credentials.

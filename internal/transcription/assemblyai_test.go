@@ -390,7 +390,7 @@ func TestAssemblyAIMapsMetadata(t *testing.T) {
 		"provider":               "assemblyai",
 		"model":                  "assemblyai-stt-3-5",
 		"language_code":          "fr",
-		"audio_duration":         212.5,
+		"audio_duration_seconds": 212.5,
 		"speaker_labels":         true,
 		"speaker_identification": true,
 	}
