@@ -2,7 +2,7 @@ package limits
 
 import "time"
 
-// Inclusive bounds for the global result count limit.
+// MinLimit and MaxLimit bound the global result count, inclusive.
 const (
 	MinLimit = 1
 	MaxLimit = 20

@@ -216,8 +216,9 @@ Agent contract:
   `moth schema web.fetch --pretty` prints one command entry.
 - `moth help [command]` prints human-readable catalog help.
   `moth help browser page open` shows one command.
-- `--limit N` bounds every result list. Use `--offset` for pagination where the
-  command exposes it.
+- `--limit N` bounds provider-backed result lists to 1-20 inclusive. Values
+  outside the range fail with an invalid arguments error before any provider
+  call. Use `--offset` for pagination where the command exposes it.
 - `--output PATH` writes the JSON command document to a file instead of standard
   output.
 - `--output-file PATH` and `--output-dir DIR` write command artifacts such as
@@ -510,6 +511,9 @@ Precedence:
 1. flags
 2. explicit config file
 3. environment and defaults
+
+`limits.limit` accepts values from 1 to 20 inclusive. Values outside the range
+fail before any provider call.
 
 Secrets always come from environment variables.
 
