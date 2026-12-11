@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -316,7 +317,7 @@ func commandErrorGuidance(code string) (string, string) {
 	case codePageLimit:
 		return `close a page with "moth browser page close <page-id>", then retry`, "moth help browser page close"
 	case codeCommandFailed:
-		return "rerun with --verbose to inspect the failure", "moth help"
+		return "rerun with --verbose to inspect the cause and failing step", "moth help"
 	default:
 		return "", ""
 	}
@@ -369,11 +370,15 @@ func instrumentCommandLogging(command *cobra.Command, options *rootFlags) {
 	}
 }
 
-// failureStep names the step that produced err: the recorded write context of
-// a command error, or the command path for any other failure.
+// failureStep names the failing operation from the first context segment of the
+// error message, which follows the "<verb> <object>: cause" convention, and
+// falls back to the command path when the error carries no context. The write
+// context of a command error is not a step: it names where the JSON error
+// document would be written.
 func failureStep(cmd *cobra.Command, err error) string {
-	if commandErr, ok := errors.AsType[*commandError](err); ok && commandErr.writeContext != "" {
-		return commandErr.writeContext
+	step, _, found := strings.Cut(err.Error(), ": ")
+	if found && step != "" {
+		return step
 	}
 
 	return cmd.CommandPath()

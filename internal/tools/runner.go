@@ -16,7 +16,7 @@ import (
 const (
 	// maxStderrExcerptBytes bounds the stderr excerpt embedded in run errors.
 	maxStderrExcerptBytes = 512
-	// redactedCommandPart replaces command arguments in errors.
+	// redactedCommandPart replaces non-path command arguments in errors.
 	redactedCommandPart = "[redacted]"
 )
 
@@ -53,8 +53,9 @@ func Run(ctx context.Context, command Command) (Result, error) {
 
 // Run executes a command with context cancellation and captured output. Errors
 // name the tool and, for failed exits, the exit code plus a bounded stderr
-// excerpt; the command line itself never appears, so arguments and temporary
-// paths stay out of user-visible messages.
+// excerpt. The diagnostic hides the executable directory and every non-path
+// argument; a path argument keeps only its basename, so argv and filesystem
+// layout stay out of user-visible messages.
 func (LocalRunner) Run(ctx context.Context, command Command) (Result, error) {
 	result := Result{ExitCode: -1}
 	toolName := commandToolName(command)
@@ -159,8 +160,8 @@ func stderrExcerpt(command Command, stderr []byte) string {
 }
 
 // commandDiagnostic collapses text to one trimmed line, hides the executable
-// directory and non-path arguments, keeps basenames, then bounds the result to
-// maxStderrExcerptBytes.
+// directory and non-path arguments, keeps path basenames, then bounds the
+// result to maxStderrExcerptBytes.
 func commandDiagnostic(command Command, text string) string {
 	collapsed := strings.Join(strings.Fields(text), " ")
 
@@ -192,7 +193,7 @@ func commandRedactions(command Command) []commandRedaction {
 	if command.Path != "" {
 		redactions = append(redactions, commandRedaction{
 			token:       command.Path,
-			replacement: filepath.Base(command.Path),
+			replacement: redactPath(command.Path),
 		})
 	}
 	for _, arg := range command.Args {
@@ -207,11 +208,16 @@ func commandRedactions(command Command) []commandRedaction {
 	return redactions
 }
 
+// redactPath keeps only the last element of path, so its directory stays hidden.
+func redactPath(path string) string {
+	return filepath.Base(path)
+}
+
 // redactArgument hides one argument value. A path argument keeps its basename
 // so the diagnostic stays actionable while the directory stays hidden; any
 // other argument is replaced entirely.
 func redactArgument(arg string) string {
-	base := filepath.Base(arg)
+	base := redactPath(arg)
 	if base == arg || base == "." || base == ".." {
 		return redactedCommandPart
 	}

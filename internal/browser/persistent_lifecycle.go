@@ -77,24 +77,16 @@ func (report ReapReport) PruneOnly() ReapReport {
 }
 
 // isProcessDecision reports whether decision is owned by reap: process kills,
-// process skips, process failures, and container stops. State, lifecycle,
-// proxy, network, and page decisions stay in the prune report.
+// container stops, and process skips or failures. State, lifecycle, proxy,
+// network, and page decisions stay in the prune report.
 func isProcessDecision(decision ReapDecision) bool {
 	switch decision.Action {
 	case "kill_process", "stop_container":
 		return true
 	case "skip", "fail":
-		return isProcessReason(decision.Reason)
-	}
-	return false
-}
-
-// isProcessReason reports reasons tied to a browser process rather than to
-// state, lifecycle, proxy, network, or page resources.
-func isProcessReason(reason string) bool {
-	switch reason {
-	case "cdp_unavailable", "identity_mismatch", "terminate_failed":
-		return true
+		return decision.Reason == "cdp_unavailable" ||
+			decision.Reason == "identity_mismatch" ||
+			decision.Reason == "terminate_failed"
 	}
 	return false
 }

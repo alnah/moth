@@ -341,7 +341,9 @@ Agent contract:
   `items`. `youtube search` keeps `metadata.total_results`, a provider estimate
   of all matching videos, and sets `metadata.has_more` to true when
   `metadata.next_page_token` is present.
-- `moth pdf extract-text` reports extraction metadata. `metadata.source` echoes
+- `moth pdf extract-text` stats the input before any external tool runs: a
+  missing or unreadable local path fails with exit code 3, and no tool runs.
+  It reports extraction metadata. `metadata.source` echoes
   the local path as given, `metadata.ocr_used` is true only when the OCR pass
   produced the returned text, and `metadata.pages` counts pdftotext pages from
   form feed separators, omitted when the text is blank. Blank text also adds
@@ -471,7 +473,9 @@ Agent contract:
   `approval_required` instead of waiting for input.
 - Use `--pretty` for indented JSON and `--config PATH` for non-secret
   operational settings. `--verbose` writes debug traces to stderr; stdout still
-  carries exactly one JSON document.
+  carries exactly one JSON document. Each finished trace carries the command,
+  its exit code, and its duration; a failed run adds the cause and the failing
+  step.
 
 Exit codes:
 
@@ -833,12 +837,14 @@ version, and the module status. The report uses `ok`, `missing`, or `warning`
 status and adds actionable warnings such as `tool_missing`.
 
 When a probed tool is missing, `moth tools check` still writes the report to
-stdout and exits 1, so a script cannot mistake a broken host for a healthy one.
+stdout and exits 1, so a script cannot mistake a broken host for a healthy one;
+the JSON error document goes to stderr.
 Add `--verbose` for debug traces on stderr: `moth --verbose tools check --pretty`.
 
-An external tool failure keeps the executable basename and hides its directory
-and every argument, so the diagnostic names the failing tool without exposing
-argv or filesystem layout.
+An external tool failure keeps the executable basename and the basename of any
+path argument, and hides executable directories, non-path arguments, and full
+paths, so the diagnostic names the failing tool without exposing argv or
+filesystem layout.
 
 ## Browser isolation
 
