@@ -6,19 +6,17 @@ import (
 	"os"
 	"regexp"
 	"strconv"
-	"strings"
 )
 
-// ErrFileTooLarge reports that a produced file exceeded the positive MaxBytes
-// of its request, or that yt-dlp refused a remote file over --max-filesize.
+// ErrFileTooLarge reports that a produced artifact exceeded the positive
+// MaxBytes of its request, or that yt-dlp refused the remote file over
+// --max-filesize.
 var ErrFileTooLarge = errors.New("file_too_large")
 
-// maxFilesizeRefusalFragment identifies a yt-dlp --max-filesize refusal.
-const maxFilesizeRefusalFragment = "larger than max-filesize"
-
-// maxFilesizeRefusalPattern captures the remote size named by yt-dlp in a
-// --max-filesize refusal, as in "(3488872 bytes > 102400 bytes)".
-var maxFilesizeRefusalPattern = regexp.MustCompile(`\((\d+) bytes > \d+ bytes\)`)
+// maxFilesizeRefusalPattern matches a yt-dlp --max-filesize refusal and
+// captures the remote size when yt-dlp names it, as in
+// "(3488872 bytes > 102400 bytes)". Matching ignores case.
+var maxFilesizeRefusalPattern = regexp.MustCompile(`(?i)larger than max-filesize(?: \((\d+) bytes > \d+ bytes\))?`)
 
 // enforceMaxBytes rejects one request when any of its artifacts exceeds
 // maxBytes. A rejection removes every artifact of the request, so callers never
@@ -28,57 +26,41 @@ func enforceMaxBytes(operation string, paths []string, maxBytes int64) error {
 	if !found {
 		return nil
 	}
-	limitErr := fmt.Errorf(
-		"%s artifact %q is %d bytes, over the %d byte limit: %w",
-		operation,
+	detail := fmt.Sprintf(
+		"artifact %q is %d bytes, over the %d byte limit",
 		oversized.path,
 		oversized.bytes,
 		maxBytes,
-		ErrFileTooLarge,
 	)
 
-	return errors.Join(limitErr, removeArtifacts(operation, paths))
+	return errors.Join(namedFailure(operation, detail, ErrFileTooLarge), removeArtifacts(operation, paths))
 }
 
-// reportsMaxFilesizeRefusal reports whether stderr says yt-dlp refused a
-// remote file for exceeding --max-filesize, and returns the remote size named
-// by stderr when present. Matching ignores case, and an absent size returns 0.
-func reportsMaxFilesizeRefusal(stderr []byte) (int64, bool) {
-	lower := strings.ToLower(string(stderr))
-	if !strings.Contains(lower, maxFilesizeRefusalFragment) {
+// detectMaxFilesizeRefusal reports whether stderr says yt-dlp refused a remote
+// file for exceeding --max-filesize, and returns the remote size yt-dlp named.
+// Matching ignores case; an absent or unparseable size reports 0.
+func detectMaxFilesizeRefusal(stderr []byte) (int64, bool) {
+	match := maxFilesizeRefusalPattern.FindStringSubmatch(string(stderr))
+	if match == nil {
 		return 0, false
 	}
-	match := maxFilesizeRefusalPattern.FindStringSubmatch(lower)
-	if match == nil {
-		return 0, true
-	}
-	size, err := strconv.ParseInt(match[1], 10, 64)
+	remoteBytes, err := strconv.ParseInt(match[1], 10, 64)
 	if err != nil {
 		return 0, true
 	}
 
-	return size, true
+	return remoteBytes, true
 }
 
 // maxFilesizeRefusalError formats one remote refusal as a single-line
 // ErrFileTooLarge naming the configured limit and, when known, the remote size.
 func maxFilesizeRefusalError(operation string, remoteBytes int64, maxBytes int64) error {
+	detail := fmt.Sprintf("remote file is over the %d byte limit", maxBytes)
 	if remoteBytes > 0 {
-		return fmt.Errorf(
-			"%s remote file is %d bytes, over the %d byte limit: %w",
-			operation,
-			remoteBytes,
-			maxBytes,
-			ErrFileTooLarge,
-		)
+		detail = fmt.Sprintf("remote file is %d bytes, over the %d byte limit", remoteBytes, maxBytes)
 	}
 
-	return fmt.Errorf(
-		"%s remote file is over the %d byte limit: %w",
-		operation,
-		maxBytes,
-		ErrFileTooLarge,
-	)
+	return namedFailure(operation, detail, ErrFileTooLarge)
 }
 
 // artifactSize records the observed size of one produced artifact.
