@@ -184,7 +184,7 @@ func TestAudioTranscribeRoutesRequestOptions(t *testing.T) {
 
 func TestPDFExtractTextRoutesOCRFlags(t *testing.T) {
 	harness := newCommandHarness()
-	outputPath := t.TempDir() + "/document.txt"
+	outputPath := filepath.Join(t.TempDir(), "document.txt")
 
 	stdout, stderr, err := harness.execute(
 		"pdf", "extract-text", "document.pdf",
