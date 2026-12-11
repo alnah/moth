@@ -19,8 +19,8 @@ type openAIResponseSegment struct {
 }
 
 // decodeOpenAIResponse maps one response body according to the requested
-// format. json and verbose_json decode as JSON; text, srt, and vtt stay
-// verbatim plain text.
+// format. json and verbose_json decode as one JSON object; text, srt, and vtt
+// stay verbatim plain text bounded by openAITextResponseMax.
 func decodeOpenAIResponse(body io.Reader, responseFormat string) (Result, error) {
 	if isPlainTextResponseFormat(responseFormat) {
 		text, err := readPlainTextResponse(body)
@@ -39,25 +39,29 @@ func decodeOpenAIResponse(body io.Reader, responseFormat string) (Result, error)
 	return mapOpenAIResponse(response), nil
 }
 
-// readPlainTextResponse reads at most openAITextResponseMax bytes and fails when
-// the body exceeds the limit, so oversized transcripts never get truncated. The
-// surplus is drained without buffering so the server can finish its write.
+// readPlainTextResponse reads a plain-text body and fails when it exceeds
+// openAITextResponseMax, so an oversized transcript never gets truncated. The
+// extra byte detects the overflow; the bounded drain lets the server finish its
+// write before the caller closes the body.
 func readPlainTextResponse(body io.Reader) (string, error) {
 	data, err := io.ReadAll(io.LimitReader(body, openAITextResponseMax+1))
 	if err != nil {
 		return "", fmt.Errorf("openai transcription read text response: %w", err)
 	}
-	if int64(len(data)) > openAITextResponseMax {
-		_, _ = io.Copy(io.Discard, io.LimitReader(body, openAITextResponseMax))
-		return "", fmt.Errorf(
-			"openai transcription text response exceeds %d bytes",
-			openAITextResponseMax,
-		)
+	if int64(len(data)) <= openAITextResponseMax {
+		return string(data), nil
 	}
 
-	return string(data), nil
+	_, _ = io.Copy(io.Discard, io.LimitReader(body, openAITextResponseMax))
+
+	return "", fmt.Errorf(
+		"openai transcription text response exceeds %d bytes",
+		openAITextResponseMax,
+	)
 }
 
+// mapOpenAIResponse converts one decoded JSON body into a Result. An empty
+// segment list stays nil so the JSON contract omits segments.
 func mapOpenAIResponse(response openAITranscriptionResponse) Result {
 	segments := make([]Segment, 0, len(response.Segments))
 	for _, segment := range response.Segments {

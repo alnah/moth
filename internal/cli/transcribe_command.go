@@ -297,8 +297,10 @@ func validateAssemblyAITranscribeOptions(options *transcribeOptions) error {
 // validateOpenAITranscribeOptions rejects options the selected OpenAI model
 // cannot honor. Timestamp granularities need an explicit whisper-1 model with
 // verbose_json; srt, vtt, and verbose_json need an explicit whisper-1 model,
-// including when --model is absent and the provider would default. It names the
-// conflicting values and never touches audio.
+// including when --model is absent and the provider would default. The
+// format/model rule is transcription.SupportsResponseFormat, so this local
+// check and the provider normalization accept the same combinations. It names
+// the conflicting values and never touches audio.
 func validateOpenAITranscribeOptions(cmd *cobra.Command, options *transcribeOptions) error {
 	explicitModel := cmd.Flags().Changed("model")
 	granularitiesSupported := explicitModel &&
@@ -310,7 +312,7 @@ func validateOpenAITranscribeOptions(cmd *cobra.Command, options *transcribeOpti
 			transcription.ResponseFormatVerboseJSON,
 		)
 	}
-	if !transcription.IsWhisperOnlyResponseFormat(options.ResponseFormat) {
+	if transcription.SupportsResponseFormat(options.Model, options.ResponseFormat) {
 		return nil
 	}
 	if !explicitModel {
@@ -320,14 +322,11 @@ func validateOpenAITranscribeOptions(cmd *cobra.Command, options *transcribeOpti
 			transcription.ModelWhisper1,
 		)
 	}
-	if options.Model != transcription.ModelWhisper1 {
-		return fmt.Errorf(
-			"transcribe --response-format %s requires --model %s, got %q",
-			options.ResponseFormat,
-			transcription.ModelWhisper1,
-			options.Model,
-		)
-	}
 
-	return nil
+	return fmt.Errorf(
+		"transcribe --response-format %s requires --model %s, got %q",
+		options.ResponseFormat,
+		transcription.ModelWhisper1,
+		options.Model,
+	)
 }

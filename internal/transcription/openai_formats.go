@@ -12,10 +12,10 @@ const (
 	ResponseFormatVerboseJSON = "verbose_json"
 )
 
-// IsWhisperOnlyResponseFormat reports whether OpenAI accepts format only for
-// whisper-1. Every other model accepts json and text only.
-func IsWhisperOnlyResponseFormat(format string) bool {
-	switch format {
+// IsWhisperOnlyResponseFormat reports whether responseFormat is served only by
+// whisper-1. srt, vtt, and verbose_json need whisper-1; json and text do not.
+func IsWhisperOnlyResponseFormat(responseFormat string) bool {
+	switch responseFormat {
 	case ResponseFormatSRT, ResponseFormatVTT, ResponseFormatVerboseJSON:
 		return true
 	default:
@@ -23,10 +23,16 @@ func IsWhisperOnlyResponseFormat(format string) bool {
 	}
 }
 
-// isPlainTextResponseFormat reports whether format returns a plain-text body
-// instead of JSON. text, srt, and vtt arrive as raw text.
-func isPlainTextResponseFormat(format string) bool {
-	switch format {
+// SupportsResponseFormat reports whether model can serve responseFormat. json
+// and text work with every model; srt, vtt, and verbose_json need whisper-1.
+func SupportsResponseFormat(model string, responseFormat string) bool {
+	return model == ModelWhisper1 || !IsWhisperOnlyResponseFormat(responseFormat)
+}
+
+// isPlainTextResponseFormat reports whether responseFormat returns a plain-text
+// body instead of JSON. text, srt, and vtt arrive as raw text.
+func isPlainTextResponseFormat(responseFormat string) bool {
+	switch responseFormat {
 	case ResponseFormatText, ResponseFormatSRT, ResponseFormatVTT:
 		return true
 	default:

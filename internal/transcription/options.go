@@ -27,7 +27,7 @@ func normalizeRequest(request Request) (normalizedRequest, error) {
 	if responseFormat == "" {
 		responseFormat = defaultTranscriptionFormat
 	}
-	if IsWhisperOnlyResponseFormat(responseFormat) && model != ModelWhisper1 {
+	if !SupportsResponseFormat(model, responseFormat) {
 		return normalizedRequest{}, fmt.Errorf(
 			"openai transcription response_format %s requires model %s",
 			responseFormat,
