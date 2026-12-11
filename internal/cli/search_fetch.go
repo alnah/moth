@@ -446,17 +446,25 @@ func validateFetchFlags(options fetchFlags, output outputFlags) error {
 		return newInvalidArgumentsError(errors.New(
 			"web fetch --raw and --text are mutually exclusive: raw mode writes the exact response body, not extracted text",
 		))
-	case output.OutputFile == "":
+	case output.OutputFile == "" && !rawOutputToStdout(output):
 		return newInvalidArgumentsError(errors.New(
-			"web fetch --raw requires --output-file: raw mode writes the exact response body to a file",
+			"web fetch --raw requires --output-file or --output -: " +
+				"raw mode writes the exact response body to a file or standard output",
 		))
 	}
 	return nil
 }
 
-// runRawFetch writes the exact HTTP response body of one URL and prints its
-// artifact manifest. Callers validate arguments and flag combinations before any
-// network call.
+// rawOutputToStdout reports whether raw mode writes the exact response body to
+// standard output: --output - without --output-file. An explicit --output-file
+// keeps the body in that file and renders the manifest.
+func rawOutputToStdout(output outputFlags) bool {
+	return output.OutputFile == "" && output.OutputPath == stdoutOutputPath
+}
+
+// runRawFetch writes the exact HTTP response body of one URL to standard output
+// or to --output-file, and prints the artifact manifest only for a file.
+// Callers validate arguments and flag combinations before any network call.
 func runRawFetch(
 	cmd *cobra.Command,
 	url string,
@@ -468,9 +476,13 @@ func runRawFetch(
 		return errors.New("web fetch: raw fetching is unavailable")
 	}
 
-	path := rootOptions.Output.OutputFile
-	if err := prepareArtifactFile(path); err != nil {
-		return fetchError(url, err)
+	path := ""
+	if !rawOutputToStdout(rootOptions.Output) {
+		var err error
+		path, err = prepareArtifactFile(rootOptions.Output.OutputFile)
+		if err != nil {
+			return fetchError(url, err)
+		}
 	}
 
 	ctx, cancel := commandContext(cmd, rootOptions)
@@ -485,6 +497,12 @@ func runRawFetch(
 		return fetchError(url, err)
 	}
 
+	if path == "" {
+		if _, err := cmd.OutOrStdout().Write(body); err != nil {
+			return fetchError(url, fmt.Errorf("write raw fetch body to stdout: %w", err))
+		}
+		return nil
+	}
 	if err := writeRawFetchBody(path, body); err != nil {
 		return fetchError(url, err)
 	}

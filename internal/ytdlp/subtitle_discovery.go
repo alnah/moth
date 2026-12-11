@@ -12,21 +12,25 @@ import (
 // the video ID from the request URL, the requested languages, and the requested
 // format extensions.
 // It returns nil when OutputDir, video ID, or languages are missing, or when the
-// directory cannot be read. A request that names no format extension matches any
-// extension.
-func discoverSubtitleFiles(request SubtitleRequest) []string {
-	outputDir := strings.TrimSpace(request.OutputDir)
+// directory cannot be read, and reports the error when OutputDir cannot be made
+// absolute. A request that names no format extension matches any extension.
+func discoverSubtitleFiles(request SubtitleRequest) ([]string, error) {
+	outputDir, resolveErr := resolveOutputDir(request.OutputDir)
+	if resolveErr != nil {
+		return nil, resolveErr
+	}
 	if outputDir == "" {
-		return nil
+		return nil, nil
 	}
 	videoID := videoIDFromURL(request.URL)
 	languages := requestedSubtitleLanguages(request.Languages)
 	if videoID == "" || len(languages) == 0 {
-		return nil
+		return nil, nil
 	}
-	entries, err := os.ReadDir(outputDir)
-	if err != nil {
-		return nil
+	entries, readErr := os.ReadDir(outputDir)
+	if readErr != nil {
+		// An unreadable directory yields no discovered subtitles; printed paths still decide.
+		return nil, nil //nolint:nilerr // Discovery is best effort, not a request failure.
 	}
 
 	filter := subtitleFileFilter{
@@ -40,7 +44,7 @@ func discoverSubtitleFiles(request SubtitleRequest) []string {
 		}
 	}
 
-	return paths
+	return paths, nil
 }
 
 // subtitleFileFilter selects the subtitle files yt-dlp names

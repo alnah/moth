@@ -161,11 +161,11 @@ func newPodcastAudioCommand(
 			); err != nil {
 				return err
 			}
-			outputFile := rootOptions.Output.OutputFile
-			if outputFile == "" {
+			if rootOptions.Output.OutputFile == "" {
 				return newInvalidArgumentsError(errors.New("podcast audio requires --output-file"))
 			}
-			if err := prepareArtifactFile(outputFile); err != nil {
+			outputFile, err := prepareArtifactFile(rootOptions.Output.OutputFile)
+			if err != nil {
 				return err
 			}
 			ctx, cancel := commandContext(cmd, rootOptions)

@@ -47,12 +47,13 @@ func newBrowserCaptureScreenshotCommand(
 			cmd.Flags().BoolVar(&fullPage, "full-page", false, "capture full page")
 		},
 		run: func(ctx context.Context, args []string) (any, error) {
-			if err := prepareArtifactFile(rootOptions.Output.OutputFile); err != nil {
+			path, err := prepareArtifactFile(rootOptions.Output.OutputFile)
+			if err != nil {
 				return nil, err
 			}
 			request := browser.ScreenshotRequest{
 				URL:      args[0],
-				Path:     rootOptions.Output.OutputFile,
+				Path:     path,
 				FullPage: fullPage,
 				MaxBytes: rootOptions.Runtime.Limits.MaxBytes,
 			}
@@ -78,12 +79,13 @@ func newBrowserCapturePDFCommand(rootOptions *rootFlags, deps *Dependencies, cat
 			return requireBrowserOutputFile(browserCapturePDFID, rootOptions.Output.OutputFile)
 		},
 		run: func(ctx context.Context, args []string) (any, error) {
-			if err := prepareArtifactFile(rootOptions.Output.OutputFile); err != nil {
+			path, err := prepareArtifactFile(rootOptions.Output.OutputFile)
+			if err != nil {
 				return nil, err
 			}
 			request := browser.PDFRequest{
 				URL:      args[0],
-				Path:     rootOptions.Output.OutputFile,
+				Path:     path,
 				MaxBytes: rootOptions.Runtime.Limits.MaxBytes,
 			}
 			if err := deps.Browser.PDF(ctx, request); err != nil {
@@ -117,11 +119,12 @@ func newBrowserCaptureDownloadCommand(
 			addBrowserHostFlag(cmd, &host)
 		},
 		run: func(ctx context.Context, args []string) (any, error) {
-			if err := prepareArtifactFile(rootOptions.Output.OutputFile); err != nil {
+			path, err := prepareArtifactFile(rootOptions.Output.OutputFile)
+			if err != nil {
 				return nil, err
 			}
 			result, err := deps.Browser.Download(ctx, browser.DownloadRequest{
-				PageID: pageID, Selector: args[0], Path: rootOptions.Output.OutputFile, Host: host,
+				PageID: pageID, Selector: args[0], Path: path, Host: host,
 			})
 			if err != nil {
 				return nil, err

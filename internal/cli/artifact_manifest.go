@@ -36,21 +36,27 @@ var artifactContentTypes = map[string]string{
 	".webp": "image/webp",
 }
 
-// describeArtifact stats one written file and records its observed size.
-// Blank paths, missing files, and non-regular files are dropped.
+// describeArtifact resolves one written file to an absolute path, stats it, and
+// records its observed size. Blank paths, paths that cannot be made absolute,
+// missing files, and non-regular files are dropped, so a manifest never
+// publishes a relative path.
 func describeArtifact(path string, fallbackContentType string) (artifactFile, bool) {
 	cleanPath := strings.TrimSpace(path)
 	if cleanPath == "" {
 		return artifactFile{}, false
 	}
-	info, err := os.Stat(cleanPath)
+	absolutePath, err := filepath.Abs(cleanPath)
+	if err != nil {
+		return artifactFile{}, false
+	}
+	info, err := os.Stat(absolutePath)
 	if err != nil || !info.Mode().IsRegular() {
 		return artifactFile{}, false
 	}
 	return artifactFile{
-		Path:        cleanPath,
+		Path:        absolutePath,
 		Bytes:       info.Size(),
-		ContentType: artifactContentType(cleanPath, fallbackContentType),
+		ContentType: artifactContentType(absolutePath, fallbackContentType),
 	}, true
 }
 

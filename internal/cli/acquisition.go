@@ -33,8 +33,8 @@ func addPDFCommands(root *cobra.Command, rootOptions *rootFlags, deps *Dependenc
 			defer cancel()
 
 			return withLocalInput(cmd, args[0], rootOptions.Runtime.Limits.MaxBytes, func(inputPDF string) error {
-				outputFile := rootOptions.Output.OutputFile
-				if err := prepareArtifactFile(outputFile); err != nil {
+				outputFile, err := prepareArtifactFile(rootOptions.Output.OutputFile)
+				if err != nil {
 					return err
 				}
 				item, err := deps.PDF2Text.Extract(ctx, inputPDF, pdf2txt.Options{

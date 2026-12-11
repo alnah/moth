@@ -199,11 +199,16 @@ func (fetcher *Fetcher) normalizeHTTPItem(
 		return fetcher.normalizePage(ctx, request, page)
 	}
 
+	warnings := []content.Warning{}
+	if request.IncludeText {
+		warnings = append(warnings, content.WarningTextUnsupported)
+	}
+
 	return content.Item{
 		Kind:     content.KindFile,
 		URL:      page.url,
 		Metadata: pageMetadata(page),
-		Warnings: []content.Warning{},
+		Warnings: warnings,
 	}, nil
 }
 

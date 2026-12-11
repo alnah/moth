@@ -11,6 +11,7 @@ const (
 	WarningNoTranscriptFound   Warning = "no_transcript_found"
 	WarningNoResults           Warning = "no_results"
 	WarningNoText              Warning = "no_text"
+	WarningTextUnsupported     Warning = "text_unsupported"
 	WarningFileTooLarge        Warning = "file_too_large"
 	WarningPartialContent      Warning = "partial_content"
 	WarningToolMissing         Warning = "tool_missing"

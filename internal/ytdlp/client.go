@@ -132,10 +132,18 @@ func (client *Client) DownloadSubtitles(ctx context.Context, request SubtitleReq
 	if err := validateRequestURL(request.URL); err != nil {
 		return SubtitleFiles{}, err
 	}
+	outputDir, err := resolveOutputDir(request.OutputDir)
+	if err != nil {
+		return SubtitleFiles{}, fmt.Errorf("%s: %w", subtitlesOperation, err)
+	}
+	request.OutputDir = outputDir
 	result, err := client.runOperation(ctx, subtitlesOperation, subtitleArgs(request))
 	if err != nil {
 		if failure := operationFailure(subtitlesOperation, result.Stderr, request.Format); failure != nil {
 			return SubtitleFiles{}, failure
+		}
+		if remoteBytes, refused := detectMaxFilesizeRefusal(result.Stdout, result.Stderr); refused {
+			return SubtitleFiles{}, maxFilesizeRefusalError(subtitlesOperation, remoteBytes, request.MaxBytes)
 		}
 		if reportsMissingSubtitles(result.Stderr) {
 			return SubtitleFiles{}, fmt.Errorf("%s: %w", subtitlesOperation, ErrSubtitlesMissing)
@@ -143,8 +151,15 @@ func (client *Client) DownloadSubtitles(ctx context.Context, request SubtitleReq
 		return SubtitleFiles{}, err
 	}
 
-	files := parseSubtitleFiles(result.Stdout, request.OutputDir)
-	paths := mergeSubtitlePaths(discoverSubtitleFiles(request), files.Paths)
+	files, err := parseSubtitleFiles(result.Stdout, request.OutputDir)
+	if err != nil {
+		return SubtitleFiles{}, fmt.Errorf("%s: %w", subtitlesOperation, err)
+	}
+	discovered, err := discoverSubtitleFiles(request)
+	if err != nil {
+		return SubtitleFiles{}, fmt.Errorf("%s: %w", subtitlesOperation, err)
+	}
+	paths := mergeSubtitlePaths(discovered, files.Paths)
 	if err := enforceMaxBytes(subtitlesOperation, paths, request.MaxBytes); err != nil {
 		return SubtitleFiles{}, err
 	}
@@ -166,12 +181,17 @@ func (client *Client) ExtractAudio(ctx context.Context, request AudioRequest) (A
 	if err := validateTimeRange(request.Section); err != nil {
 		return AudioFile{}, err
 	}
+	outputDir, err := resolveOutputDir(request.OutputDir)
+	if err != nil {
+		return AudioFile{}, fmt.Errorf("%s: %w", audioOperation, err)
+	}
+	request.OutputDir = outputDir
 	result, err := client.runOperation(ctx, audioOperation, audioArgs(request))
 	if err != nil {
 		if failure := operationFailure(audioOperation, result.Stderr, request.Format); failure != nil {
 			return AudioFile{}, failure
 		}
-		if remoteBytes, refused := detectMaxFilesizeRefusal(result.Stderr); refused {
+		if remoteBytes, refused := detectMaxFilesizeRefusal(result.Stdout, result.Stderr); refused {
 			return AudioFile{}, maxFilesizeRefusalError(audioOperation, remoteBytes, request.MaxBytes)
 		}
 		return AudioFile{}, err

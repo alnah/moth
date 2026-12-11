@@ -36,11 +36,24 @@ func enforceMaxBytes(operation string, paths []string, maxBytes int64) error {
 	return errors.Join(namedFailure(operation, detail, ErrFileTooLarge), removeArtifacts(operation, paths))
 }
 
-// detectMaxFilesizeRefusal reports whether stderr says yt-dlp refused a remote
-// file for exceeding --max-filesize, and returns the remote size yt-dlp named.
-// Matching ignores case; an absent or unparseable size reports 0.
-func detectMaxFilesizeRefusal(stderr []byte) (int64, bool) {
-	match := maxFilesizeRefusalPattern.FindStringSubmatch(string(stderr))
+// detectMaxFilesizeRefusal reports whether stdout or stderr says yt-dlp refused
+// a remote file for exceeding --max-filesize, and returns the remote size yt-dlp
+// named. Stderr is checked first because yt-dlp writes errors there; matching
+// ignores case and an absent or unparseable size reports 0.
+func detectMaxFilesizeRefusal(stdout, stderr []byte) (int64, bool) {
+	for _, output := range [][]byte{stderr, stdout} {
+		if remoteBytes, refused := maxFilesizeRefusal(output); refused {
+			return remoteBytes, true
+		}
+	}
+
+	return 0, false
+}
+
+// maxFilesizeRefusal matches one yt-dlp output channel against the refusal
+// pattern.
+func maxFilesizeRefusal(output []byte) (int64, bool) {
+	match := maxFilesizeRefusalPattern.FindStringSubmatch(string(output))
 	if match == nil {
 		return 0, false
 	}

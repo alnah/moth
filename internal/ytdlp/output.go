@@ -19,14 +19,22 @@ func parseMetadataItem(output []byte) (content.Item, error) {
 	return mapMetadata(metadata), nil
 }
 
-// parseSubtitleFiles keeps only printed paths that name an existing file.
-func parseSubtitleFiles(output []byte, outputDir string) SubtitleFiles {
-	return SubtitleFiles{Paths: existingRegularFiles(printedPaths(output, outputDir))}
+// parseSubtitleFiles keeps only printed absolute paths that name an existing file.
+func parseSubtitleFiles(output []byte, outputDir string) (SubtitleFiles, error) {
+	paths, err := printedPaths(output, outputDir)
+	if err != nil {
+		return SubtitleFiles{}, err
+	}
+
+	return SubtitleFiles{Paths: existingRegularFiles(paths)}, nil
 }
 
-// parseAudioFile returns the last printed path as the final audio file.
+// parseAudioFile returns the last printed absolute path as the final audio file.
 func parseAudioFile(output []byte, outputDir string) (AudioFile, error) {
-	paths := printedPaths(output, outputDir)
+	paths, err := printedPaths(output, outputDir)
+	if err != nil {
+		return AudioFile{}, err
+	}
 	if len(paths) == 0 {
 		return AudioFile{}, fmt.Errorf("yt-dlp audio: missing output path")
 	}
@@ -79,19 +87,49 @@ func knownStderrCause(stderr []byte) error {
 	return nil
 }
 
-// printedPaths returns non-empty lines printed by yt-dlp, restricted to paths
-// inside outputDir when outputDir is set.
-func printedPaths(output []byte, outputDir string) []string {
+// printedPaths returns non-empty absolute lines printed by yt-dlp, restricted to
+// paths inside outputDir when outputDir is set. It reports the path resolution
+// error instead of returning a relative path.
+func printedPaths(output []byte, outputDir string) ([]string, error) {
 	lines := outputLines(output)
-	cleanOutputDir := strings.TrimSpace(outputDir)
+	cleanOutputDir, err := resolveOutputDir(outputDir)
+	if err != nil {
+		return nil, err
+	}
 	paths := make([]string, 0, len(lines))
-	for _, path := range lines {
+	for _, line := range lines {
+		path, err := absolutePath(line)
+		if err != nil {
+			return nil, err
+		}
 		if cleanOutputDir == "" || isInsideOutputDir(path, cleanOutputDir) {
 			paths = append(paths, path)
 		}
 	}
 
-	return paths
+	return paths, nil
+}
+
+// absolutePath returns the absolute form of path and reports the resolution
+// error, so callers never publish a relative artifact path.
+func absolutePath(path string) (string, error) {
+	absolute, err := filepath.Abs(path)
+	if err != nil {
+		return "", fmt.Errorf("resolve absolute path %q: %w", path, err)
+	}
+
+	return absolute, nil
+}
+
+// resolveOutputDir returns the absolute form of a non-empty output directory.
+// An empty output directory keeps yt-dlp writing to the working directory.
+func resolveOutputDir(outputDir string) (string, error) {
+	trimmed := strings.TrimSpace(outputDir)
+	if trimmed == "" {
+		return "", nil
+	}
+
+	return absolutePath(trimmed)
 }
 
 // existingRegularFiles keeps paths that name an existing regular file. Missing

@@ -18,13 +18,14 @@ const (
 // cannot provide, so commands fail before their producer runs.
 var errArtifactDestinationUnavailable = errors.New("artifact destination unavailable")
 
-// prepareArtifactDestination returns the directory that receives command
-// artifacts: explicit when set, otherwise the private Moth artifact directory
-// below the user cache root, which is absolute. It creates the directory with
-// private permissions before the producer runs.
+// prepareArtifactDestination returns the absolute directory that receives
+// command artifacts: explicit when set, otherwise the private Moth artifact
+// directory below the user cache root, which is absolute. It resolves the path
+// before creating it and creates the directory with private permissions before
+// the producer runs.
 // It returns no path and a wrapped errArtifactDestinationUnavailable when the
-// user cache root cannot be resolved, or the creation error when the directory
-// cannot be created.
+// user cache root cannot be resolved, the resolution error when the path cannot
+// be made absolute, or the creation error when the directory cannot be created.
 func prepareArtifactDestination(explicit string) (string, error) {
 	dir := explicit
 	if dir == "" {
@@ -38,36 +39,49 @@ func prepareArtifactDestination(explicit string) (string, error) {
 		}
 		dir = filepath.Join(cacheRoot, "moth", "artifacts")
 	}
-	if err := prepareArtifactDirectory(dir); err != nil {
+	return prepareArtifactDirectory(dir)
+}
+
+// prepareArtifactFile resolves path to an absolute path and creates its private
+// parent directories. Commands call it before their producer so an unusable
+// destination fails before any work, and write to the returned path so no
+// relative path reaches an artifact manifest.
+// An empty path selects no destination and returns an empty path.
+func prepareArtifactFile(path string) (string, error) {
+	if path == "" {
+		return "", nil
+	}
+	absolute, err := filepath.Abs(path)
+	if err != nil {
+		return "", fmt.Errorf("resolve artifact file %q: %w", path, err)
+	}
+	if _, err := prepareArtifactDirectory(filepath.Dir(absolute)); err != nil {
 		return "", err
 	}
-	return dir, nil
+	return absolute, nil
 }
 
-// prepareArtifactFile creates the private parent directories of the artifact file at path.
-// Commands call it before their producer so an unusable destination fails before any work.
-// A path without a parent directory has nothing to create and reports no error.
-func prepareArtifactFile(path string) error {
-	return prepareArtifactDirectory(filepath.Dir(path))
-}
-
-// prepareArtifactDirectory creates path and every missing parent with the private
-// artifact directory mode, and leaves an existing directory untouched.
-// It refuses a destination below a regular file before creating anything, so the producer
-// never starts on a destination that cannot be written. An empty path is a no-op, which
-// keeps optional destinations untouched.
-func prepareArtifactDirectory(path string) error {
-	dir := filepath.Clean(path)
-	if dir == "." {
-		return nil
+// prepareArtifactDirectory resolves path to an absolute directory and creates it
+// and every missing parent with the private artifact directory mode, leaving an
+// existing directory untouched.
+// It refuses a destination below a regular file before creating anything, so the
+// producer never starts on a destination that cannot be written. An empty path is
+// a no-op that returns an empty path, which keeps optional destinations untouched.
+func prepareArtifactDirectory(path string) (string, error) {
+	if path == "" {
+		return "", nil
+	}
+	dir, err := filepath.Abs(path)
+	if err != nil {
+		return "", fmt.Errorf("resolve artifact directory %q: %w", path, err)
 	}
 	if err := requireDirectoryAncestor(dir); err != nil {
-		return err
+		return "", err
 	}
 	if err := os.MkdirAll(dir, artifactDirectoryMode); err != nil {
-		return fmt.Errorf("create artifact directory %q: %w", dir, err)
+		return "", fmt.Errorf("create artifact directory %q: %w", dir, err)
 	}
-	return nil
+	return dir, nil
 }
 
 // requireDirectoryAncestor returns an error naming the nearest existing ancestor of dir
