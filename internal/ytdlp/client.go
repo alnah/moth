@@ -180,8 +180,10 @@ func (client *Client) DownloadSubtitles(ctx context.Context, request SubtitleReq
 // The returned path is only checked on disk when MaxBytes is positive. A
 // positive MaxBytes rejects the request with ErrFileTooLarge when the produced
 // file exceeds it, removing the produced file, or when yt-dlp refuses the remote
-// file over --max-filesize, whatever the exit code. Known yt-dlp stderr failures
-// return ErrFormatUnavailable or ErrVideoUnavailable.
+// file over --max-filesize, whatever the exit code. When the limit is positive
+// and yt-dlp prints no artifact path, the run is treated as a silent size
+// refusal so it never surfaces as a missing output path. Known yt-dlp stderr
+// failures return ErrFormatUnavailable or ErrVideoUnavailable.
 func (client *Client) ExtractAudio(ctx context.Context, request AudioRequest) (AudioFile, error) {
 	if err := validateRequestURL(request.URL); err != nil {
 		return AudioFile{}, err
@@ -194,25 +196,31 @@ func (client *Client) ExtractAudio(ctx context.Context, request AudioRequest) (A
 		return AudioFile{}, fmt.Errorf("%s: %w", audioOperation, err)
 	}
 	request.OutputDir = outputDir
-	result, err := client.runOperation(ctx, audioOperation, audioArgs(request))
-	if err != nil {
-		if failure := operationFailure(audioOperation, result.Stderr, request.Format); failure != nil {
-			return AudioFile{}, failure
-		}
-		if failure := maxFilesizeFailure(audioOperation, result.Stdout, result.Stderr, request.MaxBytes); failure != nil {
-			return AudioFile{}, failure
-		}
-		return AudioFile{}, err
-	}
+	result, runErr := client.runOperation(ctx, audioOperation, audioArgs(request))
 
+	if failure := operationFailure(audioOperation, result.Stderr, request.Format); failure != nil {
+		return AudioFile{}, failure
+	}
 	if failure := maxFilesizeFailure(audioOperation, result.Stdout, result.Stderr, request.MaxBytes); failure != nil {
 		return AudioFile{}, failure
 	}
+	paths, pathsErr := printedPaths(result.Stdout, request.OutputDir)
+	if request.MaxBytes > 0 {
+		if pathsErr != nil {
+			return AudioFile{}, pathsErr
+		}
+		if failure := enforceMaxBytes(audioOperation, paths, request.MaxBytes); failure != nil {
+			return AudioFile{}, failure
+		}
+		if len(paths) == 0 {
+			return AudioFile{}, silentMaxFilesizeFailure(audioOperation, request.MaxBytes)
+		}
+	}
+	if runErr != nil {
+		return AudioFile{}, runErr
+	}
 	file, err := parseAudioFile(result.Stdout, request.OutputDir)
 	if err != nil {
-		return AudioFile{}, err
-	}
-	if err := enforceMaxBytes(audioOperation, []string{file.Path}, request.MaxBytes); err != nil {
 		return AudioFile{}, err
 	}
 

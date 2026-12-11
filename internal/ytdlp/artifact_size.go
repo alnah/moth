@@ -91,6 +91,15 @@ func maxFilesizeRefusalError(operation string, remoteBytes int64, maxBytes int64
 	return namedFailure(operation, detail, ErrFileTooLarge)
 }
 
+// silentMaxFilesizeFailure formats the refusal yt-dlp leaves unstated: with a
+// positive limit, a run that prints no artifact path is reported as
+// ErrFileTooLarge naming the limit instead of a missing output path.
+func silentMaxFilesizeFailure(operation string, maxBytes int64) error {
+	detail := fmt.Sprintf("download produced no file under the %d byte limit", maxBytes)
+
+	return namedFailure(operation, detail, ErrFileTooLarge)
+}
+
 // artifactSize records the observed size of one produced artifact.
 type artifactSize struct {
 	path  string
