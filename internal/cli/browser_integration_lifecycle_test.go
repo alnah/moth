@@ -77,7 +77,7 @@ func TestBrowserStopClosesOwnedChrome(t *testing.T) {
 	env.requireBrowser(t)
 	browser := startRealBrowser(t, env)
 
-	stopped := env.run(t, "browser", "session", "stop", "--scope", "local", "--pretty")
+	stopped := env.run(t, "browser", "session", "stop", "--scope", "local", "--yes", "--pretty")
 	requireCommandSuccess(t, "browser stop", stopped)
 	stopDocument := decodeJSON[browserStatusEnvelope](t, stopped.Stdout)
 	if stopDocument.Status.Status != "stopped" || !stopDocument.Status.Owned {

@@ -17,6 +17,7 @@ const (
 	codeInvalidArguments = "invalid_arguments"
 	codeUnknownCommand   = "unknown_command"
 	codeCommandFailed    = "command_failed"
+	codeApprovalRequired = "approval_required"
 )
 
 // Stable process exit statuses returned by ExitCode.
@@ -65,6 +66,10 @@ func isArgumentErrorCode(code string) bool {
 }
 
 func isPolicyRefusal(err error) bool {
+	commandErr, ok := errors.AsType[*commandError](err)
+	if ok && commandErr.code == codeApprovalRequired {
+		return true
+	}
 	return errors.Is(err, browser.ErrPolicyDenied) ||
 		errors.Is(err, browser.ErrApprovalRequired) ||
 		errors.Is(err, audit.ErrApprovalNotTTY) ||

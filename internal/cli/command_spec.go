@@ -58,12 +58,14 @@ type CommandSpec struct {
 	Examples    []string
 
 	// Behavior.
-	Effects      []Effect
-	Idempotent   bool
-	OutputKind   OutputKind
-	Artifacts    []ArtifactKind
-	OutputSchema string
-	InputSchema  json.RawMessage
+	Effects          []Effect
+	Idempotent       bool
+	SupportsDryRun   bool
+	ApprovalRequired bool
+	OutputKind       OutputKind
+	Artifacts        []ArtifactKind
+	OutputSchema     string
+	InputSchema      json.RawMessage
 
 	// Interface.
 	Flags     []FlagSpec

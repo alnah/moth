@@ -49,7 +49,7 @@ func TestBrowserProfileFlagAcceptedByLifecycleCommands(t *testing.T) {
 	}{
 		{
 			name: "stop",
-			args: []string{"browser", "session", "stop", "--profile", "research", "--scope", "local"},
+			args: []string{"browser", "session", "stop", "--profile", "research", "--scope", "local", "--yes"},
 			expect: func(t *testing.T, fake *fakeBrowser) {
 				t.Helper()
 				if fake.stop.Profile != "research" {

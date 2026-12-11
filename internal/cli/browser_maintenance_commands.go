@@ -35,8 +35,8 @@ func newBrowserMaintenancePruneCommand(
 	catalog *Catalog,
 ) *cobra.Command {
 	var profile string
-	var dryRun bool
 	var strict bool
+	interaction := interactionFlags{}
 	scope := browserScopeAuto
 	return newBrowserCommand(rootOptions, catalog, browserCommand{
 		id:    browserMaintenancePruneID,
@@ -46,13 +46,19 @@ func newBrowserMaintenancePruneCommand(
 		flags: func(cmd *cobra.Command) {
 			addBrowserScopeFlag(cmd, &scope)
 			cmd.Flags().StringVar(&profile, "profile", "", "browser profile")
-			cmd.Flags().BoolVar(&dryRun, "dry-run", false, "report decisions without changing state")
+			addInteractionFlags(cmd, &interaction)
 			cmd.Flags().BoolVar(&strict, "strict", false, "fail when a resource cannot be maintained")
 		},
 		run: func(ctx context.Context, _ []string) (any, error) {
+			if err := requireExplicitApproval(
+				browserCommandLabel(browserMaintenancePruneID),
+				interaction,
+			); err != nil {
+				return nil, err
+			}
 			report, err := deps.Browser.Prune(ctx, browser.MaintenanceOptions{
 				Profile: profile,
-				DryRun:  dryRun,
+				DryRun:  interaction.DryRun,
 			})
 			if err != nil {
 				return nil, err
@@ -60,7 +66,7 @@ func newBrowserMaintenancePruneCommand(
 			if strict && report.Failed > 0 {
 				return nil, newBrowserMaintenanceError(browserMaintenancePruneID, report.Failed)
 			}
-			return browserPruneResult(report, dryRun), nil
+			return browserPruneResult(report, interaction.DryRun), nil
 		},
 	})
 }
@@ -71,9 +77,9 @@ func newBrowserMaintenanceReapCommand(
 	catalog *Catalog,
 ) *cobra.Command {
 	var all bool
-	var dryRun bool
 	var strict bool
 	var profile string
+	interaction := interactionFlags{}
 	scope := browserScopeAuto
 	return newBrowserCommand(rootOptions, catalog, browserCommand{
 		id:    browserMaintenanceReapID,
@@ -84,13 +90,19 @@ func newBrowserMaintenanceReapCommand(
 			addBrowserScopeFlag(cmd, &scope)
 			cmd.Flags().StringVar(&profile, "profile", "", "browser profile")
 			cmd.Flags().BoolVar(&all, "all", false, "reap all scopes and kill verified stale owned browsers")
-			cmd.Flags().BoolVar(&dryRun, "dry-run", false, "report decisions without changing state")
+			addInteractionFlags(cmd, &interaction)
 			cmd.Flags().BoolVar(&strict, "strict", false, "fail when a resource cannot be maintained")
 		},
 		run: func(ctx context.Context, _ []string) (any, error) {
+			if err := requireExplicitApproval(
+				browserCommandLabel(browserMaintenanceReapID),
+				interaction,
+			); err != nil {
+				return nil, err
+			}
 			report, err := deps.Browser.ReapAll(ctx, browser.ReapOptions{
 				All:     all,
-				DryRun:  dryRun,
+				DryRun:  interaction.DryRun,
 				Profile: profile,
 			})
 			if err != nil {
@@ -99,7 +111,7 @@ func newBrowserMaintenanceReapCommand(
 			if strict && report.Failed > 0 {
 				return nil, newBrowserMaintenanceError(browserMaintenanceReapID, report.Failed)
 			}
-			return browserReapResult(report, dryRun), nil
+			return browserReapResult(report, interaction.DryRun), nil
 		},
 	})
 }

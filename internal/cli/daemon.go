@@ -121,6 +121,7 @@ func newDaemonStatusCommand(rootOptions *rootFlags, daemonOptions *daemonFlags) 
 }
 
 func newDaemonStopCommand(rootOptions *rootFlags, daemonOptions *daemonFlags) *cobra.Command {
+	interaction := interactionFlags{}
 	cmd := &cobra.Command{
 		Use:   "stop",
 		Short: "Stop the local daemon",
@@ -128,9 +129,20 @@ func newDaemonStopCommand(rootOptions *rootFlags, daemonOptions *daemonFlags) *c
 			if len(args) != 0 {
 				return newInvalidArgumentsError(errors.New("daemon stop accepts no positional arguments"))
 			}
+			if err := requireExplicitApproval("daemon stop", interaction); err != nil {
+				return err
+			}
 
 			ctx, cancel := commandContext(cmd, rootOptions)
 			defer cancel()
+
+			if interaction.DryRun {
+				status, health := inspectDaemon(ctx, daemonOptions.runtimeDir())
+				document := daemonStatusResult(status, health)
+				document.DryRun = true
+				return renderResult(cmd, rootOptions.Output, document)
+			}
+
 			client := daemonOptions.client()
 			defer func() { _ = client.Close() }()
 
@@ -140,6 +152,7 @@ func newDaemonStopCommand(rootOptions *rootFlags, daemonOptions *daemonFlags) *c
 			return renderResult(cmd, rootOptions.Output, daemonStatusResult("stopped", nil))
 		},
 	}
+	addInteractionFlags(cmd, &interaction)
 	markCommandWithoutDependencies(cmd)
 	return cmd
 }

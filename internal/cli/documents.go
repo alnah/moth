@@ -13,12 +13,14 @@ type daemonStatusDocument struct {
 	Type     string             `json:"type"`
 	Status   string             `json:"status"`
 	Health   *supervisor.Health `json:"health,omitempty"`
+	DryRun   bool               `json:"dry_run,omitempty"`
 	Warnings []content.Warning  `json:"warnings"`
 }
 
 type browserStatusDocument struct {
 	Type     string                `json:"type"`
 	Status   browser.BrowserStatus `json:"status"`
+	DryRun   bool                  `json:"dry_run,omitempty"`
 	Warnings []content.Warning     `json:"warnings"`
 }
 
@@ -37,6 +39,7 @@ type browserPagesDocument struct {
 type browserOperationDocument struct {
 	Type     string            `json:"type"`
 	OK       bool              `json:"ok"`
+	DryRun   bool              `json:"dry_run,omitempty"`
 	Warnings []content.Warning `json:"warnings"`
 }
 
@@ -106,6 +109,20 @@ func browserStatusResult(status browser.BrowserStatus) browserStatusDocument {
 	return browserStatusDocument{Type: "browser_status", Status: status, Warnings: []content.Warning{}}
 }
 
+// browserStatusDryRunResult reports a planned browser stop without changing state.
+func browserStatusDryRunResult(scope string, profile string) browserStatusDocument {
+	return browserStatusDocument{
+		Type: "browser_status",
+		Status: browser.BrowserStatus{
+			Status:  "unchanged",
+			Scope:   scope,
+			Profile: profile,
+		},
+		DryRun:   true,
+		Warnings: []content.Warning{},
+	}
+}
+
 func browserPageResult(page browser.PageInfo) browserPageDocument {
 	return browserPageDocument{Type: "browser_page", Page: page, Warnings: []content.Warning{}}
 }
@@ -116,6 +133,16 @@ func browserPagesResult(pages []browser.PageInfo) browserPagesDocument {
 
 func browserOperationResult() browserOperationDocument {
 	return browserOperationDocument{Type: "browser_operation", OK: true, Warnings: []content.Warning{}}
+}
+
+// browserOperationDryRunResult reports a planned browser mutation without changing state.
+func browserOperationDryRunResult() browserOperationDocument {
+	return browserOperationDocument{
+		Type:     "browser_operation",
+		OK:       true,
+		DryRun:   true,
+		Warnings: []content.Warning{},
+	}
 }
 
 func browserMetadataResult(response browser.ResponseMetadata) browserResponseMetadataDocument {

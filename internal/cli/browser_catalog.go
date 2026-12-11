@@ -9,16 +9,18 @@ import (
 // browserSpecData holds the catalog fields that vary between browser commands.
 // Identity, output kind, and exit codes are derived from the command ID.
 type browserSpecData struct {
-	Summary      string
-	Description  string
-	Usage        string
-	Examples     []string
-	Effects      []Effect
-	Idempotent   bool
-	Artifacts    []ArtifactKind
-	OutputSchema string
-	InputSchema  json.RawMessage
-	Flags        []FlagSpec
+	Summary          string
+	Description      string
+	Usage            string
+	Examples         []string
+	Effects          []Effect
+	Idempotent       bool
+	SupportsDryRun   bool
+	ApprovalRequired bool
+	Artifacts        []ArtifactKind
+	OutputSchema     string
+	InputSchema      json.RawMessage
+	Flags            []FlagSpec
 }
 
 var (
@@ -35,6 +37,11 @@ var (
 		Name:        "dry-run",
 		Type:        "bool",
 		Description: "report decisions without changing state",
+	}
+	browserYesFlag = FlagSpec{
+		Name:        "yes",
+		Type:        "bool",
+		Description: "approve the destructive action without prompting",
 	}
 	browserStrictFlag = FlagSpec{
 		Name:        "strict",
@@ -83,14 +90,16 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Description: "Stop the persistent browser and release its owned process.",
 		Usage:       "moth browser session stop [flags]",
 		Examples: []string{
-			"moth browser session stop --scope local --profile research",
+			"moth browser session stop --scope local --profile research --yes",
 			"moth browser session stop --dry-run",
 		},
-		Effects:      []Effect{EffectLocalState, EffectDestructive},
-		Idempotent:   true,
-		OutputSchema: "browser_status",
-		InputSchema:  browserInputSchema(),
-		Flags:        []FlagSpec{browserScopeFlag, browserProfileFlag, browserDryRunFlag},
+		Effects:          []Effect{EffectLocalState, EffectDestructive},
+		Idempotent:       true,
+		SupportsDryRun:   true,
+		ApprovalRequired: true,
+		OutputSchema:     "browser_status",
+		InputSchema:      browserInputSchema(),
+		Flags:            []FlagSpec{browserScopeFlag, browserProfileFlag, browserDryRunFlag, browserYesFlag},
 	},
 	"browser.session.status": {
 		Summary:     "Show persistent browser status",
@@ -149,19 +158,25 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Flags:        browserScopedSessionFlags,
 	},
 	"browser.page.close": {
-		Summary:      "Close a browser page",
-		Description:  "Close one page tracked by the current browser session.",
-		Usage:        "moth browser page close <page-id> [flags]",
-		Examples:     []string{"moth browser page close 02FA --dry-run"},
-		Effects:      []Effect{EffectLocalState, EffectDestructive},
-		Idempotent:   true,
-		OutputSchema: "browser_operation",
-		InputSchema:  browserInputSchema("page_id"),
+		Summary:     "Close a browser page",
+		Description: "Close one page tracked by the current browser session.",
+		Usage:       "moth browser page close <page-id> [flags]",
+		Examples: []string{
+			"moth browser page close 02FA --yes",
+			"moth browser page close 02FA --dry-run",
+		},
+		Effects:          []Effect{EffectLocalState, EffectDestructive},
+		Idempotent:       true,
+		SupportsDryRun:   true,
+		ApprovalRequired: true,
+		OutputSchema:     "browser_operation",
+		InputSchema:      browserInputSchema("page_id"),
 		Flags: []FlagSpec{
 			browserScopeFlag,
 			browserProfileFlag,
 			browserSessionFlag,
 			browserDryRunFlag,
+			browserYesFlag,
 		},
 	},
 	"browser.interact.click": {
@@ -282,16 +297,19 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Usage:       "moth browser maintenance prune [flags]",
 		Examples: []string{
 			"moth browser maintenance prune --scope local --dry-run",
-			"moth browser maintenance prune --profile research --strict",
+			"moth browser maintenance prune --profile research --yes --strict",
 		},
-		Effects:      []Effect{EffectLocalState, EffectDestructive},
-		Idempotent:   true,
-		OutputSchema: "browser_prune",
-		InputSchema:  browserInputSchema(),
+		Effects:          []Effect{EffectLocalState, EffectDestructive},
+		Idempotent:       true,
+		SupportsDryRun:   true,
+		ApprovalRequired: true,
+		OutputSchema:     "browser_prune",
+		InputSchema:      browserInputSchema(),
 		Flags: []FlagSpec{
 			browserScopeFlag,
 			browserProfileFlag,
 			browserDryRunFlag,
+			browserYesFlag,
 			browserStrictFlag,
 		},
 	},
@@ -301,17 +319,20 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Usage:       "moth browser maintenance reap [flags]",
 		Examples: []string{
 			"moth browser maintenance reap --all --dry-run",
-			"moth browser maintenance reap --scope local --strict",
+			"moth browser maintenance reap --scope local --yes --strict",
 		},
-		Effects:      []Effect{EffectLocalState, EffectDestructive},
-		Idempotent:   true,
-		OutputSchema: "browser_reap",
-		InputSchema:  browserInputSchema(),
+		Effects:          []Effect{EffectLocalState, EffectDestructive},
+		Idempotent:       true,
+		SupportsDryRun:   true,
+		ApprovalRequired: true,
+		OutputSchema:     "browser_reap",
+		InputSchema:      browserInputSchema(),
 		Flags: []FlagSpec{
 			browserScopeFlag,
 			browserProfileFlag,
 			{Name: "all", Type: "bool", Description: "reap all scopes and kill verified stale owned browsers"},
 			browserDryRunFlag,
+			browserYesFlag,
 			browserStrictFlag,
 		},
 	},
@@ -357,19 +378,21 @@ func newBrowserCommandSpec(id CommandID) CommandSpec {
 		panic(fmt.Sprintf("missing browser command spec %q", id))
 	}
 	return CommandSpec{
-		ID:           id,
-		Path:         strings.Split(string(id), "."),
-		Summary:      data.Summary,
-		Description:  data.Description,
-		Usage:        data.Usage,
-		Examples:     data.Examples,
-		Effects:      data.Effects,
-		Idempotent:   data.Idempotent,
-		Artifacts:    data.Artifacts,
-		OutputKind:   OutputJSON,
-		OutputSchema: data.OutputSchema,
-		InputSchema:  data.InputSchema,
-		Flags:        data.Flags,
-		ExitCodes:    standardExitCodes(),
+		ID:               id,
+		Path:             strings.Split(string(id), "."),
+		Summary:          data.Summary,
+		Description:      data.Description,
+		Usage:            data.Usage,
+		Examples:         data.Examples,
+		Effects:          data.Effects,
+		Idempotent:       data.Idempotent,
+		SupportsDryRun:   data.SupportsDryRun,
+		ApprovalRequired: data.ApprovalRequired,
+		Artifacts:        data.Artifacts,
+		OutputKind:       OutputJSON,
+		OutputSchema:     data.OutputSchema,
+		InputSchema:      data.InputSchema,
+		Flags:            data.Flags,
+		ExitCodes:        standardExitCodes(),
 	}
 }

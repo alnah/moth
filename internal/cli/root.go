@@ -278,6 +278,8 @@ func commandErrorGuidance(code string) (string, string) {
 		return `run "moth --help" to review command usage`, "moth help"
 	case codeUnknownCommand:
 		return `run "moth --help" to list available commands`, "moth help"
+	case codeApprovalRequired:
+		return "rerun with --yes to approve the destructive action", "moth help"
 	default:
 		return "", ""
 	}

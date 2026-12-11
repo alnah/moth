@@ -39,7 +39,7 @@ func TestPersistentBrowserServiceCommandsRouteRequestsAndRenderStatusJSON(t *tes
 		},
 		{
 			name:       "stop auto browser",
-			args:       []string{"browser", "session", "stop"},
+			args:       []string{"browser", "session", "stop", "--yes"},
 			wantStatus: "stopped",
 			assert: func(t *testing.T, fake *fakeBrowser) {
 				t.Helper()
@@ -97,7 +97,7 @@ func TestPersistentBrowserPageCommandsRenderStateErrorAsOneStableJSONDocument(t 
 		{name: "open", args: []string{"browser", "page", "open", "https://example.test"}},
 		{name: "pages", args: []string{"browser", "page", "list"}},
 		{name: "page", args: []string{"browser", "page", "select", "page-1"}},
-		{name: "close-page", args: []string{"browser", "page", "close", "page-1"}},
+		{name: "close-page", args: []string{"browser", "page", "close", "page-1", "--yes"}},
 		{name: "click", args: []string{"browser", "interact", "click", "button"}},
 		{name: "input", args: []string{"browser", "interact", "type", "textarea", "hello"}},
 		{name: "wait", args: []string{"browser", "interact", "wait", "main.ready"}},

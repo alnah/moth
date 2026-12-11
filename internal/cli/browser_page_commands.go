@@ -106,7 +106,7 @@ func newBrowserPageSelectCommand(rootOptions *rootFlags, deps *Dependencies, cat
 
 func newBrowserPageCloseCommand(rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) *cobra.Command {
 	flags := browserSessionFlags{}
-	var dryRun bool
+	interaction := interactionFlags{}
 	scope := browserScopeAuto
 	return newBrowserCommand(rootOptions, catalog, browserCommand{
 		id:          browserPageCloseID,
@@ -118,9 +118,15 @@ func newBrowserPageCloseCommand(rootOptions *rootFlags, deps *Dependencies, cata
 		flags: func(cmd *cobra.Command) {
 			addBrowserScopeFlag(cmd, &scope)
 			addBrowserSessionFlags(cmd, &flags)
-			cmd.Flags().BoolVar(&dryRun, "dry-run", false, "report decisions without changing state")
+			addInteractionFlags(cmd, &interaction)
 		},
 		run: func(ctx context.Context, args []string) (any, error) {
+			if err := requireExplicitApproval(browserCommandLabel(browserPageCloseID), interaction); err != nil {
+				return nil, err
+			}
+			if interaction.DryRun {
+				return browserOperationDryRunResult(), nil
+			}
 			if err := deps.Browser.ClosePage(ctx, pageSelection(flags, args[0])); err != nil {
 				return nil, err
 			}

@@ -65,7 +65,7 @@ func TestDaemonStatusRunningHidesToken(t *testing.T) {
 func TestDaemonStopMissingAndRunning(t *testing.T) {
 	t.Run("missing", func(t *testing.T) {
 		runtimeDir := t.TempDir()
-		stdout, stderr, err := executeRootCommand("daemon", "stop", "--runtime-dir", runtimeDir)
+		stdout, stderr, err := executeRootCommand("daemon", "stop", "--runtime-dir", runtimeDir, "--yes")
 		if err != nil {
 			t.Fatalf("execute daemon stop: %v\nstderr: %s", err, stderr)
 		}
@@ -79,7 +79,7 @@ func TestDaemonStopMissingAndRunning(t *testing.T) {
 		runtimeDir := newShortRuntimeDir(t)
 		startTestDaemon(t, runtimeDir)
 
-		stdout, stderr, err := executeRootCommand("daemon", "stop", "--runtime-dir", runtimeDir)
+		stdout, stderr, err := executeRootCommand("daemon", "stop", "--runtime-dir", runtimeDir, "--yes")
 		if err != nil {
 			t.Fatalf("execute daemon stop: %v\nstderr: %s", err, stderr)
 		}

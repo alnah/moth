@@ -116,7 +116,7 @@ func TestBrowserSessionCommandsRouteScope(t *testing.T) {
 			name: "stop global",
 			args: []string{
 				"browser", "session", "stop",
-				"--scope", "global", "--profile", "alexis", "--dry-run",
+				"--scope", "global", "--profile", "alexis", "--yes",
 			},
 			assert: func(t *testing.T, fake *fakeBrowser) {
 				t.Helper()
@@ -285,7 +285,7 @@ func TestBrowserPageCommandsRouteRequests(t *testing.T) {
 			args: []string{
 				"browser", "page", "close", "page-2",
 				"--scope", "local", "--profile", "alexis", "--session", "research",
-				"--dry-run",
+				"--yes",
 			},
 			wantType: "browser_operation",
 			assert: func(t *testing.T, fake *fakeBrowser) {

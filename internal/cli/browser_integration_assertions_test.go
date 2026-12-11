@@ -57,7 +57,7 @@ func startRealBrowser(t *testing.T, env *browserIntegrationEnv) realBrowser {
 func stopDaemonAndWait(t *testing.T, env *browserIntegrationEnv, tree processTree) {
 	t.Helper()
 
-	stopped := env.run(t, "daemon", "stop", "--pretty")
+	stopped := env.run(t, "daemon", "stop", "--yes", "--pretty")
 	requireCommandSuccess(t, "daemon stop", stopped)
 	document := decodeJSON[daemonStatusEnvelope](t, stopped.Stdout)
 	if document.Status != "stopped" {

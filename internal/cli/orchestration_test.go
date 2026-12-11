@@ -386,7 +386,7 @@ func TestBrowserCommandsRouteRequestsAndRenderExpectedOutputs(t *testing.T) {
 		},
 		{
 			name:     "close page",
-			args:     []string{"browser", "page", "close", "page-2", "--profile", "alexis", "--session", "research"},
+			args:     []string{"browser", "page", "close", "page-2", "--profile", "alexis", "--session", "research", "--yes"},
 			wantType: "browser_operation",
 			assert: func(t *testing.T, harness *commandHarness) {
 				t.Helper()

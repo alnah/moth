@@ -285,7 +285,7 @@ func (env *browserIntegrationEnv) stopDaemon(t *testing.T) {
 	defer cancel()
 
 	//nolint:gosec // The test executable path comes from os.Executable.
-	cmd := exec.CommandContext(ctx, env.Binary, "daemon", "stop")
+	cmd := exec.CommandContext(ctx, env.Binary, "daemon", "stop", "--yes")
 	cmd.Dir = env.Work
 	cmd.Env = append([]string(nil), env.env...)
 	_ = cmd.Run()

@@ -104,7 +104,7 @@ func TestBrowserMaintenanceMapsLifecycleCorruption(t *testing.T) {
 	harness := newCommandHarness()
 	harness.browser.maintenanceErr = browser.ErrBrowserLifecycleCorrupt
 
-	_, stderr, err := harness.execute("browser", "maintenance", "prune")
+	_, stderr, err := harness.execute("browser", "maintenance", "prune", "--yes")
 	if err == nil {
 		t.Fatal("browser prune error = nil, want lifecycle corruption error")
 	}
@@ -153,7 +153,7 @@ func (fake *fakeBrowser) ReapAll(
 func TestBrowserReapWithoutAllDoesNotRequestStaleKill(t *testing.T) {
 	harness := newCommandHarness()
 
-	if _, stderr, err := harness.execute("browser", "maintenance", "reap"); err != nil {
+	if _, stderr, err := harness.execute("browser", "maintenance", "reap", "--yes"); err != nil {
 		t.Fatalf("execute browser reap: %v\nstderr: %s", err, stderr)
 	}
 	if harness.browser.reapOptions.All {
