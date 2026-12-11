@@ -21,6 +21,7 @@ func mapVideosResponseItems(response braveVideosResponse) []content.Item {
 	return mapResults(response.Results, mapVideoResult)
 }
 
+// mapResults converts provider results into content items with mapResult.
 func mapResults[T any](results []T, mapResult func(T) content.Item) []content.Item {
 	items := make([]content.Item, 0, len(results))
 	for _, result := range results {
@@ -49,6 +50,8 @@ func mapImageResult(result braveImageResult) content.Item {
 	}
 }
 
+// imageMetadata returns the metadata of an image item. Optional keys are
+// omitted when the provider does not report them.
 func imageMetadata(result braveImageResult) map[string]any {
 	metadata := make(map[string]any)
 	addStringMetadata(metadata, "page_url", result.URL)
@@ -57,36 +60,33 @@ func imageMetadata(result braveImageResult) map[string]any {
 	addIntMetadata(metadata, "thumbnail_height", result.Thumbnail.Height)
 	addIntMetadata(metadata, "width", result.Properties.Width)
 	addIntMetadata(metadata, "height", result.Properties.Height)
-	addStringMetadata(metadata, "format", imageFormat(result.Properties.URL))
+	addStringMetadata(metadata, "format", imageMIMEType(result.Properties.URL))
 
 	return metadata
 }
 
-// imageFormat returns the MIME type matching the image URL extension, ignoring
-// query strings, fragments, and case. It returns an empty string when the URL
-// is invalid or the extension is unknown.
-func imageFormat(imageURL string) string {
+// imageMIMETypes maps lower-case image URL extensions to MIME types. The table
+// is explicit so results do not depend on the host MIME database.
+var imageMIMETypes = map[string]string{
+	".jpg":  "image/jpeg",
+	".jpeg": "image/jpeg",
+	".png":  "image/png",
+	".webp": "image/webp",
+	".gif":  "image/gif",
+	".avif": "image/avif",
+	".svg":  "image/svg+xml",
+}
+
+// imageMIMEType returns the MIME type matching the extension of imageURL,
+// ignoring query strings, fragments, and case. It returns an empty string when
+// the URL is invalid or the extension is unknown.
+func imageMIMEType(imageURL string) string {
 	parsed, err := url.Parse(imageURL)
 	if err != nil {
 		return ""
 	}
 
-	switch strings.ToLower(path.Ext(parsed.Path)) {
-	case ".jpg", ".jpeg":
-		return "image/jpeg"
-	case ".png":
-		return "image/png"
-	case ".webp":
-		return "image/webp"
-	case ".gif":
-		return "image/gif"
-	case ".avif":
-		return "image/avif"
-	case ".svg":
-		return "image/svg+xml"
-	default:
-		return ""
-	}
+	return imageMIMETypes[strings.ToLower(path.Ext(parsed.Path))]
 }
 
 func mapVideoResult(result braveVideoResult) content.Item {
@@ -99,6 +99,8 @@ func mapVideoResult(result braveVideoResult) content.Item {
 	}
 }
 
+// videoMetadata returns the metadata of a video item. Optional keys are
+// omitted when the provider does not report them.
 func videoMetadata(result braveVideoResult) map[string]any {
 	metadata := make(map[string]any)
 	addStringMetadata(metadata, "thumbnail_url", result.Thumbnail.Src)
