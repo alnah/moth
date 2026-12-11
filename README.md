@@ -339,6 +339,11 @@ their first occurrence. Fragment-only references and `javascript:`, `mailto:`,
 `tel:`, and `data:` references are dropped. Link URLs are never appended to
 `text`.
 
+Brave search results and Podcast Index items carry plain `title` and `text`
+values: HTML tags and character references are removed, whitespace collapses to
+one space, and punctuation that follows markup stays attached to the previous
+word.
+
 Errors are JSON too:
 
 ```json
