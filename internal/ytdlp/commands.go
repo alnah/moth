@@ -1,6 +1,9 @@
 package ytdlp
 
-import "strings"
+import (
+	"strconv"
+	"strings"
+)
 
 func metadataArgs(request MetadataRequest) []string {
 	return []string{"-J", "--skip-download", request.URL}
@@ -8,6 +11,7 @@ func metadataArgs(request MetadataRequest) []string {
 
 func subtitleArgs(request SubtitleRequest) []string {
 	args := []string{"--skip-download", "--write-subs"}
+	args = appendMaxFilesize(args, request.MaxBytes)
 	if request.IncludeAutomatic {
 		args = append(args, "--write-auto-subs")
 	}
@@ -27,6 +31,7 @@ func subtitleArgs(request SubtitleRequest) []string {
 
 func audioArgs(request AudioRequest) []string {
 	args := []string{"--extract-audio"}
+	args = appendMaxFilesize(args, request.MaxBytes)
 	if request.Format != "" {
 		args = append(args, "--audio-format", request.Format)
 	}
@@ -39,6 +44,15 @@ func audioArgs(request AudioRequest) []string {
 		"%(id)s.%(ext)s",
 		request.URL,
 	)...)
+}
+
+// appendMaxFilesize adds the exact byte ceiling when the request sets one.
+func appendMaxFilesize(args []string, maxBytes int64) []string {
+	if maxBytes <= 0 {
+		return args
+	}
+
+	return append(args, "--max-filesize", strconv.FormatInt(maxBytes, 10))
 }
 
 // finalPathArgs returns the shared arguments that write files into outputDir,

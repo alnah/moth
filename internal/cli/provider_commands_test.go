@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/alnah/moth/internal/limits"
 	"github.com/alnah/moth/internal/podcast"
 	"github.com/alnah/moth/internal/transcription"
 	"github.com/alnah/moth/internal/youtube"
@@ -394,6 +395,7 @@ func TestYouTubeSubtitlesRoutesOutputDirectory(t *testing.T) {
 		Languages:        []string{"fr", "en"},
 		Format:           "vtt",
 		IncludeAutomatic: true,
+		MaxBytes:         limits.DefaultMaxBytes,
 	}
 	if !reflect.DeepEqual(harness.ytdlp.subtitles, want) {
 		t.Fatalf("subtitle request = %#v, want %#v", harness.ytdlp.subtitles, want)
@@ -421,6 +423,7 @@ func TestYouTubeAudioRoutesOutputDirectory(t *testing.T) {
 		URL:       "https://www.youtube.com/watch?v=abc123",
 		OutputDir: outputDir,
 		Format:    "mp3",
+		MaxBytes:  limits.DefaultMaxBytes,
 	}
 	if !reflect.DeepEqual(harness.ytdlp.audio, want) {
 		t.Fatalf("audio request = %#v, want %#v", harness.ytdlp.audio, want)

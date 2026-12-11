@@ -16,6 +16,7 @@ import (
 	"github.com/alnah/moth/internal/browser"
 	"github.com/alnah/moth/internal/content"
 	"github.com/alnah/moth/internal/extract"
+	"github.com/alnah/moth/internal/limits"
 	"github.com/alnah/moth/internal/pdf2txt"
 	"github.com/alnah/moth/internal/podcast"
 	"github.com/alnah/moth/internal/tools"
@@ -206,6 +207,7 @@ func TestAcquisitionCommandsRouteFakesAndRenderOutputs(t *testing.T) {
 					Languages:        []string{"fr"},
 					Format:           "vtt",
 					IncludeAutomatic: true,
+					MaxBytes:         limits.DefaultMaxBytes,
 				}
 				if !reflect.DeepEqual(harness.ytdlp.subtitles, want) {
 					t.Fatalf("youtube subtitles request = %#v, want %#v", harness.ytdlp.subtitles, want)
@@ -221,7 +223,12 @@ func TestAcquisitionCommandsRouteFakesAndRenderOutputs(t *testing.T) {
 			artifact: true,
 			assert: func(t *testing.T, harness *commandHarness) {
 				t.Helper()
-				want := ytdlp.AudioRequest{URL: "https://youtu.be/video123", OutputDir: audioOutputDir, Format: "mp3"}
+				want := ytdlp.AudioRequest{
+					URL:       "https://youtu.be/video123",
+					OutputDir: audioOutputDir,
+					Format:    "mp3",
+					MaxBytes:  limits.DefaultMaxBytes,
+				}
 				if !reflect.DeepEqual(harness.ytdlp.audio, want) {
 					t.Fatalf("youtube audio request = %#v, want %#v", harness.ytdlp.audio, want)
 				}

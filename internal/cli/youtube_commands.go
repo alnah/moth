@@ -161,6 +161,7 @@ func newYouTubeSubtitlesCommand(
 				Languages:        flags.Languages,
 				Format:           flags.Format,
 				IncludeAutomatic: flags.Automatic,
+				MaxBytes:         rootOptions.Runtime.Limits.MaxBytes,
 			})
 			if err != nil {
 				return fmt.Errorf("youtube subtitles: %w", err)
@@ -193,6 +194,7 @@ func newYouTubeAudioCommand(
 				URL:       args[0],
 				OutputDir: rootOptions.Output.OutputDir,
 				Format:    flags.Format,
+				MaxBytes:  rootOptions.Runtime.Limits.MaxBytes,
 			})
 			if err != nil {
 				return fmt.Errorf("youtube audio: %w", err)

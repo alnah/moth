@@ -18,6 +18,9 @@ const defaultOutputLimitBytes = 10 << 20
 // ErrSubtitlesMissing reports that yt-dlp found no subtitles for the request.
 var ErrSubtitlesMissing = errors.New("subtitles_missing")
 
+// ErrFileTooLarge reports that yt-dlp wrote an artifact over the request limit.
+var ErrFileTooLarge = errors.New("file_too_large")
+
 // Config contains yt-dlp dependencies.
 type Config struct {
 	ToolPath string
@@ -36,6 +39,8 @@ type SubtitleRequest struct {
 	Languages        []string
 	Format           string
 	IncludeAutomatic bool
+	// MaxBytes bounds every produced file; zero or negative disables the bound.
+	MaxBytes int64
 }
 
 // AudioRequest asks yt-dlp to extract an audio file.
@@ -44,6 +49,8 @@ type AudioRequest struct {
 	OutputDir string
 	Format    string
 	Section   TimeRange
+	// MaxBytes bounds every produced file; zero or negative disables the bound.
+	MaxBytes int64
 }
 
 // TimeRange selects one media section.
@@ -101,6 +108,8 @@ func (client *Client) Metadata(ctx context.Context, request MetadataRequest) (co
 // DownloadSubtitles writes subtitles and returns printed subtitle paths that
 // exist inside OutputDir. When OutputDir is empty, yt-dlp writes to the working
 // directory and every printed path is kept.
+// A positive MaxBytes removes every produced subtitle when one exceeds it and
+// returns ErrFileTooLarge.
 // Missing subtitles return ErrSubtitlesMissing.
 func (client *Client) DownloadSubtitles(ctx context.Context, request SubtitleRequest) (SubtitleFiles, error) {
 	if err := validateRequestURL(request.URL); err != nil {
@@ -118,11 +127,17 @@ func (client *Client) DownloadSubtitles(ctx context.Context, request SubtitleReq
 		return SubtitleFiles{}, fmt.Errorf("yt-dlp subtitles: %w", err)
 	}
 
-	return parseSubtitleFiles(result.Stdout, request.OutputDir), nil
+	files := parseSubtitleFiles(result.Stdout, request.OutputDir)
+	if err := enforceMaxBytes("yt-dlp subtitles", files.Paths, request.MaxBytes); err != nil {
+		return SubtitleFiles{}, err
+	}
+
+	return files, nil
 }
 
 // ExtractAudio writes audio and returns the last printed path inside OutputDir.
-// The path is trusted as printed and not checked on disk.
+// The path is trusted as printed and only stat-checked when MaxBytes is positive.
+// An oversized file is removed and reported as ErrFileTooLarge.
 func (client *Client) ExtractAudio(ctx context.Context, request AudioRequest) (AudioFile, error) {
 	if err := validateRequestURL(request.URL); err != nil {
 		return AudioFile{}, err
@@ -139,7 +154,15 @@ func (client *Client) ExtractAudio(ctx context.Context, request AudioRequest) (A
 		return AudioFile{}, fmt.Errorf("yt-dlp audio: %w", err)
 	}
 
-	return parseAudioFile(result.Stdout, request.OutputDir)
+	file, err := parseAudioFile(result.Stdout, request.OutputDir)
+	if err != nil {
+		return AudioFile{}, err
+	}
+	if err := enforceMaxBytes("yt-dlp audio", []string{file.Path}, request.MaxBytes); err != nil {
+		return AudioFile{}, err
+	}
+
+	return file, nil
 }
 
 func (client *Client) run(ctx context.Context, args []string) (tools.Result, error) {
