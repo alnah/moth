@@ -32,8 +32,8 @@ own terms and rights.
 - Groups commands by resource: web, images, videos, audio, PDF, browser,
   YouTube, podcast, and tools.
 - Searches web, image, and video results through Brave Search.
-- Retrieves one URL and extracts text with Trafilatura, with optional browser
-  rendering and a local visible-text fallback.
+- Retrieves one URL, extracts text with Trafilatura, and lists page links, with
+  optional browser rendering and a local visible-text fallback.
 - Searches YouTube, gets YouTube metadata, downloads subtitles, and extracts
   audio through `yt-dlp`.
 - Searches podcasts through Podcast Index, lists episodes with published
@@ -137,6 +137,9 @@ Extractor modes:
 - `trafilatura` uses Trafilatura only and returns the extraction error instead
   of falling back.
 - `visible` uses local visible HTML text only and never starts Python.
+
+Page links are always extracted from HTML, with or without `--text`, and never
+depend on the selected extractor.
 
 Search the web, images, and videos:
 
@@ -259,6 +262,7 @@ Data commands return JSON. The default normalized payload is a `content_pack`:
       "url": "https://example.com",
       "title": "Example Domain",
       "text": "Example Domain...",
+      "links": [],
       "warnings": []
     }
   ],
@@ -266,8 +270,15 @@ Data commands return JSON. The default normalized payload is a `content_pack`:
 }
 ```
 
-Command-specific fields include `url`, `title`, `text`, `transcript`,
+Command-specific fields include `url`, `title`, `text`, `transcript`, `links`,
 `metadata`, and `warnings`.
+
+Page items always carry `links`, an array in document order. Each link has an
+absolute `url` resolved against the final page URL and a whitespace-compacted
+`text` label that is empty when the anchor renders no text. Duplicate URLs keep
+their first occurrence. Fragment-only references and `javascript:`, `mailto:`,
+`tel:`, and `data:` references are dropped. Link URLs are never appended to
+`text`.
 
 Errors are JSON too:
 

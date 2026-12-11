@@ -18,7 +18,7 @@ func isBlockedDestinationBody(ctx context.Context, body []byte) bool {
 		return false
 	}
 
-	result, err := extractVisiblePage(ctx, body)
+	result, err := extractVisiblePage(ctx, body, "")
 	if err != nil {
 		return false
 	}

@@ -32,6 +32,8 @@ var (
 )
 
 // Request describes one HTML extraction.
+//
+// URL is the absolute page URL used to resolve relative links.
 type Request struct {
 	HTML     []byte
 	URL      string
@@ -39,6 +41,9 @@ type Request struct {
 }
 
 // Result contains extracted text, metadata, and page links.
+//
+// Links is populated by extractors that parse HTML locally, such as Visible.
+// External extractors leave it nil because the sidecar reports text only.
 type Result struct {
 	Text     string
 	Title    string

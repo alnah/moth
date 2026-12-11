@@ -214,6 +214,8 @@ func pageMetadata(page pageContent) map[string]any {
 	}
 }
 
+// pageItem builds one page item from a single visible parse plus optional text
+// extraction.
 func (fetcher *Fetcher) pageItem(
 	ctx context.Context,
 	htmlBody []byte,
@@ -221,41 +223,38 @@ func (fetcher *Fetcher) pageItem(
 	request Request,
 	metadata map[string]any,
 ) (content.Item, error) {
+	visible, err := extractVisiblePage(ctx, htmlBody, url)
+	if err != nil {
+		return content.Item{}, fmt.Errorf("extract page structure: %w", err)
+	}
+
 	item := content.Item{
 		Kind:     content.KindPage,
 		URL:      url,
-		Links:    pageLinks(htmlBody, url),
+		Title:    visible.Title,
+		Links:    toContentLinks(visible.Links),
 		Metadata: metadata,
 		Warnings: []content.Warning{},
 	}
 	if !request.IncludeText {
-		visibleResult, err := extractVisiblePage(ctx, htmlBody)
-		if err != nil {
-			return content.Item{}, fmt.Errorf("extract visible title: %w", err)
-		}
-		item.Title = visibleResult.Title
 		return item, nil
 	}
 
-	extraction, err := fetcher.extractText(ctx, htmlBody, url, request)
+	extraction, err := fetcher.extractText(
+		ctx,
+		extract.Request{HTML: htmlBody, URL: url, MaxBytes: request.MaxBytes},
+		visible,
+		request.Extractor,
+	)
 	if err != nil {
 		return content.Item{}, err
 	}
 	item.Text = extraction.result.Text
-	item.Title = extraction.result.Title
+	if !emptyExtractedText(extraction.result.Title) {
+		item.Title = extraction.result.Title
+	}
 	mergeExtractorMetadata(item.Metadata, extraction.result.Metadata, extraction.extractorName)
 
-	if emptyExtractedText(item.Title) {
-		if extraction.visibleResult != nil {
-			item.Title = extraction.visibleResult.Title
-		} else {
-			visibleResult, err := extractVisiblePage(ctx, htmlBody)
-			if err != nil {
-				return content.Item{}, fmt.Errorf("extract visible title: %w", err)
-			}
-			item.Title = visibleResult.Title
-		}
-	}
 	return item, nil
 }
 

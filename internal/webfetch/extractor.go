@@ -36,31 +36,20 @@ var extractorMetadataKeys = [...]string{
 type textExtraction struct {
 	result        extract.Result
 	extractorName string
-	visibleResult *extract.Result
 }
 
 func (fetcher *Fetcher) extractText(
 	ctx context.Context,
-	htmlBody []byte,
-	url string,
-	request Request,
+	extractorRequest extract.Request,
+	visible extract.Result,
+	mode extract.Mode,
 ) (textExtraction, error) {
-	extractorRequest := extract.Request{
-		HTML:     htmlBody,
-		URL:      url,
-		MaxBytes: request.MaxBytes,
-	}
-
-	switch normalizeExtractorMode(request.Extractor) {
+	switch normalizeExtractorMode(mode) {
 	case extract.ModeVisible:
-		result, err := extractVisiblePage(ctx, htmlBody)
-		if err != nil {
-			return textExtraction{}, fmt.Errorf("extract visible text: %w", err)
-		}
-		if emptyExtractedText(result.Text) {
+		if emptyExtractedText(visible.Text) {
 			return textExtraction{}, fmt.Errorf("extract visible text: %w", extract.ErrEmpty)
 		}
-		return newTextExtraction(result, visibleExtractor), nil
+		return newTextExtraction(visible, visibleExtractor), nil
 	case extract.ModeTrafilatura:
 		result, err := fetcher.extractor.Extract(ctx, extractorRequest)
 		if err != nil {
@@ -96,22 +85,17 @@ func (fetcher *Fetcher) extractText(
 	}
 }
 
-// extractVisiblePage returns the title and visible text of htmlBody.
-//
-// The visible extractor ignores URL and MaxBytes, so callers pass only the body.
-func extractVisiblePage(ctx context.Context, htmlBody []byte) (extract.Result, error) {
-	return visibleExtractor.Extract(ctx, extract.Request{HTML: htmlBody})
+// extractVisiblePage parses htmlBody once into its HTML title, visible text, and
+// page links resolved against url.
+func extractVisiblePage(ctx context.Context, htmlBody []byte, url string) (extract.Result, error) {
+	return visibleExtractor.Extract(ctx, extract.Request{HTML: htmlBody, URL: url})
 }
 
 func newTextExtraction(result extract.Result, extractor extract.Extractor) textExtraction {
-	extraction := textExtraction{
+	return textExtraction{
 		result:        result,
 		extractorName: extractorNameOf(extractor),
 	}
-	if isVisibleExtractor(extractor) {
-		extraction.visibleResult = &result
-	}
-	return extraction
 }
 
 func normalizeExtractorMode(mode extract.Mode) extract.Mode {

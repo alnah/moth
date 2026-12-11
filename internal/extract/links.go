@@ -8,7 +8,10 @@ import (
 	"golang.org/x/net/html"
 )
 
-// Link is one absolute URL found in HTML with its compacted anchor label.
+// Link is one absolute URL extracted from HTML with its compacted anchor label.
+//
+// Text is empty when the anchor renders no text. Callers map it into their own
+// output contract.
 type Link struct {
 	URL  string
 	Text string
@@ -21,7 +24,10 @@ type Link struct {
 // references that cannot become absolute are dropped. Duplicates keep their
 // first occurrence. Malformed HTML is tolerated when it still parses.
 //
-//nolint:revive // ExtractLinks is the public extraction API used by callers.
+// Callers that also need text should use Visible.Extract so one parse yields
+// text and links.
+//
+//nolint:revive // ExtractLinks is the established public API; extract.Links would stutter less.
 func ExtractLinks(htmlBody []byte, baseURL string) []Link {
 	document, err := html.Parse(bytes.NewReader(htmlBody))
 	if err != nil {
