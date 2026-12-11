@@ -153,6 +153,10 @@ func newYouTubeSubtitlesCommand(
 			if err := validateYouTubeURL(args[0]); err != nil {
 				return newInvalidArgumentsError(err)
 			}
+			languages, err := subtitleLanguageCodes(flags.Languages)
+			if err != nil {
+				return err
+			}
 			outputDir, err := prepareArtifactDestination(rootOptions.Output.OutputDir)
 			if err != nil {
 				return err
@@ -162,7 +166,7 @@ func newYouTubeSubtitlesCommand(
 			files, err := deps.YTDLP.DownloadSubtitles(ctx, ytdlp.SubtitleRequest{
 				URL:              args[0],
 				OutputDir:        outputDir,
-				Languages:        flags.Languages,
+				Languages:        languages,
 				Format:           flags.Format,
 				IncludeAutomatic: flags.Automatic,
 				MaxBytes:         rootOptions.Runtime.Limits.MaxBytes,
@@ -171,7 +175,7 @@ func newYouTubeSubtitlesCommand(
 				return fmt.Errorf("youtube subtitles: %w", err)
 			}
 			pack := subtitlePack(files)
-			if missingRequestedSubtitleLanguage(files.Paths, flags.Languages) {
+			if missingRequestedSubtitleLanguage(files.Paths, languages) {
 				pack.Warnings = append(pack.Warnings, content.WarningLanguageUnavailable)
 			}
 
