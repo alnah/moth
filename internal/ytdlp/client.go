@@ -25,10 +25,12 @@ const (
 // ErrSubtitlesMissing reports that yt-dlp found no subtitles for the request.
 var ErrSubtitlesMissing = errors.New("subtitles_missing")
 
-// ErrFormatUnavailable reports that yt-dlp could not satisfy the requested format.
+// ErrFormatUnavailable reports that yt-dlp reported the requested format as
+// unavailable.
 var ErrFormatUnavailable = errors.New("format_unavailable")
 
-// ErrVideoUnavailable reports that yt-dlp could not access the requested video.
+// ErrVideoUnavailable reports that yt-dlp could not access the requested video,
+// for example because it is deleted or private.
 var ErrVideoUnavailable = errors.New("video_unavailable")
 
 // Config contains yt-dlp dependencies.
@@ -98,7 +100,8 @@ func New(cfg Config) *Client {
 	}
 }
 
-// Metadata returns normalized video metadata from yt-dlp JSON output.
+// Metadata returns normalized video metadata from yt-dlp JSON output. Known
+// yt-dlp stderr failures return ErrFormatUnavailable or ErrVideoUnavailable.
 func (client *Client) Metadata(ctx context.Context, request MetadataRequest) (content.Item, error) {
 	if err := validateRequestURL(request.URL); err != nil {
 		return content.Item{}, err
@@ -120,7 +123,9 @@ func (client *Client) Metadata(ctx context.Context, request MetadataRequest) (co
 // regular file is kept.
 // A positive MaxBytes rejects the request with ErrFileTooLarge when any produced
 // subtitle exceeds it, removing every produced subtitle.
-// Missing subtitles return ErrSubtitlesMissing.
+// Missing subtitles return ErrSubtitlesMissing. Known yt-dlp stderr failures
+// return ErrFormatUnavailable or ErrVideoUnavailable and take precedence over
+// ErrSubtitlesMissing.
 func (client *Client) DownloadSubtitles(ctx context.Context, request SubtitleRequest) (SubtitleFiles, error) {
 	if err := validateRequestURL(request.URL); err != nil {
 		return SubtitleFiles{}, err
@@ -148,7 +153,8 @@ func (client *Client) DownloadSubtitles(ctx context.Context, request SubtitleReq
 // When OutputDir is empty, the last printed path is returned as is.
 // The path is trusted as printed and is only checked on disk when MaxBytes is
 // positive. A positive MaxBytes rejects the request with ErrFileTooLarge when
-// the file exceeds it, removing the produced file.
+// the file exceeds it, removing the produced file. Known yt-dlp stderr failures
+// return ErrFormatUnavailable or ErrVideoUnavailable.
 func (client *Client) ExtractAudio(ctx context.Context, request AudioRequest) (AudioFile, error) {
 	if err := validateRequestURL(request.URL); err != nil {
 		return AudioFile{}, err
@@ -207,27 +213,29 @@ func (client *Client) runOperation(ctx context.Context, operation string, args [
 	return result, nil
 }
 
-// operationFailure returns a short named failure for a known yt-dlp stderr
-// message, or nil when the message is unknown. format names the requested
-// format when the caller knows one.
+// operationFailure returns the short named failure for a known yt-dlp stderr
+// message, or nil when stderr matches no known failure. format names the
+// requested format when the caller knows one.
 func operationFailure(operation string, stderr []byte, format string) error {
+	sentinel := knownStderrCause(stderr)
 	switch {
-	case reportsFormatUnavailable(stderr):
-		return formatUnavailableFailure(operation, format)
-	case reportsVideoUnavailable(stderr):
-		return fmt.Errorf("%s: video unavailable: %w", operation, ErrVideoUnavailable)
+	case errors.Is(sentinel, ErrFormatUnavailable):
+		detail := "requested format is not available"
+		if format != "" {
+			detail = fmt.Sprintf("requested format %q is not available", format)
+		}
+		return namedFailure(operation, detail, sentinel)
+	case errors.Is(sentinel, ErrVideoUnavailable):
+		return namedFailure(operation, "video unavailable", sentinel)
 	}
 
 	return nil
 }
 
-// formatUnavailableFailure builds the short failure for an unavailable format.
-func formatUnavailableFailure(operation string, format string) error {
-	if format == "" {
-		return fmt.Errorf("%s: requested format is not available: %w", operation, ErrFormatUnavailable)
-	}
-
-	return fmt.Errorf("%s: requested format %q is not available: %w", operation, format, ErrFormatUnavailable)
+// namedFailure formats one user-facing failure as operation, detail, and the
+// sentinel callers match with errors.Is.
+func namedFailure(operation string, detail string, sentinel error) error {
+	return fmt.Errorf("%s: %s: %w", operation, detail, sentinel)
 }
 
 func validateRequestURL(rawURL string) error {

@@ -39,26 +39,44 @@ func reportsMissingSubtitles(stderr []byte) bool {
 	return strings.Contains(strings.ToLower(string(stderr)), "no subtitles")
 }
 
-// reportsFormatUnavailable reports whether stderr says yt-dlp lacks the requested format.
-func reportsFormatUnavailable(stderr []byte) bool {
-	return strings.Contains(strings.ToLower(string(stderr)), "requested format is not available")
+// stderrCause pairs one known yt-dlp failure with the lower-case stderr
+// fragments that identify it.
+type stderrCause struct {
+	sentinel  error
+	fragments []string
 }
 
-// reportsVideoUnavailable reports whether stderr says the video cannot be fetched.
-func reportsVideoUnavailable(stderr []byte) bool {
+// stderrCauses lists the known yt-dlp failures in detection order. The first
+// matching entry wins.
+var stderrCauses = []stderrCause{
+	{
+		sentinel:  ErrFormatUnavailable,
+		fragments: []string{"requested format is not available"},
+	},
+	{
+		sentinel: ErrVideoUnavailable,
+		fragments: []string{
+			"video unavailable",
+			"video is unavailable",
+			"private video",
+			"video is private",
+		},
+	},
+}
+
+// knownStderrCause returns the sentinel named by stderr, or nil when stderr
+// matches no known failure. Matching ignores case.
+func knownStderrCause(stderr []byte) error {
 	lower := strings.ToLower(string(stderr))
-	for _, fragment := range []string{
-		"video unavailable",
-		"video is unavailable",
-		"private video",
-		"video is private",
-	} {
-		if strings.Contains(lower, fragment) {
-			return true
+	for _, cause := range stderrCauses {
+		for _, fragment := range cause.fragments {
+			if strings.Contains(lower, fragment) {
+				return cause.sentinel
+			}
 		}
 	}
 
-	return false
+	return nil
 }
 
 // printedPaths returns non-empty lines printed by yt-dlp, restricted to paths
