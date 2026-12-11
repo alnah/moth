@@ -738,15 +738,22 @@ enabled.
 
 ## Browser state
 
-Browser commands use state scopes selected by `--scope auto|local|global`:
+Persistent browser session commands use state scopes selected by
+`--scope auto|local|global`:
 
 - `local` stores state under `.moth/browser` in the current directory.
 - `global` stores state under `~/.moth/browser`.
-- `auto` selects `local` by default.
+- `auto` resolves at call time. `moth browser session status` prefers a running
+  local browser, then a running global browser, and otherwise reports local
+  state. `moth browser session start`, `stop`, and `connect` use local state
+  when a local state file exists, otherwise global.
 
 State includes the debugger endpoint, process metadata, and active page
-identifiers. Profiles isolate concurrent browser instances. Treat browser state
-as local operational data. Do not share it across machines or users.
+identifiers. Profiles isolate concurrent browser instances within a scope; an
+omitted `--profile` uses the default profile. A status reports the resolved
+scope and the requested profile, while `data_dir` points at the state that was
+found. Treat browser state as local operational data. Do not share it across
+machines or users.
 
 `moth browser maintenance prune` removes dead state and expired pages.
 `moth browser maintenance reap` closes expired resources and verified stale

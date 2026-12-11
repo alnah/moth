@@ -202,7 +202,7 @@ func (service *PersistentService) PDF(ctx context.Context, request PDFRequest) e
 func (service *PersistentService) connectFromState(
 	ctx context.Context,
 ) (persistentBrowserState, BrowserConnection, error) {
-	scope := service.readScope("auto")
+	scope := service.resolveScope("auto")
 	state, err := service.loadState(scope)
 	if errors.Is(err, os.ErrNotExist) {
 		return persistentBrowserState{}, nil, ErrBrowserStateUnavailable
@@ -271,18 +271,8 @@ func (service *PersistentService) markActivePage(pages []PageInfo, activeID stri
 	}
 }
 
-func (service *PersistentService) readScope(scope string) string {
-	scope = normalizedScope(scope)
-	if scope != "auto" {
-		return scope
-	}
-	if stateFileExists(service.stateDir("local")) {
-		return "local"
-	}
-	return "global"
-}
-
-func (service *PersistentService) writeScope(scope string) string {
+// resolveScope maps auto to local when a local state file exists, otherwise global.
+func (service *PersistentService) resolveScope(scope string) string {
 	scope = normalizedScope(scope)
 	if scope != "auto" {
 		return scope

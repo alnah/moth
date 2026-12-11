@@ -10,7 +10,7 @@ import (
 
 // Start launches an owned browser unless current state is still running.
 func (service *PersistentService) Start(ctx context.Context, request StartRequest) (BrowserStatus, error) {
-	scope := service.writeScope(request.Scope)
+	scope := service.resolveScope(request.Scope)
 	profile := normalizedBrowserProfile(request.Profile)
 	state, readErr := service.loadState(scope)
 	switch {
@@ -143,7 +143,7 @@ func (service *PersistentService) abortNewBrowser(
 
 // Stop clears state and closes only owned browsers.
 func (service *PersistentService) Stop(ctx context.Context, request StopRequest) (BrowserStatus, error) {
-	scope := service.readScope(request.Scope)
+	scope := service.resolveScope(request.Scope)
 	profile := normalizedBrowserProfile(request.Profile)
 	state, err := service.loadState(scope)
 	if errors.Is(err, os.ErrNotExist) {
@@ -234,32 +234,39 @@ func (service *PersistentService) removeStoppedState(scope string) error {
 	return nil
 }
 
-// Status reports missing, running, or stale state without failing for missing or stale state.
+// Status reports the persistent browser state for a request scope.
+//
+// Explicit scopes report missing, running, or stale state without returning an
+// error for missing or stale state. The auto scope prefers a running local
+// browser, then a running global browser, and otherwise reports local state.
 func (service *PersistentService) Status(ctx context.Context, request StatusRequest) (BrowserStatus, error) {
 	if normalizedScope(request.Scope) == "auto" {
 		return service.autoStatus(ctx, request.Profile)
 	}
-	return service.scopeStatus(ctx, service.readScope(request.Scope), request.Profile)
+	return service.scopeStatus(ctx, normalizedScope(request.Scope), request.Profile)
 }
 
-// autoStatus prefers a running local browser, then a running global browser,
-// and falls back to the local scope. Corrupt state in a scope that is not
-// retained does not fail the resolution.
+// autoStatus resolves the auto scope by probing local state first, then global.
+// A running browser wins; when neither runs, local state is reported. A local
+// error is returned only when global state does not provide a running browser.
 func (service *PersistentService) autoStatus(ctx context.Context, profile string) (BrowserStatus, error) {
-	local, localErr := service.scopeStatus(ctx, "local", profile)
-	if localErr == nil && local.Status == "running" {
-		return local, nil
+	localStatus, localErr := service.scopeStatus(ctx, "local", profile)
+	if localErr == nil && localStatus.Status == "running" {
+		return localStatus, nil
 	}
-	global, globalErr := service.scopeStatus(ctx, "global", profile)
-	if globalErr == nil && global.Status == "running" {
-		return global, nil
+	globalStatus, globalErr := service.scopeStatus(ctx, "global", profile)
+	if globalErr == nil && globalStatus.Status == "running" {
+		return globalStatus, nil
 	}
 	if localErr != nil {
 		return BrowserStatus{}, localErr
 	}
-	return local, nil
+	return localStatus, nil
 }
 
+// scopeStatus reports state for one explicit scope. Missing and stale state are
+// reported as statuses; other state load errors are returned. The requested
+// profile overrides the profile stored in state.
 func (service *PersistentService) scopeStatus(
 	ctx context.Context,
 	scope string,
@@ -274,22 +281,21 @@ func (service *PersistentService) scopeStatus(
 		return BrowserStatus{}, err
 	}
 	connection, connectErr := service.connectionFor(ctx, scope, state.DebugURL)
-	if connectErr != nil {
-		service.invalidateConnection(scope)
-		status := state.status("stale")
-		status.Profile = profile
-		return status, nil //nolint:nilerr // stale state is a valid status.
-	}
-	if pingErr := connection.Ping(ctx); pingErr != nil {
+	if connectErr == nil {
+		if pingErr := connection.Ping(ctx); pingErr == nil {
+			return newStateStatus(state, "running", profile), nil
+		}
 		_ = disconnectConnection(ctx, connection)
-		service.invalidateConnection(scope)
-		status := state.status("stale")
-		status.Profile = profile
-		return status, nil //nolint:nilerr // stale state is a valid status.
 	}
-	status := state.status("running")
-	status.Profile = profile
-	return status, nil
+	service.invalidateConnection(scope)
+	return newStateStatus(state, "stale", profile), nil
+}
+
+// newStateStatus builds a status report from loaded state and an explicit profile.
+func newStateStatus(state persistentBrowserState, status string, profile string) BrowserStatus {
+	result := state.status(status)
+	result.Profile = profile
+	return result
 }
 
 // Connect validates and stores an external browser debugger endpoint.
@@ -297,7 +303,7 @@ func (service *PersistentService) Connect(ctx context.Context, request ConnectRe
 	if err := service.allow(ctx, ActionConnect, policyHostFromHostPort(request.HostPort)); err != nil {
 		return BrowserStatus{}, err
 	}
-	scope := service.writeScope(request.Scope)
+	scope := service.resolveScope(request.Scope)
 	debugURL, err := service.lookupDebuggerURL(ctx, request.HostPort)
 	if err != nil {
 		return BrowserStatus{}, err
