@@ -206,27 +206,26 @@ func (server *Server) handleCall(writer http.ResponseWriter, request *http.Reque
 	metadata := requestMetadataFrom(request)
 	ctx, err := server.preAudit(ctx, metadata, call)
 	if err != nil {
-		errorCode = callErrorCode(err)
-		writeReply(writer, http.StatusOK, Reply{
-			Error: newCallError(err),
-		})
+		callErr := newCallError(err)
+		errorCode = callErr.Code
+		writeReply(writer, http.StatusOK, Reply{Error: callErr})
 		return
 	}
 	result, err := server.dispatch(ctx, metadata, call)
 	server.postAudit(ctx, metadata, call, started, err)
 	if err != nil {
-		errorCode = callErrorCode(err)
-		writeReply(writer, http.StatusOK, Reply{
-			Error: newCallError(err),
-		})
+		callErr := newCallError(err)
+		errorCode = callErr.Code
+		writeReply(writer, http.StatusOK, Reply{Error: callErr})
 		return
 	}
 	errorCode = ""
 	writeReply(writer, http.StatusOK, Reply{Result: result})
 }
 
-// newCallError maps one handler error to its wire error. Chromium navigation
-// failures carry a short net::ERR_ message so raw CDP dumps never reach callers.
+// newCallError maps one handler error to the wire error returned to callers.
+// Chromium navigation failures keep only the net::ERR_ code, so raw CDP dumps
+// never leak through the daemon reply.
 func newCallError(err error) *CallError {
 	code := callErrorCode(err)
 	message := err.Error()
@@ -236,8 +235,9 @@ func newCallError(err error) *CallError {
 	return &CallError{Code: code, Message: message}
 }
 
-// chromiumNetworkCode returns the first Chromium net::ERR_ code in message, or
-// the empty string when message carries none.
+// chromiumNetworkCode returns the first Chromium net::ERR_ code in message, for
+// example "net::ERR_TUNNEL_CONNECTION_FAILED", or the empty string when message
+// carries none.
 func chromiumNetworkCode(message string) string {
 	const prefix = "net::ERR_"
 	start := strings.Index(message, prefix)
@@ -246,14 +246,26 @@ func chromiumNetworkCode(message string) string {
 	}
 	code := message[start:]
 	end := len(prefix)
-	for end < len(code) {
-		character := code[end]
-		if character != '_' && (character < 'A' || character > 'Z') && (character < '0' || character > '9') {
-			break
-		}
+	for end < len(code) && isNetworkCodeByte(code[end]) {
 		end++
 	}
 	return code[:end]
+}
+
+// isNetworkCodeByte reports whether character can follow the net::ERR_ prefix
+// in a Chromium network error name: uppercase ASCII letter, digit, or
+// underscore.
+func isNetworkCodeByte(character byte) bool {
+	switch {
+	case character == '_':
+		return true
+	case character >= 'A' && character <= 'Z':
+		return true
+	case character >= '0' && character <= '9':
+		return true
+	default:
+		return false
+	}
 }
 
 // callErrorCode maps a handler error to its daemon wire code. Dedicated
