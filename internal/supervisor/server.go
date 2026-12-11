@@ -247,6 +247,10 @@ func callErrorCode(err error) string {
 		return CodeBrowserLifecycleCorrupt
 	case errors.Is(err, browser.ErrBrowserLifecycleUnsupported):
 		return CodeBrowserLifecycleUnsupported
+	case errors.Is(err, browser.ErrSelectorNotFound):
+		return CodeSelectorNotFound
+	case errors.Is(err, browser.ErrElementNotInteractive):
+		return CodeElementNotInteractive
 	default:
 		return CodeMethodFailed
 	}

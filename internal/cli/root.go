@@ -375,6 +375,16 @@ var commandErrorMappings = []struct {
 		code:         codeBrowserLifecycleUnsupported,
 		writeContext: "write browser lifecycle error",
 	},
+	{
+		err:          browser.ErrSelectorNotFound,
+		code:         codeSelectorNotFound,
+		writeContext: "write selector error",
+	},
+	{
+		err:          browser.ErrElementNotInteractive,
+		code:         codeElementNotInteractive,
+		writeContext: "write interaction error",
+	},
 }
 
 func commandErrorFields(err error) (string, string, string, string, string) {

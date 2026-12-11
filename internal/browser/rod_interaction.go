@@ -2,8 +2,8 @@ package browser
 
 import (
 	"context"
-	"fmt"
 
+	"github.com/go-rod/rod"
 	"github.com/go-rod/rod/lib/proto"
 )
 
@@ -12,12 +12,12 @@ func (worker *rodWorker) Click(ctx context.Context, request InteractionRequest) 
 	if err != nil {
 		return err
 	}
-	element, err := page.Element(request.Selector)
+	element, err := lookupElement(ctx, page, request.Selector)
 	if err != nil {
-		return fmt.Errorf("find click target: %w", err)
+		return newSelectorNotFoundError(ctx, request.Selector, stateInteractable, err)
 	}
 	if err := element.Context(ctx).Click(proto.InputMouseButtonLeft, 1); err != nil {
-		return fmt.Errorf("click target: %w", err)
+		return newElementNotInteractiveError(ctx, request.Selector, stateInteractable, err)
 	}
 	return nil
 }
@@ -27,12 +27,12 @@ func (worker *rodWorker) Input(ctx context.Context, request InputRequest) error 
 	if err != nil {
 		return err
 	}
-	element, err := page.Element(request.Selector)
+	element, err := lookupElement(ctx, page, request.Selector)
 	if err != nil {
-		return fmt.Errorf("find input target: %w", err)
+		return newSelectorNotFoundError(ctx, request.Selector, stateWritable, err)
 	}
 	if err := element.Context(ctx).Input(request.Text); err != nil {
-		return fmt.Errorf("input target: %w", err)
+		return newElementNotInteractiveError(ctx, request.Selector, stateWritable, err)
 	}
 	return nil
 }
@@ -43,17 +43,35 @@ func (worker *rodWorker) Wait(ctx context.Context, request WaitRequest) error {
 		return err
 	}
 	if request.State == WaitVisible {
-		element, err := page.Element(request.Selector)
-		if err != nil {
-			return fmt.Errorf("find wait target: %w", err)
-		}
-		if err := element.Context(ctx).WaitVisible(); err != nil {
-			return fmt.Errorf("wait target visible: %w", err)
-		}
-		return nil
+		return waitVisible(ctx, page, request.Selector)
 	}
-	if err := page.WaitElementsMoreThan(request.Selector, 0); err != nil {
-		return fmt.Errorf("wait target attached: %w", err)
+	return waitAttached(ctx, page, request.Selector)
+}
+
+func lookupElement(ctx context.Context, page *rod.Page, selector string) (*rod.Element, error) {
+	lookupCtx, cancel := lookupContext(ctx)
+	defer cancel()
+	return page.Context(lookupCtx).Element(selector)
+}
+
+func waitVisible(ctx context.Context, page *rod.Page, selector string) error {
+	lookupCtx, cancel := lookupContext(ctx)
+	element, err := page.Context(lookupCtx).Element(selector)
+	cancel()
+	if err != nil {
+		return newSelectorNotFoundError(ctx, selector, string(WaitVisible), err)
+	}
+	if err := element.Context(ctx).WaitVisible(); err != nil {
+		return newSelectorNotFoundError(ctx, selector, string(WaitVisible), err)
+	}
+	return nil
+}
+
+func waitAttached(ctx context.Context, page *rod.Page, selector string) error {
+	lookupCtx, cancel := lookupContext(ctx)
+	defer cancel()
+	if err := page.Context(lookupCtx).WaitElementsMoreThan(selector, 0); err != nil {
+		return newSelectorNotFoundError(ctx, selector, string(WaitAttached), err)
 	}
 	return nil
 }

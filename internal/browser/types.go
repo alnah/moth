@@ -42,6 +42,12 @@ var ErrPolicyDenied = errors.New("browser policy denied")
 // ErrApprovalRequired reports an action that requires explicit approval.
 var ErrApprovalRequired = errors.New("browser approval required")
 
+// ErrSelectorNotFound reports a selector that never matched within the bounded lookup wait.
+var ErrSelectorNotFound = errors.New("selector not found")
+
+// ErrElementNotInteractive reports a matched selector that rejected the action.
+var ErrElementNotInteractive = errors.New("element not interactive")
+
 // WorkerFactory creates a browser worker for a pool slot.
 type WorkerFactory func(context.Context) (Worker, error)
 

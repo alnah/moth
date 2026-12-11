@@ -466,6 +466,10 @@ func callReplyError(callErr *CallError) error {
 		return fmt.Errorf("%w: %s", browser.ErrBrowserStateUnavailable, callErr.Message)
 	case CodeBrowserStateCorrupt:
 		return fmt.Errorf("%w: %s", browser.ErrBrowserStateCorrupt, callErr.Message)
+	case CodeSelectorNotFound:
+		return fmt.Errorf("%w: %s", browser.ErrSelectorNotFound, callErr.Message)
+	case CodeElementNotInteractive:
+		return fmt.Errorf("%w: %s", browser.ErrElementNotInteractive, callErr.Message)
 	default:
 		return fmt.Errorf("%w: %s", ErrDaemonUnavailable, callErr.Message)
 	}

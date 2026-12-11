@@ -54,6 +54,10 @@ const (
 	CodeApprovalRequired = "approval_required"
 	// CodeAuditUnavailable reports an audit write failure.
 	CodeAuditUnavailable = "audit_unavailable"
+	// CodeSelectorNotFound reports a selector that never matched in time.
+	CodeSelectorNotFound = "selector_not_found"
+	// CodeElementNotInteractive reports a matched selector that rejected the action.
+	CodeElementNotInteractive = "element_not_interactive"
 )
 
 // BrowserStartParams describes a persistent browser start.
