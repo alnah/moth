@@ -31,10 +31,10 @@ func newSelectorNotFoundError(ctx context.Context, selector string, expected str
 	return newInteractionError(ctx, ErrSelectorNotFound, selector, expected, cause)
 }
 
-// newSelectorWaitError reports a selector wait that ended before the expected
+// NewSelectorWaitError reports a selector wait that ended before the expected
 // state matched. The selector and expected state are always named; a caller
 // deadline and a canceled caller context follow the newWaitError contract.
-func newSelectorWaitError(ctx context.Context, selector string, expected string, cause error) error {
+func NewSelectorWaitError(ctx context.Context, selector string, expected string, cause error) error {
 	message := fmt.Sprintf("selector %q: expected %s state", selector, expected)
 	return newWaitError(ctx, ErrSelectorNotFound, cause, message)
 }

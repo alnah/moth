@@ -74,7 +74,7 @@ func TestBrowserWaitDeadlineContract(t *testing.T) {
 		cancel()
 
 		stdout, stderr, err := executeCommandWithContext(
-			t, harness.deps, ctx,
+			ctx, t, harness.deps,
 			"browser", "interact", "wait", selector, "--state", "visible",
 		)
 		if err == nil {
@@ -136,9 +136,9 @@ func assertNamedWaitFailure(
 }
 
 func executeCommandWithContext(
+	ctx context.Context,
 	t *testing.T,
 	deps Dependencies,
-	ctx context.Context,
 	args ...string,
 ) (string, string, error) {
 	t.Helper()

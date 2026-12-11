@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/spf13/cobra"
@@ -100,12 +101,28 @@ func newBrowserInteractWaitCommand(rootOptions *rootFlags, deps *Dependencies, c
 			addBrowserPageIDFlag(cmd, &pageID)
 		},
 		run: func(ctx context.Context, args []string) (any, error) {
-			if err := deps.Browser.Wait(ctx, browser.WaitRequest{
+			request := browser.WaitRequest{
 				PageID: pageID, Selector: args[0], State: waitState,
-			}); err != nil {
-				return nil, err
+			}
+			if err := deps.Browser.Wait(ctx, request); err != nil {
+				return nil, waitCommandError(ctx, request, err)
 			}
 			return browserOperationResult(), nil
 		},
 	})
+}
+
+// waitCommandError names a wait that ended before the expected state matched.
+// A deadline, including a client timeout, reports selector_not_found and
+// preserves context.DeadlineExceeded; explicit cancellation stays unchanged.
+func waitCommandError(ctx context.Context, request browser.WaitRequest, cause error) error {
+	switch {
+	case errors.Is(ctx.Err(), context.Canceled), errors.Is(cause, context.Canceled):
+		return cause
+	case errors.Is(ctx.Err(), context.DeadlineExceeded),
+		errors.Is(cause, context.DeadlineExceeded):
+		return browser.NewSelectorWaitError(ctx, request.Selector, string(request.State), cause)
+	default:
+		return cause
+	}
 }
