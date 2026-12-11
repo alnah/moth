@@ -52,10 +52,10 @@ func subtitleLanguageFromPath(path string) (string, bool) {
 	return stem[index+1:], true
 }
 
-// subtitleLanguageKey returns the comparison key of a language tag: trimmed,
-// lowercased, and reduced to the part before "-". It returns "" for a blank tag.
+// subtitleLanguageKey returns the comparison key of a language tag: normalized
+// and reduced to the part before "-". It returns "" for a blank tag.
 func subtitleLanguageKey(language string) string {
-	base, _, _ := strings.Cut(strings.ToLower(strings.TrimSpace(language)), "-")
+	base, _, _ := strings.Cut(normalizeLanguageTag(language), "-")
 
 	return base
 }

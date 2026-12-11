@@ -523,7 +523,7 @@ moth
 | `moth pdf extract-text <file>` | Extract text from a local PDF with optional `--ocr` fallback. Download remote PDFs first. |
 | `moth youtube search <query>` | Search YouTube videos. `--cursor` paginates results. |
 | `moth youtube metadata <video-id>` | Get YouTube video metadata. The ID is 11 characters from `A-Z`, `a-z`, `0-9`, `_`, and `-`. |
-| `moth youtube subtitles <url>` | Download YouTube subtitles from an `http` or `https` URL. Files are matched on disk by video ID, requested `--language` values, and `--format` extensions, and `metadata.paths` lists the files kept. Without `--output-dir`, files go to `moth/artifacts` below the user cache directory. |
+| `moth youtube subtitles <url>` | Download YouTube subtitles from an `http` or `https` URL. `--language` takes an ISO 639-1 code, optionally with a region suffix such as `pt-BR`, and an unknown code fails with `invalid_arguments` before yt-dlp runs. Files are matched on disk by video ID, requested `--language` values, and `--format` extensions, and `metadata.paths` lists the files kept. Without `--output-dir`, files go to `moth/artifacts` below the user cache directory. |
 | `moth youtube audio <url>` | Extract YouTube audio from an `http` or `https` URL. Without `--output-dir`, the file goes to `moth/artifacts` below the user cache directory. |
 | `moth podcast search <query>` | Search Podcast Index. |
 | `moth podcast episodes --feed-id <feed-id>` | List Podcast Index episodes, with `metadata.transcripts` when published. |
