@@ -409,22 +409,24 @@ func registerFetchFlags(cmd *cobra.Command, options *fetchFlags) {
 	)
 }
 
-// validateFetchFlags rejects flag combinations the fetch command cannot honor.
-// Raw mode writes the exact server body, so it needs --output-file and cannot render.
-// Without raw mode --output-file has no artifact to write, so it is rejected
-// instead of being silently ignored.
+// validateFetchFlags rejects the flag combinations the fetch command cannot
+// honor. Raw mode writes the exact server body: it requires --output-file and
+// cannot render. Every other mode writes no artifact, so --output-file is
+// rejected rather than silently ignored.
 func validateFetchFlags(options fetchFlags, output outputFlags) error {
-	if !options.Raw {
-		if output.OutputFile != "" {
-			return newInvalidArgumentsError(errors.New("web fetch --output-file requires --raw"))
-		}
-		return nil
-	}
-	if output.OutputFile == "" {
-		return newInvalidArgumentsError(errors.New("web fetch --raw requires --output-file"))
-	}
-	if options.Render {
-		return newInvalidArgumentsError(errors.New("--raw and --render are mutually exclusive"))
+	switch {
+	case !options.Raw && output.OutputFile != "":
+		return newInvalidArgumentsError(errors.New(
+			"web fetch --output-file requires --raw: only raw mode writes the response body",
+		))
+	case options.Raw && output.OutputFile == "":
+		return newInvalidArgumentsError(errors.New(
+			"web fetch --raw requires --output-file: raw mode writes the exact response body to a file",
+		))
+	case options.Raw && options.Render:
+		return newInvalidArgumentsError(errors.New(
+			"web fetch --raw and --render are mutually exclusive: raw mode never renders",
+		))
 	}
 	return nil
 }
