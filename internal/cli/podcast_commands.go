@@ -124,7 +124,7 @@ func newPodcastEpisodesCommand(
 			if err != nil {
 				return fmt.Errorf("podcast episodes: %w", err)
 			}
-			return renderResult(cmd, rootOptions.Output, withNoResultsWarning(pack))
+			return renderDiscoveryResult(cmd, rootOptions, pack)
 		},
 	}
 	addPodcastEpisodesFlags(cmd, &flags)

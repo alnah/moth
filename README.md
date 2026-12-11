@@ -237,7 +237,10 @@ Agent contract:
   `warnings` array, present even when empty. `version`, `schema`, and
   `--capabilities` documents carry no warnings.
 - Read warnings even when the exit code is 0: an empty result can be a success
-  with warnings, such as `no_transcript_found` from `podcast transcript`.
+  with warnings. `web`, `images`, and `videos search`, `youtube search` and
+  `metadata`, and `podcast search` and `episodes` report empty `items` with the
+  `no_results` warning; `podcast transcript` reports `no_transcript_found` when
+  no transcript matches.
 - `moth schema [command-path]` prints the versioned `cli_schema` document.
   Pass an exact command ID such as `web.search`, or a command path such as
   `web` or `browser page`, to print that command or every command below it.

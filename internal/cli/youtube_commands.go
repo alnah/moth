@@ -129,7 +129,7 @@ func newYouTubeMetadataCommand(
 			if err != nil {
 				return fmt.Errorf("youtube metadata: %w", err)
 			}
-			return renderResult(cmd, rootOptions.Output, withNoResultsWarning(pack))
+			return renderDiscoveryResult(cmd, rootOptions, pack)
 		},
 	}
 	attachCommandSpec(catalog, cmd, newYouTubeMetadataCommandSpec())
