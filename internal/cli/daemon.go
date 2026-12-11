@@ -196,13 +196,14 @@ func (flags *daemonFlags) client() *supervisor.Client {
 	})
 }
 
-func daemonErrorCode(err error) (string, bool) {
+// daemonErrorMapping returns the stable code and sentinel label of err.
+func daemonErrorMapping(err error) (string, string, bool) {
 	for _, mapping := range daemonErrorMappings {
 		if errors.Is(err, mapping.err) {
-			return mapping.code, true
+			return mapping.code, mapping.err.Error(), true
 		}
 	}
-	return "", false
+	return "", "", false
 }
 
 func daemonSpecFromEnvironment() (supervisor.DaemonSpec, error) {

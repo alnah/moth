@@ -421,15 +421,15 @@ func commandErrorFields(err error) (string, string, string, string, string) {
 	if commandErr, ok := errors.AsType[*commandError](err); ok {
 		return commandErr.code, commandErr.message, commandErr.hint, commandErr.docs, commandErr.writeContext
 	}
-	if code, ok := daemonErrorCode(err); ok {
-		return code, err.Error(), "", "", "write daemon error"
+	if code, label, ok := daemonErrorMapping(err); ok {
+		return code, dedupeSentinelLabel(err.Error(), label), "", "", "write daemon error"
 	}
 	for _, mapping := range commandErrorMappings {
 		if !errors.Is(err, mapping.err) {
 			continue
 		}
 		hint, docs := commandErrorGuidance(mapping.code)
-		return mapping.code, err.Error(), hint, docs, mapping.writeContext
+		return mapping.code, dedupeSentinelLabel(err.Error(), mapping.err.Error()), hint, docs, mapping.writeContext
 	}
 
 	return codeCommandFailed, err.Error(), "", "", "write command error"
