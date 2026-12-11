@@ -143,9 +143,9 @@ for one call, upward or downward; zero and negative values fail as
 `invalid_arguments`. The budget applies only when text extraction runs, so
 `--text=false` and `--raw` ignore it. Every text-bearing item publishes
 `metadata.text_budget_bytes`, the effective ceiling in bytes, and a truncated
-item publishes the byte offset of the kept text under
-`metadata.text_truncated_at`, so a consumer locates the cut without guessing
-the default.
+item publishes `metadata.text_truncated_at`, the byte length of the kept
+prefix, which is the offset where the cut happened, so a consumer locates the
+truncation without guessing the default.
 
 Select the extractor explicitly:
 
@@ -205,6 +205,14 @@ BRAVE_API_KEY=... moth web search "open data portals" --limit 5 --pretty
 BRAVE_API_KEY=... moth images search "open data" --limit 5 --pretty
 BRAVE_API_KEY=... moth videos search "open data" --limit 5 --pretty
 ```
+
+Any search group accepts `--strict`: it keeps, in provider order, only items
+whose combined title and text carry every query term. Matching is
+case-insensitive, the provider query stays unchanged, and the flag is off by
+default, so existing calls keep every provider item. Filtering may drop a
+relevant item that never repeats a query term, so enable it only when off-topic
+results cost more than a missing one. When nothing survives the filter, the
+pack reports `no_results` after the filter.
 
 Get YouTube metadata:
 
@@ -629,10 +637,10 @@ moth
 
 | Command group | Purpose |
 | --- | --- |
-| `moth web search <query>` | Search web pages. `--strict` is opt-in and off by default: it keeps only items whose title or text matches every query term, in provider order. When filtering removes every item, the pack reports `no_results` after the filter. |
+| `moth web search <query>` | Search web pages. `--strict` is opt-in and off by default: it keeps only items whose combined title and text carry every query term, in provider order. When filtering removes every item, the pack reports `no_results` after the filter. |
 | `moth web fetch <url>...` | Retrieve 1 to 20 URLs sequentially into one `content_pack`. Page text is extracted by default; `--text=false` skips it. Text stops at 64 KiB on a whole word by default with `truncated`; `--max-text-bytes N` replaces that ceiling. A failing URL keeps the other items, adds `fetch_failed`, and exits 0. `--render` uses the browser and fails with `egress_blocked` when the rendered page is the egress refusal, `--extractor` selects auto, trafilatura, or visible, `--cache-dir` reuses stored HTTP responses and reports `metadata.cache` as `hit` or `miss` on plain HTTP items, `--no-cache` disables caching, and `--raw --output-file <path>` writes the exact response body of one URL, or `--raw --output -` streams it to stdout, while rejecting `--text` and `--render`. |
-| `moth images search <query>` | Search images. |
-| `moth videos search <query>` | Search videos. |
+| `moth images search <query>` | Search images. Accepts `--strict` to filter items on query terms like `web search`. |
+| `moth videos search <query>` | Search videos. Accepts `--strict` to filter items on query terms like `web search`. |
 | `moth audio transcribe <file>` | Transcribe one local audio file through AssemblyAI or OpenAI. |
 | `moth pdf extract-text <file>` | Extract text from a local PDF with optional `--ocr` fallback. Download remote PDFs first. |
 | `moth youtube search <query>` | Search YouTube videos. `--cursor` paginates results. `--lang` takes an ISO 639-1 code and an unknown code fails with `invalid_arguments` before any provider call. |

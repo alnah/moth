@@ -40,7 +40,7 @@ type Options struct {
 	SafeSearch string // SafeSearch selects the provider safe-search mode.
 	Freshness  string // Freshness is the Brave window token (pd, pw, pm, py); empty omits the parameter.
 	Offset     int    // Offset skips results for pagination.
-	Strict     bool   // Strict keeps only items matching every query term; off by default.
+	Strict     bool   // Strict keeps items carrying every query term in their combined title and text; off by default.
 }
 
 type searchEndpoint struct {

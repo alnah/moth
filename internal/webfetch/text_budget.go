@@ -38,9 +38,10 @@ func boundText(text string, budget int) (string, bool) {
 	return bounded, true
 }
 
-// publishTextBudget records the effective text ceiling in bytes on metadata and,
-// when text was cut, the byte offset of the kept prefix so a consumer can
-// locate the truncation without guessing the default.
+// publishTextBudget records the effective text ceiling in bytes under
+// metadata.text_budget_bytes. When text was cut, it also records the byte length
+// of the kept prefix under metadata.text_truncated_at, which is the offset where
+// the cut happened. The truncation key stays absent when text was not cut.
 func publishTextBudget(metadata map[string]any, budget int, keptText string, truncated bool) {
 	metadata[textBudgetMetadataKey] = budget
 	if truncated {

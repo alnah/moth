@@ -21,7 +21,8 @@ import (
 
 // searchFlags holds the provider filters and pagination of one group search
 // command. Freshness stays empty unless the group exposes the filter. Strict
-// keeps only items matching every query term and stays off by default.
+// filters returned items to those whose combined title and text carry every
+// query term; it stays off by default and never changes the provider query.
 type searchFlags struct {
 	Country    string
 	Language   string
@@ -46,12 +47,13 @@ type fetchFlags struct {
 	MaxTextBytes int
 }
 
-// Cache and text budget flag descriptions are shared by command help and schema
-// output so both surfaces never drift.
+// Cache, text budget, and strict search flag descriptions are shared by command
+// help and schema output so both surfaces never drift.
 const (
 	fetchCacheDirFlagDescription = "reuse HTTP responses stored in this directory across runs"
 	fetchNoCacheFlagDescription  = "disable HTTP response caching; excludes --cache-dir"
 	fetchMaxTextBytesFlagUsage   = "maximum extracted text bytes per item"
+	searchStrictFlagDescription  = "keep only items whose title or text matches every query term"
 )
 
 // maxFetchURLs bounds one web fetch invocation: a batch stays small enough to
@@ -247,7 +249,7 @@ func newSearchCommand(group searchGroup, rootOptions *rootFlags, catalog *Catalo
 		&options.Strict,
 		"strict",
 		false,
-		"keep only items whose title or text matches every query term",
+		searchStrictFlagDescription,
 	)
 
 	attachCommandSpec(catalog, command, newSearchCommandSpec(group))
@@ -272,7 +274,7 @@ func newSearchCommandSpec(group searchGroup) CommandSpec {
 	flags = append(flags, FlagSpec{
 		Name:        "strict",
 		Type:        "bool",
-		Description: "keep only items whose title or text matches every query term",
+		Description: searchStrictFlagDescription,
 	})
 
 	return CommandSpec{
