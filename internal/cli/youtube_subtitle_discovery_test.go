@@ -71,6 +71,38 @@ func TestYouTubeSubtitlesDiscoverFilesWrittenWithoutPrintedPaths(t *testing.T) {
 	})
 }
 
+// TestYouTubeAutomaticSubtitlesDiscoverRepeatedLanguageNames covers yt-dlp
+// naming automatic subtitles "<id>.<language>.<language>.<ext>": those files
+// must reach the manifest without a false language_unavailable warning.
+func TestYouTubeAutomaticSubtitlesDiscoverRepeatedLanguageNames(t *testing.T) {
+	toolsDir := t.TempDir()
+	buildTestExecutable(
+		t,
+		filepath.Join(toolsDir, executableName("yt-dlp")),
+		automaticSubtitleYTDLPSource,
+	)
+	prependPATH(t, toolsDir)
+
+	outputDir := t.TempDir()
+	stdout, stderr, err := executeDefaultCLI(
+		t,
+		"youtube", "subtitles", "https://youtu.be/"+subtitleDiscoveryVideoID,
+		"--output-dir", outputDir,
+		"--language", "en", "--automatic",
+	)
+	if err != nil {
+		t.Fatalf("execute youtube subtitles: %v\nstderr: %s", err, stderr)
+	}
+
+	path := filepath.Join(outputDir, subtitleDiscoveryVideoID+".en.en.vtt")
+	requireNoSubtitleLanguageWarning(t, stdout)
+	assertArtifactManifest(
+		t,
+		stdout,
+		wantArtifact{Path: path, ContentType: "text/vtt", MetadataPaths: true},
+	)
+}
+
 // TestYouTubeSubtitlesApplyMaxBytesToDiscoveredFiles requires the byte ceiling
 // to reject and remove subtitles that yt-dlp wrote without printing their path.
 func TestYouTubeSubtitlesApplyMaxBytesToDiscoveredFiles(t *testing.T) {
@@ -152,6 +184,66 @@ func main() {
 	fmt.Println("[info] video123: Downloading subtitles: " + strings.Join(languages, ", "))
 	for _, language := range languages {
 		path := filepath.Join(outputDir, "video123."+language+".vtt")
+		if err := os.WriteFile(path, []byte(strings.Repeat("WEBVTT\n", 10)), 0o600); err != nil {
+			panic(err)
+		}
+		fmt.Println("[download] Writing video subtitles to: " + path)
+	}
+}
+
+func hasArg(args []string, want string) bool {
+	for _, arg := range args {
+		if arg == want {
+			return true
+		}
+	}
+	return false
+}
+
+func flagValue(args []string, flag string) string {
+	for index, arg := range args {
+		if arg == flag && index+1 < len(args) {
+			return args[index+1]
+		}
+	}
+	return ""
+}
+`
+
+// automaticSubtitleYTDLPSource writes automatic subtitle files named with the
+// language repeated, as yt-dlp does for some automatic tracks, and prints only
+// log lines instead of artifact paths.
+const automaticSubtitleYTDLPSource = `package main
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+)
+
+func main() {
+	args := os.Args[1:]
+	if !hasArg(args, "--write-auto-subs") {
+		fmt.Fprintln(os.Stderr, "unsupported fake yt-dlp invocation")
+		os.Exit(64)
+	}
+
+	outputDir := flagValue(args, "--paths")
+	if outputDir == "" {
+		outputDir = "."
+	}
+	if err := os.MkdirAll(outputDir, 0o755); err != nil {
+		panic(err)
+	}
+
+	languages := strings.Split(flagValue(args, "--sub-langs"), ",")
+	if len(languages) == 0 || languages[0] == "" {
+		languages = []string{"en"}
+	}
+
+	for _, language := range languages {
+		path := filepath.Join(outputDir, "video123."+language+"."+language+".vtt")
 		if err := os.WriteFile(path, []byte(strings.Repeat("WEBVTT\n", 10)), 0o600); err != nil {
 			panic(err)
 		}

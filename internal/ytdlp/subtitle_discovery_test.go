@@ -79,6 +79,31 @@ func TestDownloadSubtitlesDiscoversOnlyFilesMatchingVideoIDAndFormat(t *testing.
 	assertStringSlice(t, files.Paths, []string{wantedPath})
 }
 
+func TestDownloadSubtitlesDiscoversAutomaticSubtitlesWithRepeatedLanguage(t *testing.T) {
+	outputDir := t.TempDir()
+	enPath := filepath.Join(outputDir, "dQw4w9WgXcQ.en.en.vtt")
+	frPath := filepath.Join(outputDir, "dQw4w9WgXcQ.fr.fr.vtt")
+	writeSizedFile(t, enPath, 8)
+	writeSizedFile(t, frPath, 8)
+	runner := &fileWritingRunner{
+		result: tools.Result{Stdout: subtitleLogOutput(enPath, frPath)},
+	}
+	client := New(Config{ToolPath: "yt-dlp", Runner: runner})
+
+	files, err := client.DownloadSubtitles(context.Background(), SubtitleRequest{
+		URL:              ytdlpVideoURL,
+		OutputDir:        outputDir,
+		Languages:        []string{"en", "fr"},
+		Format:           "vtt",
+		IncludeAutomatic: true,
+	})
+	if err != nil {
+		t.Fatalf("DownloadSubtitles error = %v, want nil", err)
+	}
+
+	assertStringSlice(t, files.Paths, []string{enPath, frPath})
+}
+
 func TestDownloadSubtitlesRejectsOversizedDiscoveredSubtitleAndRemovesEveryFile(t *testing.T) {
 	outputDir := t.TempDir()
 	enPath := filepath.Join(outputDir, "dQw4w9WgXcQ.en.vtt")
