@@ -87,6 +87,32 @@ func TestReadmeDocumentsAgentContract(t *testing.T) {
 	}
 }
 
+// TestReadmeDocumentsCompletedToolsCheck requires the README to publish one
+// stream contract: a completed check exits 0 with ok false and
+// missing_required, and no tools check exception remains.
+func TestReadmeDocumentsCompletedToolsCheck(t *testing.T) {
+	readme := readReadmeLowercase(t)
+
+	for _, stale := range []string{"documented exception", "stdout report exception", "exits 1"} {
+		if strings.Contains(readme, stale) {
+			t.Errorf("README still documents retired tools check exception %q", stale)
+		}
+	}
+
+	section := readmeWindowAround(readme, "when a probed tool is missing", 800)
+	if section == "" {
+		t.Fatal("README does not document the completed tools check result")
+	}
+	for _, want := range []string{"ok", "missing_required"} {
+		if !strings.Contains(section, want) {
+			t.Errorf("README tools check section = %q, want %q", section, want)
+		}
+	}
+	if !containsAny(section, "exit code 0", "exits 0", "rc=0") {
+		t.Errorf("README tools check section = %q, want the completed-check exit code 0", section)
+	}
+}
+
 // TestReadmeContainsAgentWorkflowExample requires one copy-pasteable example
 // that discovers the schema, searches the web, and opens a browser page.
 func TestReadmeContainsAgentWorkflowExample(t *testing.T) {

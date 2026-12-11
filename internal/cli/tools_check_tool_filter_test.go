@@ -96,19 +96,18 @@ func runToolsCheckWithRealDoctor(t *testing.T, extraArgs ...string) []string {
 
 	args := append([]string{"tools", "check", "--tools-dir", t.TempDir()}, extraArgs...)
 	stdout, stderr, err := harness.execute(args...)
-	if err != nil && ExitCode(err) != exitNegativeResult {
-		t.Fatalf("execute %q: %v\nstdout: %s\nstderr: %s", strings.Join(args, " "), err, stdout, stderr)
+	if err != nil {
+		t.Fatalf("execute %q: %v, want a completed check\nstdout: %s\nstderr: %s", strings.Join(args, " "), err, stdout, stderr)
+	}
+	if stderr != "" {
+		t.Fatalf("execute %q stderr = %q, want empty stderr", strings.Join(args, " "), stderr)
 	}
 
-	payload := stdout
-	if strings.TrimSpace(payload) == "" {
-		payload = stderr
-	}
-	if strings.TrimSpace(payload) == "" {
+	if strings.TrimSpace(stdout) == "" {
 		t.Fatal("tools check JSON payload is empty")
 	}
 
-	return decodeToolDoctorToolNames(t, payload)
+	return decodeToolDoctorToolNames(t, stdout)
 }
 
 func decodeToolDoctorToolNames(t *testing.T, payload string) []string {

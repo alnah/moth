@@ -47,14 +47,14 @@ func TestDoctorReportErrIsNilForEmptyReport(t *testing.T) {
 	}
 }
 
-// TestDoctorReportErrReportsMissingRequiredTool requires a non-nil error as
-// soon as one required tool is missing, so the CLI cannot exit 0.
-func TestDoctorReportErrReportsMissingRequiredTool(t *testing.T) {
+// TestDoctorReportErrIgnoresMissingTools keeps Err for operational failures
+// only: a completed check with a missing tool is a result, not an error.
+func TestDoctorReportErrIgnoresMissingTools(t *testing.T) {
 	report := tools.DoctorReport{Tools: []tools.ToolStatus{
 		{Name: tools.ToolYTDLP, Status: tools.StatusMissing},
 	}}
 
-	if err := report.Err(); err == nil {
-		t.Fatal("Err() = nil, want an error when a required tool is missing")
+	if err := report.Err(); err != nil {
+		t.Fatalf("Err() = %v, want nil when the check completed with a missing tool", err)
 	}
 }

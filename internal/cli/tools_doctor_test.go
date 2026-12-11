@@ -4,8 +4,13 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+
+	"github.com/alnah/moth/internal/tools"
 )
 
+// TestToolsDoctorJSONReportsMissingTools requires one stdout report with
+// ok false and the missing_required list when a tool is absent.
+//
 //nolint:gocyclo // End-to-end JSON assertions stay together.
 func TestToolsDoctorJSONReportsMissingTools(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
@@ -14,14 +19,17 @@ func TestToolsDoctorJSONReportsMissingTools(t *testing.T) {
 	harness := newCommandHarness()
 	harness.deps.Tools = toolsAdapter{}
 	stdout, stderr, err := harness.execute("tools", "check", "--tools-dir", t.TempDir())
-	if err == nil {
-		t.Fatal("execute tools check with missing tools error = nil, want a non-zero exit")
+	if err != nil {
+		t.Fatalf("execute tools check with missing tools error = %v, want nil\nstderr: %s", err, stderr)
 	}
-	if got := ExitCode(err); got != exitNegativeResult {
-		t.Fatalf("ExitCode(tools check with missing tools) = %d, want %d", got, exitNegativeResult)
+	if got := ExitCode(err); got != exitSuccess {
+		t.Fatalf("ExitCode(tools check with missing tools) = %d, want %d", got, exitSuccess)
+	}
+	if stderr != "" {
+		t.Fatalf("stderr = %q, want empty stderr when the check completes", stderr)
 	}
 	if strings.TrimSpace(stdout) == "" {
-		t.Fatalf("stdout is empty, want the doctor report even when tools are missing; stderr: %s", stderr)
+		t.Fatal("stdout is empty, want the doctor report even when tools are missing")
 	}
 
 	payload := stdout
@@ -36,9 +44,23 @@ func TestToolsDoctorJSONReportsMissingTools(t *testing.T) {
 	if document["type"] != "tool_doctor" {
 		t.Fatalf("type = %v, want tool_doctor", document["type"])
 	}
+	okValue, present := document["ok"]
+	if !present {
+		t.Fatalf("ok field is absent from tools doctor payload: %s", stdout)
+	}
+	if okValue != false {
+		t.Fatalf("ok = %v, want false when tools are missing", okValue)
+	}
+	missing, isArray := document["missing_required"].([]any)
+	if !isArray {
+		t.Fatalf("missing_required = %#v, want array", document["missing_required"])
+	}
+	if !jsonArrayContains(missing, string(tools.ToolYTDLP)) {
+		t.Fatalf("missing_required = %#v, want %q", missing, tools.ToolYTDLP)
+	}
 
-	tools, ok := document["tools"].([]any)
-	if !ok || len(tools) == 0 {
+	tools, isArray := document["tools"].([]any)
+	if !isArray || len(tools) == 0 {
 		t.Fatalf("tools = %#v, want non-empty array", document["tools"])
 	}
 
