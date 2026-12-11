@@ -3,6 +3,7 @@ package ytdlp
 import (
 	"encoding/json"
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 
@@ -19,7 +20,19 @@ func parseMetadataItem(output []byte) (content.Item, error) {
 }
 
 func parseSubtitleFiles(output []byte, outputDir string) SubtitleFiles {
-	return SubtitleFiles{Paths: outputPathLines(output, outputDir)}
+	return SubtitleFiles{Paths: existingFiles(outputPathLines(output, outputDir))}
+}
+
+func existingFiles(paths []string) []string {
+	existing := make([]string, 0, len(paths))
+	for _, path := range paths {
+		info, err := os.Stat(path)
+		if err == nil && info.Mode().IsRegular() {
+			existing = append(existing, path)
+		}
+	}
+
+	return existing
 }
 
 func parseAudioFile(output []byte, outputDir string) (AudioFile, error) {

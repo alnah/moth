@@ -52,7 +52,7 @@ type TimeRange struct {
 	End   time.Duration
 }
 
-// SubtitleFiles lists subtitle paths printed by yt-dlp.
+// SubtitleFiles lists existing subtitle files written by yt-dlp.
 type SubtitleFiles struct {
 	Paths []string
 }
@@ -98,7 +98,8 @@ func (client *Client) Metadata(ctx context.Context, request MetadataRequest) (co
 	return parseMetadataItem(result.Stdout)
 }
 
-// DownloadSubtitles writes subtitles and returns the paths printed by yt-dlp.
+// DownloadSubtitles writes subtitles and returns existing printed file paths.
+// When OutputDir is set, only paths inside it are kept.
 func (client *Client) DownloadSubtitles(ctx context.Context, request SubtitleRequest) (SubtitleFiles, error) {
 	if err := validateRequestURL(request.URL); err != nil {
 		return SubtitleFiles{}, err

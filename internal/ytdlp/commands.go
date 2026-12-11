@@ -21,6 +21,7 @@ func subtitleArgs(request SubtitleRequest) []string {
 	return append(args,
 		"--paths", request.OutputDir,
 		"--output", "subtitle:%(id)s.%(language)s.%(ext)s",
+		"--print", "after_move:filepath",
 		request.URL,
 	)
 }
