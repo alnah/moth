@@ -138,7 +138,9 @@ output.
 Page text is extracted by default, so `--text` is optional and
 `--text=false` skips extraction. One item's text stops at 64 KiB on a whole
 word, then the item sets `truncated` to true and both the item and the pack
-carry the `truncated` warning.
+carry the `truncated` warning. `--max-text-bytes N` replaces that ceiling for
+one call, upward or downward; zero and negative values fail as
+`invalid_arguments`.
 
 Select the extractor explicitly:
 
@@ -169,7 +171,9 @@ moth web fetch https://example.com --no-cache
 Caching stays off unless `--cache-dir` names a directory. Entries are keyed by
 URL, written with owner-only permissions, and reused by later runs until the
 directory is removed. A cached body larger than the request byte limit counts
-as a miss, so the cache never bypasses a bound. `--no-cache` turns caching off
+as a miss, so the cache never bypasses a bound. With a cache attached, each
+item reports `metadata.cache` as `hit` or `miss`, so a caller can tell a
+network fetch from a reused response. `--no-cache` turns caching off
 explicitly and excludes `--cache-dir`. The cache covers plain HTTP fetches only:
 `--render` always goes to the browser, and entries are never revalidated or
 expired, so remove the directory when freshness matters.
@@ -302,7 +306,8 @@ Agent contract:
   no transcript matches; `youtube subtitles` reports `language_unavailable`
   when at least one requested `--language` has no subtitle file; `web fetch`
   reports `text_unsupported` when text extraction targets a non-HTML file,
-  `truncated` when item text reaches the 64 KiB budget, and `fetch_failed`
+  `truncated` when item text reaches the configured text budget (64 KiB by
+  default), and `fetch_failed`
   when at least one URL of a batch fails. `web fetch` also reports
   `empty_page` when a page has no visible text and `login_wall` when the body
   carries a password field; login detection is heuristic and does not catch
@@ -616,7 +621,7 @@ moth
 | Command group | Purpose |
 | --- | --- |
 | `moth web search <query>` | Search web pages. |
-| `moth web fetch <url>...` | Retrieve 1 to 20 URLs sequentially into one `content_pack`. Page text is extracted by default; `--text=false` skips it. Text stops at 64 KiB on a whole word with `truncated`. A failing URL keeps the other items, adds `fetch_failed`, and exits 0. `--render` uses the browser and fails with `egress_blocked` when the rendered page is the egress refusal, `--extractor` selects auto, trafilatura, or visible, `--cache-dir` reuses stored HTTP responses, `--no-cache` disables caching, and `--raw --output-file <path>` writes the exact response body of one URL, or `--raw --output -` streams it to stdout, while rejecting `--text` and `--render`. |
+| `moth web fetch <url>...` | Retrieve 1 to 20 URLs sequentially into one `content_pack`. Page text is extracted by default; `--text=false` skips it. Text stops at 64 KiB on a whole word with `truncated`; `--max-text-bytes N` replaces that ceiling. A failing URL keeps the other items, adds `fetch_failed`, and exits 0. `--render` uses the browser and fails with `egress_blocked` when the rendered page is the egress refusal, `--extractor` selects auto, trafilatura, or visible, `--cache-dir` reuses stored HTTP responses and reports `metadata.cache` as `hit` or `miss`, `--no-cache` disables caching, and `--raw --output-file <path>` writes the exact response body of one URL, or `--raw --output -` streams it to stdout, while rejecting `--text` and `--render`. |
 | `moth images search <query>` | Search images. |
 | `moth videos search <query>` | Search videos. |
 | `moth audio transcribe <file>` | Transcribe one local audio file through AssemblyAI or OpenAI. |
@@ -720,7 +725,10 @@ object, and provider keys never override `segments`. Every provider publishes
 the same five keys: `provider`, `model`, `language`, `duration_seconds` in
 seconds, and `chunks`. AssemblyAI maps its `language_code` to `language`, its
 `audio_duration_seconds` to `duration_seconds`, and reports `chunks` 1;
-chunked OpenAI uploads report the covered audio duration and the chunk count.
+OpenAI maps the response `duration` and detected `language`, falling back to the
+last segment end when `duration` is absent or zero and to the request language
+hint when the response carries none; chunked OpenAI uploads report the covered
+audio duration and the chunk count.
 
 Podcast transcripts:
 

@@ -22,7 +22,7 @@ func (client *Client) transcribeChunks(
 			if err != nil {
 				return err
 			}
-			results[index] = result
+			results[index] = result.Result
 
 			return nil
 		})

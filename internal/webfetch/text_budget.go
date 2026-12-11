@@ -5,9 +5,9 @@ import (
 	"unicode/utf8"
 )
 
-// TextBudgetBytes bounds the extracted text of one item so one page cannot
-// flood an agent context. A longer text is cut on a whole word and flagged
-// truncated.
+// TextBudgetBytes is the default ceiling for the extracted text of one item.
+// It keeps one page from flooding an agent context; --max-text-bytes replaces
+// it per fetch.
 const TextBudgetBytes = 64 * 1024
 
 // boundText returns text cut to at most budget bytes on a word boundary and

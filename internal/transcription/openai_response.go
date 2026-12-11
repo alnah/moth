@@ -9,7 +9,17 @@ import (
 
 type openAITranscriptionResponse struct {
 	Text     string                  `json:"text"`
+	Duration float64                 `json:"duration"`
+	Language string                  `json:"language"`
 	Segments []openAIResponseSegment `json:"segments"`
+}
+
+// openAIResult carries one decoded OpenAI response plus the response-level
+// timing and language facts the metadata contract publishes.
+type openAIResult struct {
+	Result
+	DurationSeconds float64
+	Language        string
 }
 
 type openAIResponseSegment struct {
@@ -21,19 +31,19 @@ type openAIResponseSegment struct {
 // decodeOpenAIResponse maps one response body according to the requested
 // format. json and verbose_json decode as one JSON object; text, srt, and vtt
 // stay verbatim plain text bounded by openAITextResponseMax.
-func decodeOpenAIResponse(body io.Reader, responseFormat string) (Result, error) {
+func decodeOpenAIResponse(body io.Reader, responseFormat string) (openAIResult, error) {
 	if isPlainTextResponseFormat(responseFormat) {
 		text, err := readPlainTextResponse(body)
 		if err != nil {
-			return Result{}, err
+			return openAIResult{}, err
 		}
 
-		return Result{Text: text}, nil
+		return openAIResult{Text: text}, nil
 	}
 
 	var response openAITranscriptionResponse
 	if err := json.NewDecoder(body).Decode(&response); err != nil {
-		return Result{}, fmt.Errorf("openai transcription decode response: %w", err)
+		return openAIResult{}, fmt.Errorf("openai transcription decode response: %w", err)
 	}
 
 	return mapOpenAIResponse(response), nil
@@ -61,8 +71,10 @@ func readPlainTextResponse(body io.Reader) (string, error) {
 }
 
 // mapOpenAIResponse converts one decoded JSON body into a Result. An empty
-// segment list stays nil so the JSON contract omits segments.
-func mapOpenAIResponse(response openAITranscriptionResponse) Result {
+// segment list stays nil so the JSON contract omits segments. A missing or zero
+// duration falls back to the last segment end, so a timed response never
+// reports a silent zero.
+func mapOpenAIResponse(response openAITranscriptionResponse) openAIResult {
 	segments := make([]Segment, 0, len(response.Segments))
 	for _, segment := range response.Segments {
 		segments = append(segments, Segment{
@@ -77,7 +89,16 @@ func mapOpenAIResponse(response openAITranscriptionResponse) Result {
 		result.Segments = segments
 	}
 
-	return result
+	durationSeconds := response.Duration
+	if durationSeconds <= 0 && len(response.Segments) > 0 {
+		durationSeconds = response.Segments[len(response.Segments)-1].End
+	}
+
+	return openAIResult{
+		Result:          result,
+		DurationSeconds: durationSeconds,
+		Language:        response.Language,
+	}
 }
 
 func secondsToDuration(seconds float64) time.Duration {

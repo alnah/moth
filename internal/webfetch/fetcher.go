@@ -73,7 +73,17 @@ type Fetcher struct {
 	extractor      extract.Extractor
 	fallback       extract.Extractor
 	cache          httpdownload.Cache
+	textBudget     int
 }
+
+// cacheStatus reports where one HTTP response came from. The empty status means
+// no cache was attached, so the fetch reports no cache key.
+type cacheStatus string
+
+const (
+	cacheHit  cacheStatus = "hit"
+	cacheMiss cacheStatus = "miss"
+)
 
 // New creates a Fetcher using default bounded HTTP download when no downloader is provided.
 func New(options Options) *Fetcher {
@@ -95,6 +105,7 @@ func New(options Options) *Fetcher {
 		browserFetcher: options.BrowserFetcher,
 		extractor:      extractor,
 		fallback:       fallback,
+		textBudget:     TextBudgetBytes,
 	}
 }
 
@@ -115,7 +126,7 @@ func (fetcher *Fetcher) Fetch(ctx context.Context, request Request) (content.Pac
 // body and content type empty on failure while preserving downloader sentinel
 // errors.
 func (fetcher *Fetcher) FetchRaw(ctx context.Context, request Request) ([]byte, string, error) {
-	response, err := fetcher.download(ctx, request)
+	response, _, err := fetcher.download(ctx, request)
 	if err != nil {
 		return nil, "", err
 	}
@@ -130,9 +141,22 @@ func (fetcher *Fetcher) SetCache(cache httpdownload.Cache) {
 	fetcher.cache = cache
 }
 
+// SetTextBudget replaces the extracted-text ceiling of one item. A non-positive
+// budget keeps the current ceiling, so a caller never disables the bound by
+// accident.
+func (fetcher *Fetcher) SetTextBudget(bytes int) {
+	if bytes > 0 {
+		fetcher.textBudget = bytes
+	}
+}
+
 // download performs one bounded HTTP download for request and wraps acquisition
-// failures with the request URL.
-func (fetcher *Fetcher) download(ctx context.Context, request Request) (httpdownload.Response, error) {
+// failures with the request URL. It also reports whether a cache served the
+// response.
+func (fetcher *Fetcher) download(
+	ctx context.Context,
+	request Request,
+) (httpdownload.Response, cacheStatus, error) {
 	downloadRequest := httpdownload.Request{
 		URL:                 request.URL,
 		AllowedContentTypes: nil,
@@ -143,30 +167,31 @@ func (fetcher *Fetcher) download(ctx context.Context, request Request) (httpdown
 	if fetcher.cache != nil {
 		response, found, err := fetcher.cache.Load(downloadRequest)
 		if err != nil {
-			return httpdownload.Response{}, fmt.Errorf("fetch %s: read cached response: %w", request.URL, err)
+			return httpdownload.Response{}, "", fmt.Errorf("fetch %s: read cached response: %w", request.URL, err)
 		}
 		if found {
-			return response, nil
+			return response, cacheHit, nil
 		}
 	}
 
 	response, err := fetcher.downloader.Download(ctx, downloadRequest)
 	if err != nil {
-		return httpdownload.Response{}, fmt.Errorf("fetch %s: %w", request.URL, err)
+		return httpdownload.Response{}, "", fmt.Errorf("fetch %s: %w", request.URL, err)
 	}
 
 	if fetcher.cache != nil {
 		err = fetcher.cache.Store(downloadRequest, response)
 		if err != nil {
-			return httpdownload.Response{}, fmt.Errorf("fetch %s: store cached response: %w", request.URL, err)
+			return httpdownload.Response{}, "", fmt.Errorf("fetch %s: store cached response: %w", request.URL, err)
 		}
+		return response, cacheMiss, nil
 	}
 
-	return response, nil
+	return response, "", nil
 }
 
 func (fetcher *Fetcher) fetchHTTP(ctx context.Context, request Request) (content.Pack, error) {
-	response, err := fetcher.download(ctx, request)
+	response, status, err := fetcher.download(ctx, request)
 	if err != nil {
 		return content.Pack{}, err
 	}
@@ -174,6 +199,9 @@ func (fetcher *Fetcher) fetchHTTP(ctx context.Context, request Request) (content
 	item, err := fetcher.normalizeHTTPItem(ctx, request, response)
 	if err != nil {
 		return content.Pack{}, fmt.Errorf("fetch %s: %w", request.URL, err)
+	}
+	if status != "" {
+		item.Metadata["cache"] = string(status)
 	}
 
 	return packWithItem(item), nil
@@ -317,7 +345,7 @@ func (fetcher *Fetcher) pageItem(
 		return content.Item{}, err
 	}
 	item.Text = extraction.result.Text
-	if bounded, truncated := boundText(item.Text, TextBudgetBytes); truncated {
+	if bounded, truncated := boundText(item.Text, fetcher.textBudget); truncated {
 		item.Text = bounded
 		item.Truncated = true
 		item.Warnings = append(item.Warnings, content.WarningTruncated)

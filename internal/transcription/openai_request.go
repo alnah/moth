@@ -19,9 +19,24 @@ func (client *Client) transcribeSingleFile(
 	if err != nil {
 		return Result{}, err
 	}
-	result.Metadata = newMetadata(ProviderOpenAI, request.Model, request.Language, 0, 1)
+	result.Metadata = newMetadata(
+		ProviderOpenAI,
+		request.Model,
+		responseLanguage(result.Language, request.Language),
+		result.DurationSeconds,
+		1,
+	)
 
-	return result, nil
+	return result.Result, nil
+}
+
+// responseLanguage prefers the language the provider detected and falls back to
+// the request hint when the response carries none.
+func responseLanguage(detected string, requested string) string {
+	if strings.TrimSpace(detected) != "" {
+		return detected
+	}
+	return requested
 }
 
 func (client *Client) transcribeFile(
@@ -29,13 +44,13 @@ func (client *Client) transcribeFile(
 	apiKey string,
 	request normalizedRequest,
 	filePath string,
-) (Result, error) {
+) (openAIResult, error) {
 	if err := ensureUploadFileWithinLimit(filePath, request.MaxUploadBytes); err != nil {
-		return Result{}, err
+		return openAIResult{}, err
 	}
 	body, contentType, err := multipartTranscriptionBody(request, filePath)
 	if err != nil {
-		return Result{}, err
+		return openAIResult{}, err
 	}
 
 	req, err := http.NewRequestWithContext(
@@ -45,7 +60,7 @@ func (client *Client) transcribeFile(
 		bytes.NewReader(body),
 	)
 	if err != nil {
-		return Result{}, fmt.Errorf("openai transcription: build request: %w", err)
+		return openAIResult{}, fmt.Errorf("openai transcription: build request: %w", err)
 	}
 	req.Header.Set("Authorization", "Bearer "+apiKey)
 	req.Header.Set("Content-Type", contentType)
@@ -53,17 +68,17 @@ func (client *Client) transcribeFile(
 
 	resp, err := client.httpClient.Do(req)
 	if err != nil {
-		return Result{}, fmt.Errorf("openai transcription request: %w", err)
+		return openAIResult{}, fmt.Errorf("openai transcription request: %w", err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
-		return Result{}, openAIStatusError(resp, apiKey)
+		return openAIResult{}, openAIStatusError(resp, apiKey)
 	}
 
 	result, err := decodeOpenAIResponse(resp.Body, request.ResponseFormat)
 	if err != nil {
-		return Result{}, err
+		return openAIResult{}, err
 	}
 
 	return result, nil

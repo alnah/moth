@@ -32,21 +32,24 @@ type searchFlags struct {
 // fetchFlags holds the acquisition options shared by every fetched URL. Raw
 // selects one exact-body download and rejects Render and an explicit IncludeText;
 // the extractor only applies to normalized fetches. CacheDir enables a response
-// cache and NoCache turns caching off explicitly; both are opt-in.
+// cache and NoCache turns caching off explicitly; both are opt-in. MaxTextBytes
+// bounds the extracted text of one item and defaults to the fetch service bound.
 type fetchFlags struct {
-	Render      bool
-	IncludeText bool
-	Extractor   string
-	Raw         bool
-	CacheDir    string
-	NoCache     bool
+	Render       bool
+	IncludeText  bool
+	Extractor    string
+	Raw          bool
+	CacheDir     string
+	NoCache      bool
+	MaxTextBytes int
 }
 
-// Cache flag descriptions are shared by command help and schema output so both
-// surfaces never drift.
+// Cache and text budget flag descriptions are shared by command help and schema
+// output so both surfaces never drift.
 const (
 	fetchCacheDirFlagDescription = "reuse HTTP responses stored in this directory across runs"
 	fetchNoCacheFlagDescription  = "disable HTTP response caching; excludes --cache-dir"
+	fetchMaxTextBytesFlagUsage   = "maximum extracted text bytes per item"
 )
 
 // maxFetchURLs bounds one web fetch invocation: a batch stays small enough to
@@ -280,7 +283,7 @@ func newSearchCommandSpec(group searchGroup) CommandSpec {
 // addFetchCommand adds web fetch to the web group: one to maxFetchURLs URLs
 // fetched sequentially into one content pack.
 func addFetchCommand(webCmd *cobra.Command, rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) {
-	options := fetchFlags{}
+	options := fetchFlags{MaxTextBytes: webfetch.TextBudgetBytes}
 	command := &cobra.Command{
 		Use:   "fetch <url>...",
 		Short: "Fetch one or more URLs",
@@ -302,6 +305,13 @@ func addFetchCommand(webCmd *cobra.Command, rootOptions *rootFlags, deps *Depend
 				return err
 			}
 			if err := configureFetchCache(deps.WebFetch, options); err != nil {
+				return err
+			}
+			if err := configureFetchTextBudget(
+				deps.WebFetch,
+				options.MaxTextBytes,
+				cmd.Flags().Changed("max-text-bytes"),
+			); err != nil {
 				return err
 			}
 			if options.Raw {
@@ -385,6 +395,11 @@ func newFetchCommandSpec() CommandSpec {
 				Name:        "no-cache",
 				Type:        "bool",
 				Description: fetchNoCacheFlagDescription,
+			},
+			{
+				Name:        "max-text-bytes",
+				Type:        "int",
+				Description: fetchMaxTextBytesFlagUsage,
 			},
 			{
 				Name:        "raw",
@@ -568,6 +583,12 @@ func registerFetchFlags(cmd *cobra.Command, options *fetchFlags) {
 		false,
 		fetchNoCacheFlagDescription,
 	)
+	cmd.Flags().IntVar(
+		&options.MaxTextBytes,
+		"max-text-bytes",
+		options.MaxTextBytes,
+		fetchMaxTextBytesFlagUsage,
+	)
 }
 
 // fetchIncludesText resolves the effective text extraction flag: an explicit
@@ -609,6 +630,28 @@ func configureFetchCache(fetcher WebFetchService, options fetchFlags) error {
 	return nil
 }
 
+// textBudgetFetcher is the optional capability that lets --max-text-bytes
+// replace the configured fetch service text ceiling.
+type textBudgetFetcher interface {
+	SetTextBudget(int)
+}
+
+// configureFetchTextBudget applies an explicit --max-text-bytes to the fetch
+// service. Without the flag nothing changes, so an injected service keeps its
+// own ceiling.
+func configureFetchTextBudget(fetcher WebFetchService, budget int, explicit bool) error {
+	if !explicit {
+		return nil
+	}
+	budgetFetcher, ok := fetcher.(textBudgetFetcher)
+	if !ok {
+		return errors.New("web fetch: the configured fetch service does not support a text budget")
+	}
+	budgetFetcher.SetTextBudget(budget)
+
+	return nil
+}
+
 // validateFetchFlags rejects the flag combinations the fetch command cannot
 // honor. Raw mode writes the exact server body, so it rejects --render and an
 // explicit --text and requires --output-file or --output -; every other mode
@@ -617,6 +660,12 @@ func configureFetchCache(fetcher WebFetchService, options fetchFlags) error {
 // before the destination requirement, so one call names the flags to drop
 // instead of a destination a conflicted call could never use.
 func validateFetchFlags(options fetchFlags, output outputFlags, textExplicit bool) error {
+	if options.MaxTextBytes <= 0 {
+		return newInvalidArgumentsError(fmt.Errorf(
+			"web fetch --max-text-bytes must be greater than 0, got %d",
+			options.MaxTextBytes,
+		))
+	}
 	if options.CacheDir != "" && options.NoCache {
 		return newInvalidArgumentsError(errors.New(
 			"web fetch --cache-dir and --no-cache are mutually exclusive: pick one cache mode",
