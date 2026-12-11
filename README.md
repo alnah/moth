@@ -276,7 +276,9 @@ Agent contract:
 - Data commands print exactly one JSON document per run. Without `--output`,
   that document goes to standard output; in a non-interactive run, stderr is empty.
 - Failures are JSON documents too: the error document goes to standard error
-  and stdout is empty, with a non-zero exit code. Error documents carry `code`
+  and stdout is empty, with a non-zero exit code. `moth tools check` is the
+  documented exception: it writes its report to stdout, the error document to
+  stderr, and exits 1 when a tool is missing. Error documents carry `code`
   and `message`, plus `hint` and `docs` when the CLI can offer guidance. They
   also carry a `warnings` array.
 - Content, browser, daemon, and tools result documents always include a
@@ -322,7 +324,8 @@ Agent contract:
 - `moth help [command]` prints human-readable catalog help, such as
   `moth help browser page open` for one command; without `--json`, help stays
   text. Each help page, root included, ends with a `Streams` section stating
-  where success, error, and warning output goes. `moth help --json [command]`
+  where success, error, and warning output goes, including the `tools check`
+  stdout report exception. `moth help --json [command]`
   is equivalent to `moth schema [command]`: it prints the same `cli_schema`
   document for the same selection, and `--pretty` indents it. `--json` needs no
   configuration and no runtime dependency.
@@ -933,9 +936,11 @@ and omitted when no navigation response was recorded.
 
 `moth browser maintenance prune` removes orphan state, lifecycle files,
 proxies, and networks, and expires inactive pages without killing a browser
-process. `moth browser maintenance reap` performs the same work and also kills
-verified stale owned browser processes. Both accept `--dry-run` and `--strict`,
-and both honor the global `--yes`.
+process. Its report keeps state, lifecycle, proxy, network, and page decisions
+only. `moth browser maintenance reap` performs the same work and also kills
+verified stale owned browser processes; process decisions and kills appear in
+the reap report. Both accept `--dry-run` and `--strict`, and both honor the
+global `--yes`.
 
 ## Benchmark
 

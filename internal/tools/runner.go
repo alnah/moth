@@ -159,7 +159,8 @@ func stderrExcerpt(command Command, stderr []byte) string {
 }
 
 // commandDiagnostic collapses text to one trimmed line, hides the executable
-// path and every argument, then bounds the result to maxStderrExcerptBytes.
+// directory and non-path arguments, keeps basenames, then bounds the result to
+// maxStderrExcerptBytes.
 func commandDiagnostic(command Command, text string) string {
 	collapsed := strings.Join(strings.Fields(text), " ")
 
@@ -167,7 +168,7 @@ func commandDiagnostic(command Command, text string) string {
 }
 
 // redactCommandParts replaces the executable path with its basename and each
-// argument with a neutral token, longest token first, so diagnostics never
+// argument with its redacted form, longest token first, so diagnostics never
 // expose argv or filesystem layout while the failing tool stays identifiable.
 func redactCommandParts(text string, command Command) string {
 	for _, redaction := range commandRedactions(command) {
@@ -196,7 +197,7 @@ func commandRedactions(command Command) []commandRedaction {
 	}
 	for _, arg := range command.Args {
 		if arg != "" {
-			redactions = append(redactions, commandRedaction{token: arg, replacement: redactedCommandPart})
+			redactions = append(redactions, commandRedaction{token: arg, replacement: redactArgument(arg)})
 		}
 	}
 	slices.SortFunc(redactions, func(left commandRedaction, right commandRedaction) int {
@@ -204,6 +205,18 @@ func commandRedactions(command Command) []commandRedaction {
 	})
 
 	return redactions
+}
+
+// redactArgument hides one argument value. A path argument keeps its basename
+// so the diagnostic stays actionable while the directory stays hidden; any
+// other argument is replaced entirely.
+func redactArgument(arg string) string {
+	base := filepath.Base(arg)
+	if base == arg || base == "." || base == ".." {
+		return redactedCommandPart
+	}
+
+	return base
 }
 
 // truncateUTF8 cuts text at maxBytes without splitting a rune and trims the

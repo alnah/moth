@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"time"
 
 	"github.com/spf13/cobra"
 
@@ -348,8 +349,17 @@ func instrumentCommandLogging(command *cobra.Command, options *rootFlags) {
 		command.RunE = func(cmd *cobra.Command, args []string) error {
 			logger := newVerboseLogger(options.Verbose, cmd.ErrOrStderr())
 			logger.Debug("command started", "command", cmd.CommandPath())
+			started := time.Now()
 			runErr := run(cmd, args)
-			logger.Debug("command finished", "command", cmd.CommandPath(), "exit_code", ExitCode(runErr))
+			attributes := []any{
+				"command", cmd.CommandPath(),
+				"exit_code", ExitCode(runErr),
+				"duration", time.Since(started),
+			}
+			if runErr != nil {
+				attributes = append(attributes, "cause", runErr.Error(), "step", failureStep(cmd, runErr))
+			}
+			logger.Debug("command finished", attributes...)
 			return runErr
 		}
 	}
@@ -357,6 +367,16 @@ func instrumentCommandLogging(command *cobra.Command, options *rootFlags) {
 	for _, child := range command.Commands() {
 		instrumentCommandLogging(child, options)
 	}
+}
+
+// failureStep names the step that produced err: the recorded write context of
+// a command error, or the command path for any other failure.
+func failureStep(cmd *cobra.Command, err error) string {
+	if commandErr, ok := errors.AsType[*commandError](err); ok && commandErr.writeContext != "" {
+		return commandErr.writeContext
+	}
+
+	return cmd.CommandPath()
 }
 
 // newVerboseLogger returns a text debug logger writing to writer, or a logger

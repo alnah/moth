@@ -55,6 +55,8 @@ func addToolsCommands(root *cobra.Command, rootOptions *rootFlags, deps *Depende
 
 			// Write the report before returning the diagnostic error: a missing
 			// tool is a negative result, not a reason to withhold stdout JSON.
+			// A caller therefore reads the report on stdout, the JSON error
+			// document on stderr, and exit code 1 together.
 			if err := renderResult(cmd, rootOptions.Output, report); err != nil {
 				return fmt.Errorf("write tools check JSON: %w", err)
 			}
@@ -105,11 +107,13 @@ func validToolsText() string {
 // newToolsCheckCommandSpec describes tools check in the catalog.
 func newToolsCheckCommandSpec() CommandSpec {
 	return CommandSpec{
-		ID:          "tools.check",
-		Path:        []string{"tools", "check"},
-		Summary:     "Report external tool status",
-		Description: "Inspect external tool availability and report actionable warnings.",
-		Usage:       "moth tools check [flags]",
+		ID:      "tools.check",
+		Path:    []string{"tools", "check"},
+		Summary: "Report external tool status",
+		Description: "Inspect external tool availability and report actionable warnings. " +
+			"Writes the JSON report to stdout even when a tool is missing, then exits 1 " +
+			"with a JSON error document on stderr.",
+		Usage: "moth tools check [flags]",
 		Examples: []string{
 			"moth tools check --pretty",
 			"moth tools check --tools-dir ~/.moth/tools",

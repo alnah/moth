@@ -19,8 +19,9 @@ import (
 func TestPDFExtractTextJSONReportsExtractionMetadata(t *testing.T) {
 	harness := newCommandHarness()
 	harness.deps.PDF2Text = newStubbedPDF2Text(t, "First page text.\fSecond page text.")
+	inputPath := writePDFInput(t, "paper.pdf")
 
-	stdout, stderr, err := harness.execute("pdf", "extract-text", "paper.pdf")
+	stdout, stderr, err := harness.execute("pdf", "extract-text", inputPath)
 	if err != nil {
 		t.Fatalf("execute pdf extract-text: %v\nstderr: %s", err, stderr)
 	}
@@ -30,7 +31,7 @@ func TestPDFExtractTextJSONReportsExtractionMetadata(t *testing.T) {
 	if item.Kind != string(content.KindPDF) {
 		t.Fatalf("item kind = %q, want %q", item.Kind, content.KindPDF)
 	}
-	assertPDFExtractTextMetadataSource(t, item.Metadata, "paper.pdf")
+	assertPDFExtractTextMetadataSource(t, item.Metadata, inputPath)
 	assertPDFExtractTextMetadataOCRUsed(t, item.Metadata, false)
 	assertPDFExtractTextPages(t, item.Metadata, 2)
 	if len(item.Warnings) != 0 {
@@ -43,15 +44,16 @@ func TestPDFExtractTextJSONReportsExtractionMetadata(t *testing.T) {
 func TestPDFExtractTextJSONOmitsPagesWhenTextIsEmpty(t *testing.T) {
 	harness := newCommandHarness()
 	harness.deps.PDF2Text = newStubbedPDF2Text(t, "")
+	inputPath := writePDFInput(t, "empty.pdf")
 
-	stdout, stderr, err := harness.execute("pdf", "extract-text", "empty.pdf")
+	stdout, stderr, err := harness.execute("pdf", "extract-text", inputPath)
 	if err != nil {
 		t.Fatalf("execute pdf extract-text on empty text: %v\nstderr: %s", err, stderr)
 	}
 
 	document := decodePDFExtractTextPack(t, stdout)
 	item := document.Items[0]
-	assertPDFExtractTextMetadataSource(t, item.Metadata, "empty.pdf")
+	assertPDFExtractTextMetadataSource(t, item.Metadata, inputPath)
 	assertPDFExtractTextMetadataOCRUsed(t, item.Metadata, false)
 	if pages, found := item.Metadata["pages"]; found {
 		t.Fatalf("metadata.pages = %#v, want absent for empty text", pages)
@@ -66,15 +68,16 @@ func TestPDFExtractTextJSONOmitsPagesWhenTextIsEmpty(t *testing.T) {
 func TestPDFExtractTextJSONReportsOCRUsedWhenOCRRecoversText(t *testing.T) {
 	harness := newCommandHarness()
 	harness.deps.PDF2Text = newStubbedPDF2Text(t, "", "Recovered text.\fSecond page.")
+	inputPath := writePDFInput(t, "scan.pdf")
 
-	stdout, stderr, err := harness.execute("pdf", "extract-text", "scan.pdf", "--ocr")
+	stdout, stderr, err := harness.execute("pdf", "extract-text", inputPath, "--ocr")
 	if err != nil {
 		t.Fatalf("execute pdf extract-text with OCR: %v\nstderr: %s", err, stderr)
 	}
 
 	document := decodePDFExtractTextPack(t, stdout)
 	item := document.Items[0]
-	assertPDFExtractTextMetadataSource(t, item.Metadata, "scan.pdf")
+	assertPDFExtractTextMetadataSource(t, item.Metadata, inputPath)
 	assertPDFExtractTextMetadataOCRUsed(t, item.Metadata, true)
 	assertPDFExtractTextPages(t, item.Metadata, 2)
 	if !slices.Contains(item.Warnings, string(content.WarningOCRUsed)) {
@@ -87,10 +90,11 @@ func TestPDFExtractTextJSONReportsOCRUsedWhenOCRRecoversText(t *testing.T) {
 func TestPDFExtractTextOutputFileJSONKeepsExtractionMetadata(t *testing.T) {
 	harness := newCommandHarness()
 	harness.deps.PDF2Text = newStubbedPDF2Text(t, "First page text.\fSecond page text.")
+	inputPath := writePDFInput(t, "paper.pdf")
 	outputPath := filepath.Join(t.TempDir(), "paper.txt")
 
 	stdout, stderr, err := harness.execute(
-		"pdf", "extract-text", "paper.pdf",
+		"pdf", "extract-text", inputPath,
 		"--output-file", outputPath,
 	)
 	if err != nil {
@@ -99,7 +103,7 @@ func TestPDFExtractTextOutputFileJSONKeepsExtractionMetadata(t *testing.T) {
 
 	document := decodePDFExtractTextPack(t, stdout)
 	item := document.Items[0]
-	assertPDFExtractTextMetadataSource(t, item.Metadata, "paper.pdf")
+	assertPDFExtractTextMetadataSource(t, item.Metadata, inputPath)
 	assertPDFExtractTextMetadataOCRUsed(t, item.Metadata, false)
 	assertPDFExtractTextPages(t, item.Metadata, 2)
 
@@ -107,6 +111,17 @@ func TestPDFExtractTextOutputFileJSONKeepsExtractionMetadata(t *testing.T) {
 	if !ok || len(artifacts) != 1 {
 		t.Fatalf("metadata.artifacts = %#v, want one artifact", item.Metadata["artifacts"])
 	}
+}
+
+// writePDFInput creates one minimal PDF fixture and returns its path.
+func writePDFInput(t *testing.T, name string) string {
+	t.Helper()
+
+	path := filepath.Join(t.TempDir(), name)
+	if err := os.WriteFile(path, []byte("%PDF-1.7\n"), 0o600); err != nil {
+		t.Fatalf("write PDF input: %v", err)
+	}
+	return path
 }
 
 // stubbedPDF2Text runs the production extractor against canned external tool

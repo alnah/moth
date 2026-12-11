@@ -60,14 +60,14 @@ type ReapReport struct {
 	Decisions         []ReapDecision
 }
 
-// PruneOnly returns the report restricted to prune work: it drops process-kill
+// PruneOnly returns the report restricted to prune work: it drops process
 // decisions and clears the killed counter, because prune removes orphan state,
 // lifecycle files, proxies, and networks but never kills a browser process.
 func (report ReapReport) PruneOnly() ReapReport {
 	report.KilledProcesses = 0
 	decisions := make([]ReapDecision, 0, len(report.Decisions))
 	for _, decision := range report.Decisions {
-		if isProcessKillAction(decision.Action) {
+		if isProcessDecision(decision) {
 			continue
 		}
 		decisions = append(decisions, decision)
@@ -76,9 +76,27 @@ func (report ReapReport) PruneOnly() ReapReport {
 	return report
 }
 
-// isProcessKillAction reports decisions owned by reap, not prune.
-func isProcessKillAction(action string) bool {
-	return action == "kill_process" || action == "stop_container"
+// isProcessDecision reports whether decision is owned by reap: process kills,
+// process skips, process failures, and container stops. State, lifecycle,
+// proxy, network, and page decisions stay in the prune report.
+func isProcessDecision(decision ReapDecision) bool {
+	switch decision.Action {
+	case "kill_process", "stop_container":
+		return true
+	case "skip", "fail":
+		return isProcessReason(decision.Reason)
+	}
+	return false
+}
+
+// isProcessReason reports reasons tied to a browser process rather than to
+// state, lifecycle, proxy, network, or page resources.
+func isProcessReason(reason string) bool {
+	switch reason {
+	case "cdp_unavailable", "identity_mismatch", "terminate_failed":
+		return true
+	}
+	return false
 }
 
 // Add merges another reaper report into report.

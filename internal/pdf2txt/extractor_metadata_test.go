@@ -2,6 +2,8 @@ package pdf2txt
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 	"slices"
 	"testing"
 
@@ -51,6 +53,13 @@ func TestExtractRecordsSourceAndPageCountForSearchablePDF(t *testing.T) {
 // path exactly as provided instead of resolving it to an absolute path.
 func TestExtractEchoesProvidedSourcePath(t *testing.T) {
 	const inputPDF = "docs/paper.pdf"
+	t.Chdir(t.TempDir())
+	if err := os.MkdirAll(filepath.Dir(inputPDF), 0o700); err != nil {
+		t.Fatalf("create relative PDF directory: %v", err)
+	}
+	if err := os.WriteFile(inputPDF, []byte("%PDF-1.7\n"), 0o600); err != nil {
+		t.Fatalf("write relative PDF: %v", err)
+	}
 	runner := newFakePDFRunner([]string{"Relative source path text."})
 	extractor := New(Options{
 		Runner:        runner,

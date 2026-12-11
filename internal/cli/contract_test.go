@@ -440,6 +440,7 @@ Output:
 Streams:
   stdout: one JSON document on success; stderr stays empty
   stderr: one JSON error document and a non-zero exit code on failure
+  exception: tools check writes its report to stdout and exits with exit code 1, plus a JSON error on stderr
   warnings: always present in the JSON document; read them even when the exit code is 0
   invariant: exit code 0 implies items, warnings, or one artifact on disk
 

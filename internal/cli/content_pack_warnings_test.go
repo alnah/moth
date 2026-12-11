@@ -15,8 +15,9 @@ import (
 func TestPDFExtractTextAggregatesItemWarningsIntoPack(t *testing.T) {
 	harness := newCommandHarness()
 	harness.deps.PDF2Text = newStubbedPDF2Text(t, "")
+	inputPath := writePDFInput(t, "scan.pdf")
 
-	stdout, stderr, err := harness.execute("pdf", "extract-text", "scan.pdf")
+	stdout, stderr, err := harness.execute("pdf", "extract-text", inputPath)
 	if err != nil {
 		t.Fatalf("execute pdf extract-text on a scan: %v\nstderr: %s", err, stderr)
 	}
@@ -35,10 +36,11 @@ func TestPDFExtractTextAggregatesItemWarningsIntoPack(t *testing.T) {
 func TestPDFExtractTextOutputFileAggregatesItemWarningsIntoPack(t *testing.T) {
 	harness := newCommandHarness()
 	harness.deps.PDF2Text = newStubbedPDF2Text(t, "")
+	inputPath := writePDFInput(t, "scan.pdf")
 	outputPath := t.TempDir() + "/scan.txt"
 
 	stdout, stderr, err := harness.execute(
-		"pdf", "extract-text", "scan.pdf",
+		"pdf", "extract-text", inputPath,
 		"--output-file", outputPath,
 	)
 	if err != nil {

@@ -3,6 +3,8 @@ package pdf2txt
 
 import (
 	"context"
+	"fmt"
+	"os"
 	"path/filepath"
 
 	"github.com/alnah/moth/internal/content"
@@ -94,6 +96,11 @@ func (extractor *Extractor) Extract(ctx context.Context, inputPDF string) (conte
 		},
 		Warnings: []content.Warning{},
 	}
+	// Verify the local input before any tool runs, so a missing file stays a
+	// local filesystem failure instead of a remote tool failure.
+	if err := statInputPDF(inputPDF); err != nil {
+		return item, err
+	}
 	workDir, err := extractor.createWorkDir()
 	if err != nil {
 		return item, err
@@ -125,6 +132,16 @@ func (extractor *Extractor) Extract(ctx context.Context, inputPDF string) (conte
 	item.Metadata[metadataOCRUsed] = true
 
 	return withText(item, ocrText), nil
+}
+
+// statInputPDF reports a missing or inaccessible input path before external
+// tools run, keeping the filesystem cause reachable through errors.Is.
+func statInputPDF(inputPDF string) error {
+	if _, err := os.Stat(inputPDF); err != nil {
+		return fmt.Errorf("stat pdf %q: %w", inputPDF, err)
+	}
+
+	return nil
 }
 
 // withText stores the returned text, then derives its metadata and warnings.
