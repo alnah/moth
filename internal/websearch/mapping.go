@@ -1,6 +1,9 @@
 package websearch
 
-import "github.com/alnah/moth/internal/content"
+import (
+	"github.com/alnah/moth/internal/content"
+	"github.com/alnah/moth/internal/htmltext"
+)
 
 func mapWebResponseItems(response braveWebResponse) []content.Item {
 	return mapResults(response.Web.Results, mapWebResult)
@@ -27,8 +30,8 @@ func mapWebResult(result braveWebResult) content.Item {
 	return content.Item{
 		Kind:  content.KindPage,
 		URL:   result.URL,
-		Title: plainText(result.Title),
-		Text:  plainText(result.Description),
+		Title: htmltext.Plain(result.Title),
+		Text:  htmltext.Plain(result.Description),
 	}
 }
 
@@ -36,8 +39,8 @@ func mapImageResult(result braveImageResult) content.Item {
 	return content.Item{
 		Kind:     content.KindImage,
 		URL:      result.Properties.URL,
-		Title:    plainText(result.Title),
-		Text:     plainText(result.Description),
+		Title:    htmltext.Plain(result.Title),
+		Text:     htmltext.Plain(result.Description),
 		Metadata: imageMetadata(result),
 	}
 }
@@ -56,8 +59,8 @@ func mapVideoResult(result braveVideoResult) content.Item {
 	return content.Item{
 		Kind:     content.KindVideo,
 		URL:      result.URL,
-		Title:    plainText(result.Title),
-		Text:     plainText(result.Description),
+		Title:    htmltext.Plain(result.Title),
+		Text:     htmltext.Plain(result.Description),
 		Metadata: videoMetadata(result),
 	}
 }

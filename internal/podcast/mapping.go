@@ -4,6 +4,7 @@ import (
 	"sort"
 
 	"github.com/alnah/moth/internal/content"
+	"github.com/alnah/moth/internal/htmltext"
 )
 
 func mapPodcastFeeds(feeds []podcastFeed) []content.Item {
@@ -15,8 +16,8 @@ func mapPodcastFeeds(feeds []podcastFeed) []content.Item {
 		items = append(items, content.Item{
 			Kind:  content.KindPodcast,
 			URL:   feed.URL,
-			Title: feed.Title,
-			Text:  feed.Description,
+			Title: htmltext.Plain(feed.Title),
+			Text:  htmltext.Plain(feed.Description),
 			Metadata: map[string]any{
 				"feed_id":       feed.ID,
 				"site_url":      feed.Link,
@@ -50,8 +51,8 @@ func mapPodcastEpisodes(episodes []podcastEpisode) []content.Item {
 		items = append(items, content.Item{
 			Kind:     content.KindAudio,
 			URL:      episode.EnclosureURL,
-			Title:    episode.Title,
-			Text:     episode.Description,
+			Title:    htmltext.Plain(episode.Title),
+			Text:     htmltext.Plain(episode.Description),
 			Metadata: metadata,
 		})
 	}
