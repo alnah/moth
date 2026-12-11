@@ -22,7 +22,8 @@ func TestReadmeDocumentsTrafilaturaExtraction(t *testing.T) {
 		"trafilatura",
 		"visible",
 		"trafilatura==2.4.0",
-		"moth tools doctor",
+		"moth web fetch",
+		"moth tools check",
 	} {
 		if !strings.Contains(readme, fragment) {
 			t.Errorf("README does not document %q", fragment)

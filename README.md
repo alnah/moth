@@ -5,15 +5,16 @@
 [![Codecov](https://codecov.io/gh/alnah/moth/graph/badge.svg)](https://codecov.io/gh/alnah/moth)
 [![Go Reference](https://pkg.go.dev/badge/github.com/alnah/moth.svg)](https://pkg.go.dev/github.com/alnah/moth)
 
-> Moth is a command-line interface (CLI) that discovers, fetches,
+> Moth is a command-line interface (CLI) that discovers, retrieves,
 > extracts, transcribes, and normalizes web and media content as JSON
 > for educational purpose.
 
 Moth runs provider API calls, browser capture, and local acquisition tools from
-one JSON-first CLI. Coding agents can use its JSON output. Moth has no cache and no database
-to respect content creators and providers. Teachers, schools, publishers, or learners
-should pair it with [Ogmi](https://github.com/alnah/ogmi) to design educational materials
-based on authentic documents.
+one JSON-first CLI. Coding agents can use its JSON output. Moth has no cache and
+no database to respect content creators and providers. Teachers, schools,
+publishers, or learners should pair it with
+[Ogmi](https://github.com/alnah/ogmi) to design educational materials based on
+authentic documents.
 
 ## Status
 
@@ -28,20 +29,23 @@ own terms and rights.
 ## What it does
 
 - Returns JSON by default.
+- Groups commands by resource: web, images, videos, audio, PDF, browser,
+  YouTube, podcast, and tools.
 - Searches web, image, and video results through Brave Search.
-- Fetches one URL and extracts text with Trafilatura, with optional browser
+- Retrieves one URL and extracts text with Trafilatura, with optional browser
   rendering and a local visible-text fallback.
-- Searches YouTube, fetches YouTube metadata, downloads subtitles, and extracts
+- Searches YouTube, gets YouTube metadata, downloads subtitles, and extracts
   audio through `yt-dlp`.
 - Searches podcasts through Podcast Index, lists episodes with published
   transcripts, downloads episode audio, and reads episode transcripts.
 - Extracts PDF text with optional OCR fallback.
-- Transcribes local audio files and podcast episodes through AssemblyAI (the
-  default provider) or OpenAI, with optional diarization and speaker names.
+- Transcribes local audio files and podcast episodes through AssemblyAI or
+  OpenAI, with optional diarization and speaker names.
 - Starts and controls a persistent Chrome/Chromium browser.
 - Captures browser screenshots, PDFs, downloads, response metadata,
   accessibility trees, and manual challenge state.
-- Reports external tool availability with `moth tools doctor`.
+- Reports external tool availability with `moth tools check`.
+- Prints a machine-readable command schema with `moth schema`.
 
 ## Install
 
@@ -99,33 +103,34 @@ falls back to visible HTML text.
 
 ## Quick start
 
-Print the installed version:
+Print the installed version and inspect the command schema:
 
 ```sh
 moth version
+moth schema --pretty
 ```
 
 Inspect required and optional external tools:
 
 ```sh
-moth tools doctor --pretty
+moth tools check --pretty
 ```
 
-Fetch and extract one URL:
+Retrieve and extract one URL:
 
 ```sh
-moth fetch https://example.com --text --pretty
+moth web fetch https://example.com --text --pretty
 ```
 
 Select the extractor explicitly:
 
 ```sh
-moth fetch https://example.com --text --extractor auto --pretty
-moth fetch https://example.com --text --extractor trafilatura --pretty
-moth fetch https://example.com --text --extractor visible --pretty
+moth web fetch https://example.com --text --extractor auto --pretty
+moth web fetch https://example.com --text --extractor trafilatura --pretty
+moth web fetch https://example.com --text --extractor visible --pretty
 ```
 
-Modes:
+Extractor modes:
 
 - `auto` tries Trafilatura, then silently falls back to visible HTML text when
   Python, Trafilatura, or extraction output is unavailable.
@@ -133,13 +138,15 @@ Modes:
   of falling back.
 - `visible` uses local visible HTML text only and never starts Python.
 
-Search the web:
+Search the web, images, and videos:
 
 ```sh
-BRAVE_API_KEY=... moth search web "open data portals" --limit 5 --pretty
+BRAVE_API_KEY=... moth web search "open data portals" --limit 5 --pretty
+BRAVE_API_KEY=... moth images search "open data" --limit 5 --pretty
+BRAVE_API_KEY=... moth videos search "open data" --limit 5 --pretty
 ```
 
-Fetch YouTube metadata:
+Get YouTube metadata:
 
 ```sh
 YOUTUBE_API_KEY=... moth youtube metadata VIDEO_ID --pretty
@@ -148,30 +155,234 @@ YOUTUBE_API_KEY=... moth youtube metadata VIDEO_ID --pretty
 Transcribe a local file and inspect provider capabilities:
 
 ```sh
-ASSEMBLYAI_API_KEY=... moth transcribe talk.mp3 --provider assemblyai --diarization
-OPENAI_API_KEY=... moth transcribe talk.mp3 --provider openai
-moth transcribe --capabilities --provider openai --pretty
+ASSEMBLYAI_API_KEY=... moth audio transcribe talk.mp3 --provider assemblyai --diarization
+OPENAI_API_KEY=... moth audio transcribe talk.mp3 --provider openai
+moth audio transcribe --capabilities --provider openai --pretty
 ```
 
-Start a persistent browser and open a page:
+Extract PDF text:
 
 ```sh
-moth browser start --local
-moth browser open https://example.com --local --pretty
-moth browser pages --local --pretty
-moth browser stop --local
-moth browser prune --pretty
-moth browser reap --all --pretty
+moth pdf extract-text document.pdf --pretty
+moth pdf extract-text scan.pdf --ocr --ocr-language fra --output-file scan.txt
+```
+
+Start a persistent browser, open a page, and inspect it:
+
+```sh
+moth browser session start --scope local
+moth browser page open https://example.com --scope local --profile research
+moth browser page list --scope local --profile research --pretty
+moth browser interact click '#accept' --page PAGE_ID
+moth browser capture screenshot https://example.com --output-file shot.png
+moth browser inspect accessibility --page PAGE_ID --max-depth 3
+moth browser session stop --scope local --profile research --yes
+moth browser maintenance prune --scope local --dry-run
+moth browser maintenance reap --all --dry-run
+```
+
+## Agent workflow
+
+The schema is the first discovery step. It lists command paths, flags, effects,
+output schemas, examples, and exit codes without network access or credentials.
+
+```sh
+# Discover the machine-readable contract.
+moth schema
+moth schema web.search --pretty
+
+# Search, then retrieve one result.
+moth web search "open data portals" --limit 5 --pretty
+moth web fetch https://example.com --text --pretty
+
+# Use the persistent browser and inspect the page.
+moth browser session start --scope local
+moth browser page open https://example.com --profile research
+moth browser page list --profile research --pretty
+moth browser inspect accessibility --page PAGE_ID --max-depth 3
+moth browser session stop --profile research --yes
+```
+
+Agent contract:
+
+- Data commands write JSON documents to standard output by default. Errors are
+  JSON too.
+- `moth schema [command-id]` prints the versioned `cli_schema` document.
+  `moth schema web.fetch --pretty` prints one command entry.
+- `moth help [command]` prints human-readable catalog help.
+  `moth help browser page open` shows one command.
+- `--limit N` bounds every result list. Use `--offset` for pagination where the
+  command exposes it.
+- `--output PATH` writes the JSON command document to a file instead of standard
+  output.
+- `--output-file PATH` and `--output-dir DIR` write command artifacts such as
+  screenshots, PDFs, browser downloads, YouTube audio and subtitles, podcast
+  episode audio, and extracted PDF text. YouTube audio and subtitles use
+  `--output-dir`; the other artifact commands use `--output-file`. Artifact
+  commands do not print the artifact as JSON. Commands that do not declare an
+  artifact destination reject these flags.
+- `--no-input` disables interactive approval prompts. A non-TTY run never waits
+  for input.
+- Destructive commands support `--dry-run` to report decisions without changing
+  state, and `--yes` to approve the action. Without `--yes`, the command fails
+  with an approval error.
+- Use `--pretty` for indented JSON and `--config PATH` for non-secret
+  operational settings.
+
+Exit codes:
+
+| Code | Meaning |
+| --- | --- |
+| 0 | Success. |
+| 1 | Negative result: the command completed but reported no usable result. |
+| 2 | Invalid arguments: unknown command, bad flag, bad input, or unsupported option. |
+| 3 | Local failure: browser state, daemon, extraction tool, or local resource unavailable. |
+| 4 | Remote failure: provider, network, or remote operation failed. |
+| 5 | Approval required or policy refusal: destructive action not approved, or browser policy denied. |
+
+## Output
+
+Data commands return JSON. The default normalized payload is a `content_pack`:
+
+```json
+{
+  "type": "content_pack",
+  "items": [
+    {
+      "kind": "page",
+      "url": "https://example.com",
+      "title": "Example Domain",
+      "text": "Example Domain...",
+      "warnings": []
+    }
+  ],
+  "warnings": []
+}
+```
+
+Command-specific fields include `url`, `title`, `text`, `transcript`,
+`metadata`, and `warnings`.
+
+Errors are JSON too:
+
+```json
+{
+  "type": "error",
+  "error": {
+    "code": "invalid_arguments",
+    "message": "unknown flag: --json",
+    "hint": "run \"moth --help\" to review command usage",
+    "docs": "moth help"
+  },
+  "warnings": []
+}
+```
+
+Use `--pretty` for indented JSON and `--output PATH` to write the JSON command
+document to a file instead of stdout. Artifact commands use the global
+`--output-file PATH` or `--output-dir DIR`; they write the artifact without
+printing JSON to stdout. `--output` still writes their JSON document when set.
+Other commands reject `--output-file` and `--output-dir` with
+`invalid_arguments`.
+
+## Commands
+
+Final command tree:
+
+```text
+moth
+  audio transcribe <file>
+  browser
+    capture download <selector> --output-file <path>
+    capture pdf <url> --output-file <path>
+    capture screenshot <url> --output-file <path>
+    inspect accessibility
+    inspect challenge
+    inspect metadata <url>
+    interact click <selector>
+    interact type <selector> <text>
+    interact wait <selector>
+    maintenance prune
+    maintenance reap
+    page close <page-id>
+    page list
+    page open <url>
+    page select <page-id>
+    session connect <host:port>
+    session start
+    session status
+    session stop
+  daemon
+    status
+    stop
+  help [command]
+  images search <query>
+  pdf extract-text <file-or-url>
+  podcast
+    audio <feed-url> <episode-guid> --output-file <path>
+    episodes --feed-id <feed-id>
+    search <query>
+    transcribe <feed-url> <episode-guid>
+    transcript <feed-id> <episode-guid>
+  schema [command-id]
+  tools check
+  version
+  videos search <query>
+  web
+    fetch <url>
+    search <query>
+  youtube
+    audio <url-or-id> --output-dir <dir>
+    metadata <url-or-id>
+    search <query>
+    subtitles <url-or-id> --output-dir <dir>
+```
+
+| Command group | Purpose |
+| --- | --- |
+| `moth web search <query>` | Search web pages. |
+| `moth web fetch <url>` | Retrieve one URL. `--text` extracts text, `--render` uses the browser, and `--extractor` selects auto, trafilatura, or visible. |
+| `moth images search <query>` | Search images. |
+| `moth videos search <query>` | Search videos. |
+| `moth audio transcribe <file>` | Transcribe one local audio file through AssemblyAI or OpenAI. |
+| `moth pdf extract-text <file-or-url>` | Extract PDF text with optional `--ocr` fallback. |
+| `moth youtube search <query>` | Search YouTube videos. `--cursor` or `--page-token` paginates results. |
+| `moth youtube metadata <url-or-id>` | Get YouTube video metadata. |
+| `moth youtube subtitles <url-or-id>` | Download YouTube subtitles. |
+| `moth youtube audio <url-or-id>` | Extract YouTube audio. |
+| `moth podcast search <query>` | Search Podcast Index. |
+| `moth podcast episodes --feed-id <feed-id>` | List Podcast Index episodes, with `metadata.transcripts` when published. |
+| `moth podcast audio <feed-url> <episode-guid> --output-file <path>` | Download one podcast episode enclosure. |
+| `moth podcast transcribe <feed-url> <episode-guid>` | Download and transcribe one podcast episode. |
+| `moth podcast transcript <feed-id> <episode-guid>` | Read one published episode transcript. |
+| `moth browser session start`, `moth browser session stop`, `moth browser session status`, `moth browser session connect` | Manage the persistent browser session. |
+| `moth browser page open`, `moth browser page list`, `moth browser page select`, `moth browser page close` | Manage pages in the persistent session. |
+| `moth browser interact click`, `moth browser interact type`, `moth browser interact wait` | Interact with the selected page. |
+| `moth browser capture screenshot`, `moth browser capture pdf`, `moth browser capture download` | Write browser artifacts through `--output-file`. |
+| `moth browser inspect accessibility`, `moth browser inspect challenge`, `moth browser inspect metadata` | Inspect page structure, challenge state, and response metadata. |
+| `moth browser maintenance prune`, `moth browser maintenance reap` | Remove dead browser state and stale owned browsers. |
+| `moth tools check` | Report external tool availability. |
+| `moth schema [command-id]` | Print the machine-readable command schema. |
+| `moth help [command]` | Print catalog help for a command path. |
+| `moth version` | Print the Moth version. |
+
+Run help for details:
+
+```sh
+moth --help
+moth help web fetch
+moth help browser page open
 ```
 
 ## Transcription
 
-`moth transcribe` and `moth podcast transcribe` share one provider contract.
-AssemblyAI is the default provider. Select a provider explicitly when needed:
+`moth audio transcribe` and `moth podcast transcribe` share one provider
+contract. AssemblyAI is the default provider. Select a provider explicitly when
+needed:
 
 ```sh
-ASSEMBLYAI_API_KEY=... moth transcribe talk.mp3 --provider assemblyai
-OPENAI_API_KEY=... moth transcribe talk.mp3 --provider openai
+ASSEMBLYAI_API_KEY=... moth audio transcribe talk.mp3 --provider assemblyai
+OPENAI_API_KEY=... moth audio transcribe talk.mp3 --provider openai
 moth podcast transcribe FEED_URL EPISODE_GUID --provider assemblyai --diarization
 ```
 
@@ -224,51 +435,6 @@ Podcast Index transcripts, including SRT subtitles, may be generated
 automatically by the publisher or an ASR service. They are not necessarily
 human-reviewed references.
 
-## Output
-
-Data commands return JSON. The default normalized payload is a `content_pack`:
-
-```json
-{
-  "type": "content_pack",
-  "items": [
-    {
-      "kind": "page",
-      "url": "https://example.com",
-      "title": "Example Domain",
-      "text": "Example Domain...",
-      "warnings": []
-    }
-  ],
-  "warnings": []
-}
-```
-
-Command-specific fields include `url`, `title`, `text`, `transcript`,
-`metadata`, and `warnings`.
-
-Errors are JSON too:
-
-```json
-{
-  "type": "error",
-  "error": {
-    "code": "invalid_arguments",
-    "message": "unknown flag: --json",
-    "hint": "run \"moth --help\" to review command usage",
-    "docs": "moth help"
-  },
-  "warnings": []
-}
-```
-
-Use `--pretty` for indented JSON and `--output PATH` to write the JSON command
-document to a file instead of stdout. Artifact commands use the global
-`--output-file PATH` or `--output-dir DIR`; they write the artifact without
-printing JSON to stdout. `--output` still writes their JSON document when set.
-Other commands reject `--output-file` and `--output-dir` with
-`invalid_arguments`.
-
 ## Credentials
 
 Credentials are read from environment variables only. Do not put secrets in the
@@ -276,12 +442,12 @@ config file.
 
 | Environment variable | Used by |
 | --- | --- |
-| `BRAVE_API_KEY` | `moth search ...` |
+| `BRAVE_API_KEY` | `moth web search`, `moth images search`, `moth videos search` |
 | `YOUTUBE_API_KEY` | `moth youtube search`, `moth youtube metadata` |
 | `PODCASTINDEX_API_KEY` | `moth podcast search`, `moth podcast episodes` |
 | `PODCASTINDEX_API_SECRET` | `moth podcast search`, `moth podcast episodes` |
-| `ASSEMBLYAI_API_KEY` | `moth transcribe`, `moth podcast transcribe` with the default provider |
-| `OPENAI_API_KEY` | `moth transcribe`, `moth podcast transcribe` with `--provider openai` |
+| `ASSEMBLYAI_API_KEY` | `moth audio transcribe`, `moth podcast transcribe` with the default provider |
+| `OPENAI_API_KEY` | `moth audio transcribe`, `moth podcast transcribe` with `--provider openai` |
 
 ## Extraction and browser settings
 
@@ -289,7 +455,7 @@ These settings are paths or modes. They are not credentials.
 
 | Environment variable | Used by | Meaning |
 | --- | --- | --- |
-| `MOTH_TRAFILATURA_PYTHON` | `moth fetch --text` | Explicit Python interpreter path for Trafilatura. Takes precedence over the Moth venv and `PATH`. |
+| `MOTH_TRAFILATURA_PYTHON` | `moth web fetch --text` | Explicit Python interpreter path for Trafilatura. Takes precedence over the Moth venv and `PATH`. |
 | `ROD_BROWSER_BIN` | host-mode browser commands | Explicit host browser executable path. Container mode does not use it. |
 
 `MOTH_TRAFILATURA_PYTHON` and `ROD_BROWSER_BIN` stay optional. Secrets remain
@@ -330,12 +496,12 @@ Secrets always come from environment variables.
 
 ## External tools
 
-Some commands need local executables. Run `moth tools doctor` to inspect what is
+Some commands need local executables. Run `moth tools check` to inspect what is
 available.
 
 | Tool | Used by |
 | --- | --- |
-| Python 3 + Trafilatura | `moth fetch --text` through Trafilatura |
+| Python 3 + Trafilatura | `moth web fetch --text` through Trafilatura |
 | Chrome/Chromium | browser commands, browser-backed fetch |
 | `yt-dlp` | YouTube metadata, subtitles, audio extraction |
 | `ffmpeg` | media conversion, including mono downmix for transcription |
@@ -344,9 +510,11 @@ available.
 | `ocrmypdf` | PDF OCR fallback |
 | `tesseract` | OCR engine used by `ocrmypdf` |
 
-Run `moth tools doctor --pretty` to inspect Python resolution, the Trafilatura
-version, and the module status. Doctor reports `missing` when Python or the
-Trafilatura module is unavailable.
+Run `moth tools check --pretty` to inspect Python resolution, the Trafilatura
+version, and the module status. The `tool_doctor` report uses `ok`, `missing`,
+or `outdated` status and adds actionable warnings such as `tool_missing`.
+
+## Browser isolation
 
 Container isolation is the default for browser commands. Build the browser and
 egress proxy images first:
@@ -386,37 +554,21 @@ state directory. Set `browser.seccomp_profile` to override it.
 trusted CI or container environments where Chrome cannot start with its sandbox
 enabled.
 
-## Commands
+## Browser state
 
-| Command | Purpose |
-| --- | --- |
-| `moth search web <query>` | Search web pages. |
-| `moth search images <query>` | Search images. |
-| `moth search videos <query>` | Search videos. |
-| `moth fetch <url>` | Fetch one URL. `--text` extracts text and `--extractor` selects auto, trafilatura, or visible. |
-| `moth youtube search <query>` | Search YouTube videos. `--cursor` or `--page-token` paginates results. |
-| `moth youtube metadata <video-id>` | Fetch YouTube video metadata. |
-| `moth youtube subtitles <url-or-id>` | Download YouTube subtitles. |
-| `moth youtube audio <url-or-id>` | Extract YouTube audio. |
-| `moth podcast search <query>` | Search Podcast Index. |
-| `moth podcast episodes --feed-id <feed-id>` | List Podcast Index episodes, with `metadata.transcripts` when published. |
-| `moth podcast audio <feed-url> <episode-guid> --output-file <path>` | Download one podcast episode enclosure. |
-| `moth podcast transcribe <feed-url> <episode-guid>` | Download and transcribe one podcast episode. |
-| `moth podcast transcript <feed-id> <episode-guid>` | Read one published episode transcript as plain text. |
-| `moth pdf extract-text <file-or-url>` | Extract text from a PDF. |
-| `moth transcribe <file>` | Transcribe one local audio file through AssemblyAI or OpenAI. |
-| `moth browser session start`, `moth browser session stop`, `moth browser page open`, `moth browser page list` | Run persistent browser operations. |
-| `moth browser maintenance prune`, `moth browser maintenance reap` | Remove dead browser state and stale owned browsers. |
-| `moth tools doctor` | Inspect external tools. |
-| `moth version` | Print the Moth version. |
+Browser commands use state scopes selected by `--scope auto|local|global`:
 
-Run help for details:
+- `local` stores state under `.moth/browser` in the current directory.
+- `global` stores state under `~/.moth/browser`.
+- `auto` selects `local` by default.
 
-```sh
-moth --help
-moth fetch --help
-moth browser --help
-```
+State includes the debugger endpoint, process metadata, and active page
+identifiers. Profiles isolate concurrent browser instances. Treat browser state
+as local operational data. Do not share it across machines or users.
+
+`moth browser maintenance prune` removes dead state and expired pages.
+`moth browser maintenance reap` closes expired resources and verified stale
+owned browsers. Both accept `--dry-run`, `--yes`, and `--strict`.
 
 ## Benchmark
 
@@ -469,44 +621,6 @@ diarization, so the WER comparison does not cover speaker labels; WER depends on
 normalization choices. Detailed notes live in the private local report
 `docs/_phase4-transcription.md`.
 
-## Third-party notices
-
-The browser seccomp profile is based on the Playwright Docker seccomp profile
-(Apache License 2.0). Attribution and the source revision are in
-`docker/THIRD_PARTY_NOTICES.md`.
-
-## Browser state
-
-Persistent browser commands store state under `.moth/browser` for local scope
-and `~/.moth/browser` for global scope. State includes the debugger endpoint,
-process metadata, and active page identifiers.
-
-Treat browser state as local operational data. Do not share it across machines
-or users.
-
-## Security notes
-
-Moth fetches untrusted URLs, starts browsers, executes explicit local tools, and
-writes files requested by CLI arguments. Use it locally or in trusted job
-runners. Validate inputs before exposing Moth through another service.
-
-Approval tokens are short-lived HMAC grants signed with the local daemon bearer
-token. They are bound to the daemon method, exact params, and expiration. This
-protects an agent that can only call the Moth CLI and has no shell or TTY. It
-does not protect against an arbitrary shell: such a process can read the daemon
-token, sign its own grants, or bypass Moth entirely. Tokens are replayable
-within their short lifetime.
-
-Security boundaries:
-
-- credentials are environment-only;
-- config files are non-secret;
-- downloads and captures are bounded by limits;
-- external tools are executed without shell interpolation;
-- provider API responses and website content remain untrusted input.
-
-Report vulnerabilities privately. See [SECURITY.md](SECURITY.md).
-
 ## Development
 
 Use the Makefile for local checks:
@@ -542,8 +656,39 @@ Before pushing changes:
 make check
 ```
 
-Browser-tag CI also runs with `ROD_NO_SANDBOX=1` on GitHub Actions because the
-hosted Linux runner cannot use Chrome's sandbox in this setup.
+CI keeps the standard test, race, coverage, and browser-tag jobs. The standard
+and browser suites need no content-provider key and make no paid API call. The
+browser job runs with `ROD_NO_SANDBOX=1` on GitHub Actions because the hosted
+Linux runner cannot use Chrome's sandbox in this setup.
+
+## Security notes
+
+Moth retrieves untrusted URLs, starts browsers, executes explicit local tools,
+and writes files requested by CLI arguments. Use it locally or in trusted job
+runners. Validate inputs before exposing Moth through another service.
+
+Approval tokens are short-lived HMAC grants signed with the local daemon bearer
+token. They are bound to the daemon method, exact params, and expiration. This
+protects an agent that can only call the Moth CLI and has no shell or TTY. It
+does not protect against an arbitrary shell: such a process can read the daemon
+token, sign its own grants, or bypass Moth entirely. Tokens are replayable
+within their short lifetime.
+
+Security boundaries:
+
+- credentials are environment-only;
+- config files are non-secret;
+- downloads and captures are bounded by limits;
+- external tools are executed without shell interpolation;
+- provider API responses and website content remain untrusted input.
+
+Report vulnerabilities privately. See [SECURITY.md](SECURITY.md).
+
+## Third-party notices
+
+The browser seccomp profile is based on the Playwright Docker seccomp profile
+(Apache License 2.0). Attribution and the source revision are in
+`docker/THIRD_PARTY_NOTICES.md`.
 
 ## License
 

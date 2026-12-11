@@ -25,6 +25,7 @@ func TestReadmeDocumentsTranscriptionContract(t *testing.T) {
 		"--capabilities",
 		"assemblyai",
 		"openai",
+		"moth audio transcribe",
 		"podcast transcribe",
 		"podcast transcript",
 		"mono",
