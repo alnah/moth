@@ -250,7 +250,8 @@ Agent contract:
   before any provider call. Use `--offset` for pagination where the command
   exposes it.
 - `--output PATH` writes the success JSON command document to a file instead
-  of standard output. `moth help` and `moth schema` ignore `--output`.
+  of standard output. `--output -` keeps the document on standard output, the
+  default. `moth help` and `moth schema` ignore `--output`.
 - `--output-file PATH` and `--output-dir DIR` write command artifacts such as
   screenshots, PDFs, browser downloads, raw fetch bodies, YouTube audio and
   subtitles, podcast episode audio, and extracted PDF text. YouTube audio and
@@ -262,7 +263,8 @@ Agent contract:
   `content_type`; `--output` writes the manifest to a file instead. Legacy
   `metadata.path` and `metadata.paths` fields remain for compatibility, and
   missing files are omitted. Commands that do not declare an artifact
-  destination reject these flags.
+  destination reject these flags. `--output-file -` and `--output-dir -` are
+  rejected too: only `--output -` selects standard output.
 - `--no-input` disables interactive approval prompts. A non-TTY run never waits
   for input.
 - Destructive commands support `--dry-run` to report decisions without changing
@@ -334,11 +336,11 @@ Errors are JSON too:
 always present.
 
 Use `--pretty` for indented JSON and `--output PATH` to write the success JSON
-command document to a file instead of stdout. Artifact commands use the global
-`--output-file PATH` or `--output-dir DIR` to write the artifacts and print a
-`content_pack` manifest on stdout. `--output` writes the manifest to a file
-instead. Other commands reject `--output-file` and `--output-dir` with
-`invalid_arguments`.
+command document to a file instead of stdout; `--output -` writes to stdout
+explicitly. Artifact commands use the global `--output-file PATH` or
+`--output-dir DIR` to write the artifacts and print a `content_pack` manifest
+on stdout. `--output` writes the manifest to a file instead. Other commands
+reject `--output-file` and `--output-dir` with `invalid_arguments`.
 
 The `Output` section of `moth help <command>` lists the declared artifact kinds
 as sorted `artifacts:` lines. `moth schema <command-id>` publishes the same

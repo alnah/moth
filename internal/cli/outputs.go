@@ -24,6 +24,7 @@ type outputFlags struct {
 var artifactKinds = []ArtifactKind{ArtifactFile, ArtifactDirectory}
 
 // stdoutOutputPath is the --output value that selects standard output.
+// Artifact flags reject it: only --output can select standard output.
 const stdoutOutputPath = "-"
 
 // sortedArtifactKinds returns a sorted copy of artifacts for help and schema.
@@ -91,14 +92,10 @@ func commandArtifacts(cmd *cobra.Command, catalog *Catalog) []ArtifactKind {
 }
 
 // validateOutputTargets rejects conflicting or unsupported artifact destinations
-// before any command handler runs.
+// before any command handler runs. A nil catalog accepts no artifact destination,
+// which is the contract of commands that write no artifacts.
 func validateOutputTargets(cmd *cobra.Command, output outputFlags, catalog *Catalog) error {
-	if output.OutputFile != "" && output.OutputDir != "" {
-		return newInvalidArgumentsError(
-			errors.New("--output-file and --output-dir are mutually exclusive"),
-		)
-	}
-	if err := validateArtifactDestinationFlags(output); err != nil {
+	if err := validateArtifactDestinations(output); err != nil {
 		return err
 	}
 	if cmd == cmd.Root() {
@@ -107,20 +104,21 @@ func validateOutputTargets(cmd *cobra.Command, output outputFlags, catalog *Cata
 	return validateArtifactTargets(cmd, output, commandArtifacts(cmd, catalog))
 }
 
-// validateStandaloneOutputTargets rejects artifact flags on commands that never
-// write artifacts and never load global configuration.
+// validateStandaloneOutputTargets rejects every artifact flag on commands that
+// write no artifacts and never load global configuration.
 func validateStandaloneOutputTargets(cmd *cobra.Command) error {
-	output := outputFlagsFromCommand(cmd)
-	if err := validateArtifactDestinationFlags(output); err != nil {
-		return err
-	}
-	return validateArtifactTargets(cmd, output, nil)
+	return validateOutputTargets(cmd, outputFlagsFromCommand(cmd), nil)
 }
 
-// validateArtifactDestinationFlags rejects the stdout path on artifact flags.
-// Only --output selects standard output, so a dash artifact destination never
-// reaches a producer that would create a literal "-" file or directory.
-func validateArtifactDestinationFlags(output outputFlags) error {
+// validateArtifactDestinations rejects artifact destinations that no command can
+// honor: mutually exclusive flags and the stdout path reserved by --output.
+// Rejecting the dash keeps producers from creating a literal "-" file or directory.
+func validateArtifactDestinations(output outputFlags) error {
+	if output.OutputFile != "" && output.OutputDir != "" {
+		return newInvalidArgumentsError(
+			errors.New("--output-file and --output-dir are mutually exclusive"),
+		)
+	}
 	for _, kind := range artifactKinds {
 		if artifactValue(output, kind) != stdoutOutputPath {
 			continue
@@ -170,8 +168,8 @@ func renderResult(cmd *cobra.Command, output outputFlags, value any) error {
 	return renderDocument(cmd.OutOrStdout(), output, value)
 }
 
-// renderDocument writes value to stdout unless output.OutputPath selects a file.
-// The dash path explicitly selects stdout, matching the Unix convention.
+// renderDocument writes value as one JSON document. An empty OutputPath and the
+// stdoutOutputPath dash both select stdout; any other path selects a file.
 func renderDocument(stdout io.Writer, output outputFlags, value any) error {
 	if output.OutputPath != "" && output.OutputPath != stdoutOutputPath {
 		return writeResultDocument(output, value)
