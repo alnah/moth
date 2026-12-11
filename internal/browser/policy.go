@@ -211,8 +211,10 @@ func (policy RequestPolicy) AllowAction(action Action, host string) Decision {
 	}
 	if policy.Mode == ModeReadOnly {
 		switch action {
-		case ActionOpen, ActionClick, ActionScreenshot, ActionPDF:
+		case ActionOpen, ActionScreenshot, ActionPDF:
 			return allowed("readonly_action_allowed")
+		case ActionClick:
+			return denied("click_readonly")
 		case ActionInput, ActionDownload:
 			return denied("readonly_action_denied")
 		default:
