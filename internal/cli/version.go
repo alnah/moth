@@ -24,27 +24,38 @@ func newVersionDocument() versionDocument {
 	return versionDocument{Type: "version", Version: version}
 }
 
-// addVersionFlag registers the root --version shortcut.
+// versionShortcut is the root --version flag and its output contract.
 // The flag stays local to root because only the top-level command can honor it,
 // while global flags apply to every command.
-func addVersionFlag(cmd *cobra.Command, showVersion *bool) {
-	cmd.Flags().BoolVar(showVersion, versionFlagName, false, "print the Moth version and exit")
+type versionShortcut struct {
+	requested bool
 }
 
-// versionRequested reports whether cmd asks for the root version shortcut.
-func versionRequested(cmd *cobra.Command, showVersion bool) bool {
-	return showVersion && cmd == cmd.Root()
+// register adds --version to the root command flags.
+func (shortcut *versionShortcut) register(cmd *cobra.Command) {
+	cmd.Flags().BoolVar(&shortcut.requested, versionFlagName, false, "print the Moth version and exit")
 }
 
-// validateVersionOutputTargets rejects artifact destinations the version
-// shortcut cannot honor, matching the version command contract.
-func validateVersionOutputTargets(cmd *cobra.Command, output outputFlags) error {
+// active reports whether cmd asks for the root version shortcut.
+func (shortcut versionShortcut) active(cmd *cobra.Command) bool {
+	return shortcut.requested && cmd == cmd.Root()
+}
+
+// validate rejects artifact destinations the shortcut cannot honor, matching
+// the version command contract.
+func (shortcut versionShortcut) validate(cmd *cobra.Command, output outputFlags) error {
 	if err := validateArtifactDestinations(output); err != nil {
 		return err
 	}
 	return validateArtifactTargets(cmd, output, nil)
 }
 
+// renderVersion writes the version document through the command output contract.
+func renderVersion(cmd *cobra.Command, output outputFlags) error {
+	return renderResult(cmd, output, newVersionDocument())
+}
+
+// addVersionCommand registers the version command.
 func addVersionCommand(root *cobra.Command, rootOptions *rootFlags, catalog *Catalog) {
 	cmd := &cobra.Command{
 		Use:   "version",
@@ -53,7 +64,7 @@ func addVersionCommand(root *cobra.Command, rootOptions *rootFlags, catalog *Cat
 			if len(args) != 0 {
 				return newInvalidArgumentsError(errors.New("version accepts no positional arguments"))
 			}
-			return renderResult(cmd, rootOptions.Output, newVersionDocument())
+			return renderVersion(cmd, rootOptions.Output)
 		},
 	}
 	attachCommandSpec(catalog, cmd, newVersionCommandSpec())

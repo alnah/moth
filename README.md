@@ -107,6 +107,7 @@ Print the installed version and inspect the command schema:
 
 ```sh
 moth version
+moth --version
 moth schema --pretty
 ```
 
@@ -425,7 +426,7 @@ moth
 | `moth tools check` | Report external tool availability. |
 | `moth schema [command-id]` | Print the machine-readable command schema. |
 | `moth help [command]` | Print catalog help for a command path. |
-| `moth version` | Print the Moth version. |
+| `moth version`, `moth --version` | Print the Moth version. |
 
 Flags with a closed value set (`--safe`, `--response-format`,
 `--timestamp-granularity`) accept values case-insensitively. Moth passes the

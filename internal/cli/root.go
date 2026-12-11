@@ -93,7 +93,7 @@ func (err renderedCommandError) Unwrap() error {
 // NewRootCommand builds the testable root CLI without exiting the process.
 func NewRootCommand(deps Dependencies) *cobra.Command {
 	options := newRootFlags()
-	var showVersion bool
+	var versionFlag versionShortcut
 	dependencyRuntime := newDefaultDependencyRuntime(options)
 	catalog := NewCatalog()
 
@@ -105,8 +105,8 @@ func NewRootCommand(deps Dependencies) *cobra.Command {
 		SilenceErrors:     true,
 		CompletionOptions: cobra.CompletionOptions{DisableDefaultCmd: true},
 		PersistentPreRunE: func(cmd *cobra.Command, _ []string) error {
-			if versionRequested(cmd, showVersion) {
-				if err := validateVersionOutputTargets(cmd, options.Output); err != nil {
+			if versionFlag.active(cmd) {
+				if err := versionFlag.validate(cmd, options.Output); err != nil {
 					return renderCommandError(cmd, options.Output, err)
 				}
 				return nil
@@ -126,8 +126,8 @@ func NewRootCommand(deps Dependencies) *cobra.Command {
 			return nil
 		},
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if showVersion {
-				return renderResult(cmd, options.Output, newVersionDocument())
+			if versionFlag.active(cmd) {
+				return renderVersion(cmd, options.Output)
 			}
 			if len(args) > 0 {
 				return newUnknownCommandError(args[0])
@@ -170,7 +170,7 @@ func NewRootCommand(deps Dependencies) *cobra.Command {
 	flags.IntVar(&limitOptions.Retries, "retries", limitOptions.Retries, "retry count")
 	flags.DurationVar(&limitOptions.RetryBase, "retry-base", limitOptions.RetryBase, "base retry delay")
 	flags.DurationVar(&limitOptions.RetryMax, "retry-max", limitOptions.RetryMax, "maximum retry delay")
-	addVersionFlag(cmd, &showVersion)
+	versionFlag.register(cmd)
 
 	addSearchCommands(cmd, options, &deps, catalog)
 	addAudioCommands(cmd, options, &deps, catalog)
