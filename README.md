@@ -445,7 +445,8 @@ Agent contract:
   manifest to a file instead. Legacy `metadata.path` and `metadata.paths` fields
   remain for compatibility, and missing files are omitted. A file over
   `limits.max_bytes` is removed and fails with `file_too_large`, never a missing
-  path. Commands that do not declare an artifact
+  path. A `--max-filesize` refusal from yt-dlp fails the same way, whatever the
+  output channel and exit code. Commands that do not declare an artifact
   destination reject these flags. `--output-file -` and `--output-dir -` are
   rejected too: only `--output -` selects standard output.
 - `--no-input` disables interactive approval prompts. A non-TTY run never waits
@@ -613,8 +614,8 @@ moth
 | `moth pdf extract-text <file>` | Extract text from a local PDF with optional `--ocr` fallback. Download remote PDFs first. |
 | `moth youtube search <query>` | Search YouTube videos. `--cursor` paginates results. |
 | `moth youtube metadata <video-id>` | Get YouTube video metadata. The ID is 11 characters from `A-Z`, `a-z`, `0-9`, `_`, and `-`. |
-| `moth youtube subtitles <url>` | Download YouTube subtitles from an `http` or `https` URL. `--language` takes an ISO 639-1 code, optionally with a region suffix such as `pt-BR`, and an unknown code fails with `invalid_arguments` before yt-dlp runs. Files are matched on disk by video ID, requested `--language` values, and `--format` extensions, and `metadata.paths` lists the files kept. Without `--output-dir`, files go to `moth/artifacts` below the user cache directory. |
-| `moth youtube audio <url>` | Extract YouTube audio from an `http` or `https` URL. Without `--output-dir`, the file goes to `moth/artifacts` below the user cache directory. |
+| `moth youtube subtitles <url>` | Download YouTube subtitles from an `http` or `https` URL. `--language` takes an ISO 639-1 code, optionally with a region suffix such as `pt-BR`, and an unknown code fails with `invalid_arguments` before yt-dlp runs. Files are matched on disk by video ID, requested `--language` values, and `--format` extensions, including automatic subtitles that repeat the language as `<id>.<language>.<language>.<ext>`, and `metadata.paths` lists the files kept. `--max-bytes` removes oversized files and fails with `file_too_large`, and so does a `--max-filesize` refusal from yt-dlp. Without `--output-dir`, files go to `moth/artifacts` below the user cache directory. |
+| `moth youtube audio <url>` | Extract YouTube audio from an `http` or `https` URL. `--max-bytes` removes an oversized file and fails with `file_too_large`, and so does a `--max-filesize` refusal from yt-dlp. Without `--output-dir`, the file goes to `moth/artifacts` below the user cache directory. |
 | `moth podcast search <query>` | Search Podcast Index. |
 | `moth podcast episodes --feed-id <feed-id>` | List Podcast Index episodes, with `metadata.transcripts` when published. |
 | `moth podcast audio <feed-url> <episode-guid> --output-file <path>` | Download one podcast episode enclosure. |

@@ -41,13 +41,11 @@ func enforceMaxBytes(operation string, paths []string, maxBytes int64) error {
 // named. Stderr is checked first because yt-dlp writes errors there; matching
 // ignores case and an absent or unparseable size reports 0.
 func detectMaxFilesizeRefusal(stdout, stderr []byte) (int64, bool) {
-	for _, output := range [][]byte{stderr, stdout} {
-		if remoteBytes, refused := maxFilesizeRefusalSize(output); refused {
-			return remoteBytes, true
-		}
+	if remoteBytes, refused := maxFilesizeRefusalSize(stderr); refused {
+		return remoteBytes, true
 	}
 
-	return 0, false
+	return maxFilesizeRefusalSize(stdout)
 }
 
 // maxFilesizeRefusalSize matches one yt-dlp output channel against the refusal
@@ -57,18 +55,22 @@ func maxFilesizeRefusalSize(output []byte) (int64, bool) {
 	if match == nil {
 		return 0, false
 	}
+	if match[1] == "" {
+		return 0, true
+	}
 	remoteBytes, err := strconv.ParseInt(match[1], 10, 64)
 	if err != nil {
+		// An unrepresentable remote size still proves the refusal.
 		return 0, true
 	}
 
 	return remoteBytes, true
 }
 
-// maxFilesizeFailure returns the ErrFileTooLarge failure for a failed yt-dlp
-// run that refused the remote file over --max-filesize, or nil when neither
-// output channel reports a refusal. Download operations share it so the refusal
-// check stays in one place.
+// maxFilesizeFailure returns the ErrFileTooLarge failure when yt-dlp refused the
+// remote file over --max-filesize, or nil when neither output channel reports a
+// refusal. The refusal counts whatever the exit code, so download operations
+// check it on success and failure alike.
 func maxFilesizeFailure(operation string, stdout, stderr []byte, maxBytes int64) error {
 	remoteBytes, refused := detectMaxFilesizeRefusal(stdout, stderr)
 	if !refused {

@@ -126,7 +126,8 @@ func (client *Client) Metadata(ctx context.Context, request MetadataRequest) (co
 // directory, no file is discovered, and every printed path that names an
 // existing regular file is kept.
 // A positive MaxBytes rejects the request with ErrFileTooLarge when any produced
-// subtitle exceeds it, removing every produced subtitle.
+// subtitle exceeds it, removing every produced subtitle, or when yt-dlp refuses
+// the remote file over --max-filesize, whatever the exit code.
 // Missing subtitles return ErrSubtitlesMissing. Known yt-dlp stderr failures
 // return ErrFormatUnavailable or ErrVideoUnavailable and take precedence over
 // ErrSubtitlesMissing.
@@ -179,8 +180,8 @@ func (client *Client) DownloadSubtitles(ctx context.Context, request SubtitleReq
 // The returned path is only checked on disk when MaxBytes is positive. A
 // positive MaxBytes rejects the request with ErrFileTooLarge when the produced
 // file exceeds it, removing the produced file, or when yt-dlp refuses the remote
-// file over --max-filesize. Known yt-dlp stderr failures return
-// ErrFormatUnavailable or ErrVideoUnavailable.
+// file over --max-filesize, whatever the exit code. Known yt-dlp stderr failures
+// return ErrFormatUnavailable or ErrVideoUnavailable.
 func (client *Client) ExtractAudio(ctx context.Context, request AudioRequest) (AudioFile, error) {
 	if err := validateRequestURL(request.URL); err != nil {
 		return AudioFile{}, err

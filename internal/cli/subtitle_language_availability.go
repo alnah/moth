@@ -6,7 +6,7 @@ import (
 )
 
 // missingRequestedSubtitleLanguage reports whether at least one requested
-// language has no produced subtitle file. Blank requests are ignored, and an
+// language has no produced subtitle path. Blank requests are ignored, and an
 // empty request list reports false. Languages compare on their lowercased base
 // tag, so "fr-FR" matches "fr".
 func missingRequestedSubtitleLanguage(paths, requestedLanguages []string) bool {
@@ -40,8 +40,9 @@ func producedSubtitleLanguages(paths []string) map[string]struct{} {
 }
 
 // subtitleLanguageFromPath returns the language segment of a yt-dlp subtitle
-// path named "<id>.<language>.<ext>". It reports false when the base name has
-// no language segment, as in "video.vtt".
+// path named "<id>.<language>.<ext>" or, for automatic subtitles,
+// "<id>.<language>.<language>.<ext>". It reports false when the base name has no
+// language segment, as in "video.vtt".
 func subtitleLanguageFromPath(path string) (string, bool) {
 	stem := strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
 	index := strings.LastIndex(stem, ".")
