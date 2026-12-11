@@ -1,4 +1,3 @@
-//nolint:gosec // Tests write browser state files in temporary directories.
 package browser
 
 import (

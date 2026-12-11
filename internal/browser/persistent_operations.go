@@ -236,8 +236,36 @@ func (service *PersistentService) removeStoppedState(scope string) error {
 
 // Status reports missing, running, or stale state without failing for missing or stale state.
 func (service *PersistentService) Status(ctx context.Context, request StatusRequest) (BrowserStatus, error) {
-	scope := service.readScope(request.Scope)
-	profile := normalizedBrowserProfile(request.Profile)
+	if normalizedScope(request.Scope) == "auto" {
+		return service.autoStatus(ctx, request.Profile)
+	}
+	return service.scopeStatus(ctx, service.readScope(request.Scope), request.Profile)
+}
+
+// autoStatus prefers a running local browser, then a running global browser,
+// and falls back to the local scope. Corrupt state in a scope that is not
+// retained does not fail the resolution.
+func (service *PersistentService) autoStatus(ctx context.Context, profile string) (BrowserStatus, error) {
+	local, localErr := service.scopeStatus(ctx, "local", profile)
+	if localErr == nil && local.Status == "running" {
+		return local, nil
+	}
+	global, globalErr := service.scopeStatus(ctx, "global", profile)
+	if globalErr == nil && global.Status == "running" {
+		return global, nil
+	}
+	if localErr != nil {
+		return BrowserStatus{}, localErr
+	}
+	return local, nil
+}
+
+func (service *PersistentService) scopeStatus(
+	ctx context.Context,
+	scope string,
+	profile string,
+) (BrowserStatus, error) {
+	profile = normalizedBrowserProfile(profile)
 	state, err := service.loadState(scope)
 	if errors.Is(err, os.ErrNotExist) {
 		return BrowserStatus{Status: "missing", Scope: scope, Profile: profile}, nil
