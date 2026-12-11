@@ -47,7 +47,10 @@ type DoctorOptions struct {
 	OnlyTools []ToolName
 }
 
-// Doctor checks required external tools and returns a JSON-ready report.
+// Doctor checks external tools and returns a JSON-ready report in probe order.
+// A missing or degraded tool is recorded in the report, not returned as an
+// error; Doctor returns an error only when the check cannot complete, such as
+// when ctx is canceled, and then also returns the partial report.
 func Doctor(ctx context.Context, options DoctorOptions) (DoctorReport, error) {
 	browserDiscoveryPlatform := options.Platform
 	platform := options.Platform
@@ -114,9 +117,10 @@ func (report DoctorReport) MissingRequired() []ToolName {
 	return missing
 }
 
-// Err reports an operational failure recorded on the report. A completed check
-// records none: a missing tool is a negative result published through OK and
-// MissingRequired, while Doctor returns operational failures separately.
+// Err always returns nil. A completed report records no operational failure: a
+// missing tool is a result published through OK and MissingRequired, while
+// Doctor returns operational failures as its error. The method lets callers
+// treat a report as a result without inspecting how it was produced.
 func (report DoctorReport) Err() error {
 	return nil
 }

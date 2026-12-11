@@ -59,7 +59,8 @@ const (
 	SourceMothVenv          ToolSource = "moth_venv"
 )
 
-// ToolState is the doctor status for one external dependency.
+// ToolState is the doctor status for one external dependency. OK means
+// present, warning means present but degraded, and missing means unresolved.
 type ToolState string
 
 // Doctor status values.
@@ -81,7 +82,9 @@ type ResolvedTool struct {
 	Source ToolSource `json:"source"`
 }
 
-// ToolStatus is one JSON doctor status entry.
+// ToolStatus is one JSON doctor status entry. A missing tool has no Path,
+// Source, or Version and carries a tool_missing warning; a present tool may
+// carry warnings and, for tesseract, the missing languages in requested order.
 type ToolStatus struct {
 	Name             ToolName          `json:"tool"`
 	Status           ToolState         `json:"status"`
@@ -93,29 +96,34 @@ type ToolStatus struct {
 	MissingLanguages []string          `json:"missing_languages"`
 }
 
-// DoctorReport is the stable JSON document emitted by tools check. The status
-// fields are derived from Tools, so every construction path publishes them.
+// DoctorReport is the stable JSON document emitted by tools check. Tools keeps
+// probe order. The ok and missing_required fields are derived from Tools at
+// marshal time, so every construction path publishes the same status.
 type DoctorReport struct {
 	Type     string            `json:"type"`
 	Tools    []ToolStatus      `json:"tools"`
 	Warnings []content.Warning `json:"warnings"`
 }
 
+// doctorReportDocument is the JSON shape of DoctorReport: report fields plus
+// the status derived from Tools.
+type doctorReportDocument struct {
+	Type            string            `json:"type"`
+	OK              bool              `json:"ok"`
+	MissingRequired []ToolName        `json:"missing_required"`
+	Tools           []ToolStatus      `json:"tools"`
+	Warnings        []content.Warning `json:"warnings"`
+}
+
 // MarshalJSON adds the derived ok and missing_required fields to the report,
-// so a consumer reads the result from one document.
+// so a consumer reads the result from one document. Field order stays stable
+// for golden output.
 func (report DoctorReport) MarshalJSON() ([]byte, error) {
-	document := struct {
-		Type            string            `json:"type"`
-		OK              bool              `json:"ok"`
-		MissingRequired []ToolName        `json:"missing_required"`
-		Tools           []ToolStatus      `json:"tools"`
-		Warnings        []content.Warning `json:"warnings"`
-	}{
+	return json.Marshal(doctorReportDocument{
 		Type:            report.Type,
 		OK:              report.OK(),
 		MissingRequired: report.MissingRequired(),
 		Tools:           report.Tools,
 		Warnings:        report.Warnings,
-	}
-	return json.Marshal(document)
+	})
 }
