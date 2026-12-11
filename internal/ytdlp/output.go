@@ -19,11 +19,44 @@ func parseMetadataItem(output []byte) (content.Item, error) {
 	return mapMetadata(metadata), nil
 }
 
+// parseSubtitleFiles keeps only printed paths that name an existing file.
 func parseSubtitleFiles(output []byte, outputDir string) SubtitleFiles {
-	return SubtitleFiles{Paths: existingFiles(outputPathLines(output, outputDir))}
+	return SubtitleFiles{Paths: existingRegularFiles(printedPaths(output, outputDir))}
 }
 
-func existingFiles(paths []string) []string {
+// parseAudioFile returns the last printed path as the final audio file.
+func parseAudioFile(output []byte, outputDir string) (AudioFile, error) {
+	paths := printedPaths(output, outputDir)
+	if len(paths) == 0 {
+		return AudioFile{}, fmt.Errorf("yt-dlp audio: missing output path")
+	}
+
+	return AudioFile{Path: paths[len(paths)-1]}, nil
+}
+
+// reportsMissingSubtitles reports whether stderr says yt-dlp found no subtitles.
+func reportsMissingSubtitles(stderr []byte) bool {
+	return strings.Contains(strings.ToLower(string(stderr)), "no subtitles")
+}
+
+// printedPaths returns non-empty lines printed by yt-dlp, restricted to paths
+// inside outputDir when outputDir is set.
+func printedPaths(output []byte, outputDir string) []string {
+	lines := outputLines(output)
+	cleanOutputDir := strings.TrimSpace(outputDir)
+	paths := make([]string, 0, len(lines))
+	for _, path := range lines {
+		if cleanOutputDir == "" || isInsideOutputDir(path, cleanOutputDir) {
+			paths = append(paths, path)
+		}
+	}
+
+	return paths
+}
+
+// existingRegularFiles keeps paths that name an existing regular file. Missing
+// paths and directories are dropped.
+func existingRegularFiles(paths []string) []string {
 	existing := make([]string, 0, len(paths))
 	for _, path := range paths {
 		info, err := os.Stat(path)
@@ -35,32 +68,7 @@ func existingFiles(paths []string) []string {
 	return existing
 }
 
-func parseAudioFile(output []byte, outputDir string) (AudioFile, error) {
-	paths := outputPathLines(output, outputDir)
-	if len(paths) == 0 {
-		return AudioFile{}, fmt.Errorf("yt-dlp audio: missing output path")
-	}
-
-	return AudioFile{Path: paths[len(paths)-1]}, nil
-}
-
-func isMissingSubtitleOutput(stderr []byte) bool {
-	return strings.Contains(strings.ToLower(string(stderr)), "no subtitles")
-}
-
-func outputPathLines(output []byte, outputDir string) []string {
-	paths := outputLines(output)
-	cleanOutputDir := strings.TrimSpace(outputDir)
-	controlledPaths := make([]string, 0, len(paths))
-	for _, path := range paths {
-		if cleanOutputDir == "" || isInsideOutputDir(path, cleanOutputDir) {
-			controlledPaths = append(controlledPaths, path)
-		}
-	}
-
-	return controlledPaths
-}
-
+// outputLines splits command output into trimmed non-empty lines.
 func outputLines(output []byte) []string {
 	lines := strings.Split(string(output), "\n")
 	paths := make([]string, 0, len(lines))
@@ -74,6 +82,7 @@ func outputLines(output []byte) []string {
 	return paths
 }
 
+// isInsideOutputDir reports whether path resolves inside outputDir.
 func isInsideOutputDir(path string, outputDir string) bool {
 	relativePath, err := filepath.Rel(filepath.Clean(outputDir), filepath.Clean(path))
 

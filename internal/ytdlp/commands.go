@@ -18,12 +18,11 @@ func subtitleArgs(request SubtitleRequest) []string {
 		args = append(args, "--sub-format", request.Format)
 	}
 
-	return append(args,
-		"--paths", request.OutputDir,
-		"--output", "subtitle:%(id)s.%(language)s.%(ext)s",
-		"--print", "after_move:filepath",
+	return append(args, finalPathArgs(
+		request.OutputDir,
+		"subtitle:%(id)s.%(language)s.%(ext)s",
 		request.URL,
-	)
+	)...)
 }
 
 func audioArgs(request AudioRequest) []string {
@@ -35,10 +34,20 @@ func audioArgs(request AudioRequest) []string {
 		args = append(args, "--download-sections", formatDownloadSection(request.Section))
 	}
 
-	return append(args,
-		"--paths", request.OutputDir,
-		"--output", "%(id)s.%(ext)s",
-		"--print", "after_move:filepath",
+	return append(args, finalPathArgs(
+		request.OutputDir,
+		"%(id)s.%(ext)s",
 		request.URL,
-	)
+	)...)
+}
+
+// finalPathArgs returns the shared arguments that write files into outputDir,
+// name them with template, and print each moved file path on stdout.
+func finalPathArgs(outputDir string, template string, url string) []string {
+	return []string{
+		"--paths", outputDir,
+		"--output", template,
+		"--print", "after_move:filepath",
+		url,
+	}
 }

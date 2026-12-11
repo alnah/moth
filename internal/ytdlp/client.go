@@ -52,7 +52,7 @@ type TimeRange struct {
 	End   time.Duration
 }
 
-// SubtitleFiles lists existing subtitle files written by yt-dlp.
+// SubtitleFiles lists subtitle files confirmed on disk after the yt-dlp run.
 type SubtitleFiles struct {
 	Paths []string
 }
@@ -98,8 +98,10 @@ func (client *Client) Metadata(ctx context.Context, request MetadataRequest) (co
 	return parseMetadataItem(result.Stdout)
 }
 
-// DownloadSubtitles writes subtitles and returns existing printed file paths.
-// When OutputDir is set, only paths inside it are kept.
+// DownloadSubtitles writes subtitles and returns printed subtitle paths that
+// exist inside OutputDir. When OutputDir is empty, yt-dlp writes to the working
+// directory and every printed path is kept.
+// Missing subtitles return ErrSubtitlesMissing.
 func (client *Client) DownloadSubtitles(ctx context.Context, request SubtitleRequest) (SubtitleFiles, error) {
 	if err := validateRequestURL(request.URL); err != nil {
 		return SubtitleFiles{}, err
@@ -110,7 +112,7 @@ func (client *Client) DownloadSubtitles(ctx context.Context, request SubtitleReq
 
 	result, err := client.run(ctx, subtitleArgs(request))
 	if err != nil {
-		if isMissingSubtitleOutput(result.Stderr) {
+		if reportsMissingSubtitles(result.Stderr) {
 			return SubtitleFiles{}, fmt.Errorf("yt-dlp subtitles: %w", ErrSubtitlesMissing)
 		}
 		return SubtitleFiles{}, fmt.Errorf("yt-dlp subtitles: %w", err)
@@ -119,7 +121,8 @@ func (client *Client) DownloadSubtitles(ctx context.Context, request SubtitleReq
 	return parseSubtitleFiles(result.Stdout, request.OutputDir), nil
 }
 
-// ExtractAudio writes audio and returns the final file path printed by yt-dlp.
+// ExtractAudio writes audio and returns the last printed path inside OutputDir.
+// The path is trusted as printed and not checked on disk.
 func (client *Client) ExtractAudio(ctx context.Context, request AudioRequest) (AudioFile, error) {
 	if err := validateRequestURL(request.URL); err != nil {
 		return AudioFile{}, err

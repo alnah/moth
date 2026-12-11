@@ -350,7 +350,7 @@ moth
 | `moth pdf extract-text <file>` | Extract text from a local PDF with optional `--ocr` fallback. Download remote PDFs first. |
 | `moth youtube search <query>` | Search YouTube videos. `--cursor` or `--page-token` paginates results. |
 | `moth youtube metadata <url-or-id>` | Get YouTube video metadata. |
-| `moth youtube subtitles <url-or-id>` | Download YouTube subtitles. |
+| `moth youtube subtitles <url-or-id>` | Download YouTube subtitles. `metadata.paths` lists the files kept on disk. |
 | `moth youtube audio <url-or-id>` | Extract YouTube audio. |
 | `moth podcast search <query>` | Search Podcast Index. |
 | `moth podcast episodes --feed-id <feed-id>` | List Podcast Index episodes, with `metadata.transcripts` when published. |
