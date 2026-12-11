@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -80,7 +81,8 @@ func TestToolsCheckRejectsUnusableToolsDirBeforeDoctor(t *testing.T) {
 			if document.Error.Code != codeInvalidArguments {
 				t.Errorf("error.code = %q, want %q", document.Error.Code, codeInvalidArguments)
 			}
-			if !strings.Contains(document.Error.Message, toolsDir) {
+			if !strings.Contains(document.Error.Message, toolsDir) &&
+				!strings.Contains(document.Error.Message, strconv.Quote(toolsDir)) {
 				t.Errorf("error.message = %q, want it to name %q", document.Error.Message, toolsDir)
 			}
 		})

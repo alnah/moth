@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"syscall"
 	"testing"
@@ -229,7 +230,8 @@ func TestArtifactOutputFileRejectsRegularFileParent(t *testing.T) {
 			}
 
 			document := decodeSingleJSONErrorDocument(t, stderr)
-			if !strings.Contains(document.Error.Message, blocker) {
+			if !strings.Contains(document.Error.Message, blocker) &&
+				!strings.Contains(document.Error.Message, strconv.Quote(blocker)) {
 				t.Fatalf(
 					"error.message = %q, want the blocking parent %q",
 					document.Error.Message,

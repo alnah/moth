@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -139,7 +140,7 @@ func TestWebFetchRawWritesExactServerBytesAndManifest(t *testing.T) {
 			if statErr != nil {
 				t.Fatalf("stat raw artifact %q: %v", path, statErr)
 			}
-			if perm := info.Mode().Perm(); perm != 0o600 {
+			if perm := info.Mode().Perm(); runtime.GOOS != "windows" && perm != 0o600 {
 				t.Fatalf("raw artifact permissions = %04o, want 0600", perm)
 			}
 
