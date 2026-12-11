@@ -191,9 +191,7 @@ func TestPDFExtractTextRoutesOCRFlags(t *testing.T) {
 	if err != nil {
 		t.Fatalf("execute pdf extract-text: %v\nstderr: %s", err, stderr)
 	}
-	if stdout != "" {
-		t.Fatalf("stdout = %q, want empty stdout for artifact output", stdout)
-	}
+	assertArtifactManifest(t, stdout, wantArtifact{Path: outputPath, ContentType: "text/plain"})
 	payload, readErr := os.ReadFile(outputPath) //nolint:gosec // Test reads the artifact under t.TempDir().
 	if readErr != nil {
 		t.Fatalf("read PDF text artifact: %v", readErr)

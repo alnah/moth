@@ -424,9 +424,7 @@ func TestBrowserCaptureCommandsRouteOutputFile(t *testing.T) {
 		if err != nil {
 			t.Fatalf("execute browser capture screenshot: %v\nstderr: %s", err, stderr)
 		}
-		if stdout != "" {
-			t.Fatalf("stdout = %q, want empty stdout for artifact output", stdout)
-		}
+		assertArtifactManifest(t, stdout, wantArtifact{Path: outputPath, ContentType: "image/png"})
 
 		request := harness.browser.screenshot
 		if request.Path != outputPath {
@@ -451,9 +449,7 @@ func TestBrowserCaptureCommandsRouteOutputFile(t *testing.T) {
 		if err != nil {
 			t.Fatalf("execute browser capture pdf: %v\nstderr: %s", err, stderr)
 		}
-		if stdout != "" {
-			t.Fatalf("stdout = %q, want empty stdout for artifact output", stdout)
-		}
+		assertArtifactManifest(t, stdout, wantArtifact{Path: outputPath, ContentType: "application/pdf"})
 
 		request := harness.browser.pdf
 		if request.Path != outputPath {
@@ -475,9 +471,7 @@ func TestBrowserCaptureCommandsRouteOutputFile(t *testing.T) {
 		if err != nil {
 			t.Fatalf("execute browser capture download: %v\nstderr: %s", err, stderr)
 		}
-		if stdout != "" {
-			t.Fatalf("stdout = %q, want empty stdout for artifact output", stdout)
-		}
+		assertArtifactManifest(t, stdout, wantArtifact{Path: outputPath, ContentType: "application/pdf"})
 
 		request := harness.browser.download
 		if request.Path != outputPath {

@@ -13,37 +13,48 @@ func TestDefaultDependenciesDiscoverYTDLPFromPATHForRuntimeCommands(t *testing.T
 
 	tests := []struct {
 		name string
-		args []string
+		args func(dir string) []string
+		want func(dir string) []wantArtifact
 	}{
 		{
 			name: "subtitles",
-			args: []string{
-				"youtube", "subtitles", "https://youtu.be/video123",
-				"--output-dir", filepath.Join(t.TempDir(), "subtitles"),
+			args: func(dir string) []string {
+				return []string{
+					"youtube", "subtitles", "https://youtu.be/video123",
+					"--output-dir", dir,
+				}
+			},
+			want: func(dir string) []wantArtifact {
+				return []wantArtifact{{Path: filepath.Join(dir, "video123.en.vtt"), ContentType: "text/vtt"}}
 			},
 		},
 		{
 			name: "audio",
-			args: []string{
-				"youtube", "audio", "https://youtu.be/video123",
-				"--output-dir", filepath.Join(t.TempDir(), "audio"),
-				"--format", "mp3",
+			args: func(dir string) []string {
+				return []string{
+					"youtube", "audio", "https://youtu.be/video123",
+					"--output-dir", dir,
+					"--format", "mp3",
+				}
+			},
+			want: func(dir string) []wantArtifact {
+				return []wantArtifact{{Path: filepath.Join(dir, "video123.mp3"), ContentType: "audio/mpeg"}}
 			},
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			stdout, stderr, err := executeDefaultCLI(t, tt.args...)
+			dir := t.TempDir()
+			args := tt.args(dir)
+			stdout, stderr, err := executeDefaultCLI(t, args...)
 			if err != nil {
-				t.Fatalf("execute %q with PATH yt-dlp: %v\nstderr: %s", strings.Join(tt.args, " "), err, stderr)
+				t.Fatalf("execute %q with PATH yt-dlp: %v\nstderr: %s", strings.Join(args, " "), err, stderr)
 			}
 			if stderr != "" {
 				t.Fatalf("stderr = %q, want empty stderr", stderr)
 			}
-			if stdout != "" {
-				t.Fatalf("stdout = %q, want empty stdout for artifact output", stdout)
-			}
+			assertArtifactManifest(t, stdout, tt.want(dir)...)
 		})
 	}
 }

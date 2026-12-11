@@ -83,6 +83,8 @@ func TestConfigLimitAppliesToSearchCommands(t *testing.T) {
 func TestConfigMaxBytesAppliesToBoundedAcquisitionCommands(t *testing.T) {
 	configPath := writeCLIConfigFile(t, `{"limits": {"max_bytes": 8192}}`)
 	podcastOutputPath := filepath.Join(t.TempDir(), "episode.mp3")
+	screenshotPath := filepath.Join(t.TempDir(), "shot.png")
+	pdfPath := filepath.Join(t.TempDir(), "page.pdf")
 
 	tests := []struct {
 		name   string
@@ -137,11 +139,11 @@ func TestConfigMaxBytesAppliesToBoundedAcquisitionCommands(t *testing.T) {
 			args: []string{
 				"--config", configPath,
 				"browser", "capture", "screenshot", "https://example.test",
-				"--output-file", "shot.png",
+				"--output-file", screenshotPath,
 			},
 			assert: func(t *testing.T, harness *commandHarness) {
 				t.Helper()
-				want := browser.ScreenshotRequest{URL: "https://example.test", Path: "shot.png", MaxBytes: 8192}
+				want := browser.ScreenshotRequest{URL: "https://example.test", Path: screenshotPath, MaxBytes: 8192}
 				if !reflect.DeepEqual(harness.browser.screenshot, want) {
 					t.Fatalf("screenshot request = %#v, want %#v", harness.browser.screenshot, want)
 				}
@@ -152,11 +154,11 @@ func TestConfigMaxBytesAppliesToBoundedAcquisitionCommands(t *testing.T) {
 			args: []string{
 				"--config", configPath,
 				"browser", "capture", "pdf", "https://example.test",
-				"--output-file", "page.pdf",
+				"--output-file", pdfPath,
 			},
 			assert: func(t *testing.T, harness *commandHarness) {
 				t.Helper()
-				want := browser.PDFRequest{URL: "https://example.test", Path: "page.pdf", MaxBytes: 8192}
+				want := browser.PDFRequest{URL: "https://example.test", Path: pdfPath, MaxBytes: 8192}
 				if !reflect.DeepEqual(harness.browser.pdf, want) {
 					t.Fatalf("browser PDF request = %#v, want %#v", harness.browser.pdf, want)
 				}
@@ -172,9 +174,7 @@ func TestConfigMaxBytesAppliesToBoundedAcquisitionCommands(t *testing.T) {
 				t.Fatalf("execute command: %v\nstderr: %s", err, stderr)
 			}
 			if isArtifactOutputCommand(tt.name) {
-				if stdout != "" {
-					t.Fatalf("stdout = %q, want empty stdout for artifact output", stdout)
-				}
+				assertArtifactManifestPresent(t, stdout)
 			} else {
 				assertContentPackJSON(t, stdout)
 			}

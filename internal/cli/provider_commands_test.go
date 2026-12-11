@@ -154,6 +154,7 @@ func TestPodcastAudioStreamsToOutputFile(t *testing.T) {
 	if readErr != nil {
 		t.Fatalf("read output JSON %q: %v", jsonPath, readErr)
 	}
+	assertArtifactManifest(t, string(payload), wantArtifact{Path: outputPath, ContentType: "audio/mpeg"})
 	document := decodeProviderArtifactPack(t, string(payload))
 	if len(document.Items) != 1 {
 		t.Fatalf("artifact item count = %d, want 1", len(document.Items))
@@ -382,9 +383,10 @@ func TestYouTubeSubtitlesRoutesOutputDirectory(t *testing.T) {
 	if err != nil {
 		t.Fatalf("execute youtube subtitles: %v\nstderr: %s", err, stderr)
 	}
-	if stdout != "" {
-		t.Fatalf("stdout = %q, want empty stdout for artifact output", stdout)
-	}
+	assertArtifactManifest(t, stdout, wantArtifact{
+		Path:        filepath.Join(outputDir, "video.fr.vtt"),
+		ContentType: "text/vtt",
+	})
 
 	want := ytdlp.SubtitleRequest{
 		URL:              "https://www.youtube.com/watch?v=abc123",
@@ -410,9 +412,10 @@ func TestYouTubeAudioRoutesOutputDirectory(t *testing.T) {
 	if err != nil {
 		t.Fatalf("execute youtube audio: %v\nstderr: %s", err, stderr)
 	}
-	if stdout != "" {
-		t.Fatalf("stdout = %q, want empty stdout for artifact output", stdout)
-	}
+	assertArtifactManifest(t, stdout, wantArtifact{
+		Path:        filepath.Join(outputDir, "video.mp3"),
+		ContentType: "audio/mpeg",
+	})
 
 	want := ytdlp.AudioRequest{
 		URL:       "https://www.youtube.com/watch?v=abc123",

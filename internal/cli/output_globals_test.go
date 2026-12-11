@@ -157,7 +157,7 @@ func TestConfigRejectsLegacyMaxResultsKey(t *testing.T) {
 	}
 }
 
-func TestPDFOutputFileWritesArtifactWithoutStdoutJSON(t *testing.T) {
+func TestPDFOutputFileWritesArtifactAndManifest(t *testing.T) {
 	tests := []struct {
 		name string
 		args func(path string) []string
@@ -185,9 +185,7 @@ func TestPDFOutputFileWritesArtifactWithoutStdoutJSON(t *testing.T) {
 			if err != nil {
 				t.Fatalf("execute pdf extract-text with output file: %v\nstderr: %s", err, stderr)
 			}
-			if stdout != "" {
-				t.Fatalf("stdout = %q, want empty stdout when writing an artifact", stdout)
-			}
+			assertArtifactManifest(t, stdout, wantArtifact{Path: path, ContentType: "text/plain"})
 
 			payload, err := os.ReadFile(path) //nolint:gosec // Test reads the artifact path under t.TempDir().
 			if err != nil {
@@ -203,11 +201,12 @@ func TestPDFOutputFileWritesArtifactWithoutStdoutJSON(t *testing.T) {
 	}
 }
 
-func TestOutputDirRoutesYouTubeArtifactsWithoutStdoutJSON(t *testing.T) {
+func TestOutputDirRoutesYouTubeArtifactsAndEmitsManifest(t *testing.T) {
 	tests := []struct {
 		name      string
 		args      func(dir string) []string
 		outputDir func(*commandHarness) string
+		want      func(dir string) []wantArtifact
 	}{
 		{
 			name: "audio",
@@ -217,6 +216,9 @@ func TestOutputDirRoutesYouTubeArtifactsWithoutStdoutJSON(t *testing.T) {
 			outputDir: func(harness *commandHarness) string {
 				return harness.ytdlp.audio.OutputDir
 			},
+			want: func(dir string) []wantArtifact {
+				return []wantArtifact{{Path: filepath.Join(dir, "video.mp3"), ContentType: "audio/mpeg"}}
+			},
 		},
 		{
 			name: "subtitles",
@@ -225,6 +227,9 @@ func TestOutputDirRoutesYouTubeArtifactsWithoutStdoutJSON(t *testing.T) {
 			},
 			outputDir: func(harness *commandHarness) string {
 				return harness.ytdlp.subtitles.OutputDir
+			},
+			want: func(dir string) []wantArtifact {
+				return []wantArtifact{{Path: filepath.Join(dir, "video.fr.vtt"), ContentType: "text/vtt"}}
 			},
 		},
 	}
@@ -238,9 +243,7 @@ func TestOutputDirRoutesYouTubeArtifactsWithoutStdoutJSON(t *testing.T) {
 			if err != nil {
 				t.Fatalf("execute youtube %s with output dir: %v\nstderr: %s", tt.name, err, stderr)
 			}
-			if stdout != "" {
-				t.Fatalf("stdout = %q, want empty stdout when writing artifacts", stdout)
-			}
+			assertArtifactManifest(t, stdout, tt.want(dir)...)
 			if got := tt.outputDir(harness); got != dir {
 				t.Fatalf("youtube %s output dir = %q, want %q", tt.name, got, dir)
 			}

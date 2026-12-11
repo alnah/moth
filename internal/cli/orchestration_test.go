@@ -146,6 +146,8 @@ func TestFetchRoutesUseCaseLimitsBrowserModeAndOutputFile(t *testing.T) {
 
 func TestAcquisitionCommandsRouteFakesAndRenderOutputs(t *testing.T) {
 	podcastOutputPath := filepath.Join(t.TempDir(), "episode.mp3")
+	subtitleOutputDir := t.TempDir()
+	audioOutputDir := t.TempDir()
 	tests := []struct {
 		name     string
 		args     []string
@@ -190,7 +192,7 @@ func TestAcquisitionCommandsRouteFakesAndRenderOutputs(t *testing.T) {
 			name: "youtube subtitles",
 			args: []string{
 				"youtube", "subtitles", "https://youtu.be/video123",
-				"--output-dir", "/tmp/subs",
+				"--output-dir", subtitleOutputDir,
 				"--language", "fr",
 				"--format", "vtt",
 				"--automatic",
@@ -200,7 +202,7 @@ func TestAcquisitionCommandsRouteFakesAndRenderOutputs(t *testing.T) {
 				t.Helper()
 				want := ytdlp.SubtitleRequest{
 					URL:              "https://youtu.be/video123",
-					OutputDir:        "/tmp/subs",
+					OutputDir:        subtitleOutputDir,
 					Languages:        []string{"fr"},
 					Format:           "vtt",
 					IncludeAutomatic: true,
@@ -212,11 +214,11 @@ func TestAcquisitionCommandsRouteFakesAndRenderOutputs(t *testing.T) {
 		},
 		{
 			name:     "youtube audio",
-			args:     []string{"youtube", "audio", "https://youtu.be/video123", "--output-dir", "/tmp/audio", "--format", "mp3"},
+			args:     []string{"youtube", "audio", "https://youtu.be/video123", "--output-dir", audioOutputDir, "--format", "mp3"},
 			artifact: true,
 			assert: func(t *testing.T, harness *commandHarness) {
 				t.Helper()
-				want := ytdlp.AudioRequest{URL: "https://youtu.be/video123", OutputDir: "/tmp/audio", Format: "mp3"}
+				want := ytdlp.AudioRequest{URL: "https://youtu.be/video123", OutputDir: audioOutputDir, Format: "mp3"}
 				if !reflect.DeepEqual(harness.ytdlp.audio, want) {
 					t.Fatalf("youtube audio request = %#v, want %#v", harness.ytdlp.audio, want)
 				}
@@ -312,9 +314,7 @@ func TestAcquisitionCommandsRouteFakesAndRenderOutputs(t *testing.T) {
 				t.Fatalf("execute %q: %v\nstderr: %s", strings.Join(tt.args, " "), err, stderr)
 			}
 			if tt.artifact {
-				if stdout != "" {
-					t.Fatalf("stdout = %q, want empty stdout for artifact output", stdout)
-				}
+				assertArtifactManifestPresent(t, stdout)
 			} else {
 				assertContentPackJSON(t, stdout)
 			}
@@ -340,6 +340,9 @@ func TestToolsDoctorUsesInjectedDependencyAndTimeout(t *testing.T) {
 }
 
 func TestBrowserCommandsRouteRequestsAndRenderExpectedOutputs(t *testing.T) {
+	screenshotPath := filepath.Join(t.TempDir(), "shot.png")
+	pdfPath := filepath.Join(t.TempDir(), "page.pdf")
+	downloadPath := filepath.Join(t.TempDir(), "file.pdf")
 	tests := []struct {
 		name     string
 		args     []string
@@ -511,7 +514,7 @@ func TestBrowserCommandsRouteRequestsAndRenderExpectedOutputs(t *testing.T) {
 			args: []string{
 				"--max-bytes", "1000",
 				"browser", "capture", "screenshot", "https://example.test",
-				"--output-file", "shot.png",
+				"--output-file", screenshotPath,
 				"--full-page",
 			},
 			wantType: content.TypeContentPack,
@@ -520,7 +523,7 @@ func TestBrowserCommandsRouteRequestsAndRenderExpectedOutputs(t *testing.T) {
 				t.Helper()
 				want := browser.ScreenshotRequest{
 					URL:      "https://example.test",
-					Path:     "shot.png",
+					Path:     screenshotPath,
 					FullPage: true,
 					MaxBytes: 1000,
 				}
@@ -534,13 +537,13 @@ func TestBrowserCommandsRouteRequestsAndRenderExpectedOutputs(t *testing.T) {
 			args: []string{
 				"--max-bytes", "2000",
 				"browser", "capture", "pdf", "https://example.test",
-				"--output-file", "page.pdf",
+				"--output-file", pdfPath,
 			},
 			wantType: content.TypeContentPack,
 			artifact: true,
 			assert: func(t *testing.T, harness *commandHarness) {
 				t.Helper()
-				want := browser.PDFRequest{URL: "https://example.test", Path: "page.pdf", MaxBytes: 2000}
+				want := browser.PDFRequest{URL: "https://example.test", Path: pdfPath, MaxBytes: 2000}
 				if !reflect.DeepEqual(harness.browser.pdf, want) {
 					t.Fatalf("pdf request = %#v, want %#v", harness.browser.pdf, want)
 				}
@@ -550,7 +553,7 @@ func TestBrowserCommandsRouteRequestsAndRenderExpectedOutputs(t *testing.T) {
 			name: "download",
 			args: []string{
 				"browser", "capture", "download", "a.save",
-				"--output-file", "file.bin",
+				"--output-file", downloadPath,
 				"--page", "page-2",
 				"--host", "127.0.0.1:9222",
 			},
@@ -561,7 +564,7 @@ func TestBrowserCommandsRouteRequestsAndRenderExpectedOutputs(t *testing.T) {
 				want := browser.DownloadRequest{
 					PageID:   "page-2",
 					Selector: "a.save",
-					Path:     "file.bin",
+					Path:     downloadPath,
 					Host:     "127.0.0.1:9222",
 				}
 				if !reflect.DeepEqual(harness.browser.download, want) {
@@ -751,9 +754,11 @@ func (fake *fakeYouTube) VideoDetails(_ context.Context, options youtube.VideoDe
 }
 
 type fakeYTDLP struct {
-	subtitles ytdlp.SubtitleRequest
-	audio     ytdlp.AudioRequest
-	err       error
+	subtitles     ytdlp.SubtitleRequest
+	subtitlePaths []string
+	audio         ytdlp.AudioRequest
+	audioPath     string
+	err           error
 }
 
 func (fake *fakeYTDLP) Metadata(_ context.Context, request ytdlp.MetadataRequest) (content.Item, error) {
@@ -768,7 +773,16 @@ func (fake *fakeYTDLP) DownloadSubtitles(
 	if fake.err != nil {
 		return ytdlp.SubtitleFiles{}, fake.err
 	}
-	return ytdlp.SubtitleFiles{Paths: []string{filepath.Join(request.OutputDir, "video.fr.vtt")}}, nil
+	paths := fake.subtitlePaths
+	if len(paths) == 0 {
+		paths = []string{filepath.Join(request.OutputDir, "video.fr.vtt")}
+	}
+	for _, path := range paths {
+		if err := writeTestArtifact(path, fakeSubtitleBytes); err != nil {
+			return ytdlp.SubtitleFiles{}, err
+		}
+	}
+	return ytdlp.SubtitleFiles{Paths: paths}, nil
 }
 
 func (fake *fakeYTDLP) ExtractAudio(_ context.Context, request ytdlp.AudioRequest) (ytdlp.AudioFile, error) {
@@ -776,7 +790,14 @@ func (fake *fakeYTDLP) ExtractAudio(_ context.Context, request ytdlp.AudioReques
 	if fake.err != nil {
 		return ytdlp.AudioFile{}, fake.err
 	}
-	return ytdlp.AudioFile{Path: filepath.Join(request.OutputDir, "video.mp3")}, nil
+	path := fake.audioPath
+	if path == "" {
+		path = filepath.Join(request.OutputDir, "video.mp3")
+	}
+	if err := writeTestArtifact(path, fakeAudioBytes); err != nil {
+		return ytdlp.AudioFile{}, err
+	}
+	return ytdlp.AudioFile{Path: path}, nil
 }
 
 type fakePodcast struct {
@@ -1059,12 +1080,18 @@ func (fake *fakeBrowser) DetectManualChallenge(
 
 func (fake *fakeBrowser) Screenshot(_ context.Context, request browser.ScreenshotRequest) error {
 	fake.screenshot = request
-	return nil
+	if fake.err != nil {
+		return fake.err
+	}
+	return writeTestArtifact(request.Path, fakeScreenshotBytes)
 }
 
 func (fake *fakeBrowser) PDF(_ context.Context, request browser.PDFRequest) error {
 	fake.pdf = request
-	return nil
+	if fake.err != nil {
+		return fake.err
+	}
+	return writeTestArtifact(request.Path, fakePDFBytes)
 }
 
 func (fake *fakeBrowser) Download(
@@ -1075,10 +1102,17 @@ func (fake *fakeBrowser) Download(
 	if fake.err != nil {
 		return browser.CapturedDownload{}, fake.err
 	}
+	if err := writeTestArtifact(request.Path, fakeDownloadBytes); err != nil {
+		return browser.CapturedDownload{}, err
+	}
+	info, err := os.Stat(request.Path)
+	if err != nil {
+		return browser.CapturedDownload{}, err
+	}
 	return browser.CapturedDownload{
 		Path:        request.Path,
-		Bytes:       int64(4),
-		ContentType: "application/octet-stream",
+		Bytes:       info.Size(),
+		ContentType: "application/pdf",
 	}, nil
 }
 
@@ -1138,9 +1172,7 @@ func assertContentPackJSON(t *testing.T, payload string) {
 func assertBrowserCommandOutput(t *testing.T, payload string, wantType string, artifact bool) {
 	t.Helper()
 	if artifact {
-		if payload != "" {
-			t.Fatalf("stdout = %q, want empty stdout for artifact output", payload)
-		}
+		assertArtifactManifestPresent(t, payload)
 		return
 	}
 	assertJSONType(t, payload, wantType)
