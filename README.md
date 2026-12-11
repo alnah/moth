@@ -479,13 +479,18 @@ Provider and feature flags:
 | `--diarization` | Label transcript segments with speaker identifiers. |
 | `--speaker-name NAME` | Known speaker name. Repeat for several names. |
 | `--capabilities` | Print the provider feature matrix. No credentials or audio needed. |
-| `--response-format FORMAT` | OpenAI only. One of `json`, `text`, `srt`, `verbose_json`, `vtt`. |
+| `--response-format FORMAT` | OpenAI only. One of `json`, `text`, `srt`, `verbose_json`, `vtt`. An explicit `--model` other than `whisper-1` accepts `json` and `text` only. |
 | `--timestamp-granularity VALUE` | OpenAI only. One of `word`, `segment`. Requires `--model whisper-1 --response-format verbose_json`. |
 
 AssemblyAI supports diarization and speaker identification. OpenAI supports
 neither: `--diarization` or `--speaker-name` with `--provider openai` returns an
 unsupported-features error before any provider call. OpenAI-only options with
 `--provider assemblyai` return an invalid-arguments error before audio work.
+An OpenAI combination the provider cannot serve also fails before audio work
+with an invalid-arguments error naming the conflicting values: for example
+`--response-format srt --model gpt-4o-transcribe`, or
+`--timestamp-granularity word` without `--model whisper-1` and
+`--response-format verbose_json`.
 
 Before any provider upload, Moth probes the source with `ffprobe` and downmixes
 multichannel audio to mono with `ffmpeg -ac 1`. The source file stays untouched.

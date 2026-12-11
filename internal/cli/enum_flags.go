@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+
+	"github.com/alnah/moth/internal/transcription"
 )
 
 // enumFlag is one flag with a closed value set. name is the flag name without
@@ -81,9 +83,15 @@ var (
 		accepted: []string{"none", "moderate", "strict"},
 	}
 	openAIResponseFormatFlag = enumFlag{
-		name:     "response-format",
-		label:    "OpenAI response format",
-		accepted: []string{"json", "text", "srt", "verbose_json", "vtt"},
+		name:  "response-format",
+		label: "OpenAI response format",
+		accepted: []string{
+			transcription.ResponseFormatJSON,
+			transcription.ResponseFormatText,
+			transcription.ResponseFormatSRT,
+			transcription.ResponseFormatVerboseJSON,
+			transcription.ResponseFormatVTT,
+		},
 	}
 	timestampGranularityFlag = enumFlag{
 		name:     "timestamp-granularity",

@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"slices"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
@@ -260,8 +259,10 @@ func renderTranscriptionCapabilities(
 	)
 }
 
-// validateTranscribeProviderOptions rejects OpenAI-only flags on another provider
-// and OpenAI combinations the provider cannot honor.
+// validateTranscribeProviderOptions rejects the options the selected provider
+// cannot honor. AssemblyAI accepts no OpenAI-only option; OpenAI rejects
+// model, response-format, and timestamp-granularity combinations it cannot
+// serve.
 func validateTranscribeProviderOptions(
 	cmd *cobra.Command,
 	provider transcription.Provider,
@@ -269,39 +270,48 @@ func validateTranscribeProviderOptions(
 ) error {
 	switch provider {
 	case transcription.ProviderAssemblyAI:
-		if options.ResponseFormat != "" {
-			return errors.New("transcribe --response-format requires provider openai")
-		}
-		if len(options.TimestampGranularities) > 0 {
-			return errors.New("transcribe --timestamp-granularity requires provider openai")
-		}
+		return validateAssemblyAITranscribeOptions(options)
 	case transcription.ProviderOpenAI:
 		return validateOpenAITranscribeOptions(cmd, options)
+	default:
+		return nil
+	}
+}
+
+// validateAssemblyAITranscribeOptions rejects the OpenAI-only options because
+// AssemblyAI exposes no equivalent flag.
+func validateAssemblyAITranscribeOptions(options *transcribeOptions) error {
+	if options.ResponseFormat != "" {
+		return errors.New("transcribe --response-format requires provider openai")
+	}
+	if len(options.TimestampGranularities) > 0 {
+		return errors.New("transcribe --timestamp-granularity requires provider openai")
 	}
 
 	return nil
 }
 
-// whisperOnlyResponseFormats lists the OpenAI response formats reserved for
-// whisper-1; other OpenAI models accept only json and text.
-var whisperOnlyResponseFormats = []string{"srt", "vtt", "verbose_json"}
-
-// validateOpenAITranscribeOptions rejects response formats and timestamp
-// granularities that OpenAI only accepts for an explicit whisper-1 model in
-// verbose_json. It names every conflicting value and never touches audio.
+// validateOpenAITranscribeOptions rejects options the selected OpenAI model
+// cannot honor. Timestamp granularities need an explicit whisper-1 model with
+// verbose_json; srt, vtt, and verbose_json need whisper-1. It names the
+// conflicting values and never touches audio.
 func validateOpenAITranscribeOptions(cmd *cobra.Command, options *transcribeOptions) error {
 	explicitModel := cmd.Flags().Changed("model")
-	if len(options.TimestampGranularities) > 0 &&
-		(!explicitModel || options.Model != "whisper-1" || options.ResponseFormat != "verbose_json") {
-		return errors.New(
-			"transcribe --timestamp-granularity requires --model whisper-1 and --response-format verbose_json",
+	granularitiesSupported := explicitModel &&
+		transcription.SupportsTimestampGranularities(options.Model, options.ResponseFormat)
+	if len(options.TimestampGranularities) > 0 && !granularitiesSupported {
+		return fmt.Errorf(
+			"transcribe --timestamp-granularity requires --model %s and --response-format %s",
+			transcription.ModelWhisper1,
+			transcription.ResponseFormatVerboseJSON,
 		)
 	}
-	if explicitModel && options.Model != "whisper-1" &&
-		slices.Contains(whisperOnlyResponseFormats, options.ResponseFormat) {
+	if explicitModel && options.Model != transcription.ModelWhisper1 &&
+		transcription.IsWhisperOnlyResponseFormat(options.ResponseFormat) {
 		return fmt.Errorf(
-			"transcribe --response-format %s requires --model whisper-1, got %q",
+			"transcribe --response-format %s requires --model %s, got %q",
 			options.ResponseFormat,
+			transcription.ModelWhisper1,
 			options.Model,
 		)
 	}
