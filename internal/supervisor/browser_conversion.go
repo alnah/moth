@@ -90,17 +90,16 @@ func newBrowserChallengeResult(value browser.ManualChallengeResult) BrowserChall
 	}
 }
 
+// newBrowserMetadataResult maps browser response metadata to the wire protocol.
+// The struct layouts mirror each other, so the conversion fails to compile when
+// a field drifts out of sync.
 func newBrowserMetadataResult(value browser.ResponseMetadata) BrowserMetadataResult {
-	return BrowserMetadataResult{
-		URL:           value.URL,
-		Status:        value.Status,
-		ContentType:   value.ContentType,
-		Headers:       value.Headers,
-		BodyBytes:     value.BodyBytes,
-		BodyTruncated: value.BodyTruncated,
-		Redirects:     value.Redirects,
-		ElapsedMS:     value.ElapsedMS,
-	}
+	return BrowserMetadataResult(value)
+}
+
+// newBrowserResponseMetadata maps wire response metadata to the browser domain.
+func newBrowserResponseMetadata(value BrowserMetadataResult) browser.ResponseMetadata {
+	return browser.ResponseMetadata(value)
 }
 
 func capturedByteCount(value any) (int64, error) {

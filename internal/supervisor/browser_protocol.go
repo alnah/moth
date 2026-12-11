@@ -281,7 +281,9 @@ type BrowserChallengeResult struct {
 	Warnings       []string `json:"warnings"`
 }
 
-// BrowserMetadataResult contains bounded response metadata.
+// BrowserMetadataResult mirrors browser.ResponseMetadata on the wire, including
+// body size, redirect hops, and elapsed milliseconds. The field layout must
+// stay identical so the conversion helpers keep compiling.
 type BrowserMetadataResult struct {
 	URL           string              `json:"url"`
 	Status        int                 `json:"status,omitempty"`

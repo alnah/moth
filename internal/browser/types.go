@@ -384,6 +384,8 @@ type CapturedDownload struct {
 }
 
 // ResponseMetadataRequest describes network response metadata capture.
+// MaxHeaderBytes bounds the returned header bytes; zero or negative keeps the
+// default 4096-byte limit.
 type ResponseMetadataRequest struct {
 	URL            string
 	MaxHeaderBytes int
@@ -393,8 +395,9 @@ type ResponseMetadataRequest struct {
 // BodyBytes reports the declared Content-Length when present, otherwise the
 // bytes drained within the read bound. BodyTruncated is true only when the
 // body exceeded the read bound without a declared length. Redirects lists the
-// followed hop URLs in order, final URL included. ElapsedMS covers the whole
-// exchange up to the end of the body read.
+// followed hop URLs in order, final URL included and initial URL excluded.
+// ElapsedMS covers the whole exchange through the end of the body read, in
+// milliseconds.
 type ResponseMetadata struct {
 	URL           string              `json:"url"`
 	Status        int                 `json:"status,omitempty"`

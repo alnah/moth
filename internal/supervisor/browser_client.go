@@ -257,16 +257,7 @@ func (client *Client) ResponseMetadata(
 	}, &result); err != nil {
 		return browser.ResponseMetadata{}, err
 	}
-	return browser.ResponseMetadata{
-		URL:           result.URL,
-		Status:        result.Status,
-		ContentType:   result.ContentType,
-		Headers:       result.Headers,
-		BodyBytes:     result.BodyBytes,
-		BodyTruncated: result.BodyTruncated,
-		Redirects:     result.Redirects,
-		ElapsedMS:     result.ElapsedMS,
-	}, nil
+	return newBrowserResponseMetadata(result), nil
 }
 
 func (client *Client) callBrowser(

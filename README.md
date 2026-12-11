@@ -296,6 +296,20 @@ Agent contract:
   when the backend id is absent. `bounds` holds the node rectangle in CSS
   pixels as `x`, `y`, `width`, and `height`; it is omitted when the node has no
   rect bounds property.
+- `moth browser inspect metadata` prints `response` with the final `url`,
+  `status`, `content_type`, bounded `headers`, `body_bytes`, `body_truncated`,
+  `redirects`, and `elapsed_ms`. URL fragments are removed from `url` and from
+  each redirect. `headers` drops `authorization`, `cookie`,
+  `proxy-authorization`, and `set-cookie`, lowercases names, lists
+  `content-type` then `cache-control` before the rest, and stops at
+  `--max-header-bytes` bytes (default 4096); `headers` is omitted when no entry
+  fits.
+  `body_bytes` is the declared `Content-Length` when the server sends one,
+  otherwise the bytes drained up to 1 MiB. `body_truncated` is true only when
+  that bound stops an undeclared body. `redirects` lists the followed hop URLs
+  in order, final URL included, initial URL excluded, and is omitted when the
+  response is not redirected. `elapsed_ms` covers the request through the end
+  of the body read, in milliseconds, and is always present.
 - `--timeout D`, `--max-bytes N`, `--retries N`, `--retry-base D`, and
   `--retry-max D` bound runtime work. `--timeout 0` disables the command
   deadline. `--max-bytes`, `--retry-base`, and `--retry-max` must be greater

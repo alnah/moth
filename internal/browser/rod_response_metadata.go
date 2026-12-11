@@ -16,6 +16,18 @@ const metadataBodyReadLimit = 1 << 20
 // metadataRedirectLimit mirrors net/http's default redirect cap.
 const metadataRedirectLimit = 10
 
+// metadataRedirects records followed redirect hop URLs, initial URL excluded.
+type metadataRedirects []string
+
+// check enforces metadataRedirectLimit and records each followed hop.
+func (redirects *metadataRedirects) check(next *http.Request, via []*http.Request) error {
+	if len(via) >= metadataRedirectLimit {
+		return fmt.Errorf("stopped after %d redirects", metadataRedirectLimit)
+	}
+	*redirects = append(*redirects, next.URL.String())
+	return nil
+}
+
 func (worker *rodWorker) ResponseMetadata(
 	ctx context.Context,
 	request ResponseMetadataRequest,
@@ -29,15 +41,9 @@ func (worker *rodWorker) ResponseMetadata(
 	if err != nil {
 		return ResponseMetadata{}, fmt.Errorf("create metadata request: %w", err)
 	}
+	redirects := make(metadataRedirects, 0, metadataRedirectLimit)
 	client := egress.GuardedClient(http.DefaultClient, policy)
-	redirects := make([]string, 0, metadataRedirectLimit)
-	client.CheckRedirect = func(next *http.Request, via []*http.Request) error {
-		if len(via) >= metadataRedirectLimit {
-			return fmt.Errorf("stopped after %d redirects", metadataRedirectLimit)
-		}
-		redirects = append(redirects, next.URL.String())
-		return nil
-	}
+	client.CheckRedirect = redirects.check
 
 	started := time.Now()
 	//nolint:gosec // G704: request URL is validated by the egress policy before transport use.
@@ -46,8 +52,8 @@ func (worker *rodWorker) ResponseMetadata(
 		return ResponseMetadata{}, fmt.Errorf("fetch response metadata: %w", err)
 	}
 	defer func() { _ = response.Body.Close() }()
-	bodyBytes, bodyTruncated := readMetadataBody(response.Body, response.ContentLength)
-	elapsed := time.Since(started).Milliseconds()
+	bodyBytes, bodyTruncated := drainMetadataBody(response.Body, response.ContentLength)
+	elapsed := time.Since(started)
 
 	return ResponseMetadata{
 		URL:           response.Request.URL.String(),
@@ -57,14 +63,15 @@ func (worker *rodWorker) ResponseMetadata(
 		BodyBytes:     bodyBytes,
 		BodyTruncated: bodyTruncated,
 		Redirects:     redirects,
-		ElapsedMS:     elapsed,
+		ElapsedMS:     elapsed.Milliseconds(),
 	}, nil
 }
 
-// readMetadataBody drains at most metadataBodyReadLimit bytes and reports the
-// declared Content-Length when known, otherwise the bytes actually read.
-// Truncation is only reported for bodies without a declared length.
-func readMetadataBody(body io.Reader, declared int64) (int64, bool) {
+// drainMetadataBody consumes at most metadataBodyReadLimit bytes and reports
+// the body size. It prefers the declared Content-Length when the server sends
+// one; otherwise it reports the bytes read and flags truncation at the read
+// bound. Undeclared bodies read one extra byte to detect that case.
+func drainMetadataBody(body io.Reader, declared int64) (int64, bool) {
 	if declared >= 0 {
 		_, _ = io.Copy(io.Discard, io.LimitReader(body, metadataBodyReadLimit))
 		return declared, false
