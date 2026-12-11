@@ -8,6 +8,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -261,7 +262,7 @@ func TestPersistentServiceDownloadReportsUnsupportedAndWriteErrors(t *testing.T)
 	}
 }
 
-func TestPersistentServiceEnforcesPageLimitAndPersistsLifecycleErrors(t *testing.T) {
+func TestPersistentServiceRejectsPageBeyondLimitAndKeepsLifecycle(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	stateDirs := newTestStateDirs(t)
@@ -281,18 +282,22 @@ func TestPersistentServiceEnforcesPageLimitAndPersistsLifecycleErrors(t *testing
 	if _, err := service.ListPages(ctx, SessionRequest{ProfileName: "research", SessionName: "live"}); err != nil {
 		t.Fatalf("ListPages(prime page limit) error = %v, want nil", err)
 	}
-	if _, err := service.OpenPage(ctx, OpenPageRequest{
+	_, err := service.OpenPage(ctx, OpenPageRequest{
 		ProfileName: "research",
 		SessionName: "live",
 		URL:         "https://example.test/second",
-	}); err != nil {
-		t.Fatalf("OpenPage(page limit) error = %v, want nil", err)
+	})
+	if err == nil {
+		t.Fatal("OpenPage(page limit) error = nil, want page limit error")
+	}
+	if !strings.Contains(strings.ToLower(err.Error()), "page limit") {
+		t.Fatalf("OpenPage(page limit) error = %q, want page limit named", err)
 	}
 	pages, err := service.ListPages(ctx, SessionRequest{ProfileName: "research", SessionName: "live"})
 	if err != nil {
 		t.Fatalf("ListPages(after page limit) error = %v, want nil", err)
 	}
-	assertPageIDs(t, pages, []string{"page-2"})
+	assertPageIDs(t, pages, []string{"page-1"})
 }
 
 func TestPersistentServiceStateFileErrors(t *testing.T) {

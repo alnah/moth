@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 )
@@ -31,21 +32,21 @@ func TestLifecycleOptionsDefaults(t *testing.T) {
 	}
 }
 
-func TestOpenPageKeepsAtMostEightPages(t *testing.T) {
+func TestOpenPageRejectsPageBeyondLimit(t *testing.T) {
 	ctx := context.Background()
 	clock := newLifecycleClock()
 	browser := newLifecycleBrowser()
 	browser.pages = pageRange(8)
 	service, _, _ := newLifecycleService(t, clock, lifecycleTestOptions(), browser, true)
 
-	page, err := service.OpenPage(ctx, OpenPageRequest{URL: "https://example.test/nine"})
-	if err != nil {
-		t.Fatalf("OpenPage(ninth) error = %v, want nil", err)
+	_, err := service.OpenPage(ctx, OpenPageRequest{URL: "https://example.test/nine"})
+	if err == nil {
+		t.Fatal("OpenPage(ninth) error = nil, want page limit error")
 	}
-	if page.ID != "page-9" {
-		t.Fatalf("OpenPage(ninth).ID = %q, want page-9", page.ID)
+	if !strings.Contains(strings.ToLower(err.Error()), "page limit") {
+		t.Fatalf("OpenPage(ninth) error = %q, want page limit named", err)
 	}
-	assertLifecyclePageIDs(t, browser.pages, pageIDRange(2, 9))
+	assertLifecyclePageIDs(t, browser.pages, pageIDRange(1, 8))
 }
 
 func TestOpenPageKeepsExistingPagesWhenOpenFails(t *testing.T) {
@@ -62,7 +63,7 @@ func TestOpenPageKeepsExistingPagesWhenOpenFails(t *testing.T) {
 	assertLifecyclePageIDs(t, browser.pages, pageIDRange(1, 8))
 }
 
-func TestOpenPageRollsBackNewPageWhenEvictionFails(t *testing.T) {
+func TestOpenPageRejectsPageBeyondLimitWithoutClosingExistingPages(t *testing.T) {
 	ctx := context.Background()
 	clock := newLifecycleClock()
 	browser := newLifecycleBrowser()
@@ -70,8 +71,12 @@ func TestOpenPageRollsBackNewPageWhenEvictionFails(t *testing.T) {
 	browser.closeErrors = map[string]error{"page-1": errors.New("close failed")}
 	service, _, _ := newLifecycleService(t, clock, lifecycleTestOptions(), browser, true)
 
-	if _, err := service.OpenPage(ctx, OpenPageRequest{URL: "https://example.test/nine"}); err == nil {
-		t.Fatal("OpenPage(eviction failure) error = nil, want error")
+	_, err := service.OpenPage(ctx, OpenPageRequest{URL: "https://example.test/nine"})
+	if err == nil {
+		t.Fatal("OpenPage(over limit) error = nil, want page limit error")
+	}
+	if strings.Contains(err.Error(), "close failed") {
+		t.Fatalf("OpenPage(over limit) error = %q, want no eviction attempt", err)
 	}
 	assertLifecyclePageIDs(t, browser.pages, pageIDRange(1, 8))
 }
