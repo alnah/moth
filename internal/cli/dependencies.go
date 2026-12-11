@@ -54,9 +54,12 @@ type WebFetchService interface {
 }
 
 // rawFetchService is the optional exact-body capability of WebFetchService.
+// The production fetcher implements it; injected test fakes may fetch only.
 type rawFetchService interface {
 	FetchRaw(context.Context, webfetch.Request) ([]byte, string, error)
 }
+
+var _ rawFetchService = (*webfetch.Fetcher)(nil)
 
 // YouTubeService exposes YouTube Data API content commands.
 type YouTubeService interface {

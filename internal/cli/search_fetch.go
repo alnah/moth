@@ -156,8 +156,11 @@ func addFetchCommand(webCmd *cobra.Command, rootOptions *rootFlags, deps *Depend
 			if len(args) != 1 {
 				return newInvalidArgumentsError(errors.New("fetch accepts exactly one URL"))
 			}
+			if err := validateFetchFlags(options, rootOptions.Output); err != nil {
+				return err
+			}
 			if options.Raw {
-				return runRawFetch(cmd, args[0], options, rootOptions, deps)
+				return runRawFetch(cmd, args[0], rootOptions, deps)
 			}
 			if options.Render {
 				if err := browser.ValidateNavigationURL(args[0]); err != nil {
@@ -259,21 +262,29 @@ func registerFetchFlags(cmd *cobra.Command, options *fetchFlags) {
 	)
 }
 
-// runRawFetch writes the exact HTTP response body and prints its artifact manifest.
-// Raw mode requires --output-file and rejects --render before any network call.
-func runRawFetch(
-	cmd *cobra.Command,
-	url string,
-	options fetchFlags,
-	rootOptions *rootFlags,
-	deps *Dependencies,
-) error {
-	if rootOptions.Output.OutputFile == "" {
+// validateFetchFlags rejects flag combinations the fetch command cannot honor.
+// Raw mode writes the exact server body, so it needs --output-file and cannot render.
+func validateFetchFlags(options fetchFlags, output outputFlags) error {
+	if !options.Raw {
+		return nil
+	}
+	if output.OutputFile == "" {
 		return newInvalidArgumentsError(errors.New("web fetch --raw requires --output-file"))
 	}
 	if options.Render {
 		return newInvalidArgumentsError(errors.New("--raw and --render are mutually exclusive"))
 	}
+	return nil
+}
+
+// runRawFetch writes the exact HTTP response body and prints its artifact manifest.
+// Callers validate flag combinations before any network call.
+func runRawFetch(
+	cmd *cobra.Command,
+	url string,
+	rootOptions *rootFlags,
+	deps *Dependencies,
+) error {
 	rawFetcher, ok := deps.WebFetch.(rawFetchService)
 	if !ok {
 		return errors.New("web fetch: raw fetching is unavailable")
@@ -299,20 +310,33 @@ func runRawFetch(
 }
 
 // writeRawFetchBody writes body to path with owner-only permissions.
-// A failed write removes path so no partial artifact survives.
+// A failed write removes path so no partial artifact survives, and reports any
+// cleanup failure alongside the write failure.
 func writeRawFetchBody(path string, body []byte) error {
+	err := writeOwnerOnlyFile(path, body)
+	if err == nil {
+		return nil
+	}
+	if removeErr := os.Remove(path); removeErr != nil && !errors.Is(removeErr, os.ErrNotExist) {
+		return errors.Join(err, fmt.Errorf("remove raw fetch artifact %q: %w", path, removeErr))
+	}
+	return err
+}
+
+// writeOwnerOnlyFile writes body to path and forces owner-only permissions.
+// Truncating an existing file keeps its permissions, so the chmod is required.
+func writeOwnerOnlyFile(path string, body []byte) error {
 	if err := os.WriteFile(path, body, 0o600); err != nil {
-		_ = os.Remove(path)
 		return fmt.Errorf("write raw fetch artifact %q: %w", path, err)
 	}
 	if err := os.Chmod(path, 0o600); err != nil {
-		_ = os.Remove(path)
 		return fmt.Errorf("secure raw fetch artifact %q: %w", path, err)
 	}
 	return nil
 }
 
 // rawFetchPack wraps one raw artifact and its server content type in a content pack.
+// A missing server content type falls back to application/octet-stream.
 func rawFetchPack(url string, path string, contentType string, size int64) content.Pack {
 	if contentType == "" {
 		contentType = defaultArtifactContentType

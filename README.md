@@ -147,10 +147,11 @@ Download one raw response body without extraction:
 moth web fetch https://example.com/data.json --raw --output-file data.json
 ```
 
-`--raw` writes the exact server bytes with owner-only permissions, requires
-`--output-file`, and rejects `--render`. The stdout manifest is a `content_pack`
+`--raw` performs one HTTP download and writes the exact server bytes with
+owner-only permissions. It requires `--output-file` and rejects `--render`;
+`--text` and `--extractor` do not apply. The stdout manifest is a `content_pack`
 with one `file` item whose `metadata.artifacts` entry records the server
-`content_type`.
+`content_type`, or `application/octet-stream` when the server omits one.
 
 Search the web, images, and videos:
 
