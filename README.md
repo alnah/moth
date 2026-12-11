@@ -240,6 +240,8 @@ Agent contract:
 
 Exit codes:
 
+`moth help` and `moth schema` publish the same list.
+
 | Code | Meaning |
 | --- | --- |
 | 0 | Success. |

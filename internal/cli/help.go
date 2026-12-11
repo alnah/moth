@@ -155,7 +155,7 @@ func newFlagLine(flag FlagSpec) string {
 	return line
 }
 
-// newExitCodeLine renders one exit status with its meaning.
+// newExitCodeLine renders one exit status as a code and meaning help line.
 func newExitCodeLine(exitCode ExitCodeSpec) string {
 	return fmt.Sprintf("%d\t%s", exitCode.Code, exitCode.Meaning)
 }

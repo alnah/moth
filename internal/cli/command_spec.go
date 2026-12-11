@@ -69,11 +69,12 @@ type CommandSpec struct {
 
 	// Interface.
 	Flags     []FlagSpec
-	ExitCodes []ExitCodeSpec
+	ExitCodes []ExitCodeSpec // ExitCodes lists the process statuses the command documents.
 }
 
 // standardExitCodes returns the canonical exit statuses every command documents.
-// Help and schema render this single list, so both always agree.
+// Commands publish the full set even when they cannot return every status.
+// Help and schema render this single list; README documents the same statuses.
 func standardExitCodes() []ExitCodeSpec {
 	return []ExitCodeSpec{
 		{Code: exitSuccess, Meaning: "success"},
@@ -93,8 +94,8 @@ type FlagSpec struct {
 	Description string // Description explains the flag purpose.
 }
 
-// ExitCodeSpec describes an exit status a command may return.
+// ExitCodeSpec describes one exit status published by help and schema.
 type ExitCodeSpec struct {
 	Code    int    // Code is the process exit status.
-	Meaning string // Meaning explains when the command exits with Code.
+	Meaning string // Meaning explains the outcome Code reports.
 }

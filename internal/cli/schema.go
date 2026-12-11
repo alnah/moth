@@ -47,7 +47,7 @@ type schemaFlag struct {
 	Description string `json:"description"`
 }
 
-// schemaExitCode is the stable JSON representation of one exit status.
+// schemaExitCode is the stable JSON representation of one documented exit status.
 type schemaExitCode struct {
 	Code    int    `json:"code"`
 	Meaning string `json:"meaning"`
@@ -181,6 +181,7 @@ func newSchemaFlags(flags []FlagSpec) []schemaFlag {
 }
 
 // newSchemaExitCodes converts catalog exit codes to stable JSON exit codes.
+// The JSON list keeps catalog order, so codes stay ascending.
 func newSchemaExitCodes(exitCodes []ExitCodeSpec) []schemaExitCode {
 	converted := make([]schemaExitCode, 0, len(exitCodes))
 	for _, exitCode := range exitCodes {
