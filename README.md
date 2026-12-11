@@ -555,8 +555,10 @@ on stdout. `--output` writes the manifest to a file instead. Other commands
 reject `--output-file` and `--output-dir` with `invalid_arguments`.
 
 The `Output` section of `moth help <command>` lists the declared artifact kinds
-as sorted `artifacts:` lines. `moth schema <command-path>` publishes the same
-kinds as the sorted `artifacts` array.
+as sorted `artifacts:` lines, then states whether `--output-file` and
+`--output-dir` are accepted or rejected, so a refusal is visible before a run.
+`moth schema <command-path>` publishes the same kinds as the sorted `artifacts`
+array.
 
 ## Commands
 
@@ -767,7 +769,8 @@ limited to the credentials table above.
 ## Config
 
 Moth loads a config file only when `--config PATH` is passed. The config file is
-JSON and contains non-secret operational settings only. Run `moth help config`
+JSON and contains non-secret operational settings only. It accepts `browser`,
+`limits`, and `audit` objects, and an unknown field fails. Run `moth help config`
 for the full key list and the accepted `browser.mode` values.
 
 Example:

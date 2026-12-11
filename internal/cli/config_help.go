@@ -1,13 +1,21 @@
 package cli
 
+import (
+	"fmt"
+	"strings"
+
+	"github.com/alnah/moth/internal/limits"
+)
+
 // configHelpTopic is the help topic that documents the JSON config file.
 const configHelpTopic = "config"
 
-// newConfigHelp renders the config file contract: the JSON shape, where
-// browser.mode lives, and every non-secret setting Moth accepts. It never
-// loads a config file or a runtime dependency.
+// newConfigHelp renders the config help topic: the JSON file shape, the
+// browser.mode values, and every non-secret key Moth accepts. The mode list and
+// limit bounds come from the same values help and validation use, so the topic
+// cannot drift. It never loads a config file or a runtime dependency.
 func newConfigHelp() string {
-	return `moth config - Configuration file format
+	return fmt.Sprintf(`moth config - Configuration file format
 
 Usage:
   moth --config PATH <command>
@@ -21,7 +29,7 @@ browser:
   browser.bin: string, browser executable path
   browser.backend: auto, podman, docker
   browser.isolation: container, host
-  browser.mode: readonly, interactive, approval (default readonly)
+  browser.mode: %s (default readonly)
   browser.approval_hosts: array of host names approved in approval mode
   browser.critical_actions: array of download, input, connect
   browser.image: string, browser container image
@@ -31,7 +39,7 @@ browser:
 
 limits:
   limits.timeout: duration string such as 30s; 0 disables the deadline
-  limits.limit: integer from 1 to 20
+  limits.limit: integer from %d to %d
   limits.max_bytes: integer greater than 0
   limits.retries: integer at least 0
   limits.retry_base: duration greater than 0
@@ -56,5 +64,5 @@ Example:
     "retry_max": "5s"
   }
 }
-`
+`, strings.Join(browserModes, ", "), limits.MinLimit, limits.MaxLimit)
 }

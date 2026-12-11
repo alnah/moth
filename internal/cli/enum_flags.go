@@ -121,7 +121,8 @@ var (
 		accepted: []string{"none", "moderate", "strict"},
 	}
 	// youtubeLanguageFlag holds the ISO 639-1 codes the YouTube Data API
-	// accepts for --lang. Validation stays local, before any provider call.
+	// accepts for --lang. Input is case-insensitive and canonicalized to
+	// lowercase before any provider call.
 	youtubeLanguageFlag = enumFlag{
 		name:     "lang",
 		label:    "YouTube relevance language code (ISO 639-1)",

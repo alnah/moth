@@ -94,9 +94,9 @@ func artifactFlagDescription(kind ArtifactKind) string {
 	}
 }
 
-// artifactOutputHelpLine documents whether the command accepts the artifact
-// flag that selects kind. A rejected flag is named explicitly so help never
-// promises a destination the command refuses.
+// artifactOutputHelpLine renders the Output line for the artifact flag that
+// selects kind. A rejected flag is named explicitly so help never promises a
+// destination the command refuses.
 func artifactOutputHelpLine(kind ArtifactKind, accepted bool) string {
 	line := "flag --" + artifactFlagName(kind) + " string: "
 	if accepted {
@@ -105,7 +105,7 @@ func artifactOutputHelpLine(kind ArtifactKind, accepted bool) string {
 	return line + "rejected, this command writes no " + string(kind) + " artifact"
 }
 
-// declaresArtifact reports whether spec honors the artifact destination kind.
+// declaresArtifact reports whether spec declares the artifact destination kind.
 func declaresArtifact(spec CommandSpec, kind ArtifactKind) bool {
 	return slices.Contains(spec.Artifacts, kind)
 }
