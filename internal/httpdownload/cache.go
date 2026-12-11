@@ -27,7 +27,9 @@ type Cache interface {
 }
 
 // FileCache stores one JSON entry per request URL under a directory. Entries
-// persist across processes and outlive the Downloader that wrote them.
+// persist across processes and outlive the Downloader that wrote them. The key
+// is the request URL alone and entries never expire, so a caller that needs
+// fresh content removes the directory.
 type FileCache struct {
 	directory string
 }

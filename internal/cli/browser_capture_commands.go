@@ -16,6 +16,11 @@ const (
 	browserCaptureDownloadID   CommandID = "browser.capture.download"
 )
 
+// screenshotScaleFlagDescription documents the accepted capture scale in help
+// and schema output. A scale below 1 clips to the page content size, so the
+// scaled PNG always covers the whole page.
+const screenshotScaleFlagDescription = "capture scale from 0.1 through 1; below 1 captures the full page content"
+
 // newBrowserCaptureGroup builds the browser artifact capture command group.
 func newBrowserCaptureGroup(rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) *cobra.Command {
 	group := newCommandGroup("capture", "Capture browser artifacts")
@@ -57,7 +62,7 @@ func newBrowserCaptureScreenshotCommand(
 				&scale,
 				"scale",
 				browser.DefaultScreenshotScale,
-				"capture scale from 0.1 through 1",
+				screenshotScaleFlagDescription,
 			)
 		},
 		run: func(ctx context.Context, args []string) (any, error) {
@@ -84,15 +89,15 @@ func newBrowserCaptureScreenshotCommand(
 // validateScreenshotScale rejects a capture scale outside the documented bounds
 // before any browser call, naming the accepted range.
 func validateScreenshotScale(scale float64) error {
-	if !(scale >= browser.MinScreenshotScale && scale <= browser.MaxScreenshotScale) {
-		return newInvalidArgumentsError(fmt.Errorf(
-			"browser capture screenshot --scale %v: accepted values are %v through %v",
-			scale,
-			browser.MinScreenshotScale,
-			browser.MaxScreenshotScale,
-		))
+	if browser.ValidScreenshotScale(scale) {
+		return nil
 	}
-	return nil
+	return newInvalidArgumentsError(fmt.Errorf(
+		"browser capture screenshot --scale %v: accepted values are %v through %v",
+		scale,
+		browser.MinScreenshotScale,
+		browser.MaxScreenshotScale,
+	))
 }
 
 func newBrowserCapturePDFCommand(rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) *cobra.Command {

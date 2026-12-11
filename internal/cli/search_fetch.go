@@ -42,6 +42,13 @@ type fetchFlags struct {
 	NoCache     bool
 }
 
+// Cache flag descriptions are shared by command help and schema output so both
+// surfaces never drift.
+const (
+	fetchCacheDirFlagDescription = "reuse HTTP responses stored in this directory across runs"
+	fetchNoCacheFlagDescription  = "disable HTTP response caching; excludes --cache-dir"
+)
+
 // maxFetchURLs bounds one web fetch invocation: a batch stays small enough to
 // finish sequentially before the command deadline, and an agent never turns one
 // call into an unbounded crawl.
@@ -372,12 +379,12 @@ func newFetchCommandSpec() CommandSpec {
 			{
 				Name:        "cache-dir",
 				Type:        "string",
-				Description: "reuse HTTP responses stored in this directory across runs",
+				Description: fetchCacheDirFlagDescription,
 			},
 			{
 				Name:        "no-cache",
 				Type:        "bool",
-				Description: "disable HTTP response caching; excludes --cache-dir",
+				Description: fetchNoCacheFlagDescription,
 			},
 			{
 				Name:        "raw",
@@ -475,9 +482,6 @@ func fetchPacks(
 		if err != nil {
 			failures = append(failures, fetchError(request.URL, err))
 			failedURLs = append(failedURLs, request.URL)
-			if !slices.Contains(merged.Warnings, content.WarningFetchFailed) {
-				merged.Warnings = append(merged.Warnings, content.WarningFetchFailed)
-			}
 			continue
 		}
 		merged = mergePacks(merged, pack)
@@ -486,6 +490,10 @@ func fetchPacks(
 		return content.Pack{}, errors.Join(failures...)
 	}
 	if len(failedURLs) > 0 {
+		merged.Warnings = mergeWarnings(
+			merged.Warnings,
+			[]content.Warning{content.WarningFetchFailed},
+		)
 		merged.Metadata = map[string]any{"failed_urls": failedURLs}
 	}
 	return merged, nil
@@ -495,9 +503,16 @@ func fetchPacks(
 // and warnings keep first-seen order without duplicates.
 func mergePacks(merged content.Pack, extra content.Pack) content.Pack {
 	merged.Items = append(merged.Items, extra.Items...)
-	for _, warning := range extra.Warnings {
-		if !slices.Contains(merged.Warnings, warning) {
-			merged.Warnings = append(merged.Warnings, warning)
+	merged.Warnings = mergeWarnings(merged.Warnings, extra.Warnings)
+	return merged
+}
+
+// mergeWarnings appends the warnings merged does not carry yet, keeping
+// first-seen order.
+func mergeWarnings(merged []content.Warning, extra []content.Warning) []content.Warning {
+	for _, warning := range extra {
+		if !slices.Contains(merged, warning) {
+			merged = append(merged, warning)
 		}
 	}
 	return merged
@@ -545,13 +560,13 @@ func registerFetchFlags(cmd *cobra.Command, options *fetchFlags) {
 		&options.CacheDir,
 		"cache-dir",
 		"",
-		"reuse HTTP responses stored in this directory across runs",
+		fetchCacheDirFlagDescription,
 	)
 	cmd.Flags().BoolVar(
 		&options.NoCache,
 		"no-cache",
 		false,
-		"disable HTTP response caching; excludes --cache-dir",
+		fetchNoCacheFlagDescription,
 	)
 }
 

@@ -163,6 +163,13 @@ const (
 	DefaultScreenshotScale = 1.0
 )
 
+// ValidScreenshotScale reports whether scale is inside the accepted capture
+// range. Callers reject an invalid scale before a browser call, while a worker
+// falls back to DefaultScreenshotScale for the same values.
+func ValidScreenshotScale(scale float64) bool {
+	return scale >= MinScreenshotScale && scale <= MaxScreenshotScale
+}
+
 // ScreenshotRequest describes a rendered page screenshot operation.
 type ScreenshotRequest struct {
 	URL       string

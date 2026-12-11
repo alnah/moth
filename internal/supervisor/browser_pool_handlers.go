@@ -33,6 +33,7 @@ func (server *Server) handleBrowserScreenshot(
 		URL:       params.URL,
 		Path:      path,
 		FullPage:  params.FullPage,
+		Scale:     params.Scale,
 		MaxBytes:  params.MaxBytes,
 		Headers:   params.Headers,
 		UserAgent: params.UserAgent,

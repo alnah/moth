@@ -269,7 +269,7 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 			{
 				Name:        "scale",
 				Type:        "float",
-				Description: "capture scale from 0.1 through 1",
+				Description: screenshotScaleFlagDescription,
 			},
 			artifactFlagSpec(ArtifactFile, true),
 		},

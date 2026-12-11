@@ -170,7 +170,9 @@ Caching stays off unless `--cache-dir` names a directory. Entries are keyed by
 URL, written with owner-only permissions, and reused by later runs until the
 directory is removed. A cached body larger than the request byte limit counts
 as a miss, so the cache never bypasses a bound. `--no-cache` turns caching off
-explicitly and excludes `--cache-dir`.
+explicitly and excludes `--cache-dir`. The cache covers plain HTTP fetches only:
+`--render` always goes to the browser, and entries are never revalidated or
+expired, so remove the directory when freshness matters.
 
 Download one raw response body without extraction:
 
@@ -598,7 +600,7 @@ moth
 | `moth browser page open` | Open a URL in the persistent session. Reuses and activates an existing page whose URL matches after normalization, instead of opening a new page. Normalization trims surrounding whitespace, lowercases the scheme and host, drops default ports and fragments, and ignores one trailing slash; path case and query order still distinguish pages. A page that is the egress refusal fails with `egress_blocked` and is never registered. |
 | `moth browser page list`, `moth browser page select`, `moth browser page close` | List, select, or close pages in the persistent session. |
 | `moth browser interact click`, `moth browser interact type`, `moth browser interact wait` | Interact with the selected page. |
-| `moth browser capture screenshot`, `moth browser capture pdf`, `moth browser capture download` | Write browser artifacts through `--output-file`. `browser capture screenshot` accepts `--scale` from 0.1 through 1, default 1, to shrink the PNG, and `--full-page` to capture the whole page. |
+| `moth browser capture screenshot`, `moth browser capture pdf`, `moth browser capture download` | Write browser artifacts through `--output-file`. `browser capture screenshot` accepts `--scale` from 0.1 through 1, default 1, to shrink the PNG; a scale below 1 captures the full page content. `--full-page` captures the whole page. |
 | `moth browser inspect accessibility`, `moth browser inspect challenge`, `moth browser inspect metadata` | Inspect page structure, challenge state, and response metadata. |
 | `moth browser maintenance prune`, `moth browser maintenance reap` | Remove dead browser state and stale owned browsers. |
 | `moth tools check` | Report external tool availability. `--tool NAME` narrows the report to named tools. |

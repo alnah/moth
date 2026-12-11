@@ -180,7 +180,7 @@ func capturePageScreenshot(page *rod.Page, request ScreenshotRequest) ([]byte, e
 // screenshotScale returns the accepted capture scale and falls back to 1 for an
 // unset or out-of-range value, so a worker never captures a distorted image.
 func screenshotScale(scale float64) float64 {
-	if !(scale >= MinScreenshotScale && scale <= MaxScreenshotScale) {
+	if !ValidScreenshotScale(scale) {
 		return DefaultScreenshotScale
 	}
 	return scale

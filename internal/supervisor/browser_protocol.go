@@ -171,6 +171,7 @@ type BrowserScreenshotParams struct {
 	URL       string            `json:"url"`
 	Path      string            `json:"path"`
 	FullPage  bool              `json:"full_page,omitempty"`
+	Scale     float64           `json:"scale,omitempty"`
 	MaxBytes  int64             `json:"max_bytes,omitempty"`
 	Headers   map[string]string `json:"headers,omitempty"`
 	UserAgent string            `json:"user_agent,omitempty"`

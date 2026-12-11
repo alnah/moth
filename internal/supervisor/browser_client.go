@@ -209,6 +209,7 @@ func (client *Client) Screenshot(ctx context.Context, request browser.Screenshot
 		URL:       request.URL,
 		Path:      request.Path,
 		FullPage:  request.FullPage,
+		Scale:     request.Scale,
 		MaxBytes:  request.MaxBytes,
 		Headers:   request.Headers,
 		UserAgent: request.UserAgent,
