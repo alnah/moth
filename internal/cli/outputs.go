@@ -59,6 +59,18 @@ func artifactFlagName(kind ArtifactKind) string {
 	}
 }
 
+// isArtifactDestinationFlag reports whether name selects an artifact
+// destination. The schema publishes these flags per command, never as global
+// flags, so a command that writes no artifact is never promised one.
+func isArtifactDestinationFlag(name string) bool {
+	for _, kind := range artifactKinds {
+		if artifactFlagName(kind) == name {
+			return true
+		}
+	}
+	return false
+}
+
 // artifactFlagSpec returns the catalog flag that selects kind.
 // required reports whether the command refuses to run without the destination.
 func artifactFlagSpec(kind ArtifactKind, required bool) FlagSpec {

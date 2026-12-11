@@ -298,9 +298,12 @@ func (fetcher *Fetcher) pageItem(
 		Title:    visible.Title,
 		Links:    toContentLinks(visible.Links),
 		Metadata: metadata,
-		Warnings: []content.Warning{},
+		Warnings: pageWarnings(htmlBody, visible.Text),
 	}
 	if !request.IncludeText {
+		return item, nil
+	}
+	if emptyExtractedText(visible.Text) {
 		return item, nil
 	}
 

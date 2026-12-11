@@ -133,12 +133,16 @@ func newSchemaDocument(catalog *Catalog, globalFlags *pflag.FlagSet, selectors [
 
 // newGlobalSchemaFlags converts the registered root persistent flags to schema flags.
 // Reading the Cobra flags keeps the schema and root help from drifting apart.
+// Artifact destinations are omitted because they are published per command.
 func newGlobalSchemaFlags(flags *pflag.FlagSet) []schemaFlag {
 	if flags == nil {
 		return []schemaFlag{}
 	}
 	specs := make([]FlagSpec, 0)
 	flags.VisitAll(func(flag *pflag.Flag) {
+		if isArtifactDestinationFlag(flag.Name) {
+			return
+		}
 		specs = append(specs, FlagSpec{
 			Name:        flag.Name,
 			Type:        flag.Value.Type(),

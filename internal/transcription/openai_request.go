@@ -19,7 +19,7 @@ func (client *Client) transcribeSingleFile(
 	if err != nil {
 		return Result{}, err
 	}
-	result.Metadata = transcriptionMetadata(request, 1)
+	result.Metadata = transcriptionMetadata(request, 1, 0)
 
 	return result, nil
 }

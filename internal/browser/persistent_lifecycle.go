@@ -61,6 +61,27 @@ type ReapReport struct {
 	Decisions         []ReapDecision
 }
 
+// PruneOnly returns the report restricted to prune work: it drops process-kill
+// decisions and clears the killed counter, because prune removes orphan state,
+// lifecycle files, proxies, and networks but never kills a browser process.
+func (report ReapReport) PruneOnly() ReapReport {
+	report.KilledProcesses = 0
+	decisions := make([]ReapDecision, 0, len(report.Decisions))
+	for _, decision := range report.Decisions {
+		if isProcessKillAction(decision.Action) {
+			continue
+		}
+		decisions = append(decisions, decision)
+	}
+	report.Decisions = decisions
+	return report
+}
+
+// isProcessKillAction reports decisions owned by reap, not prune.
+func isProcessKillAction(action string) bool {
+	return action == "kill_process" || action == "stop_container"
+}
+
 // Add merges another reaper report into report.
 func (report *ReapReport) Add(other ReapReport) {
 	report.ClosedPages += other.ClosedPages

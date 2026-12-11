@@ -98,10 +98,8 @@ func runBrowserCommand(
 			return err
 		}
 	}
-	if config.navigationURL {
-		if err := browser.ValidateNavigationURL(args[0]); err != nil {
-			return err
-		}
+	if err := validateBrowserNavigation(config, args); err != nil {
+		return err
 	}
 	if config.scope != nil {
 		if _, err := parseBrowserScope(config.scope()); err != nil {
@@ -134,6 +132,34 @@ func runBrowserCommand(
 // browserCommandLabel returns the error prefix of one browser command ID.
 func browserCommandLabel(id CommandID) string {
 	return strings.ReplaceAll(string(id), ".", " ")
+}
+
+// validateBrowserNavigation checks the first positional URL of commands that
+// navigate. A URL-less capture targets the active page, so it skips the check.
+func validateBrowserNavigation(config browserCommand, args []string) error {
+	if !config.navigationURL || len(args) == 0 {
+		return nil
+	}
+	return browser.ValidateNavigationURL(args[0])
+}
+
+// optionalBrowserURLRule accepts no URL or one URL, so a capture can target the
+// active page instead of navigating a new one.
+func optionalBrowserURLRule(id CommandID, args []string) error {
+	if len(args) > 1 {
+		return newInvalidArgumentsError(
+			fmt.Errorf("%s accepts at most one URL", browserCommandLabel(id)),
+		)
+	}
+	return nil
+}
+
+// firstBrowserURL returns the optional URL argument, or an empty string.
+func firstBrowserURL(args []string) string {
+	if len(args) == 0 {
+		return ""
+	}
+	return args[0]
 }
 
 // requireBrowserArguments rejects an unexpected positional argument count.

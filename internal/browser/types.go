@@ -170,7 +170,16 @@ func ValidScreenshotScale(scale float64) bool {
 	return scale >= MinScreenshotScale && scale <= MaxScreenshotScale
 }
 
-// ScreenshotRequest describes a rendered page screenshot operation.
+// CaptureRequest selects the persistent page a URL-less capture targets.
+// An empty PageID resolves the active page of the selected session.
+type CaptureRequest struct {
+	ProfileName string
+	SessionName string
+	PageID      string
+}
+
+// ScreenshotRequest describes a rendered page screenshot operation. An empty
+// URL captures CaptureRequest's page without reloading it.
 type ScreenshotRequest struct {
 	URL       string
 	Path      string
@@ -179,6 +188,7 @@ type ScreenshotRequest struct {
 	MaxBytes  int64
 	Headers   map[string]string
 	UserAgent string
+	CaptureRequest
 }
 
 // StateDirs stores local and global persistent browser state roots.
@@ -426,10 +436,11 @@ type CapturedDownload struct {
 
 // ResponseMetadataRequest describes network response metadata capture.
 // MaxHeaderBytes bounds the returned header bytes; zero or negative keeps the
-// default 4096-byte limit.
+// default 4096-byte limit. An empty URL probes CaptureRequest's page URL.
 type ResponseMetadataRequest struct {
 	URL            string
 	MaxHeaderBytes int
+	CaptureRequest
 }
 
 // ResponseMetadata is bounded network response metadata for JSON output.
@@ -450,11 +461,13 @@ type ResponseMetadata struct {
 	ElapsedMS     int64               `json:"elapsed_ms"`
 }
 
-// PDFRequest describes a browser PDF capture operation.
+// PDFRequest describes a browser PDF capture operation. An empty URL captures
+// CaptureRequest's page without reloading it.
 type PDFRequest struct {
 	URL      string
 	Path     string
 	MaxBytes int64
+	CaptureRequest
 }
 
 // ManualChallengeRequest selects a page for manual challenge detection.

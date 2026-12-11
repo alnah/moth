@@ -3,18 +3,17 @@ package transcription
 import "time"
 
 // assemblyAIResult maps a completed transcript to the provider-independent result.
-func assemblyAIResult(model string, features Features, transcript assemblyAITranscript) Result {
+func assemblyAIResult(model string, transcript assemblyAITranscript) Result {
 	return Result{
 		Text:     transcript.Text,
 		Segments: assemblyAISegments(transcript.Utterances),
-		Metadata: map[string]any{
-			"provider":               string(ProviderAssemblyAI),
-			"model":                  model,
-			"language_code":          transcript.LanguageCode,
-			"audio_duration_seconds": transcript.AudioDuration,
-			"speaker_labels":         assemblyAIWantsSpeakerLabels(features),
-			"speaker_identification": len(features.SpeakerNames) > 0,
-		},
+		Metadata: Metadata{
+			Provider:        string(ProviderAssemblyAI),
+			Model:           model,
+			Language:        transcript.LanguageCode,
+			DurationSeconds: transcript.AudioDuration,
+			Chunks:          1,
+		}.document(),
 	}
 }
 

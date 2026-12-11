@@ -73,6 +73,25 @@ func parseBrowserScope(scope string) (string, error) {
 	}
 }
 
+// validateCaptureSelection rejects persistent page selection on URL captures,
+// which navigate a fresh stateless page instead of targeting the session.
+func validateCaptureSelection(cmd *cobra.Command, id CommandID) error {
+	if len(cmd.Flags().Args()) == 0 {
+		return nil
+	}
+	for _, name := range []string{"profile", "session", "page"} {
+		if !cmd.Flags().Changed(name) {
+			continue
+		}
+		return newInvalidArgumentsError(fmt.Errorf(
+			"%s accepts --%s only without a URL",
+			browserCommandLabel(id),
+			name,
+		))
+	}
+	return nil
+}
+
 // requireBrowserOutputFile rejects a missing --output-file artifact path.
 func requireBrowserOutputFile(id CommandID, path string) error {
 	if path == "" {
@@ -81,6 +100,15 @@ func requireBrowserOutputFile(id CommandID, path string) error {
 		)
 	}
 	return nil
+}
+
+// captureRequest builds the current-page selection shared by URL-less captures.
+func captureRequest(flags browserSessionFlags) browser.CaptureRequest {
+	return browser.CaptureRequest{
+		ProfileName: flags.Profile,
+		SessionName: flags.Session,
+		PageID:      flags.PageID,
+	}
 }
 
 // pageSelection builds the page selection shared by page commands.

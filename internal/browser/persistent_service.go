@@ -166,19 +166,27 @@ func NewPersistentService(options PersistentServiceOptions) *PersistentService {
 	return service
 }
 
-// ResponseMetadata delegates URL-scoped metadata capture to the stateless browser service.
+// ResponseMetadata captures network response metadata for one URL, or for the
+// selected persistent page when request.URL is empty.
 func (service *PersistentService) ResponseMetadata(
 	ctx context.Context,
 	request ResponseMetadataRequest,
 ) (ResponseMetadata, error) {
+	if request.URL == "" {
+		return service.metadataCurrent(ctx, request)
+	}
 	if service.stateless == nil {
 		return ResponseMetadata{}, errors.New("browser response metadata unavailable")
 	}
 	return service.stateless.ResponseMetadata(ctx, request)
 }
 
-// Screenshot delegates URL-scoped screenshot capture to the stateless browser service.
+// Screenshot captures one URL, or the selected persistent page when
+// request.URL is empty, without reloading the live page.
 func (service *PersistentService) Screenshot(ctx context.Context, request ScreenshotRequest) error {
+	if request.URL == "" {
+		return service.screenshotCurrent(ctx, request)
+	}
 	if err := service.allow(ctx, ActionScreenshot, policyHostFromURL(request.URL)); err != nil {
 		return err
 	}
@@ -188,8 +196,12 @@ func (service *PersistentService) Screenshot(ctx context.Context, request Screen
 	return service.stateless.Screenshot(ctx, request)
 }
 
-// PDF delegates URL-scoped PDF capture to the stateless browser service.
+// PDF captures one URL, or the selected persistent page when request.URL is
+// empty, without reloading the live page.
 func (service *PersistentService) PDF(ctx context.Context, request PDFRequest) error {
+	if request.URL == "" {
+		return service.pdfCurrent(ctx, request)
+	}
 	if err := service.allow(ctx, ActionPDF, policyHostFromURL(request.URL)); err != nil {
 		return err
 	}

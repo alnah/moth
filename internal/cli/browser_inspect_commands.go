@@ -129,20 +129,26 @@ func newBrowserInspectMetadataCommand(
 	catalog *Catalog,
 ) *cobra.Command {
 	var maxHeaderBytes int
+	flags := browserSessionFlags{}
 	return newBrowserCommand(rootOptions, catalog, browserCommand{
 		id:            browserInspectMetadataID,
-		use:           "metadata <url>",
+		use:           "metadata [url]",
 		short:         "Capture response metadata",
-		args:          1,
-		expectation:   "exactly one URL",
+		argsRule:      func(args []string) error { return optionalBrowserURLRule(browserInspectMetadataID, args) },
 		navigationURL: true,
+		profile:       &flags.Profile,
 		flags: func(cmd *cobra.Command) {
+			addBrowserPageFlags(cmd, &flags)
 			cmd.Flags().IntVar(&maxHeaderBytes, "max-header-bytes", 0, "maximum header bytes")
+		},
+		validate: func(cmd *cobra.Command) error {
+			return validateCaptureSelection(cmd, browserInspectMetadataID)
 		},
 		run: func(ctx context.Context, args []string) (any, error) {
 			metadata, err := deps.Browser.ResponseMetadata(ctx, browser.ResponseMetadataRequest{
-				URL:            args[0],
+				URL:            firstBrowserURL(args),
 				MaxHeaderBytes: maxHeaderBytes,
+				CaptureRequest: captureRequest(flags),
 			})
 			if err != nil {
 				return nil, err

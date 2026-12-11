@@ -298,13 +298,16 @@ func TestPersistentServiceDelegatesStatelessOperationsAndReportsUnavailableCapab
 	}
 
 	unavailable := NewPersistentService(PersistentServiceOptions{})
-	if _, err := unavailable.ResponseMetadata(ctx, ResponseMetadataRequest{}); err == nil || !strings.Contains(err.Error(), "metadata unavailable") {
+	if _, err := unavailable.ResponseMetadata(ctx, ResponseMetadataRequest{URL: "https://example.test"}); err == nil ||
+		!strings.Contains(err.Error(), "metadata unavailable") {
 		t.Fatalf("ResponseMetadata(unavailable) error = %v, want unavailable metadata error", err)
 	}
-	if err := unavailable.Screenshot(ctx, ScreenshotRequest{}); err == nil || !strings.Contains(err.Error(), "screenshot unavailable") {
+	if err := unavailable.Screenshot(ctx, ScreenshotRequest{URL: "https://example.test"}); err == nil ||
+		!strings.Contains(err.Error(), "screenshot unavailable") {
 		t.Fatalf("Screenshot(unavailable) error = %v, want unavailable screenshot error", err)
 	}
-	if err := unavailable.PDF(ctx, PDFRequest{}); err == nil || !strings.Contains(err.Error(), "pdf unavailable") {
+	if err := unavailable.PDF(ctx, PDFRequest{URL: "https://example.test"}); err == nil ||
+		!strings.Contains(err.Error(), "pdf unavailable") {
 		t.Fatalf("PDF(unavailable) error = %v, want unavailable pdf error", err)
 	}
 }

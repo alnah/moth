@@ -69,7 +69,7 @@ func (client *AssemblyAIClient) Transcribe(ctx context.Context, request Request)
 		return Result{}, err
 	}
 
-	return assemblyAIResult(model, request.Features, transcript), nil
+	return assemblyAIResult(model, transcript), nil
 }
 
 // Capabilities reports that AssemblyAI supports diarization and speaker

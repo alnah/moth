@@ -288,7 +288,7 @@ func browserArtifactPack(kind content.Kind, url string, metadata map[string]any)
 }
 
 func browserPruneResult(report browser.ReapReport, dryRun bool) browserMaintenanceDocument {
-	return browserMaintenanceResult("browser_prune", report, dryRun)
+	return browserMaintenanceResult("browser_prune", report.PruneOnly(), dryRun)
 }
 
 func browserReapResult(report browser.ReapReport, dryRun bool) browserMaintenanceDocument {

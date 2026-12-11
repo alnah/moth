@@ -11,6 +11,8 @@ const (
 	WarningNoTranscriptFound   Warning = "no_transcript_found"
 	WarningNoResults           Warning = "no_results"
 	WarningNoText              Warning = "no_text"
+	WarningEmptyPage           Warning = "empty_page"
+	WarningLoginWall           Warning = "login_wall"
 	WarningTextUnsupported     Warning = "text_unsupported"
 	WarningFileTooLarge        Warning = "file_too_large"
 	WarningPartialContent      Warning = "partial_content"

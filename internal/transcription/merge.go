@@ -22,14 +22,26 @@ func mergeChunkResults(request normalizedRequest, chunks []Chunk, results []Resu
 	return Result{
 		Text:     strings.Join(texts, " "),
 		Segments: segments,
-		Metadata: transcriptionMetadata(request, len(chunks)),
+		Metadata: transcriptionMetadata(request, len(chunks), chunkPlanDuration(chunks)),
 	}
 }
 
-func transcriptionMetadata(request normalizedRequest, chunks int) map[string]any {
-	return map[string]any{
-		"model":           request.Model,
-		"response_format": request.ResponseFormat,
-		"chunks":          chunks,
+// chunkPlanDuration returns the covered audio duration: the end offset of the
+// last chunk, which already accounts for overlapping chunks.
+func chunkPlanDuration(chunks []Chunk) float64 {
+	if len(chunks) == 0 {
+		return 0
 	}
+	last := chunks[len(chunks)-1]
+	return (last.Offset + last.Duration).Seconds()
+}
+
+func transcriptionMetadata(request normalizedRequest, chunks int, durationSeconds float64) map[string]any {
+	return Metadata{
+		Provider:        string(ProviderOpenAI),
+		Model:           request.Model,
+		Language:        request.Language,
+		DurationSeconds: durationSeconds,
+		Chunks:          chunks,
+	}.document()
 }

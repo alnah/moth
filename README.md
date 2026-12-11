@@ -242,7 +242,10 @@ moth browser maintenance reap --all --dry-run
 ## Agent workflow
 
 The schema is the first discovery step. Its `global_flags` section lists the
-root persistent flags shared by every command. Each command entry lists paths,
+root persistent flags shared by every command. Artifact destinations are
+published per command instead: `--output-file` and `--output-dir` appear only
+in commands whose `artifacts` array names that kind, so no command is promised
+a flag it rejects. Each command entry lists paths,
 flags, effects, output schemas, declared artifact destinations, examples, and
 exit codes without network access or credentials. Required flags, such as
 `--output-file` for `podcast audio`, carry `"required": true`.
@@ -290,7 +293,10 @@ Agent contract:
   when at least one requested `--language` has no subtitle file; `web fetch`
   reports `text_unsupported` when text extraction targets a non-HTML file,
   `truncated` when item text reaches the 64 KiB budget, and `fetch_failed`
-  when at least one URL of a batch fails.
+  when at least one URL of a batch fails. `web fetch` also reports
+  `empty_page` when a page has no visible text and `login_wall` when the body
+  carries a password field; login detection is heuristic and does not catch
+  pages that gate content behind a link or script.
 - `moth schema [command-path]` prints the versioned `cli_schema` document.
   Pass an exact command ID such as `web.search`, or a command path such as
   `web`, `browser page`, or `browser.capture` at any depth, to print that
@@ -302,6 +308,8 @@ Agent contract:
   describe conditional requirements in the flag text. The `artifacts` array
   names the destination kinds a command can write: `file` for `--output-file`,
   `directory` for `--output-dir`, and empty when the command writes none.
+  Artifact destinations are absent from `global_flags`; read the command
+  `flags` list before passing one.
   `moth schema web.fetch --pretty` prints one command entry.
 - `moth help [command]` prints human-readable catalog help, such as
   `moth help browser page open` for one command; without `--json`, help stays
@@ -371,7 +379,9 @@ Agent contract:
   `element_not_interactive`.
 - `moth browser inspect metadata` prints `response` with the final `url`,
   `status`, `content_type`, bounded `headers`, `body_bytes`, `body_truncated`,
-  `redirects`, and `elapsed_ms`. URL fragments are removed from `url` and from
+  `redirects`, and `elapsed_ms`. Without a URL it probes the selected
+  persistent page URL; a missing page fails with `page_not_found`. URL
+  fragments are removed from `url` and from
   each redirect. `headers` drops `authorization`, `cookie`,
   `proxy-authorization`, and `set-cookie`, lowercases names, lists
   `content-type` then `cache-control` before the rest, and stops at
@@ -517,7 +527,7 @@ failures carry a hint: `policy_denied` points at `browser.mode` and `--yes`,
 
 Use `--pretty` for indented JSON and `--output PATH` to write the success JSON
 command document to a file instead of stdout; `--output -` writes to stdout
-explicitly. Artifact commands use the global `--output-file PATH` or
+explicitly. Artifact commands declare `--output-file PATH` or
 `--output-dir DIR` to write the artifacts and print a `content_pack` manifest
 on stdout. `--output` writes the manifest to a file instead. Other commands
 reject `--output-file` and `--output-dir` with `invalid_arguments`.
@@ -535,11 +545,11 @@ moth
   audio transcribe <file>
   browser
     capture download <selector> --output-file <path>
-    capture pdf <url> --output-file <path>
-    capture screenshot <url> --output-file <path>
+    capture pdf [url] --output-file <path>
+    capture screenshot [url] --output-file <path>
     inspect accessibility
     inspect challenge
-    inspect metadata <url>
+    inspect metadata [url]
     interact click <selector>
     interact type <selector> <text>
     interact wait <selector>
@@ -600,9 +610,9 @@ moth
 | `moth browser page open` | Open a URL in the persistent session. Reuses and activates an existing page whose URL matches after normalization, instead of opening a new page. Normalization trims surrounding whitespace, lowercases the scheme and host, drops default ports and fragments, and ignores one trailing slash; path case and query order still distinguish pages. A page that is the egress refusal fails with `egress_blocked` and is never registered. |
 | `moth browser page list`, `moth browser page select`, `moth browser page close` | List, select, or close pages in the persistent session. |
 | `moth browser interact click`, `moth browser interact type`, `moth browser interact wait` | Interact with the selected page. |
-| `moth browser capture screenshot`, `moth browser capture pdf`, `moth browser capture download` | Write browser artifacts through `--output-file`. `browser capture screenshot` accepts `--scale` from 0.1 through 1, default 1, to shrink the PNG; a scale below 1 captures the full page content. `--full-page` captures the whole page. |
-| `moth browser inspect accessibility`, `moth browser inspect challenge`, `moth browser inspect metadata` | Inspect page structure, challenge state, and response metadata. |
-| `moth browser maintenance prune`, `moth browser maintenance reap` | Remove dead browser state and stale owned browsers. |
+| `moth browser capture screenshot`, `moth browser capture pdf`, `moth browser capture download` | Write browser artifacts through `--output-file`. Screenshot and PDF accept one optional URL: without it they capture the selected persistent page without reloading it, and a missing page fails with `page_not_found`. `browser capture screenshot` accepts `--scale` from 0.1 through 1, default 1, to shrink the PNG; a scale below 1 captures the full page content. `--full-page` captures the whole page. |
+| `moth browser inspect accessibility`, `moth browser inspect challenge`, `moth browser inspect metadata` | Inspect page structure, challenge state, and response metadata. `inspect metadata` accepts one optional URL: without it it probes the selected persistent page URL. |
+| `moth browser maintenance prune`, `moth browser maintenance reap` | `prune` removes orphan state, lifecycle files, proxies, and networks, and expires inactive pages; it never kills a browser process. `reap` performs the same work plus verified stale owned process kills. Both report their own decisions. |
 | `moth tools check` | Report external tool availability. `--tool NAME` narrows the report to named tools. |
 | `moth schema [command-path]` | Print the machine-readable command schema, or one command ID or group path at any depth. |
 | `moth help [command]` | Print catalog help for a command path; `--json` prints the `cli_schema` document. |
@@ -682,10 +692,11 @@ Transcription JSON keeps one `audio` item. `metadata.segments` lists timed
 segments in normalized units: integer `start_ms` and `end_ms` millisecond
 bounds, truncated toward zero, plus `text` and an optional `speaker`. Provider
 metadata sits at the same level as `segments`, never nested in a `metadata`
-object, and provider keys never override `segments`. AssemblyAI reports
-`provider`, `model`, `language_code`, `audio_duration_seconds` in seconds,
-`speaker_labels`, and `speaker_identification`. Chunked OpenAI uploads report
-`model`, `response_format`, and `chunks`.
+object, and provider keys never override `segments`. Every provider publishes
+the same five keys: `provider`, `model`, `language`, `duration_seconds` in
+seconds, and `chunks`. AssemblyAI maps its `language_code` to `language`, its
+`audio_duration_seconds` to `duration_seconds`, and reports `chunks` 1;
+chunked OpenAI uploads report the covered audio duration and the chunk count.
 
 Podcast transcripts:
 

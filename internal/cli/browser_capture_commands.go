@@ -39,24 +39,29 @@ func newBrowserCaptureScreenshotCommand(
 ) *cobra.Command {
 	var fullPage bool
 	var scale float64
+	flags := browserSessionFlags{}
 	return newBrowserCommand(rootOptions, catalog, browserCommand{
 		id:            browserCaptureScreenshotID,
-		use:           "screenshot <url>",
+		use:           "screenshot [url]",
 		short:         "Capture a page screenshot",
-		args:          1,
-		expectation:   "exactly one URL",
+		argsRule:      func(args []string) error { return optionalBrowserURLRule(browserCaptureScreenshotID, args) },
 		navigationURL: true,
+		profile:       &flags.Profile,
 		approval:      true,
-		validate: func(*cobra.Command) error {
+		validate: func(cmd *cobra.Command) error {
 			if err := requireBrowserOutputFile(
 				browserCaptureScreenshotID,
 				rootOptions.Output.OutputFile,
 			); err != nil {
 				return err
 			}
+			if err := validateCaptureSelection(cmd, browserCaptureScreenshotID); err != nil {
+				return err
+			}
 			return validateScreenshotScale(scale)
 		},
 		flags: func(cmd *cobra.Command) {
+			addBrowserPageFlags(cmd, &flags)
 			cmd.Flags().BoolVar(&fullPage, "full-page", false, "capture full page")
 			cmd.Flags().Float64Var(
 				&scale,
@@ -71,11 +76,12 @@ func newBrowserCaptureScreenshotCommand(
 				return nil, err
 			}
 			request := browser.ScreenshotRequest{
-				URL:      args[0],
-				Path:     path,
-				FullPage: fullPage,
-				Scale:    scale,
-				MaxBytes: rootOptions.Runtime.Limits.MaxBytes,
+				URL:            firstBrowserURL(args),
+				Path:           path,
+				FullPage:       fullPage,
+				Scale:          scale,
+				MaxBytes:       rootOptions.Runtime.Limits.MaxBytes,
+				CaptureRequest: captureRequest(flags),
 			}
 			if err := deps.Browser.Screenshot(ctx, request); err != nil {
 				return nil, err
@@ -101,16 +107,23 @@ func validateScreenshotScale(scale float64) error {
 }
 
 func newBrowserCapturePDFCommand(rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) *cobra.Command {
+	flags := browserSessionFlags{}
 	return newBrowserCommand(rootOptions, catalog, browserCommand{
 		id:            browserCapturePDFID,
-		use:           "pdf <url>",
+		use:           "pdf [url]",
 		short:         "Capture a page PDF",
-		args:          1,
-		expectation:   "exactly one URL",
+		argsRule:      func(args []string) error { return optionalBrowserURLRule(browserCapturePDFID, args) },
 		navigationURL: true,
+		profile:       &flags.Profile,
 		approval:      true,
-		validate: func(*cobra.Command) error {
-			return requireBrowserOutputFile(browserCapturePDFID, rootOptions.Output.OutputFile)
+		validate: func(cmd *cobra.Command) error {
+			if err := requireBrowserOutputFile(browserCapturePDFID, rootOptions.Output.OutputFile); err != nil {
+				return err
+			}
+			return validateCaptureSelection(cmd, browserCapturePDFID)
+		},
+		flags: func(cmd *cobra.Command) {
+			addBrowserPageFlags(cmd, &flags)
 		},
 		run: func(ctx context.Context, args []string) (any, error) {
 			path, err := prepareArtifactFile(rootOptions.Output.OutputFile)
@@ -118,9 +131,10 @@ func newBrowserCapturePDFCommand(rootOptions *rootFlags, deps *Dependencies, cat
 				return nil, err
 			}
 			request := browser.PDFRequest{
-				URL:      args[0],
-				Path:     path,
-				MaxBytes: rootOptions.Runtime.Limits.MaxBytes,
+				URL:            firstBrowserURL(args),
+				Path:           path,
+				MaxBytes:       rootOptions.Runtime.Limits.MaxBytes,
+				CaptureRequest: captureRequest(flags),
 			}
 			if err := deps.Browser.PDF(ctx, request); err != nil {
 				return nil, err
