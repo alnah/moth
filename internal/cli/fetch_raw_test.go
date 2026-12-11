@@ -65,6 +65,8 @@ type rawFetchManifest struct {
 	Items []rawFetchManifestItem `json:"items"`
 }
 
+//
+//nolint:gocyclo // Table-driven raw body matrix.
 func TestWebFetchRawWritesExactServerBytesAndManifest(t *testing.T) {
 	tests := []struct {
 		name        string
@@ -125,7 +127,7 @@ func TestWebFetchRawWritesExactServerBytesAndManifest(t *testing.T) {
 				t.Fatal("raw fetch UseBrowser = true, want HTTP only")
 			}
 
-			written, readErr := os.ReadFile(path)
+			written, readErr := os.ReadFile(path) //nolint:gosec // Test reads the artifact path under t.TempDir().
 			if readErr != nil {
 				t.Fatalf("read raw artifact %q: %v", path, readErr)
 			}

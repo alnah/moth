@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
 
 	"github.com/spf13/cobra"
 
@@ -26,6 +27,7 @@ type fetchFlags struct {
 	Render      bool
 	IncludeText bool
 	Extractor   string
+	Raw         bool
 }
 
 type searchGroup struct {
@@ -154,6 +156,9 @@ func addFetchCommand(webCmd *cobra.Command, rootOptions *rootFlags, deps *Depend
 			if len(args) != 1 {
 				return newInvalidArgumentsError(errors.New("fetch accepts exactly one URL"))
 			}
+			if options.Raw {
+				return runRawFetch(cmd, args[0], options, rootOptions, deps)
+			}
 			if options.Render {
 				if err := browser.ValidateNavigationURL(args[0]); err != nil {
 					return fmt.Errorf("fetch URL: %w", err)
@@ -191,15 +196,17 @@ func newFetchCommandSpec() CommandSpec {
 		ID:          "web.fetch",
 		Path:        []string{"web", "fetch"},
 		Summary:     "Fetch one URL",
-		Description: "Fetch one URL, optionally rendering it and extracting page text.",
+		Description: "Fetch one URL, optionally rendering it, extracting page text, or writing the raw body.",
 		Usage:       "moth web fetch <url> [flags]",
 		Examples: []string{
 			"moth web fetch https://example.com --text",
 			"moth web fetch https://example.com --text --render --extractor trafilatura",
+			"moth web fetch https://example.com/data.json --raw --output-file data.json",
 		},
-		Effects:      []Effect{EffectRemoteRead},
+		Effects:      []Effect{EffectRemoteRead, EffectLocalWrite},
 		Idempotent:   true,
 		OutputKind:   OutputJSON,
+		Artifacts:    []ArtifactKind{ArtifactFile},
 		OutputSchema: "content_pack",
 		InputSchema: json.RawMessage(
 			`{"type":"object","properties":{"url":{"type":"string"}},"required":["url"]}`,
@@ -211,6 +218,16 @@ func newFetchCommandSpec() CommandSpec {
 				Name:        "extractor",
 				Type:        "string",
 				Description: "text extractor: auto, trafilatura, visible",
+			},
+			{
+				Name:        "raw",
+				Type:        "bool",
+				Description: "write the exact HTTP response body; requires --output-file",
+			},
+			{
+				Name:        "output-file",
+				Type:        "string",
+				Description: "write the raw response body to a file (required with --raw)",
 			},
 		},
 		ExitCodes: standardExitCodes(),
@@ -234,4 +251,73 @@ func registerFetchFlags(cmd *cobra.Command, options *fetchFlags) {
 		"auto",
 		"text extractor: auto, trafilatura, visible",
 	)
+	cmd.Flags().BoolVar(
+		&options.Raw,
+		"raw",
+		false,
+		"write the exact HTTP response body; requires --output-file",
+	)
+}
+
+// runRawFetch writes the exact HTTP response body and prints its artifact manifest.
+// Raw mode requires --output-file and rejects --render before any network call.
+func runRawFetch(
+	cmd *cobra.Command,
+	url string,
+	options fetchFlags,
+	rootOptions *rootFlags,
+	deps *Dependencies,
+) error {
+	if rootOptions.Output.OutputFile == "" {
+		return newInvalidArgumentsError(errors.New("web fetch --raw requires --output-file"))
+	}
+	if options.Render {
+		return newInvalidArgumentsError(errors.New("--raw and --render are mutually exclusive"))
+	}
+	rawFetcher, ok := deps.WebFetch.(rawFetchService)
+	if !ok {
+		return errors.New("web fetch: raw fetching is unavailable")
+	}
+
+	ctx, cancel := commandContext(cmd, rootOptions)
+	defer cancel()
+
+	body, contentType, err := rawFetcher.FetchRaw(ctx, webfetch.Request{
+		URL:      url,
+		MaxBytes: rootOptions.Runtime.Limits.MaxBytes,
+		Timeout:  requestTimeout(cmd, rootOptions),
+	})
+	if err != nil {
+		return fmt.Errorf("fetch URL: %w", err)
+	}
+
+	path := rootOptions.Output.OutputFile
+	if err := writeRawFetchBody(path, body); err != nil {
+		return fmt.Errorf("fetch URL: %w", err)
+	}
+	return renderResult(cmd, rootOptions.Output, rawFetchPack(url, path, contentType, int64(len(body))))
+}
+
+// writeRawFetchBody writes body to path with owner-only permissions.
+// A failed write removes path so no partial artifact survives.
+func writeRawFetchBody(path string, body []byte) error {
+	if err := os.WriteFile(path, body, 0o600); err != nil {
+		_ = os.Remove(path)
+		return fmt.Errorf("write raw fetch artifact %q: %w", path, err)
+	}
+	if err := os.Chmod(path, 0o600); err != nil {
+		_ = os.Remove(path)
+		return fmt.Errorf("secure raw fetch artifact %q: %w", path, err)
+	}
+	return nil
+}
+
+// rawFetchPack wraps one raw artifact and its server content type in a content pack.
+func rawFetchPack(url string, path string, contentType string, size int64) content.Pack {
+	if contentType == "" {
+		contentType = defaultArtifactContentType
+	}
+	artifact := artifactFile{Path: path, Bytes: size, ContentType: contentType}
+	item := content.Item{Kind: content.KindFile, URL: url}
+	return withArtifacts(contentPack(item), []artifactFile{artifact})
 }

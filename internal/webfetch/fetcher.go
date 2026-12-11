@@ -109,6 +109,26 @@ func (fetcher *Fetcher) Fetch(ctx context.Context, request Request) (content.Pac
 	return fetcher.fetchHTTP(ctx, request)
 }
 
+// FetchRaw returns the exact server body and content type for request.URL.
+// It performs one bounded HTTP download, never extracts text, and leaves the
+// body empty on failure while preserving downloader sentinel errors.
+func (fetcher *Fetcher) FetchRaw(
+	ctx context.Context,
+	request Request,
+) ([]byte, string, error) {
+	response, err := fetcher.downloader.Download(ctx, httpdownload.Request{
+		URL:                 request.URL,
+		AllowedContentTypes: nil,
+		MaxBytes:            request.MaxBytes,
+		Timeout:             request.Timeout,
+	})
+	if err != nil {
+		return nil, "", fmt.Errorf("fetch %s: %w", request.URL, err)
+	}
+
+	return response.Bytes, response.ContentType, nil
+}
+
 func (fetcher *Fetcher) fetchHTTP(ctx context.Context, request Request) (content.Pack, error) {
 	response, err := fetcher.downloader.Download(ctx, httpdownload.Request{
 		URL:                 request.URL,

@@ -53,6 +53,11 @@ type WebFetchService interface {
 	Fetch(context.Context, webfetch.Request) (content.Pack, error)
 }
 
+// rawFetchService is the optional exact-body capability of WebFetchService.
+type rawFetchService interface {
+	FetchRaw(context.Context, webfetch.Request) ([]byte, string, error)
+}
+
 // YouTubeService exposes YouTube Data API content commands.
 type YouTubeService interface {
 	SearchVideos(context.Context, youtube.SearchOptions) (content.Pack, error)

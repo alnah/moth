@@ -141,6 +141,17 @@ Extractor modes:
 Page links are always extracted from HTML, with or without `--text`, and never
 depend on the selected extractor.
 
+Download one raw response body without extraction:
+
+```sh
+moth web fetch https://example.com/data.json --raw --output-file data.json
+```
+
+`--raw` writes the exact server bytes with owner-only permissions, requires
+`--output-file`, and rejects `--render`. The stdout manifest is a `content_pack`
+with one `file` item whose `metadata.artifacts` entry records the server
+`content_type`.
+
 Search the web, images, and videos:
 
 ```sh
@@ -230,10 +241,11 @@ Agent contract:
 - `--output PATH` writes the JSON command document to a file instead of standard
   output.
 - `--output-file PATH` and `--output-dir DIR` write command artifacts such as
-  screenshots, PDFs, browser downloads, YouTube audio and subtitles, podcast
-  episode audio, and extracted PDF text. YouTube audio and subtitles use
-  `--output-dir`; the other artifact commands use `--output-file`. Artifact
-  commands print a `content_pack` manifest on stdout with one item whose
+  screenshots, PDFs, browser downloads, raw fetch bodies, YouTube audio and
+  subtitles, podcast episode audio, and extracted PDF text. YouTube audio and
+  subtitles use `--output-dir`; the other artifact commands use `--output-file`.
+  `web fetch --raw` requires `--output-file`. Artifact commands print a
+  `content_pack` manifest on stdout with one item whose
   `metadata.artifacts` list names every file on disk in command order, with
   `path`, `bytes`, and `content_type`; `--output` writes the manifest to a file
   instead. Legacy `metadata.path` and `metadata.paths` fields remain for
@@ -373,7 +385,7 @@ moth
 | Command group | Purpose |
 | --- | --- |
 | `moth web search <query>` | Search web pages. |
-| `moth web fetch <url>` | Retrieve one URL. `--text` extracts text, `--render` uses the browser, and `--extractor` selects auto, trafilatura, or visible. |
+| `moth web fetch <url>` | Retrieve one URL. `--text` extracts text, `--render` uses the browser, `--extractor` selects auto, trafilatura, or visible, and `--raw --output-file <path>` writes the exact response body. |
 | `moth images search <query>` | Search images. |
 | `moth videos search <query>` | Search videos. |
 | `moth audio transcribe <file>` | Transcribe one local audio file through AssemblyAI or OpenAI. |

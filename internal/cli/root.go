@@ -11,6 +11,7 @@ import (
 	"github.com/alnah/moth/internal/browser"
 	"github.com/alnah/moth/internal/config"
 	"github.com/alnah/moth/internal/egress"
+	"github.com/alnah/moth/internal/httpdownload"
 	"github.com/alnah/moth/internal/limits"
 )
 
@@ -354,6 +355,11 @@ var commandErrorMappings = []struct {
 		err:          egress.ErrBlockedDestination,
 		code:         codeEgressBlocked,
 		writeContext: "write egress error",
+	},
+	{
+		err:          httpdownload.ErrFileTooLarge,
+		code:         codeFileTooLarge,
+		writeContext: "write download error",
 	},
 	{
 		err:          browser.ErrBrowserStateUnavailable,
