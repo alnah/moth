@@ -13,6 +13,7 @@ import (
 	"github.com/alnah/moth/internal/egress"
 	"github.com/alnah/moth/internal/httpdownload"
 	"github.com/alnah/moth/internal/limits"
+	"github.com/alnah/moth/internal/ytdlp"
 )
 
 // ErrUnknownCommand reports a command name that is not registered.
@@ -398,6 +399,16 @@ var commandErrorMappings = []struct {
 		err:          browser.ErrDownloadTimeout,
 		code:         codeDownloadTimeout,
 		writeContext: "write download timeout error",
+	},
+	{
+		err:          ytdlp.ErrFormatUnavailable,
+		code:         codeFormatUnavailable,
+		writeContext: "write yt-dlp error",
+	},
+	{
+		err:          ytdlp.ErrVideoUnavailable,
+		code:         codeVideoUnavailable,
+		writeContext: "write yt-dlp error",
 	},
 }
 

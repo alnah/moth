@@ -25,6 +25,12 @@ const (
 // ErrSubtitlesMissing reports that yt-dlp found no subtitles for the request.
 var ErrSubtitlesMissing = errors.New("subtitles_missing")
 
+// ErrFormatUnavailable reports that yt-dlp could not satisfy the requested format.
+var ErrFormatUnavailable = errors.New("format_unavailable")
+
+// ErrVideoUnavailable reports that yt-dlp could not access the requested video.
+var ErrVideoUnavailable = errors.New("video_unavailable")
+
 // Config contains yt-dlp dependencies.
 type Config struct {
 	ToolPath string
@@ -99,6 +105,9 @@ func (client *Client) Metadata(ctx context.Context, request MetadataRequest) (co
 	}
 	result, err := client.runOperation(ctx, metadataOperation, metadataArgs(request))
 	if err != nil {
+		if failure := operationFailure(metadataOperation, result.Stderr, ""); failure != nil {
+			return content.Item{}, failure
+		}
 		return content.Item{}, err
 	}
 
@@ -118,6 +127,9 @@ func (client *Client) DownloadSubtitles(ctx context.Context, request SubtitleReq
 	}
 	result, err := client.runOperation(ctx, subtitlesOperation, subtitleArgs(request))
 	if err != nil {
+		if failure := operationFailure(subtitlesOperation, result.Stderr, request.Format); failure != nil {
+			return SubtitleFiles{}, failure
+		}
 		if reportsMissingSubtitles(result.Stderr) {
 			return SubtitleFiles{}, fmt.Errorf("%s: %w", subtitlesOperation, ErrSubtitlesMissing)
 		}
@@ -146,6 +158,9 @@ func (client *Client) ExtractAudio(ctx context.Context, request AudioRequest) (A
 	}
 	result, err := client.runOperation(ctx, audioOperation, audioArgs(request))
 	if err != nil {
+		if failure := operationFailure(audioOperation, result.Stderr, request.Format); failure != nil {
+			return AudioFile{}, failure
+		}
 		return AudioFile{}, err
 	}
 
@@ -190,6 +205,29 @@ func (client *Client) runOperation(ctx context.Context, operation string, args [
 	}
 
 	return result, nil
+}
+
+// operationFailure returns a short named failure for a known yt-dlp stderr
+// message, or nil when the message is unknown. format names the requested
+// format when the caller knows one.
+func operationFailure(operation string, stderr []byte, format string) error {
+	switch {
+	case reportsFormatUnavailable(stderr):
+		return formatUnavailableFailure(operation, format)
+	case reportsVideoUnavailable(stderr):
+		return fmt.Errorf("%s: video unavailable: %w", operation, ErrVideoUnavailable)
+	}
+
+	return nil
+}
+
+// formatUnavailableFailure builds the short failure for an unavailable format.
+func formatUnavailableFailure(operation string, format string) error {
+	if format == "" {
+		return fmt.Errorf("%s: requested format is not available: %w", operation, ErrFormatUnavailable)
+	}
+
+	return fmt.Errorf("%s: requested format %q is not available: %w", operation, format, ErrFormatUnavailable)
 }
 
 func validateRequestURL(rawURL string) error {

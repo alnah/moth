@@ -8,6 +8,7 @@ import (
 	"github.com/alnah/moth/internal/egress"
 	"github.com/alnah/moth/internal/extract"
 	"github.com/alnah/moth/internal/supervisor"
+	"github.com/alnah/moth/internal/ytdlp"
 )
 
 // ErrNegativeResult reports a completed command whose result is negative.
@@ -28,6 +29,8 @@ const (
 	codeSelectorNotFound            = "selector_not_found"
 	codeElementNotInteractive       = "element_not_interactive"
 	codeDownloadTimeout             = "download_timeout"
+	codeFormatUnavailable           = "format_unavailable"
+	codeVideoUnavailable            = "video_unavailable"
 )
 
 // Stable process exit statuses returned by ExitCode.
@@ -50,7 +53,9 @@ func ExitCode(err error) int {
 	if errors.Is(err, ErrNegativeResult) ||
 		errors.Is(err, browser.ErrSelectorNotFound) ||
 		errors.Is(err, browser.ErrElementNotInteractive) ||
-		errors.Is(err, browser.ErrDownloadTimeout) {
+		errors.Is(err, browser.ErrDownloadTimeout) ||
+		errors.Is(err, ytdlp.ErrFormatUnavailable) ||
+		errors.Is(err, ytdlp.ErrVideoUnavailable) {
 		return exitNegativeResult
 	}
 	if isInvalidArguments(err) {

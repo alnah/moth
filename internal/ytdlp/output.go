@@ -39,6 +39,28 @@ func reportsMissingSubtitles(stderr []byte) bool {
 	return strings.Contains(strings.ToLower(string(stderr)), "no subtitles")
 }
 
+// reportsFormatUnavailable reports whether stderr says yt-dlp lacks the requested format.
+func reportsFormatUnavailable(stderr []byte) bool {
+	return strings.Contains(strings.ToLower(string(stderr)), "requested format is not available")
+}
+
+// reportsVideoUnavailable reports whether stderr says the video cannot be fetched.
+func reportsVideoUnavailable(stderr []byte) bool {
+	lower := strings.ToLower(string(stderr))
+	for _, fragment := range []string{
+		"video unavailable",
+		"video is unavailable",
+		"private video",
+		"video is private",
+	} {
+		if strings.Contains(lower, fragment) {
+			return true
+		}
+	}
+
+	return false
+}
+
 // printedPaths returns non-empty lines printed by yt-dlp, restricted to paths
 // inside outputDir when outputDir is set.
 func printedPaths(output []byte, outputDir string) []string {
