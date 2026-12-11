@@ -153,11 +153,8 @@ func newYouTubeSubtitlesCommand(
 			if err := validateYouTubeURL(args[0]); err != nil {
 				return newInvalidArgumentsError(err)
 			}
-			outputDir, err := resolveArtifactDirectory(rootOptions.Output.OutputDir)
+			outputDir, err := prepareArtifactDestination(rootOptions.Output.OutputDir)
 			if err != nil {
-				return err
-			}
-			if err = prepareArtifactDirectory(outputDir); err != nil {
 				return err
 			}
 			ctx, cancel := commandContext(cmd, rootOptions)
@@ -198,11 +195,8 @@ func newYouTubeAudioCommand(
 			if err := validateYouTubeURL(args[0]); err != nil {
 				return newInvalidArgumentsError(err)
 			}
-			outputDir, err := resolveArtifactDirectory(rootOptions.Output.OutputDir)
+			outputDir, err := prepareArtifactDestination(rootOptions.Output.OutputDir)
 			if err != nil {
-				return err
-			}
-			if err = prepareArtifactDirectory(outputDir); err != nil {
 				return err
 			}
 			ctx, cancel := commandContext(cmd, rootOptions)

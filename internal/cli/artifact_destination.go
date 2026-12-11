@@ -18,22 +18,30 @@ const (
 // cannot provide, so commands fail before their producer runs.
 var errArtifactDestinationUnavailable = errors.New("artifact destination unavailable")
 
-// resolveArtifactDirectory returns the artifact directory selected by explicit
-// when set, otherwise the private Moth artifact directory below the user cache
-// root. The default directory is absolute; callers create it before their producer.
-func resolveArtifactDirectory(explicit string) (string, error) {
-	if explicit != "" {
-		return explicit, nil
+// prepareArtifactDestination returns the directory that receives command
+// artifacts: explicit when set, otherwise the private Moth artifact directory
+// below the user cache root, which is absolute. It creates the directory with
+// private permissions before the producer runs.
+// It returns no path and a wrapped errArtifactDestinationUnavailable when the
+// user cache root cannot be resolved, or the creation error when the directory
+// cannot be created.
+func prepareArtifactDestination(explicit string) (string, error) {
+	dir := explicit
+	if dir == "" {
+		cacheRoot, err := os.UserCacheDir()
+		if err != nil {
+			return "", fmt.Errorf(
+				"%w: resolve user cache directory for the default artifact directory: %w",
+				errArtifactDestinationUnavailable,
+				err,
+			)
+		}
+		dir = filepath.Join(cacheRoot, "moth", "artifacts")
 	}
-	cacheRoot, err := os.UserCacheDir()
-	if err != nil {
-		return "", fmt.Errorf(
-			"%w: resolve user cache directory for the default artifact directory: %w",
-			errArtifactDestinationUnavailable,
-			err,
-		)
+	if err := prepareArtifactDirectory(dir); err != nil {
+		return "", err
 	}
-	return filepath.Join(cacheRoot, "moth", "artifacts"), nil
+	return dir, nil
 }
 
 // prepareArtifactFile creates the private parent directories of the artifact file at path.
@@ -43,7 +51,8 @@ func prepareArtifactFile(path string) error {
 	return prepareArtifactDirectory(filepath.Dir(path))
 }
 
-// prepareArtifactDirectory creates path and every missing parent with private permissions.
+// prepareArtifactDirectory creates path and every missing parent with the private
+// artifact directory mode, and leaves an existing directory untouched.
 // It refuses a destination below a regular file before creating anything, so the producer
 // never starts on a destination that cannot be written. An empty path is a no-op, which
 // keeps optional destinations untouched.

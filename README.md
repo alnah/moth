@@ -10,9 +10,9 @@
 > for educational purpose.
 
 Moth runs provider API calls, browser capture, and local acquisition tools from
-one JSON-first CLI. Coding agents can use its JSON output. Moth has no cache and
-no database to respect content creators and providers. Teachers, schools,
-publishers, or learners should pair it with
+one JSON-first CLI. Coding agents can use its JSON output. Moth keeps no
+provider response cache and no database to respect content creators and
+providers. Teachers, schools, publishers, or learners should pair it with
 [Ogmi](https://github.com/alnah/ogmi) to design educational materials based on
 authentic documents.
 
@@ -283,10 +283,14 @@ Agent contract:
   screenshots, PDFs, browser downloads, raw fetch bodies, YouTube audio and
   subtitles, podcast episode audio, and extracted PDF text. YouTube audio and
   subtitles use `--output-dir`; the other artifact commands use `--output-file`.
-  `web fetch --raw` requires `--output-file`. Commands writing an artifact
-  print a `content_pack` manifest on stdout while the artifact files are
-  written to disk. The manifest holds one item whose `metadata.artifacts` list
-  names every file on disk in command order, with `path`, `bytes`, and
+  Omit `--output-dir` for `youtube audio` and `youtube subtitles` to write into
+  the user cache directory `moth/artifacts`, such as `~/.cache/moth/artifacts`
+  on Linux, `~/Library/Caches/moth/artifacts` on macOS, or
+  `%LocalAppData%\moth\artifacts` on Windows; Moth creates it with private
+  permissions. `web fetch --raw` requires `--output-file`. Commands writing an
+  artifact print a `content_pack` manifest on stdout while the artifact files
+  are written to disk. The manifest holds one item whose `metadata.artifacts`
+  list names every file on disk in command order, with `path`, `bytes`, and
   `content_type`; `--output` writes the manifest to a file instead. Legacy
   `metadata.path` and `metadata.paths` fields remain for compatibility, and
   missing files are omitted. Commands that do not declare an artifact
@@ -425,10 +429,10 @@ moth
     fetch <url>
     search <query>
   youtube
-    audio <url> --output-dir <dir>
+    audio <url> [--output-dir <dir>]
     metadata <video-id>
     search <query>
-    subtitles <url> --output-dir <dir>
+    subtitles <url> [--output-dir <dir>]
 ```
 
 | Command group | Purpose |
@@ -441,8 +445,8 @@ moth
 | `moth pdf extract-text <file>` | Extract text from a local PDF with optional `--ocr` fallback. Download remote PDFs first. |
 | `moth youtube search <query>` | Search YouTube videos. `--cursor` paginates results. |
 | `moth youtube metadata <video-id>` | Get YouTube video metadata. The ID is 11 characters from `A-Z`, `a-z`, `0-9`, `_`, and `-`. |
-| `moth youtube subtitles <url>` | Download YouTube subtitles from an `http` or `https` URL. `metadata.paths` lists the files kept on disk. |
-| `moth youtube audio <url>` | Extract YouTube audio from an `http` or `https` URL. |
+| `moth youtube subtitles <url>` | Download YouTube subtitles from an `http` or `https` URL. `metadata.paths` lists the files kept on disk. Without `--output-dir`, files go to `moth/artifacts` below the user cache directory. |
+| `moth youtube audio <url>` | Extract YouTube audio from an `http` or `https` URL. Without `--output-dir`, the file goes to `moth/artifacts` below the user cache directory. |
 | `moth podcast search <query>` | Search Podcast Index. |
 | `moth podcast episodes --feed-id <feed-id>` | List Podcast Index episodes, with `metadata.transcripts` when published. |
 | `moth podcast audio <feed-url> <episode-guid> --output-file <path>` | Download one podcast episode enclosure. |
