@@ -257,8 +257,18 @@ type BrowserAccessibilityResult struct {
 
 // BrowserAccessibilityNode is one accessibility node.
 type BrowserAccessibilityNode struct {
-	Role string `json:"role,omitempty"`
-	Name string `json:"name,omitempty"`
+	ID     string                      `json:"id,omitempty"`
+	Role   string                      `json:"role,omitempty"`
+	Name   string                      `json:"name,omitempty"`
+	Bounds *BrowserAccessibilityBounds `json:"bounds,omitempty"`
+}
+
+// BrowserAccessibilityBounds is an accessibility node rectangle in CSS pixels.
+type BrowserAccessibilityBounds struct {
+	X      float64 `json:"x"`
+	Y      float64 `json:"y"`
+	Width  float64 `json:"width"`
+	Height float64 `json:"height"`
 }
 
 // BrowserChallengeResult reports manual challenge state.

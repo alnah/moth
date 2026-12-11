@@ -36,9 +36,21 @@ func newBrowserPageResult(value browser.PageInfo) BrowserPageResult {
 func newBrowserAccessibilityResult(value browser.AccessibilityTree) BrowserAccessibilityResult {
 	nodes := make([]BrowserAccessibilityNode, 0, len(value.Nodes))
 	for _, node := range value.Nodes {
-		nodes = append(nodes, BrowserAccessibilityNode{Role: node.Role, Name: node.Name})
+		nodes = append(nodes, BrowserAccessibilityNode{
+			ID:     node.ID,
+			Role:   node.Role,
+			Name:   node.Name,
+			Bounds: newBrowserAccessibilityBounds(node.Bounds),
+		})
 	}
 	return BrowserAccessibilityResult{Nodes: nodes}
+}
+
+func newBrowserAccessibilityBounds(value *browser.AccessibilityBounds) *BrowserAccessibilityBounds {
+	if value == nil {
+		return nil
+	}
+	return &BrowserAccessibilityBounds{X: value.X, Y: value.Y, Width: value.Width, Height: value.Height}
 }
 
 func newBrowserChallengeResult(value browser.ManualChallengeResult) BrowserChallengeResult {

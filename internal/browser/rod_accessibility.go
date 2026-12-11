@@ -3,8 +3,14 @@ package browser
 import (
 	"context"
 	"fmt"
+	"strconv"
 
 	"github.com/go-rod/rod/lib/proto"
+)
+
+const (
+	accessibilityPropertyBounds proto.AccessibilityAXPropertyName = "bounds"
+	accessibilityValueTypeRect  proto.AccessibilityAXValueType    = "rect"
 )
 
 func (worker *rodWorker) AccessibilityTree(
@@ -26,14 +32,55 @@ func (worker *rodWorker) AccessibilityTree(
 		}
 		return AccessibilityTree{}, fmt.Errorf("get accessibility tree: %w", err)
 	}
-	nodes := make([]AccessibilityNode, 0, len(result.Nodes))
-	for _, node := range result.Nodes {
-		if node.Ignored {
+	return AccessibilityTree{Nodes: convertAccessibilityNodes(result.Nodes)}, nil
+}
+
+// convertAccessibilityNodes drops ignored nodes and keeps identity plus rect bounds.
+func convertAccessibilityNodes(nodes []*proto.AccessibilityAXNode) []AccessibilityNode {
+	converted := make([]AccessibilityNode, 0, len(nodes))
+	for _, node := range nodes {
+		if node == nil || node.Ignored {
 			continue
 		}
-		nodes = append(nodes, AccessibilityNode{Role: axValueString(node.Role), Name: axValueString(node.Name)})
+		converted = append(converted, AccessibilityNode{
+			ID:     axNodeID(node),
+			Role:   axValueString(node.Role),
+			Name:   axValueString(node.Name),
+			Bounds: axNodeBounds(node),
+		})
 	}
-	return AccessibilityTree{Nodes: nodes}, nil
+	return converted
+}
+
+// axNodeID prefers the decimal backend DOM node id and falls back to the AX node id.
+func axNodeID(node *proto.AccessibilityAXNode) string {
+	if node.BackendDOMNodeID != 0 {
+		return strconv.Itoa(int(node.BackendDOMNodeID))
+	}
+	return string(node.NodeID)
+}
+
+// axNodeBounds reads the rect bounds property, nil when absent or not a rect.
+func axNodeBounds(node *proto.AccessibilityAXNode) *AccessibilityBounds {
+	for _, property := range node.Properties {
+		if property == nil || property.Name != accessibilityPropertyBounds || property.Value == nil {
+			continue
+		}
+		if property.Value.Type != accessibilityValueTypeRect {
+			return nil
+		}
+		rect := property.Value.Value
+		if !rect.Has("x") || !rect.Has("y") || !rect.Has("width") || !rect.Has("height") {
+			return nil
+		}
+		return &AccessibilityBounds{
+			X:      rect.Get("x").Num(),
+			Y:      rect.Get("y").Num(),
+			Width:  rect.Get("width").Num(),
+			Height: rect.Get("height").Num(),
+		}
+	}
+	return nil
 }
 
 func axValueString(value *proto.AccessibilityAXValue) string {

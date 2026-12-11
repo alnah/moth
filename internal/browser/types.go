@@ -347,10 +347,20 @@ type AccessibilityTree struct {
 	Nodes []AccessibilityNode `json:"nodes"`
 }
 
-// AccessibilityNode is a stable role/name accessibility node.
+// AccessibilityBounds is an accessibility node rectangle in CSS pixels.
+type AccessibilityBounds struct {
+	X      float64 `json:"x"`
+	Y      float64 `json:"y"`
+	Width  float64 `json:"width"`
+	Height float64 `json:"height"`
+}
+
+// AccessibilityNode is a stable accessibility node with optional identity and bounds.
 type AccessibilityNode struct {
-	Role string `json:"role,omitempty"`
-	Name string `json:"name,omitempty"`
+	ID     string               `json:"id,omitempty"`
+	Role   string               `json:"role,omitempty"`
+	Name   string               `json:"name,omitempty"`
+	Bounds *AccessibilityBounds `json:"bounds,omitempty"`
 }
 
 // DownloadRequest describes a browser-session download capture.

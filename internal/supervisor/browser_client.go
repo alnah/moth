@@ -184,9 +184,21 @@ func (client *Client) AccessibilityTree(
 	}
 	nodes := make([]browser.AccessibilityNode, 0, len(result.Nodes))
 	for _, node := range result.Nodes {
-		nodes = append(nodes, browser.AccessibilityNode{Role: node.Role, Name: node.Name})
+		nodes = append(nodes, browser.AccessibilityNode{
+			ID:     node.ID,
+			Role:   node.Role,
+			Name:   node.Name,
+			Bounds: newAccessibilityBounds(node.Bounds),
+		})
 	}
 	return browser.AccessibilityTree{Nodes: nodes}, nil
+}
+
+func newAccessibilityBounds(value *BrowserAccessibilityBounds) *browser.AccessibilityBounds {
+	if value == nil {
+		return nil
+	}
+	return &browser.AccessibilityBounds{X: value.X, Y: value.Y, Width: value.Width, Height: value.Height}
 }
 
 // DetectManualChallenge reports manual challenge state.
