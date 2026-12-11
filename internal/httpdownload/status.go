@@ -10,5 +10,9 @@ func rejectStatus(statusCode int) error {
 		return nil
 	}
 
+	if statusCode == http.StatusRequestEntityTooLarge {
+		return fmt.Errorf("download HTTP status %d: %w", statusCode, ErrFileTooLarge)
+	}
+
 	return fmt.Errorf("download HTTP status %d: %w", statusCode, ErrHTTPStatus)
 }
