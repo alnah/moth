@@ -142,6 +142,14 @@ func (catalog *Catalog) annotatedSpec(command *cobra.Command) (CommandSpec, erro
 	return spec, nil
 }
 
+// lookupCommandSpec returns the catalog spec annotated on command, if any.
+func lookupCommandSpec(command *cobra.Command, catalog *Catalog) (CommandSpec, bool) {
+	if command == nil {
+		return CommandSpec{}, false
+	}
+	return catalog.Lookup(CommandID(command.Annotations[commandIDAnnotation]))
+}
+
 // validateSpecPath checks that the spec path matches the command path below root.
 func validateSpecPath(command *cobra.Command, spec CommandSpec, root *cobra.Command) error {
 	path := pathBelowRoot(command, root)
@@ -258,6 +266,17 @@ func validateSpecContract(spec CommandSpec) error {
 	if !isKnownOutputKind(spec.OutputKind) {
 		return fmt.Errorf("register command spec %q: unknown output kind %q", spec.ID, spec.OutputKind)
 	}
+	for _, artifact := range spec.Artifacts {
+		if !isKnownArtifactKind(artifact) {
+			return fmt.Errorf("register command spec %q: unknown artifact kind %q", spec.ID, artifact)
+		}
+	}
+	if len(spec.Artifacts) > 0 && !slices.Contains(spec.Effects, EffectLocalWrite) {
+		return fmt.Errorf(
+			"register command spec %q: artifact destinations require the local_write effect",
+			spec.ID,
+		)
+	}
 	return nil
 }
 
@@ -295,6 +314,16 @@ func isKnownEffect(effect Effect) bool {
 func isKnownOutputKind(kind OutputKind) bool {
 	switch kind {
 	case "", OutputJSON, OutputFile, OutputDirectory:
+		return true
+	default:
+		return false
+	}
+}
+
+// isKnownArtifactKind reports whether kind is part of the artifact vocabulary.
+func isKnownArtifactKind(kind ArtifactKind) bool {
+	switch kind {
+	case ArtifactFile, ArtifactDirectory:
 		return true
 	default:
 		return false

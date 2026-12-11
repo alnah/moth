@@ -12,6 +12,13 @@ import (
 // ErrNegativeResult reports a completed command whose result is negative.
 var ErrNegativeResult = errors.New("negative result")
 
+// Stable command error codes shared by error documents and help guidance.
+const (
+	codeInvalidArguments = "invalid_arguments"
+	codeUnknownCommand   = "unknown_command"
+	codeCommandFailed    = "command_failed"
+)
+
 // Stable process exit statuses returned by ExitCode.
 const (
 	exitSuccess         = 0
@@ -49,10 +56,12 @@ func isInvalidArguments(err error) bool {
 		return true
 	}
 	commandErr, ok := errors.AsType[*commandError](err)
-	if !ok {
-		return false
-	}
-	return commandErr.code == "invalid_arguments" || commandErr.code == "unknown_command"
+	return ok && isArgumentErrorCode(commandErr.code)
+}
+
+// isArgumentErrorCode reports whether code identifies a caller mistake.
+func isArgumentErrorCode(code string) bool {
+	return code == codeInvalidArguments || code == codeUnknownCommand
 }
 
 func isPolicyRefusal(err error) bool {

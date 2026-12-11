@@ -266,6 +266,8 @@ Use `--pretty` for indented JSON and `--output PATH` to write the JSON command
 document to a file instead of stdout. Artifact commands use the global
 `--output-file PATH` or `--output-dir DIR`; they write the artifact without
 printing JSON to stdout. `--output` still writes their JSON document when set.
+Other commands reject `--output-file` and `--output-dir` with
+`invalid_arguments`.
 
 ## Credentials
 

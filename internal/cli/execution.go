@@ -1,12 +1,8 @@
 package cli
 
 import (
-	"bytes"
 	"context"
-	"fmt"
 	"io"
-	"os"
-	"path/filepath"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -20,44 +16,6 @@ func Execute(ctx context.Context, args []string, stdout io.Writer, stderr io.Wri
 	cmd.SetOut(stdout)
 	cmd.SetErr(stderr)
 	return cmd.Execute()
-}
-
-func renderResult(cmd *cobra.Command, output outputFlags, value any) error {
-	if output.OutputPath != "" {
-		return writeResultDocument(output, value)
-	}
-	if err := writeJSON(cmd.OutOrStdout(), output.Pretty, value); err != nil {
-		return fmt.Errorf("write command JSON: %w", err)
-	}
-	return nil
-}
-
-// renderArtifactResult writes only the optional JSON document of an artifact command.
-// The artifact itself is the primary output and never goes to standard output as JSON.
-func renderArtifactResult(output outputFlags, value any) error {
-	if output.OutputPath == "" {
-		return nil
-	}
-	return writeResultDocument(output, value)
-}
-
-func writeResultDocument(output outputFlags, value any) error {
-	var data bytes.Buffer
-	if err := writeJSON(&data, output.Pretty, value); err != nil {
-		return fmt.Errorf("encode output JSON: %w", err)
-	}
-	if err := os.MkdirAll(filepath.Dir(output.OutputPath), 0o750); err != nil {
-		return fmt.Errorf("create output directory: %w", err)
-	}
-	if err := writeOutputFile(output.OutputPath, data.Bytes()); err != nil {
-		return fmt.Errorf("write output JSON: %w", err)
-	}
-	return nil
-}
-
-// writeOutputFile writes one command artifact with owner-only permissions.
-func writeOutputFile(path string, data []byte) error {
-	return os.WriteFile(path, data, 0o600)
 }
 
 func commandContext(cmd *cobra.Command, options *rootFlags) (context.Context, context.CancelFunc) {

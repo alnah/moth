@@ -20,20 +20,20 @@ const noDependenciesAnnotation = "moth.no_dependencies"
 
 type rootFlags struct {
 	Output        outputFlags
+	Terminal      terminalFlags
 	Runtime       config.RuntimeConfig
 	ConfigPath    string
 	AppliedConfig config.FieldSet
 	Verbose       bool
 }
 
-type outputFlags struct {
-	Pretty     bool
-	OutputPath string
-	OutputFile string
-	OutputDir  string
-	NoInput    bool
-	Quiet      bool
-	NoColor    bool
+// terminalFlags holds global terminal interaction flags.
+// Quiet and NoColor are compatibility flags: current output is already minimal
+// and uncolored, so they never alter the JSON document or exit status.
+type terminalFlags struct {
+	NoInput bool
+	Quiet   bool
+	NoColor bool
 }
 
 type errorDocument struct {
@@ -95,7 +95,7 @@ func NewRootCommand(deps Dependencies) *cobra.Command {
 			if err := loadConfigBeforeExecution(cmd, options); err != nil {
 				return renderCommandError(cmd, options.Output, err)
 			}
-			if err := validateOutputTargets(options.Output); err != nil {
+			if err := validateOutputTargets(cmd, options.Output, catalog); err != nil {
 				return renderCommandError(cmd, options.Output, err)
 			}
 			if !commandSkipsDependencies(cmd) {
@@ -107,6 +107,9 @@ func NewRootCommand(deps Dependencies) *cobra.Command {
 			if len(args) > 0 {
 				return newUnknownCommandError(args[0])
 			}
+			if err := validateStandaloneOutputTargets(cmd); err != nil {
+				return err
+			}
 			if err := cmd.Help(); err != nil {
 				return fmt.Errorf("show root help: %w", err)
 			}
@@ -116,7 +119,7 @@ func NewRootCommand(deps Dependencies) *cobra.Command {
 
 	cmd.SetFlagErrorFunc(func(cmd *cobra.Command, err error) error {
 		return renderCommandError(cmd, options.Output, newCommandError(
-			"invalid_arguments",
+			codeInvalidArguments,
 			err.Error(),
 			err,
 			"write command parse error",
@@ -132,9 +135,9 @@ func NewRootCommand(deps Dependencies) *cobra.Command {
 	flags.StringVar(&options.Output.OutputPath, "output", "", "output JSON document path")
 	flags.StringVar(&options.Output.OutputFile, "output-file", "", "write the command artifact to a file")
 	flags.StringVar(&options.Output.OutputDir, "output-dir", "", "write the command artifacts to a directory")
-	flags.BoolVar(&options.Output.NoInput, "no-input", false, "disable interactive approval prompts")
-	flags.BoolVar(&options.Output.Quiet, "quiet", false, "suppress non-essential output")
-	flags.BoolVar(&options.Output.NoColor, "no-color", false, "disable colored output")
+	flags.BoolVar(&options.Terminal.NoInput, "no-input", false, "disable interactive approval prompts")
+	flags.BoolVar(&options.Terminal.Quiet, "quiet", false, "suppress non-essential output")
+	flags.BoolVar(&options.Terminal.NoColor, "no-color", false, "disable colored output")
 	flags.StringVar(&options.ConfigPath, "config", "", "config path")
 	flags.BoolVar(&options.Verbose, "verbose", false, "enable verbose logs")
 	flags.IntVar(&limitOptions.Retries, "retries", limitOptions.Retries, "retry count")
@@ -183,7 +186,7 @@ func newCommandGroup(use string, short string) *cobra.Command {
 
 func newUnknownCommandError(commandName string) error {
 	return newCommandError(
-		"unknown_command",
+		codeUnknownCommand,
 		fmt.Sprintf("unknown command: %s", commandName),
 		fmt.Errorf("%w: %s", ErrUnknownCommand, commandName),
 		"write unknown command error",
@@ -191,12 +194,12 @@ func newUnknownCommandError(commandName string) error {
 }
 
 func newInvalidArgumentsError(cause error) error {
-	return newCommandError("invalid_arguments", cause.Error(), cause, "write command error")
+	return newCommandError(codeInvalidArguments, cause.Error(), cause, "write command error")
 }
 
 func newConfigLoadError(path string, cause error) error {
 	return newCommandError(
-		"invalid_arguments",
+		codeInvalidArguments,
 		fmt.Sprintf("load config %q: %v", path, cause),
 		cause,
 		"write config error",
@@ -243,10 +246,17 @@ func commandSkipsDependencies(cmd *cobra.Command) bool {
 }
 
 // markWithoutDependencies marks command as independent from configuration and runtime dependencies.
-// The no-op pre-run shadows inherited hooks so the command stays side-effect free.
+// Its pre-run shadows inherited hooks so the command stays side-effect free
+// while still rejecting artifact flags it cannot honor.
 func markWithoutDependencies(command *cobra.Command) {
 	annotateCommand(command, noDependenciesAnnotation, "true")
-	command.PersistentPreRunE = func(*cobra.Command, []string) error { return nil }
+	command.PersistentPreRunE = func(cmd *cobra.Command, _ []string) error {
+		err := validateStandaloneOutputTargets(cmd)
+		if err != nil {
+			return renderCommandError(cmd, outputFlagsFromCommand(cmd), err)
+		}
+		return nil
+	}
 }
 
 func newCommandError(code string, message string, cause error, writeContext string) error {
@@ -264,23 +274,13 @@ func newCommandError(code string, message string, cause error, writeContext stri
 // commandErrorGuidance returns actionable guidance for user-facing command errors.
 func commandErrorGuidance(code string) (string, string) {
 	switch code {
-	case "invalid_arguments":
+	case codeInvalidArguments:
 		return `run "moth --help" to review command usage`, "moth help"
-	case "unknown_command":
+	case codeUnknownCommand:
 		return `run "moth --help" to list available commands`, "moth help"
 	default:
 		return "", ""
 	}
-}
-
-// validateOutputTargets rejects ambiguous artifact destinations before any handler runs.
-func validateOutputTargets(output outputFlags) error {
-	if output.OutputFile == "" || output.OutputDir == "" {
-		return nil
-	}
-	return newInvalidArgumentsError(
-		errors.New("--output-file and --output-dir are mutually exclusive"),
-	)
 }
 
 func renderCommandErrors(command *cobra.Command, output *outputFlags, cleanup func() error) {
@@ -344,7 +344,7 @@ func commandErrorFields(err error) (string, string, string, string, string) {
 		return "browser_lifecycle_unsupported", err.Error(), "", "", "write browser lifecycle error"
 	}
 
-	return "command_failed", err.Error(), "", "", "write command error"
+	return codeCommandFailed, err.Error(), "", "", "write command error"
 }
 
 func writeJSON(writer io.Writer, pretty bool, value any) error {

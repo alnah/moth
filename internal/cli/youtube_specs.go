@@ -68,6 +68,7 @@ func newYouTubeSubtitlesCommandSpec() CommandSpec {
 		Effects:      []Effect{EffectRemoteRead, EffectLocalWrite},
 		Idempotent:   true,
 		OutputKind:   OutputJSON,
+		Artifacts:    []ArtifactKind{ArtifactDirectory},
 		OutputSchema: "content_pack",
 		InputSchema: json.RawMessage(
 			`{"type":"object","properties":{"video":{"type":"string"}},"required":["video"]}`,
@@ -96,6 +97,7 @@ func newYouTubeAudioCommandSpec() CommandSpec {
 		Effects:      []Effect{EffectRemoteRead, EffectLocalWrite},
 		Idempotent:   true,
 		OutputKind:   OutputJSON,
+		Artifacts:    []ArtifactKind{ArtifactDirectory},
 		OutputSchema: "content_pack",
 		InputSchema: json.RawMessage(
 			`{"type":"object","properties":{"video":{"type":"string"}},"required":["video"]}`,

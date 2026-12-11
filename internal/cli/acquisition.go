@@ -64,6 +64,7 @@ func newPDFExtractTextCommandSpec() CommandSpec {
 		Effects:      []Effect{EffectLocalWrite},
 		Idempotent:   true,
 		OutputKind:   OutputJSON,
+		Artifacts:    []ArtifactKind{ArtifactFile},
 		OutputSchema: "content_pack",
 		InputSchema: json.RawMessage(
 			`{"type":"object","properties":{"input":{"type":"string"}},"required":["input"]}`,

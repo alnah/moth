@@ -35,14 +35,6 @@ func installCommandHelpFuncs(command *cobra.Command, catalog *Catalog) {
 	}
 }
 
-// lookupCommandSpec returns the catalog spec annotated on command, if any.
-func lookupCommandSpec(command *cobra.Command, catalog *Catalog) (CommandSpec, bool) {
-	if command == nil {
-		return CommandSpec{}, false
-	}
-	return catalog.Lookup(CommandID(command.Annotations[commandIDAnnotation]))
-}
-
 // newHelpCommand builds the help command that resolves a command path below root.
 // It never loads configuration or dependencies.
 func newHelpCommand(root *cobra.Command) *cobra.Command {
@@ -171,5 +163,5 @@ func newSeeAlsoLines(command *cobra.Command) []string {
 // newInvalidHelpTopicError reports a help path that does not resolve to a command.
 func newInvalidHelpTopicError(args []string) error {
 	message := "unknown help topic: " + strings.Join(args, " ")
-	return newCommandError("invalid_arguments", message, errors.New(message), "write help error")
+	return newCommandError(codeInvalidArguments, message, errors.New(message), "write help error")
 }

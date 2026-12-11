@@ -160,5 +160,5 @@ func newSchemaExitCodes(exitCodes []ExitCodeSpec) []schemaExitCode {
 
 // newSchemaSelectionError reports an invalid schema command ID selection.
 func newSchemaSelectionError(message string) error {
-	return newCommandError("invalid_arguments", message, errors.New(message), "write schema error")
+	return newCommandError(codeInvalidArguments, message, errors.New(message), "write schema error")
 }

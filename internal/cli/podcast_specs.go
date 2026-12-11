@@ -75,6 +75,7 @@ func newPodcastAudioCommandSpec() CommandSpec {
 		Effects:      []Effect{EffectRemoteRead, EffectLocalWrite},
 		Idempotent:   true,
 		OutputKind:   OutputJSON,
+		Artifacts:    []ArtifactKind{ArtifactFile},
 		OutputSchema: "content_pack",
 		InputSchema: json.RawMessage(
 			`{"type":"object","properties":{` +

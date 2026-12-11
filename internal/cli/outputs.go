@@ -1,0 +1,152 @@
+package cli
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"slices"
+
+	"github.com/spf13/cobra"
+)
+
+// outputFlags holds the global JSON document and artifact destinations.
+type outputFlags struct {
+	Pretty     bool
+	OutputPath string
+	OutputFile string
+	OutputDir  string
+}
+
+// artifactKinds lists artifact destinations in flag declaration order.
+var artifactKinds = []ArtifactKind{ArtifactFile, ArtifactDirectory}
+
+// artifactValue returns the destination selected by output for kind.
+func artifactValue(output outputFlags, kind ArtifactKind) string {
+	switch kind {
+	case ArtifactFile:
+		return output.OutputFile
+	case ArtifactDirectory:
+		return output.OutputDir
+	default:
+		return ""
+	}
+}
+
+// artifactFlagName returns the global flag that selects kind.
+func artifactFlagName(kind ArtifactKind) string {
+	switch kind {
+	case ArtifactFile:
+		return "output-file"
+	case ArtifactDirectory:
+		return "output-dir"
+	default:
+		return ""
+	}
+}
+
+// commandArtifacts returns the artifact destinations declared by command.
+func commandArtifacts(cmd *cobra.Command, catalog *Catalog) []ArtifactKind {
+	spec, found := lookupCommandSpec(cmd, catalog)
+	if !found {
+		return nil
+	}
+	return spec.Artifacts
+}
+
+// validateOutputTargets rejects conflicting or unsupported artifact destinations
+// before any command handler runs.
+func validateOutputTargets(cmd *cobra.Command, output outputFlags, catalog *Catalog) error {
+	if output.OutputFile != "" && output.OutputDir != "" {
+		return newInvalidArgumentsError(
+			errors.New("--output-file and --output-dir are mutually exclusive"),
+		)
+	}
+	if cmd == cmd.Root() {
+		return nil
+	}
+	return validateArtifactTargets(cmd, output, commandArtifacts(cmd, catalog))
+}
+
+// validateStandaloneOutputTargets rejects artifact flags on commands that never
+// write artifacts and never load global configuration.
+func validateStandaloneOutputTargets(cmd *cobra.Command) error {
+	return validateArtifactTargets(cmd, outputFlagsFromCommand(cmd), nil)
+}
+
+// validateArtifactTargets rejects artifact destinations the command does not accept.
+func validateArtifactTargets(cmd *cobra.Command, output outputFlags, accepted []ArtifactKind) error {
+	for _, kind := range artifactKinds {
+		if artifactValue(output, kind) == "" || slices.Contains(accepted, kind) {
+			continue
+		}
+		return newInvalidArgumentsError(fmt.Errorf(
+			"%s does not accept --%s",
+			cmd.CommandPath(),
+			artifactFlagName(kind),
+		))
+	}
+	return nil
+}
+
+// outputFlagsFromCommand returns the global output flags already parsed on cmd.
+func outputFlagsFromCommand(cmd *cobra.Command) outputFlags {
+	pretty, _ := cmd.Flags().GetBool("pretty")
+	outputPath, _ := cmd.Flags().GetString("output")
+	outputFile, _ := cmd.Flags().GetString("output-file")
+	outputDir, _ := cmd.Flags().GetString("output-dir")
+	return outputFlags{
+		Pretty:     pretty,
+		OutputPath: outputPath,
+		OutputFile: outputFile,
+		OutputDir:  outputDir,
+	}
+}
+
+// renderResult writes the command JSON document to stdout or --output.
+func renderResult(cmd *cobra.Command, output outputFlags, value any) error {
+	return renderDocument(cmd.OutOrStdout(), output, value)
+}
+
+// renderArtifactResult writes only the optional JSON document of an artifact command.
+// The artifact itself is the primary output and never goes to standard output as JSON.
+func renderArtifactResult(output outputFlags, value any) error {
+	return renderDocument(nil, output, value)
+}
+
+// renderDocument resolves the JSON document destination once.
+// A nil stdout suppresses the document when --output is unset.
+func renderDocument(stdout io.Writer, output outputFlags, value any) error {
+	if output.OutputPath != "" {
+		return writeResultDocument(output, value)
+	}
+	if stdout == nil {
+		return nil
+	}
+	if err := writeJSON(stdout, output.Pretty, value); err != nil {
+		return fmt.Errorf("write command JSON: %w", err)
+	}
+	return nil
+}
+
+// writeResultDocument encodes one command JSON document into the output path.
+func writeResultDocument(output outputFlags, value any) error {
+	var data bytes.Buffer
+	if err := writeJSON(&data, output.Pretty, value); err != nil {
+		return fmt.Errorf("encode output JSON: %w", err)
+	}
+	if err := os.MkdirAll(filepath.Dir(output.OutputPath), 0o750); err != nil {
+		return fmt.Errorf("create output directory: %w", err)
+	}
+	if err := writeOutputFile(output.OutputPath, data.Bytes()); err != nil {
+		return fmt.Errorf("write output JSON: %w", err)
+	}
+	return nil
+}
+
+// writeOutputFile writes one command artifact with owner-only permissions.
+func writeOutputFile(path string, data []byte) error {
+	return os.WriteFile(path, data, 0o600)
+}

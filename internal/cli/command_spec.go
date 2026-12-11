@@ -32,6 +32,16 @@ const (
 	OutputDirectory OutputKind = "directory"
 )
 
+// ArtifactKind identifies an artifact destination flag accepted by a command.
+type ArtifactKind string
+
+const (
+	// ArtifactFile reports a command that writes one artifact through --output-file.
+	ArtifactFile ArtifactKind = "file"
+	// ArtifactDirectory reports a command that writes artifacts under --output-dir.
+	ArtifactDirectory ArtifactKind = "directory"
+)
+
 // CommandID identifies a command in the catalog.
 type CommandID string
 
@@ -51,6 +61,7 @@ type CommandSpec struct {
 	Effects      []Effect
 	Idempotent   bool
 	OutputKind   OutputKind
+	Artifacts    []ArtifactKind
 	OutputSchema string
 	InputSchema  json.RawMessage
 

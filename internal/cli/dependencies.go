@@ -159,7 +159,7 @@ func (runtime *defaultDependencyRuntime) fill(deps *Dependencies) {
 
 	runtime.set = defaultDependencyFactory(defaultDependencyOptions{
 		Limits:                 runtime.options.Runtime.Limits,
-		NoInput:                runtime.options.Output.NoInput,
+		NoInput:                runtime.options.Terminal.NoInput,
 		BrowserBin:             runtime.options.Runtime.BrowserBin,
 		BrowserBackend:         runtime.options.Runtime.BrowserBackend,
 		BrowserIsolation:       runtime.options.Runtime.BrowserIsolation,

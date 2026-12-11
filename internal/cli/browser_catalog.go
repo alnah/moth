@@ -15,6 +15,7 @@ type browserSpecData struct {
 	Examples     []string
 	Effects      []Effect
 	Idempotent   bool
+	Artifacts    []ArtifactKind
 	OutputSchema string
 	InputSchema  json.RawMessage
 	Flags        []FlagSpec
@@ -206,6 +207,7 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 			"moth browser capture screenshot https://example.com --output-file full.png --full-page",
 		},
 		Effects:      []Effect{EffectLocalState, EffectLocalWrite},
+		Artifacts:    []ArtifactKind{ArtifactFile},
 		OutputSchema: "content_pack",
 		InputSchema:  browserInputSchema("url"),
 		Flags: []FlagSpec{
@@ -218,6 +220,7 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Usage:        "moth browser capture pdf <url> --output-file <path>",
 		Examples:     []string{"moth browser capture pdf https://example.com --output-file page.pdf"},
 		Effects:      []Effect{EffectLocalState, EffectLocalWrite},
+		Artifacts:    []ArtifactKind{ArtifactFile},
 		OutputSchema: "content_pack",
 		InputSchema:  browserInputSchema("url"),
 		Flags:        []FlagSpec{},
@@ -228,6 +231,7 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Usage:        "moth browser capture download <selector> --output-file <path> [flags]",
 		Examples:     []string{"moth browser capture download 'a.save' --output-file file.bin --page 02FA"},
 		Effects:      []Effect{EffectLocalState, EffectLocalWrite},
+		Artifacts:    []ArtifactKind{ArtifactFile},
 		OutputSchema: "content_pack",
 		InputSchema:  browserInputSchema("selector"),
 		Flags:        []FlagSpec{browserPageFlag, browserHostFlag},
@@ -361,6 +365,7 @@ func newBrowserCommandSpec(id CommandID) CommandSpec {
 		Examples:     data.Examples,
 		Effects:      data.Effects,
 		Idempotent:   data.Idempotent,
+		Artifacts:    data.Artifacts,
 		OutputKind:   OutputJSON,
 		OutputSchema: data.OutputSchema,
 		InputSchema:  data.InputSchema,
