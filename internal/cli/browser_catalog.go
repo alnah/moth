@@ -38,7 +38,7 @@ var (
 	browserRejectedScopeFlag = FlagSpec{
 		Name:        "scope",
 		Type:        "string",
-		Description: "not accepted: state scope applies to browser session commands",
+		Description: "not accepted: " + browserScopeRefusal,
 	}
 	browserProfileFlag = FlagSpec{
 		Name:        browserProfileFlagName,
@@ -58,13 +58,6 @@ var (
 // browserPageSessionFlags lists the flags shared by page commands, including
 // the refused --scope flag.
 var browserPageSessionFlags = []FlagSpec{
-	browserRejectedScopeFlag,
-	browserProfileFlag,
-	browserSessionFlag,
-}
-
-// browserPageOpenFlags lists the flags of page open, which may prompt for approval.
-var browserPageOpenFlags = []FlagSpec{
 	browserRejectedScopeFlag,
 	browserProfileFlag,
 	browserSessionFlag,
@@ -174,7 +167,7 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Effects:      []Effect{EffectLocalState, EffectRemoteRead},
 		OutputSchema: "browser_page",
 		InputSchema:  browserInputSchema("url"),
-		Flags:        browserPageOpenFlags,
+		Flags:        browserPageSessionFlags,
 	},
 	"browser.page.list": {
 		Summary:      "List browser pages",
@@ -191,7 +184,7 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Summary:      "Select the active browser page",
 		Description:  "Choose the page targeted by later browser commands.",
 		Usage:        "moth browser page select <page-id> [flags]",
-		Examples:     []string{"moth browser page select 02FA --scope local"},
+		Examples:     []string{"moth browser page select 02FA"},
 		Effects:      []Effect{EffectLocalState},
 		Idempotent:   true,
 		OutputSchema: "browser_page",
@@ -378,7 +371,7 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 			"without killing browser processes.",
 		Usage: "moth browser maintenance prune [flags]",
 		Examples: []string{
-			"moth browser maintenance prune --scope local --dry-run",
+			"moth browser maintenance prune --dry-run",
 			"moth browser maintenance prune --profile research --yes --strict",
 		},
 		Effects:          []Effect{EffectLocalState, EffectDestructive},
@@ -400,7 +393,7 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Usage:       "moth browser maintenance reap [flags]",
 		Examples: []string{
 			"moth browser maintenance reap --all --dry-run",
-			"moth browser maintenance reap --scope local --yes --strict",
+			"moth browser maintenance reap --yes --strict",
 		},
 		Effects:          []Effect{EffectLocalState, EffectDestructive},
 		Idempotent:       true,

@@ -39,7 +39,7 @@ func newBrowserMaintenancePruneCommand(
 	interaction := interactionFlags{}
 	return newBrowserCommand(rootOptions, catalog, browserCommand{
 		id:          browserMaintenancePruneID,
-		validate:    func(cmd *cobra.Command) error { return validateBrowserScopeUsage(cmd, browserMaintenancePruneID) },
+		validate:    rejectBrowserScope(browserMaintenancePruneID),
 		use:         "prune",
 		short:       "Remove dead browser state and expired pages",
 		profile:     &profile,
@@ -75,7 +75,7 @@ func newBrowserMaintenanceReapCommand(
 	interaction := interactionFlags{}
 	return newBrowserCommand(rootOptions, catalog, browserCommand{
 		id:          browserMaintenanceReapID,
-		validate:    func(cmd *cobra.Command) error { return validateBrowserScopeUsage(cmd, browserMaintenanceReapID) },
+		validate:    rejectBrowserScope(browserMaintenanceReapID),
 		use:         "reap",
 		short:       "Close expired browser resources",
 		profile:     &profile,

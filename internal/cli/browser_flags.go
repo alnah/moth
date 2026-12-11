@@ -14,6 +14,10 @@ const (
 	browserScopeGlobal = "global"
 )
 
+// browserScopeRefusal explains why a command publishes --scope without
+// honoring it. Help text, schema description, and refusal error share it.
+const browserScopeRefusal = "state scope applies to browser session commands"
+
 // Accessibility node target flag name and usage.
 const (
 	browserA11yIDFlagName  = "a11y-id"
@@ -40,7 +44,7 @@ func addBrowserScopeFlag(cmd *cobra.Command, scope *string) {
 // The flag stays visible so the refusal names the scope contract instead of
 // leaving callers with an unknown flag.
 func addRejectedBrowserScopeFlag(cmd *cobra.Command) {
-	cmd.Flags().String("scope", browserScopeAuto, "not accepted: state scope applies to browser session commands")
+	cmd.Flags().String("scope", browserScopeAuto, "not accepted: "+browserScopeRefusal)
 }
 
 // addBrowserSessionFlags registers the session selection flag. Profile-aware
@@ -88,9 +92,16 @@ func validateBrowserScopeUsage(cmd *cobra.Command, id CommandID) error {
 		return nil
 	}
 	return newInvalidArgumentsError(fmt.Errorf(
-		"%s does not accept --scope: state scope applies to browser session commands",
+		"%s does not accept --scope: %s",
 		browserCommandLabel(id),
+		browserScopeRefusal,
 	))
+}
+
+// rejectBrowserScope returns the validate hook of a command that publishes
+// --scope only to refuse it.
+func rejectBrowserScope(id CommandID) func(*cobra.Command) error {
+	return func(cmd *cobra.Command) error { return validateBrowserScopeUsage(cmd, id) }
 }
 
 // captureSelectionFlagNames lists the persistent page selection flags that a

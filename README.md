@@ -286,11 +286,13 @@ Agent contract:
   order, item warnings follow in item order, and an item warning is added only
   when the pack does not already carry it. Items keep their own `warnings`
   array, so a consumer reading only pack warnings still sees every code.
-- An exit code of 0 is verifiable. A content pack either carries `items`, an
-  explicit `warnings` entry, or one artifact whose `path` is absolute, whose
-  `bytes` matches the file on disk, and whose `content_type` is set. An empty
-  pack gains `empty_result`, and a declared artifact that no file backs gains
-  `missing_artifact`, so an empty success always names why it is empty.
+- An exit code of 0 is verifiable. A content pack proves success through
+  `items`, an explicit `warnings` entry, or an artifact manifest whose entry has
+  an absolute `path`, a `bytes` value equal to the file size, and a
+  `content_type`. An empty pack gains `empty_result`, and an item that publishes
+  an empty artifact manifest gains `missing_artifact`, so an empty success
+  always names why it is empty. Documents that are not content packs are
+  self-describing: they carry a `type` and a non-null payload.
 - Read warnings even when the exit code is 0: an empty result can be a success
   with warnings. `web`, `images`, and `videos search`, `youtube search` and
   `metadata`, and `podcast search` and `episodes` report empty `items` with the
@@ -887,11 +889,11 @@ Persistent browser session commands use state scopes selected by
   when a local state file exists, otherwise global.
 
 `--scope` selects state for `browser session` commands only. `browser page`
-and `browser maintenance` publish it with an explicit refusal: an explicit
-`--scope` fails with an invalid arguments error, because page commands follow
-the session of their profile and maintenance sweeps every scope. `browser
-interact`, `browser capture`, and `browser inspect` do not accept the flag at
-all. No command promises a state scope it cannot honor.
+and `browser maintenance` publish it in help and schema marked `not accepted`
+and fail an explicit `--scope` with an invalid arguments error, because page
+commands follow the session of their profile and maintenance sweeps every
+scope. `browser interact`, `browser capture`, and `browser inspect` do not
+accept the flag at all. No command promises a state scope it cannot honor.
 
 State includes the debugger endpoint, process metadata, and active page
 identifiers. Profiles isolate concurrent browser instances within a scope; an

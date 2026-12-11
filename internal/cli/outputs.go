@@ -176,7 +176,8 @@ func outputFlagsFromCommand(cmd *cobra.Command) outputFlags {
 
 // renderResult writes one command JSON document to stdout or --output.
 // Artifact commands pass their manifest through the same destination contract.
-// The success invariant is applied last, so every rendered pack is verifiable.
+// Item warnings are aggregated first so the success invariant reads the final
+// warning list and every rendered pack is verifiable.
 func renderResult(cmd *cobra.Command, output outputFlags, value any) error {
 	return renderDocument(cmd.OutOrStdout(), output, ensureVerifiableResult(aggregateItemWarnings(value)))
 }
