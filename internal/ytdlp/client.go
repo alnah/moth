@@ -51,7 +51,8 @@ type SubtitleRequest struct {
 	Languages        []string
 	Format           string
 	IncludeAutomatic bool
-	// MaxBytes bounds every produced subtitle file; zero or negative disables the bound.
+	// MaxBytes bounds the produced subtitle file and the remote download via
+	// --max-filesize; zero or negative disables both.
 	MaxBytes int64
 }
 
@@ -61,7 +62,8 @@ type AudioRequest struct {
 	OutputDir string
 	Format    string
 	Section   TimeRange
-	// MaxBytes bounds the produced audio file; zero or negative disables the bound.
+	// MaxBytes bounds the produced audio file and the remote download via
+	// --max-filesize; zero or negative disables both.
 	MaxBytes int64
 }
 
@@ -177,13 +179,14 @@ func (client *Client) DownloadSubtitles(ctx context.Context, request SubtitleReq
 // OutputDir. OutputDir is resolved against the working directory before yt-dlp
 // runs. When OutputDir is empty, yt-dlp writes to the working directory and the
 // last printed path is resolved from there.
-// The returned path is only checked on disk when MaxBytes is positive. A
-// positive MaxBytes rejects the request with ErrFileTooLarge when the produced
-// file exceeds it, removing the produced file, or when yt-dlp refuses the remote
-// file over --max-filesize, whatever the exit code. When the limit is positive
-// and yt-dlp prints no artifact path, the run is treated as a silent size
-// refusal so it never surfaces as a missing output path. Known yt-dlp stderr
-// failures return ErrFormatUnavailable or ErrVideoUnavailable.
+// Failures are reported in this order: known yt-dlp stderr failures return
+// ErrFormatUnavailable or ErrVideoUnavailable; a positive MaxBytes returns
+// ErrFileTooLarge when yt-dlp refused the remote file over --max-filesize,
+// whatever the exit code, when a produced file exceeds the limit, removing it,
+// or when yt-dlp printed no path at all, so a silent limited run never surfaces
+// as a missing output path; an unresolvable printed path and any other tool
+// failure come last. The returned path is only checked on disk when MaxBytes is
+// positive.
 func (client *Client) ExtractAudio(ctx context.Context, request AudioRequest) (AudioFile, error) {
 	if err := validateRequestURL(request.URL); err != nil {
 		return AudioFile{}, err

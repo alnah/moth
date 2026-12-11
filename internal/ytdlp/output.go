@@ -29,7 +29,8 @@ func parseSubtitleFiles(output []byte, outputDir string) (SubtitleFiles, error) 
 	return SubtitleFiles{Paths: existingRegularFiles(paths)}, nil
 }
 
-// parseAudioFile returns the last printed absolute path as the final audio file.
+// parseAudioFile returns the last printed absolute path as the final audio file
+// and fails when yt-dlp printed no path inside outputDir.
 func parseAudioFile(output []byte, outputDir string) (AudioFile, error) {
 	paths, err := printedPaths(output, outputDir)
 	if err != nil {

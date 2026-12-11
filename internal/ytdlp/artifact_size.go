@@ -9,8 +9,8 @@ import (
 )
 
 // ErrFileTooLarge reports that a produced artifact exceeded the positive
-// MaxBytes of its request, or that yt-dlp refused the remote file over
-// --max-filesize.
+// MaxBytes of its request, that yt-dlp refused the remote file over
+// --max-filesize, or that a limited download printed no artifact path at all.
 var ErrFileTooLarge = errors.New("file_too_large")
 
 // maxFilesizeRefusalPattern matches a yt-dlp --max-filesize refusal and
@@ -91,9 +91,10 @@ func maxFilesizeRefusalError(operation string, remoteBytes int64, maxBytes int64
 	return namedFailure(operation, detail, ErrFileTooLarge)
 }
 
-// silentMaxFilesizeFailure formats the refusal yt-dlp leaves unstated: with a
-// positive limit, a run that prints no artifact path is reported as
-// ErrFileTooLarge naming the limit instead of a missing output path.
+// silentMaxFilesizeFailure reports a limited run that printed no artifact path
+// as ErrFileTooLarge naming maxBytes. yt-dlp under --print can abort a
+// --max-filesize download without a message or a path, so callers check this
+// before reporting a missing output path or a tool failure.
 func silentMaxFilesizeFailure(operation string, maxBytes int64) error {
 	detail := fmt.Sprintf("download produced no file under the %d byte limit", maxBytes)
 
