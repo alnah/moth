@@ -286,8 +286,11 @@ Agent contract:
   configuration and no runtime dependency.
 - `--limit N` bounds provider-backed result lists to 1-20 inclusive and
   defaults to 10. Values outside the range fail with an invalid arguments error
-  before any provider call. Use `--offset` for pagination where the command
-  exposes it.
+  before any provider call. `--offset` paginates search results and accepts 0
+  through 9 inclusive; other values fail with an invalid arguments error before
+  any provider call. `--lang` takes an ISO 639-1 language code and `--country`
+  an ISO 3166-1 alpha-2 country code, both case-insensitively. An empty query,
+  an unknown code, or an out-of-range offset never reaches the provider.
 - Provider-backed lists report what the provider returned. `podcast search` and
   `podcast episodes` set `metadata.count` to the exact number of returned
   `items`. `youtube search` keeps `metadata.total_results`, a provider estimate
@@ -578,10 +581,12 @@ moth
 | `moth help [command]` | Print catalog help for a command path; `--json` prints the `cli_schema` document. |
 | `moth version`, `moth --version` | Print the Moth version. |
 
-Flags with a closed value set (`--safe`, `--freshness`, `--response-format`,
-`--timestamp-granularity`) accept values case-insensitively. Moth passes the
-canonical lowercase value to the provider and rejects an unknown value with
-exit code 2 before any provider call. `--safe` takes `off`, `moderate`, or
+Flags with a closed value set (`--safe`, `--freshness`, `--lang`,
+`--country`, `--response-format`, `--timestamp-granularity`) accept values
+case-insensitively. Moth passes the canonical lowercase value to the provider
+and rejects an unknown value with exit code 2 before any provider call;
+`--country` keeps the caller's spelling. Rejection messages list the accepted
+values. `--safe` takes `off`, `moderate`, or
 `strict` for `web`, `images`, and `videos`, and `none`, `moderate`, or `strict`
 for `youtube`. `--freshness` applies to `web search` only and maps to the Brave
 `freshness` parameter: `pd` (past day), `pw` (past week), `pm` (past month),
@@ -606,6 +611,9 @@ ASSEMBLYAI_API_KEY=... moth audio transcribe talk.mp3 --provider assemblyai
 OPENAI_API_KEY=... moth audio transcribe talk.mp3 --provider openai
 moth podcast transcribe FEED_URL EPISODE_GUID --provider assemblyai --diarization
 ```
+
+An unknown `--provider` fails with invalid arguments before any download or
+audio work and lists the accepted providers: `assemblyai` and `openai`.
 
 There is no fallback between providers. Without ASSEMBLYAI_API_KEY, the
 AssemblyAI provider returns an explicit error before reaching the API. The

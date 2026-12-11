@@ -118,7 +118,7 @@ func newYouTubeMetadataCommand(
 		Short: "Fetch YouTube video metadata",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) != 1 {
-				return newInvalidArgumentsError(errors.New("youtube metadata accepts exactly one URL or ID"))
+				return newInvalidArgumentsError(errors.New("youtube metadata accepts exactly one video ID"))
 			}
 			if err := validateYouTubeVideoID(args[0]); err != nil {
 				return newInvalidArgumentsError(err)
@@ -148,7 +148,7 @@ func newYouTubeSubtitlesCommand(
 		Short: "Download YouTube subtitles",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) != 1 {
-				return newInvalidArgumentsError(errors.New("youtube subtitles accepts exactly one URL or ID"))
+				return newInvalidArgumentsError(errors.New("youtube subtitles accepts exactly one URL"))
 			}
 			if err := validateYouTubeURL(args[0]); err != nil {
 				return newInvalidArgumentsError(err)
@@ -199,7 +199,7 @@ func newYouTubeAudioCommand(
 		Short: "Extract YouTube audio",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) != 1 {
-				return newInvalidArgumentsError(errors.New("youtube audio accepts exactly one URL or ID"))
+				return newInvalidArgumentsError(errors.New("youtube audio accepts exactly one URL"))
 			}
 			if err := validateYouTubeURL(args[0]); err != nil {
 				return newInvalidArgumentsError(err)

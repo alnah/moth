@@ -76,7 +76,7 @@ func TestSearchLanguageRejectsUnknownCodesBeforeProviderCall(t *testing.T) {
 		for _, invalid := range invalidValues {
 			t.Run(probe.name+"/"+invalid, func(t *testing.T) {
 				harness := newCommandHarness()
-				args := append(probe.args, "--lang", invalid)
+				args := append(append([]string{}, probe.args...), "--lang", invalid)
 
 				stdout, stderr, err := harness.execute(args...)
 				assertInvalidEnumRejected(t, stdout, stderr, err, invalid, acceptedSample)
@@ -100,7 +100,7 @@ func TestSearchCountryRejectsUnknownCodesBeforeProviderCall(t *testing.T) {
 		for _, invalid := range invalidValues {
 			t.Run(probe.name+"/"+invalid, func(t *testing.T) {
 				harness := newCommandHarness()
-				args := append(probe.args, "--country", invalid)
+				args := append(append([]string{}, probe.args...), "--country", invalid)
 
 				stdout, stderr, err := harness.execute(args...)
 				assertInvalidEnumRejected(t, stdout, stderr, err, invalid, acceptedSample)
@@ -123,7 +123,7 @@ func TestSearchOffsetRejectsOutOfRangeValuesBeforeProviderCall(t *testing.T) {
 		for _, invalid := range invalidValues {
 			t.Run(probe.name+"/"+invalid, func(t *testing.T) {
 				harness := newCommandHarness()
-				args := append(probe.args, "--offset", invalid)
+				args := append(append([]string{}, probe.args...), "--offset", invalid)
 
 				stdout, stderr, err := harness.execute(args...)
 				document := assertInvalidArguments(t, stdout, stderr, err)
@@ -148,7 +148,7 @@ func TestSearchOffsetAcceptsDocumentedBounds(t *testing.T) {
 		for _, offset := range []string{"0", "9"} {
 			t.Run(probe.name+"/"+offset, func(t *testing.T) {
 				harness := newCommandHarness()
-				args := append(probe.args, "--offset", offset)
+				args := append(append([]string{}, probe.args...), "--offset", offset)
 
 				stdout, stderr, err := harness.execute(args...)
 				if err != nil {
@@ -169,7 +169,7 @@ func TestSearchAcceptsKnownLanguageAndCountryCaseInsensitively(t *testing.T) {
 	for _, probe := range searchInputProbes() {
 		t.Run(probe.name, func(t *testing.T) {
 			harness := newCommandHarness()
-			args := append(probe.args, "--lang", "FR", "--country", "fr")
+			args := append(append([]string{}, probe.args...), "--lang", "FR", "--country", "fr")
 
 			stdout, stderr, err := harness.execute(args...)
 			if err != nil {

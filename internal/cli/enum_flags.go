@@ -77,6 +77,19 @@ var (
 		label:    "safe-search mode",
 		accepted: []string{"off", "moderate", "strict"},
 	}
+	// searchLanguageFlag holds the ISO 639-1 codes Brave accepts for --lang.
+	searchLanguageFlag = enumFlag{
+		name:     "lang",
+		label:    "search language code (ISO 639-1)",
+		accepted: iso6391LanguageCodes,
+	}
+	// searchCountryFlag holds the ISO 3166-1 alpha-2 codes Brave accepts for
+	// --country.
+	searchCountryFlag = enumFlag{
+		name:     "country",
+		label:    "search country code (ISO 3166-1 alpha-2)",
+		accepted: iso3166CountryCodes,
+	}
 	// searchFreshnessFlag holds the Brave freshness tokens for past day,
 	// week, month, and year.
 	searchFreshnessFlag = enumFlag{

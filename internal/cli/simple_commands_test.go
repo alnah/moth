@@ -23,7 +23,7 @@ func TestWebImagesVideosSearchRouteOptions(t *testing.T) {
 			name: "web",
 			args: []string{
 				"web", "search", "golang testing",
-				"--country", "fr", "--lang", "fr", "--safe", "moderate", "--offset", "20",
+				"--country", "fr", "--lang", "fr", "--safe", "moderate", "--offset", "2",
 			},
 			wantMethod: "web",
 			want: websearch.Options{
@@ -32,14 +32,14 @@ func TestWebImagesVideosSearchRouteOptions(t *testing.T) {
 				Country:    "fr",
 				Language:   "fr",
 				SafeSearch: "moderate",
-				Offset:     20,
+				Offset:     2,
 			},
 		},
 		{
 			name: "images",
 			args: []string{
 				"images", "search", "mountain sunrise",
-				"--country", "us", "--lang", "en", "--safe", "strict", "--offset", "40",
+				"--country", "us", "--lang", "en", "--safe", "strict", "--offset", "4",
 			},
 			wantMethod: "images",
 			want: websearch.Options{
@@ -48,14 +48,14 @@ func TestWebImagesVideosSearchRouteOptions(t *testing.T) {
 				Country:    "us",
 				Language:   "en",
 				SafeSearch: "strict",
-				Offset:     40,
+				Offset:     4,
 			},
 		},
 		{
 			name: "videos",
 			args: []string{
 				"videos", "search", "conference talk",
-				"--country", "de", "--lang", "de", "--safe", "moderate", "--offset", "60",
+				"--country", "de", "--lang", "de", "--safe", "moderate", "--offset", "6",
 			},
 			wantMethod: "videos",
 			want: websearch.Options{
@@ -64,7 +64,7 @@ func TestWebImagesVideosSearchRouteOptions(t *testing.T) {
 				Country:    "de",
 				Language:   "de",
 				SafeSearch: "moderate",
-				Offset:     60,
+				Offset:     6,
 			},
 		},
 	}

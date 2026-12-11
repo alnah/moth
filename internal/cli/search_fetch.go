@@ -43,6 +43,57 @@ type fetchFlags struct {
 // call into an unbounded crawl.
 const maxFetchURLs = 20
 
+// searchOffsetMin and searchOffsetMax bound --offset to the Brave pagination
+// window. Offsets outside the inclusive range fail before any provider call.
+const (
+	searchOffsetMin = 0
+	searchOffsetMax = 9
+)
+
+// Search flag descriptions name the accepted standards in help and schema
+// output; rejection messages carry the full accepted value lists.
+const (
+	searchCountryFlagDescription  = "search country code (ISO 3166-1 alpha-2)"
+	searchLanguageFlagDescription = "search language code (ISO 639-1)"
+	searchOffsetFlagDescription   = "search result offset (0 through 9)"
+)
+
+// validateSearchQuery rejects an empty or blank positional query before any
+// provider call, so an agent gets invalid arguments instead of a provider error.
+func validateSearchQuery(query string) error {
+	if strings.TrimSpace(query) == "" {
+		return errors.New("search query must be non-empty")
+	}
+
+	return nil
+}
+
+// validateSearchOffset rejects an offset outside the inclusive Brave pagination
+// window and names the accepted bounds.
+func validateSearchOffset(offset int) error {
+	if offset < searchOffsetMin || offset > searchOffsetMax {
+		return fmt.Errorf(
+			"invalid --offset value %d: accepted values are %d through %d",
+			offset,
+			searchOffsetMin,
+			searchOffsetMax,
+		)
+	}
+
+	return nil
+}
+
+// validateSearchCountry rejects an unknown ISO 3166-1 alpha-2 code before any
+// provider call. It keeps the caller's spelling, so FR and fr both pass.
+func validateSearchCountry(country string) error {
+	if country == "" {
+		return nil
+	}
+	_, err := searchCountryFlag.match(country)
+
+	return err
+}
+
 // searchGroup describes one discovery search group: its help text, the
 // optional capabilities it exposes, and the provider call behind its search
 // command.
@@ -115,6 +166,19 @@ func newSearchCommand(group searchGroup, rootOptions *rootFlags, catalog *Catalo
 			if len(args) != 1 {
 				return newInvalidArgumentsError(fmt.Errorf("%s search accepts exactly one query", group.name))
 			}
+			if err := validateSearchQuery(args[0]); err != nil {
+				return newInvalidArgumentsError(err)
+			}
+			if err := validateSearchOffset(options.Offset); err != nil {
+				return newInvalidArgumentsError(err)
+			}
+			language, err := searchLanguageFlag.canonical(options.Language)
+			if err != nil {
+				return newInvalidArgumentsError(err)
+			}
+			if countryErr := validateSearchCountry(options.Country); countryErr != nil {
+				return newInvalidArgumentsError(countryErr)
+			}
 			safeSearch, err := searchSafeSearchFlag.canonical(options.SafeSearch)
 			if err != nil {
 				return newInvalidArgumentsError(err)
@@ -133,7 +197,7 @@ func newSearchCommand(group searchGroup, rootOptions *rootFlags, catalog *Catalo
 				Query:      args[0],
 				Count:      rootOptions.effectiveLimit(),
 				Country:    options.Country,
-				Language:   options.Language,
+				Language:   language,
 				SafeSearch: safeSearch,
 				Freshness:  freshness,
 				Offset:     options.Offset,
@@ -144,8 +208,8 @@ func newSearchCommand(group searchGroup, rootOptions *rootFlags, catalog *Catalo
 			return renderDiscoveryResult(cmd, rootOptions, pack)
 		},
 	}
-	command.Flags().StringVar(&options.Country, "country", "", "search country code")
-	command.Flags().StringVar(&options.Language, "lang", "", "search language code")
+	command.Flags().StringVar(&options.Country, "country", "", searchCountryFlagDescription)
+	command.Flags().StringVar(&options.Language, "lang", "", searchLanguageFlagDescription)
 	command.Flags().StringVar(&options.SafeSearch, searchSafeSearchFlag.name, "", searchSafeSearchFlag.description())
 	if group.freshness != nil {
 		command.Flags().StringVar(
@@ -155,7 +219,7 @@ func newSearchCommand(group searchGroup, rootOptions *rootFlags, catalog *Catalo
 			group.freshness.description(),
 		)
 	}
-	command.Flags().IntVar(&options.Offset, "offset", 0, "search result offset")
+	command.Flags().IntVar(&options.Offset, "offset", searchOffsetMin, searchOffsetFlagDescription)
 
 	attachCommandSpec(catalog, command, newSearchCommandSpec(group))
 	return command
@@ -164,8 +228,8 @@ func newSearchCommand(group searchGroup, rootOptions *rootFlags, catalog *Catalo
 // newSearchCommandSpec describes one group search command in the catalog.
 func newSearchCommandSpec(group searchGroup) CommandSpec {
 	flags := []FlagSpec{
-		{Name: "country", Type: "string", Description: "search country code"},
-		{Name: "lang", Type: "string", Description: "search language code"},
+		{Name: "country", Type: "string", Description: searchCountryFlagDescription},
+		{Name: "lang", Type: "string", Description: searchLanguageFlagDescription},
 		{Name: searchSafeSearchFlag.name, Type: "string", Description: searchSafeSearchFlag.description()},
 	}
 	if group.freshness != nil {
@@ -175,7 +239,7 @@ func newSearchCommandSpec(group searchGroup) CommandSpec {
 			Description: group.freshness.description(),
 		})
 	}
-	flags = append(flags, FlagSpec{Name: "offset", Type: "int", Description: "search result offset"})
+	flags = append(flags, FlagSpec{Name: "offset", Type: "int", Description: searchOffsetFlagDescription})
 
 	return CommandSpec{
 		ID:           CommandID(group.name + ".search"),
