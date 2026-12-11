@@ -204,7 +204,8 @@ func addFetchCommand(webCmd *cobra.Command, rootOptions *rootFlags, deps *Depend
 		Use:   "fetch <url>...",
 		Short: "Fetch one or more URLs",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := validateFetchRequest(args, options, rootOptions.Output); err != nil {
+			limitChanged := persistentFlagChanged(cmd.Root(), limitFlagName)
+			if err := validateFetchRequest(args, options, rootOptions.Output, limitChanged); err != nil {
 				return err
 			}
 			if options.Raw {
@@ -308,10 +309,22 @@ func validateFetchArguments(args []string, options fetchFlags) error {
 	return nil
 }
 
-// validateFetchRequest checks, in order, the positional URLs, the stdin
-// placeholder, the flag combinations, and the render targets. It returns the
-// first failure before any network call or artifact write.
-func validateFetchRequest(args []string, options fetchFlags, output outputFlags) error {
+// validateFetchRequest checks, in order, the explicit result limit, the
+// positional URLs, the stdin placeholder, the flag combinations, and the
+// render targets. It returns the first failure before any network call or
+// artifact write. Fetch returns every requested URL, so an explicit --limit
+// cannot be honored and is rejected instead of being silently ignored.
+func validateFetchRequest(
+	args []string,
+	options fetchFlags,
+	output outputFlags,
+	limitChanged bool,
+) error {
+	if limitChanged {
+		return newInvalidArgumentsError(errors.New(
+			"web fetch does not accept --limit: fetch returns every requested URL",
+		))
+	}
 	if err := validateFetchArguments(args, options); err != nil {
 		return err
 	}
