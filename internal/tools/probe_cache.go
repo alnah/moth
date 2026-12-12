@@ -26,6 +26,7 @@ type probeCacheEntry struct {
 	version string
 }
 
+// newProbeCache returns an empty cache scoped to one doctor run.
 func newProbeCache() *probeCache {
 	return &probeCache{entries: make(map[probeCacheKey]*probeCacheEntry)}
 }
@@ -47,6 +48,8 @@ func (cache *probeCache) version(
 	return entry.version
 }
 
+// entry returns the shared entry for path and args, creating it on first use.
+// Concurrent callers for the same key receive the same entry.
 func (cache *probeCache) entry(path string, args []string) *probeCacheEntry {
 	key := probeCacheKey{path: path, args: strings.Join(args, "\x00")}
 

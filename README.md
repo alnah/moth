@@ -875,6 +875,10 @@ for several tools. Accepted names are `yt-dlp`, `ffmpeg`, `ffprobe`,
 name fails with `invalid_arguments` before any tool is probed, and the message
 lists the accepted names.
 
+Probes run concurrently with bounded parallelism, and tools that resolve to the
+same executable share one version lookup. The report keeps a fixed tool order,
+so results stay stable across runs.
+
 | Tool | Used by |
 | --- | --- |
 | Python 3 + Trafilatura | `moth web fetch --text` through Trafilatura |

@@ -198,6 +198,9 @@ func requiredToolSpecs() []toolSpec {
 	}
 }
 
+// checkTool resolves spec and reports its version through cache, so tools
+// sharing an executable reuse one version probe. A resolution failure yields a
+// missing status with install hints instead of an error.
 func checkTool(
 	ctx context.Context,
 	spec toolSpec,
