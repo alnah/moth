@@ -17,7 +17,9 @@ var youtubeMetadataFallbackFields = []string{"duration_seconds", "channel", "upl
 
 // completeYouTubeMetadata fills the documented keys the API omitted in every
 // item of a metadata pack. The API stays primary: a present key is never
-// overwritten. yt-dlp runs only when at least one fallback field is missing.
+// overwritten, and yt-dlp runs only when at least one fallback field is
+// missing. A fallback failure aborts the pack instead of returning a partially
+// documented item.
 func completeYouTubeMetadata(
 	ctx context.Context,
 	client YTDLPService,
@@ -100,7 +102,8 @@ func youtubeMetadataWatchURL(item content.Item) string {
 }
 
 // youtubeFallbackValue maps a yt-dlp metadata key to the documented contract
-// key. yt-dlp names the channel uploader, and its upload date is YYYYMMDD.
+// key and reports whether the value has the expected type. yt-dlp names the
+// channel uploader (or channel) and its upload date is YYYYMMDD.
 func youtubeFallbackValue(metadata map[string]any, key string) (any, bool) {
 	switch key {
 	case "duration_seconds":
@@ -128,8 +131,9 @@ func youtubeFallbackValue(metadata map[string]any, key string) (any, bool) {
 	}
 }
 
-// normalizeYTDLPDate converts the YYYYMMDD date yt-dlp reports to the
-// YYYY-MM-DD contract form and leaves an already normalized date unchanged.
+// normalizeYTDLPDate converts an exactly 8-digit YYYYMMDD date, the yt-dlp
+// form, to YYYY-MM-DD. Any other non-empty value is returned unchanged so an
+// already normalized date survives; an empty value reports false.
 func normalizeYTDLPDate(raw string) (string, bool) {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {

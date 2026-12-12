@@ -47,6 +47,8 @@ type SearchOptions struct {
 
 // VideoDetailsOptions contains YouTube videos.list query parameters.
 type VideoDetailsOptions struct {
+	// IDs holds video IDs. videos.list accepts at most 50 per request; the CLI
+	// sends one.
 	IDs []string
 }
 
@@ -57,6 +59,8 @@ type Client struct {
 	httpClient  *httpclient.Client
 }
 
+// redactedYouTubeError carries a redacted message while preserving the
+// underlying transport error for errors.Is and errors.As.
 type redactedYouTubeError struct {
 	message string
 	err     error
@@ -106,7 +110,9 @@ func (client *Client) SearchVideos(ctx context.Context, options SearchOptions) (
 	}, nil
 }
 
-// VideoDetails returns normalized metadata for video IDs.
+// VideoDetails returns normalized metadata for video IDs. The pack reports
+// quota_cost 1, the documented videos.list cost, and each item publishes the
+// metadata contract from docs/youtube-metadata.md.
 func (client *Client) VideoDetails(ctx context.Context, options VideoDetailsOptions) (content.Pack, error) {
 	if err := validateVideoIDs(options.IDs); err != nil {
 		return content.Pack{}, err
@@ -130,6 +136,8 @@ func hasMore(nextPageToken string) bool {
 	return nextPageToken != ""
 }
 
+// get sends one authenticated GET request and decodes the JSON response. The
+// API key is added here and redacted from transport and status errors.
 func (client *Client) get(ctx context.Context, path string, query url.Values, operation string, target any) error {
 	apiKey := strings.TrimSpace(client.credentials.YouTubeAPIKey)
 	if apiKey == "" {
@@ -161,6 +169,7 @@ func (client *Client) get(ctx context.Context, path string, query url.Values, op
 	return nil
 }
 
+// searchQuery builds the documented search.list parameters.
 func searchQuery(options SearchOptions) url.Values {
 	query := url.Values{}
 	query.Set("part", "snippet")
@@ -185,6 +194,8 @@ func searchQuery(options SearchOptions) url.Values {
 	return query
 }
 
+// videoDetailsQuery requests every part the metadata contract reads: snippet,
+// contentDetails, and statistics.
 func videoDetailsQuery(options VideoDetailsOptions) url.Values {
 	query := url.Values{}
 	query.Set("part", "snippet,contentDetails,statistics")
@@ -193,6 +204,8 @@ func videoDetailsQuery(options VideoDetailsOptions) url.Values {
 	return query
 }
 
+// validateVideoIDs rejects an empty list and any ID outside the documented
+// video ID alphabet before the request is sent.
 func validateVideoIDs(ids []string) error {
 	if len(ids) == 0 {
 		return fmt.Errorf("youtube videos: invalid video id: at least one id is required")
@@ -206,6 +219,8 @@ func validateVideoIDs(ids []string) error {
 	return nil
 }
 
+// youtubeTransportError wraps a transport failure with a redacted message and
+// keeps the original error.
 func youtubeTransportError(operation string, err error, apiKey string) error {
 	return redactedYouTubeError{
 		message: fmt.Sprintf("youtube %s request: %s", operation, redactYouTubeSecret(err.Error(), apiKey)),
@@ -213,6 +228,8 @@ func youtubeTransportError(operation string, err error, apiKey string) error {
 	}
 }
 
+// youtubeStatusError formats a non-2xx response with the provider reason and
+// message, redacting the API key from the body.
 func youtubeStatusError(operation string, resp *http.Response, apiKey string) error {
 	body, _ := io.ReadAll(io.LimitReader(resp.Body, responseBodyMax))
 	detail := redactYouTubeSecret(youtubeErrorDetail(body), apiKey)
@@ -253,6 +270,8 @@ func youtubeErrorDetail(body []byte) string {
 	return detail
 }
 
+// redactYouTubeSecret removes the raw and URL-encoded API key, plus any key
+// query parameter value, from an error message.
 func redactYouTubeSecret(message string, apiKey string) string {
 	message = youtubeAPIKeyParam.ReplaceAllString(message, `${1}[redacted]`)
 	if apiKey == "" {

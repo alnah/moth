@@ -12,6 +12,9 @@ import (
 
 const youtubeWatchBaseURL = "https://www.youtube.com/watch?v="
 
+// mapSearchItems normalizes search.list results into video items. Entries that
+// are not videos or carry no video ID are skipped; search metadata carries the
+// snippet fields only, since search.list does not return duration or statistics.
 func mapSearchItems(results []youtubeSearchResult) []content.Item {
 	items := make([]content.Item, 0, len(results))
 	for _, result := range results {
@@ -30,6 +33,9 @@ func mapSearchItems(results []youtubeSearchResult) []content.Item {
 	return items
 }
 
+// mapVideoItems normalizes videos.list resources into video items. Entries
+// without an ID are skipped; each item publishes the metadata contract built by
+// videoItemMetadata.
 func mapVideoItems(videos []youtubeVideo) []content.Item {
 	items := make([]content.Item, 0, len(videos))
 	for _, video := range videos {
@@ -60,7 +66,8 @@ func searchItemMetadata(result youtubeSearchResult) map[string]any {
 // metadata contract: duration_seconds as int seconds, channel from
 // snippet.channelTitle, upload_date as the UTC calendar date of
 // snippet.publishedAt, and view_count as uint64. Absent or unconvertible values
-// are omitted instead of published as null or zero.
+// are omitted instead of published as null or a fake zero; a genuine zero stays
+// present.
 func videoItemMetadata(video youtubeVideo) map[string]any {
 	metadata := make(map[string]any)
 	addStringMetadata(metadata, "video_id", video.ID)
@@ -74,9 +81,9 @@ func videoItemMetadata(video youtubeVideo) map[string]any {
 	return metadata
 }
 
-// addDurationSecondsMetadata converts contentDetails.duration from ISO 8601
-// seconds precision. A live broadcast marked P0D has no known playback
-// duration, so the key stays absent.
+// addDurationSecondsMetadata parses contentDetails.duration and publishes
+// duration_seconds as whole seconds. A live broadcast marked P0D has no known
+// playback duration, so the key stays absent; PT0S is a known zero and stays.
 func addDurationSecondsMetadata(metadata map[string]any, raw string) {
 	seconds, known, err := parseISODuration(raw)
 	if err != nil || !known {
@@ -86,7 +93,8 @@ func addDurationSecondsMetadata(metadata map[string]any, raw string) {
 }
 
 // addChannelMetadata publishes snippet.channelTitle under the stable channel
-// key, keeping the raw channel_title for callers that need the provider name.
+// key. addSnippetMetadata keeps channel_title for callers that need the raw
+// provider field name.
 func addChannelMetadata(metadata map[string]any, channelTitle string) {
 	addStringMetadata(metadata, "channel", channelTitle)
 }
@@ -114,10 +122,12 @@ func addViewCountMetadata(metadata map[string]any, raw string) {
 
 // parseISODuration converts the ISO 8601 duration subset YouTube publishes in
 // contentDetails.duration: PnDTnHnMnS, also written PnD, PTnH, PTnM, or PTnS.
-// It returns known=false for an empty value and for P0D, the zero duration the
-// API reports for a live broadcast, because the playback duration is unknown.
-// Years, months, and weeks are rejected: they have no fixed second count and
-// the API does not publish them for videos.
+// It returns seconds and known=true for a known playback length, including
+// PT0S. It returns known=false with no error for an empty value and for P0D,
+// the zero duration the API reports for a live broadcast, because the playback
+// duration is unknown. Years and months are rejected because they have no fixed
+// second count. Weeks are a fixed seven days but outside the documented API
+// subset, so they are rejected as well.
 func parseISODuration(raw string) (seconds int, known bool, err error) {
 	raw = strings.TrimSpace(raw)
 	if raw == "" || raw == "P0D" {
@@ -216,8 +226,8 @@ func scaleSeconds(value int, factor int) (int, error) {
 }
 
 // uploadDate returns the UTC calendar date of an RFC3339 timestamp as
-// YYYY-MM-DD. An empty timestamp yields an empty date, and a malformed
-// timestamp is an error, so callers can omit the key.
+// YYYY-MM-DD. An empty timestamp yields an empty date and no error so callers
+// can omit the key; a malformed timestamp is an error.
 func uploadDate(publishedAt string) (string, error) {
 	publishedAt = strings.TrimSpace(publishedAt)
 	if publishedAt == "" {
@@ -232,8 +242,9 @@ func uploadDate(publishedAt string) (string, error) {
 	return published.UTC().Format(time.DateOnly), nil
 }
 
-// parseViewCount parses the string-encoded statistics.viewCount integer. It
-// returns known=false for an empty value and rejects a non-numeric value.
+// parseViewCount parses statistics.viewCount, which the API encodes as a
+// string. It returns known=false for an empty value, keeps a genuine zero, and
+// rejects a non-numeric value.
 func parseViewCount(raw string) (uint64, bool, error) {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
@@ -255,6 +266,8 @@ func addSnippetMetadata(metadata map[string]any, snippet youtubeSnippet) {
 	addStringMetadata(metadata, "thumbnail_url", thumbnailURL(snippet.Thumbnails))
 }
 
+// thumbnailURL returns the first available thumbnail URL in descending size
+// order: maxres, standard, high, medium, default.
 func thumbnailURL(thumbnails map[string]youtubeThumbnail) string {
 	for _, name := range []string{"maxres", "standard", "high", "medium", "default"} {
 		if thumbnail := thumbnails[name]; thumbnail.URL != "" {
@@ -265,12 +278,15 @@ func thumbnailURL(thumbnails map[string]youtubeThumbnail) string {
 	return ""
 }
 
+// addStringMetadata stores a non-empty value; an empty value keeps the key
+// absent instead of publishing an empty string.
 func addStringMetadata(metadata map[string]any, key string, value string) {
 	if value != "" {
 		metadata[key] = value
 	}
 }
 
+// addIntMetadata stores a non-zero value; zero keeps the key absent.
 func addIntMetadata(metadata map[string]any, key string, value int) {
 	if value != 0 {
 		metadata[key] = value

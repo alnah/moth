@@ -68,8 +68,9 @@ YouTube publishes the ISO 8601 subset `PnDTnHnMnS` with seconds precision:
 | `P0D` | absent | Live broadcast marker; playback duration is unknown, not zero. |
 | missing | absent | Upcoming or active live premiere. |
 
-Years and months are rejected because they have no fixed second count, and the
-API does not publish them for videos. Weeks are rejected for the same reason.
+Years and months are rejected because they have no fixed second count. Weeks
+are a fixed seven days but outside the `PnDTnHnMnS` subset the API publishes,
+so they are rejected as well.
 
 ## Upload date semantics
 
@@ -99,7 +100,8 @@ both the raw key and its URL-encoded form are redacted.
 The API stays primary. yt-dlp runs only when the API item lacks one of
 `duration_seconds`, `channel`, or `upload_date`, and it fills only those missing
 keys. A present API value is never overwritten, and `view_count` is API-only.
-The fallback receives the canonical watch URL. yt-dlp names the channel
+An API failure is reported explicitly and never triggers the fallback; yt-dlp
+is not a retry for API errors. The fallback receives the canonical watch URL. yt-dlp names the channel
 `uploader`, and its `upload_date` is `YYYYMMDD`, which is normalized to
 `YYYY-MM-DD`. If the fallback fails, the command fails explicitly instead of
 returning a partially documented item.
