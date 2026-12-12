@@ -6,9 +6,11 @@ import (
 	"io"
 )
 
-// copyBounded streams at most maxBytes to writer and rejects any extra byte.
-// It writes at most maxBytes, so partial destinations stay bounded, and it
-// reads the body through a single end-of-body read instead of probing twice.
+// copyBounded streams at most maxBytes into writer and rejects a larger body
+// with ErrFileTooLarge.
+// It reads at most maxBytes+1 bytes from reader, so a body of exactly maxBytes
+// succeeds through one end-of-body read, and writer or reader failures are
+// returned unchanged.
 func copyBounded(writer io.Writer, reader io.Reader, maxBytes int64) error {
 	written, err := io.CopyN(writer, reader, maxBytes)
 	if err != nil && !errors.Is(err, io.EOF) {

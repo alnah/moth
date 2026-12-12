@@ -482,9 +482,11 @@ Agent contract:
 - `moth podcast audio` reports `metadata.timings` with `resolve`, `connect`,
   `transfer`, and `commit` durations as Go duration strings, so a slow download
   can be attributed to feed resolution, connection, body transfer, or
-  destination commit. The enclosure body is read once, with at most one
-  end-of-body read, so retries and copied buffers cannot hide in the transfer
-  phase.
+  destination commit. Phases are measured sequentially in wall-clock time, and
+  `commit` covers the destination permission change and close, so it stays
+  `0s` when no file is committed. The enclosure body is requested once and
+  read once, with at most one end-of-body read, so a copied buffer or a second
+  read cannot hide in the transfer phase.
 - `--no-input` disables interactive approval prompts. A non-TTY run never waits
   for input. `--no-input` never grants approval: only `--yes` does.
 - `browser.mode` accepts `readonly`, `interactive`, and `approval`. `readonly`

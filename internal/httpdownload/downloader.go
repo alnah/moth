@@ -54,7 +54,7 @@ type Response struct {
 	URL         string  // URL echoes the request URL.
 	ContentType string  // ContentType is the normalized response media type.
 	Bytes       []byte  // Bytes holds the body for Download and stays nil for DownloadToWriter.
-	Timings     Timings // Timings reports the measured connect and transfer phases.
+	Timings     Timings // Timings reports the measured request and body phases on success.
 }
 
 // Downloader fetches one URL with type and byte limits. It is safe for
@@ -93,6 +93,8 @@ func (downloader *Downloader) Download(ctx context.Context, request Request) (Re
 // Status, content type, and declared length are rejected before any write.
 // Response.Bytes stays nil, and writer errors stop the download. When retries
 // are enabled, each attempt is revalidated by the egress transport.
+// Timings is reported only on success, and its Connect phase covers every
+// retry attempt and backoff.
 func (downloader *Downloader) DownloadToWriter(
 	ctx context.Context,
 	request Request,

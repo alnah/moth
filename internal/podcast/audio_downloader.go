@@ -32,6 +32,7 @@ type AudioDownloadOptions struct {
 
 // AudioFile is a downloaded podcast enclosure.
 // Path names the destination file for streaming downloads; Bytes stays nil then.
+// Timings reports the measured download phases and stays zero on failure.
 type AudioFile struct {
 	URL         string
 	ContentType string
@@ -43,7 +44,10 @@ type AudioFile struct {
 // DownloadTimings records the measured phases of one episode audio download.
 // Resolve covers the feed fetch and enclosure lookup, Connect covers the
 // enclosure request through response headers, Transfer covers the bounded
-// body stream, and Commit covers the destination permission and close.
+// body stream, and Commit covers the destination permission and close that
+// follow the transfer.
+// Phases are wall-clock and sequential, so one that did not run stays zero:
+// Commit is zero for in-memory downloads, and every phase is zero on failure.
 type DownloadTimings struct {
 	Resolve  time.Duration // Resolve is the time spent resolving the enclosure from the feed.
 	Connect  time.Duration // Connect is the time from enclosure request send to response headers.
@@ -78,7 +82,8 @@ func NewAudioDownloader(cfg AudioDownloaderConfig) *AudioDownloader {
 }
 
 // DownloadEpisodeAudio downloads the matching RSS enclosure into memory after
-// checking declared size limits.
+// checking declared size limits. Timings.Commit stays zero because no
+// destination file is committed.
 func (downloader *AudioDownloader) DownloadEpisodeAudio(
 	ctx context.Context,
 	options AudioDownloadOptions,
@@ -104,7 +109,8 @@ func (downloader *AudioDownloader) DownloadEpisodeAudio(
 
 // DownloadEpisodeAudioToFile streams the matching RSS enclosure into path with
 // owner-only permissions and no in-memory body. Failures after the destination
-// opens remove path.
+// opens remove path. Timings.Commit covers the permission change and close that
+// follow the transfer.
 func (downloader *AudioDownloader) DownloadEpisodeAudioToFile(
 	ctx context.Context,
 	options AudioDownloadOptions,
@@ -140,8 +146,9 @@ func enclosureRequest(enclosure rssfeed.Enclosure, options AudioDownloadOptions)
 }
 
 // streamEnclosureToFile writes one enclosure into path with owner-only
-// permissions and reports the commit phase. It removes path when opening,
-// writing, or closing fails.
+// permissions and reports the commit phase. Commit covers the permission
+// change and close, not the transfer. It removes path when opening, writing,
+// or closing fails, and reports a zero commit then.
 func (downloader *AudioDownloader) streamEnclosureToFile(
 	ctx context.Context,
 	request httpdownload.Request,
