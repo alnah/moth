@@ -18,13 +18,18 @@ func strictFilter(items []content.Item, terms []string) []content.Item {
 
 	filtered := make([]content.Item, 0, len(items))
 	for _, item := range items {
-		haystack := strings.ToLower(item.Title + " " + item.Text)
-		if containsAllTerms(haystack, terms) {
+		if containsAllTerms(itemHaystack(item), terms) {
 			filtered = append(filtered, item)
 		}
 	}
 
 	return filtered
+}
+
+// itemHaystack returns the lowercase, trimmed combined title and text of one
+// item, so every relevance check searches the same form.
+func itemHaystack(item content.Item) string {
+	return strings.ToLower(strings.TrimSpace(item.Title + " " + item.Text))
 }
 
 // containsAllTerms reports whether lowercase haystack carries every term as a

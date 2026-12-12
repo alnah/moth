@@ -332,7 +332,9 @@ Agent contract:
 - Read warnings even when the exit code is 0: an empty result can be a success
   with warnings. `web`, `images`, and `videos search`, `youtube search` and
   `metadata`, and `podcast search` and `episodes` report empty `items` with the
-  `no_results` warning; `podcast transcript` reports `no_transcript_found` when
+  `no_results` warning; a non-empty search reports `low_relevance` when no item
+  carries every query term, so off-topic items stay visible and flagged;
+  `podcast transcript` reports `no_transcript_found` when
   no transcript matches; `youtube subtitles` reports `automatic_fallback` when
   no published subtitle was written and a retry produced automatic captions,
   and `language_unavailable` when at least one requested `--language` has no
@@ -687,10 +689,10 @@ moth
 
 | Command group | Purpose |
 | --- | --- |
-| `moth web search <query>` | Search web pages. `--strict` is opt-in and off by default: it keeps only items whose combined title and text carry every query term, in provider order. When filtering removes every item, the pack reports `no_results` after the filter. |
+| `moth web search <query>` | Search web pages. `--strict` is opt-in and off by default: it keeps only items whose combined title and text carry every query term, in provider order. When filtering removes every item, the pack reports `no_results` after the filter. Without `--strict`, every provider item is kept, and the pack adds `low_relevance` when no item carries every query term. |
 | `moth web fetch <url>...` | Retrieve 1 to 20 URLs sequentially into one `content_pack`. Page text is extracted by default; `--text=false` skips it. Text stops at 64 KiB on a whole word by default with `truncated`; `--max-text-bytes N` replaces that ceiling. A failing URL keeps the other items, adds `fetch_failed`, and exits 0. `--render` uses the browser, reports `metadata.status` and `metadata.timings` from the single navigation, and fails with `egress_blocked` when the rendered page is the egress refusal, `--extractor` selects auto, trafilatura, or visible, `--cache-dir` reuses stored HTTP responses and reports `metadata.cache` as `hit` or `miss` on plain HTTP items, `--no-cache` disables caching, and `--raw --output-file <path>` writes the exact response body of one URL, `--raw --output-dir <dir>` writes it under a name derived from the URL, or `--raw --output -` streams it to stdout, while rejecting `--text` and `--render`. |
-| `moth images search <query>` | Search images. Accepts `--strict` to filter items on query terms like `web search`. |
-| `moth videos search <query>` | Search videos. Accepts `--strict` to filter items on query terms like `web search`. |
+| `moth images search <query>` | Search images. Accepts `--strict` to filter items on query terms like `web search`; without it, adds `low_relevance` when no item carries every query term. |
+| `moth videos search <query>` | Search videos. Accepts `--strict` to filter items on query terms like `web search`; without it, adds `low_relevance` when no item carries every query term. |
 | `moth audio transcribe <file>` | Transcribe one local audio file through AssemblyAI or OpenAI. |
 | `moth pdf extract-text <file>` | Extract text from a local PDF with optional `--ocr` fallback. Download remote PDFs first. |
 | `moth youtube search <query>` | Search YouTube videos. `--cursor` paginates results. `--lang` takes an ISO 639-1 code and an unknown code fails with `invalid_arguments` before any provider call. |

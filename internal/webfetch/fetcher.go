@@ -76,7 +76,7 @@ type Fetcher struct {
 	extractor      extract.Extractor
 	fallback       extract.Extractor
 	cache          httpdownload.Cache
-	textBudget     int
+	textBudget     TextBudget
 }
 
 // cacheStatus reports where one HTTP response came from. cacheNone means no
@@ -109,7 +109,7 @@ func New(options Options) *Fetcher {
 		browserFetcher: options.BrowserFetcher,
 		extractor:      extractor,
 		fallback:       fallback,
-		textBudget:     TextBudgetBytes,
+		textBudget:     TextBudget{Bytes: TextBudgetBytes},
 	}
 }
 
@@ -150,7 +150,7 @@ func (fetcher *Fetcher) SetCache(cache httpdownload.Cache) {
 // never disables the bound by accident.
 func (fetcher *Fetcher) SetTextBudget(budget int) {
 	if budget > 0 {
-		fetcher.textBudget = budget
+		fetcher.textBudget.Bytes = budget
 	}
 }
 
@@ -351,9 +351,13 @@ func (fetcher *Fetcher) pageItem(
 		return content.Item{}, err
 	}
 	item.Text = extraction.result.Text
-	bounded, truncated := boundText(item.Text, fetcher.textBudget)
+	budget := fetcher.textBudget
+	bounded, truncated := boundText(item.Text, budget.Bytes)
 	item.Text = bounded
-	publishTextBudget(item.Metadata, fetcher.textBudget, item.Text, truncated)
+	if truncated {
+		budget.TruncatedAt = len(bounded)
+	}
+	publishTextBudget(item.Metadata, budget, truncated)
 	if truncated {
 		item.Truncated = true
 		item.Warnings = append(item.Warnings, content.WarningTruncated)
