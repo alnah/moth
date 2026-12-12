@@ -194,6 +194,7 @@ Download one raw response body without extraction:
 
 ```sh
 moth web fetch https://example.com/data.json --raw --output-file data.json
+moth web fetch https://example.com/report.pdf --raw --output-dir downloads
 ```
 
 `--raw` performs one HTTP download and writes the exact server bytes with
@@ -203,7 +204,7 @@ URL, requires one of those destinations, and rejects `--render` and an explicit
 `--text`: raw mode never renders and never extracts text, and `--extractor` does
 not apply. A directory destination derives the file name from the URL last path
 segment, keeps portable file name characters only, and adds a numeric suffix
-instead of overwriting an existing file. A file destination prints a
+instead of overwriting an existing file. A destination on disk prints a
 `content_pack` manifest with one `file` item whose `metadata.artifacts` entry
 records the server `content_type`, or `application/octet-stream` when the server
 omits one. `--output -` writes the bytes alone, with no manifest.
@@ -472,9 +473,9 @@ Agent contract:
   default. `moth help` and `moth schema` ignore `--output`.
 - `--output-file PATH` and `--output-dir DIR` write command artifacts such as
   screenshots, PDFs, browser downloads, raw fetch bodies, YouTube audio and
-  subtitles, podcast episode audio, and extracted PDF text. YouTube audio and
-  subtitles use `--output-dir`, and so does `web fetch --raw`; the other
-  artifact commands use `--output-file`.
+  subtitles, podcast episode audio, and extracted PDF text. `web fetch --raw`
+  accepts either destination, YouTube audio and subtitles use `--output-dir`,
+  and the other artifact commands use `--output-file`.
   Omit `--output-dir` for `youtube audio` and `youtube subtitles` to write into
   the user cache directory `moth/artifacts`, such as `~/.cache/moth/artifacts`
   on Linux, `~/Library/Caches/moth/artifacts` on macOS, or
@@ -607,8 +608,8 @@ on stdout. `--output` writes the manifest to a file instead. Other commands
 reject `--output-file` and `--output-dir` with `invalid_arguments`.
 
 The `Output` section of `moth help <command>` lists the declared artifact kinds
-as sorted `artifacts:` lines, the `output_modes` values the command honors
-(`json`, `artifact_file`, `artifact_dir`), and then states whether `--output`,
+as one sorted `artifacts:` line naming every kind, the `output_modes` values the
+command honors (`json`, `artifact_file`, `artifact_dir`), and then states whether `--output`,
 `--output-file`, and `--output-dir` are accepted or rejected, so a refusal is
 visible before a run. A rejected artifact flag carries a `hint` naming the
 output flags the command accepts. `moth schema <command-path>` publishes the

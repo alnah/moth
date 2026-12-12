@@ -424,9 +424,10 @@ func newFetchCommandSpec() CommandSpec {
 					"or --output -; excludes --render and --text",
 			},
 			{
-				Name:        "output-file",
-				Type:        "string",
-				Description: "write the raw response body to a file; omit it and pass --output - to write to standard output",
+				Name: "output-file",
+				Type: "string",
+				Description: "write the raw response body to a file; use --output-dir for a generated name " +
+					"or --output - for standard output",
 			},
 			artifactFlagSpec(ArtifactDirectory, false),
 		},
@@ -745,8 +746,8 @@ func rawOutputToStdout(output outputFlags) bool {
 
 // runRawFetch writes the exact HTTP response body of one URL to standard output,
 // to --output-file, or to a generated file below --output-dir, and prints the
-// artifact manifest only for a file destination. Callers validate arguments and
-// flag combinations before any network call.
+// artifact manifest only when the body lands on disk. Callers validate arguments
+// and flag combinations before any network call.
 func runRawFetch(
 	cmd *cobra.Command,
 	url string,
