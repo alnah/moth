@@ -9,8 +9,8 @@ import (
 	"strings"
 )
 
-// maxVerboseChain bounds the causes kept in one verbose trace, so a deep error
-// chain cannot flood stderr.
+// maxVerboseChain bounds the causes kept in one verbose trace, outermost first,
+// so a deep error chain cannot flood stderr.
 const maxVerboseChain = 8
 
 // verboseURLPattern matches an absolute HTTP URL inside an error message.
@@ -44,9 +44,11 @@ var providerCommandGroups = map[string]struct{}{
 	"podcast": {},
 }
 
-// verboseErrorAttrs describes err for a verbose finished trace: the full cause
-// chain, the failing step, and the URL and attempt count named by the chain.
-// URLs are redacted, so a sensitive query value never reaches the log.
+// verboseErrorAttrs describes err for a verbose finished trace, in this order:
+// cause, step, url, and attempt. cause and step are always present; url and
+// attempt only when the chain names them. Every value is redacted, so a
+// sensitive query value never reaches the log. It returns nil when err yields
+// no cause message.
 func verboseErrorAttrs(err error) []slog.Attr {
 	chain := errorChain(err)
 	if len(chain) == 0 {
@@ -67,15 +69,20 @@ func verboseErrorAttrs(err error) []slog.Attr {
 	return attributes
 }
 
-// errorChain returns the distinct messages of err and its wrapped causes,
-// outermost first. An error whose Error hides its cause from its text still
-// contributes every cause reachable through Unwrap.
+// errorChain returns the messages of err and its wrapped causes, outermost
+// first, bounded to maxVerboseChain entries. A message already contained in an
+// earlier entry is dropped, so wrapped context does not repeat. An error whose
+// Error hides its cause from its text still contributes every cause reachable
+// through Unwrap. An error with Unwrap() []error contributes only its causes,
+// because its own text joins them.
 func errorChain(err error) []string {
 	chain := make([]string, 0, maxVerboseChain)
 	collectErrorChain(&chain, err)
 	return chain
 }
 
+// collectErrorChain appends the messages reachable from err until chain reaches
+// maxVerboseChain entries.
 func collectErrorChain(chain *[]string, err error) {
 	if err == nil || len(*chain) >= maxVerboseChain {
 		return
@@ -112,8 +119,8 @@ func chainMessage(err error) string {
 	}
 }
 
-// redundantChainMessage reports whether message repeats context already present
-// in the chain.
+// redundantChainMessage reports whether message is already contained in an
+// earlier chain entry.
 func redundantChainMessage(chain []string, message string) bool {
 	for _, known := range chain {
 		if strings.Contains(known, message) {
@@ -123,15 +130,16 @@ func redundantChainMessage(chain []string, message string) bool {
 	return false
 }
 
-// verboseStep names the failing operation from the first context segment of the
-// outermost cause, following the "<verb> <object>: cause" convention, and is
-// redacted like every other trace value.
+// verboseStep names the failing operation: the first context segment of the
+// outermost cause, following the "<verb> <object>: cause" convention. chain
+// must not be empty. The result is redacted like every other trace value.
 func verboseStep(chain []string) string {
 	step, _, _ := strings.Cut(chain[0], ": ")
 	return redactVerboseText(step)
 }
 
-// verboseAttempt returns the attempt count named by a retrying client, if any.
+// verboseAttempt returns the first positive attempt count named by text, such
+// as "3 attempts", and reports false when text names no usable count.
 func verboseAttempt(text string) (int, bool) {
 	match := verboseAttemptPattern.FindStringSubmatch(text)
 	if match == nil {
@@ -144,7 +152,9 @@ func verboseAttempt(text string) (int, bool) {
 	return attempt, true
 }
 
-// commandProvider returns the provider group of a command path, if any.
+// commandProvider returns the remote provider group named by the second segment
+// of a Cobra command path, such as "web" for "moth web fetch". It returns ""
+// when the path has no such segment or the segment is not a provider group.
 func commandProvider(commandPath string) string {
 	segments := strings.Split(commandPath, " ")
 	if len(segments) < 2 {
@@ -163,7 +173,9 @@ func redactVerboseText(text string) string {
 
 // redactVerboseURL removes sensitive query parameters from rawURL. It keeps the
 // scheme, host, path, fragment, and non-sensitive query values so the trace
-// still names the failing resource.
+// still names the failing resource, and returns rawURL unchanged when no query
+// key is sensitive. Redacted queries are re-encoded, so their parameters appear
+// sorted by key.
 func redactVerboseURL(rawURL string) string {
 	parsed, err := url.Parse(rawURL)
 	if err != nil {

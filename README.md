@@ -498,11 +498,13 @@ Agent contract:
   `approval_required` instead of waiting for input.
 - Use `--pretty` for indented JSON and `--config PATH` for non-secret
   operational settings. `--verbose` writes debug traces to stderr; stdout still
-  carries exactly one JSON document. Each finished trace carries the command,
-  its exit code, and its duration; a failed run adds the full cause chain, the
-  failing step, and the provider, URL, and attempt count when the failure names
-  them. URLs are redacted: sensitive query values such as `token` are hidden
-  before they reach the log.
+  carries exactly one JSON document. Each finished trace carries `command`,
+  `exit_code`, and `duration`; a failed run adds the full cause chain in
+  `cause`, the failing step in `step`, and `provider`, `url`, and `attempt` when
+  the failure names them. `cause` joins the chain outermost first with ` <- `,
+  bounded to eight causes. URLs are redacted: sensitive query values such as
+  `token` are hidden before they reach the log, while the scheme, host, path,
+  and fragment stay readable.
 
 Exit codes:
 

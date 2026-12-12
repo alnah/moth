@@ -378,8 +378,9 @@ func instrumentCommandLogging(command *cobra.Command, options *rootFlags) {
 	}
 }
 
-// logVerboseFinished writes one finished trace with the exit code, duration,
-// and, on failure, the cause chain and failure metadata.
+// logVerboseFinished writes one finished trace with the command, exit code,
+// duration, and, on failure, the failure attributes. A nil command context
+// falls back to context.Background, so the trace is always emitted.
 func logVerboseFinished(cmd *cobra.Command, options *rootFlags, started time.Time, err error) {
 	attributes := []slog.Attr{
 		slog.String("command", cmd.CommandPath()),
@@ -398,13 +399,18 @@ func logVerboseFinished(cmd *cobra.Command, options *rootFlags, started time.Tim
 		LogAttrs(ctx, slog.LevelDebug, "command finished", attributes...)
 }
 
-// verboseFailureAttrs describes one failure for a verbose finished trace.
+// verboseFailureAttrs describes one failure for a verbose finished trace, with
+// the provider first, then the cause, step, and failure metadata.
 func verboseFailureAttrs(cmd *cobra.Command, err error) []slog.Attr {
-	attributes := verboseErrorAttrs(err)
-	if provider := commandProvider(cmd.CommandPath()); provider != "" {
-		attributes = append([]slog.Attr{slog.String("provider", provider)}, attributes...)
+	failure := verboseErrorAttrs(err)
+	provider := commandProvider(cmd.CommandPath())
+	if provider == "" {
+		return failure
 	}
-	return attributes
+
+	attributes := make([]slog.Attr, 0, len(failure)+1)
+	attributes = append(attributes, slog.String("provider", provider))
+	return append(attributes, failure...)
 }
 
 // newVerboseLogger returns a text debug logger writing to writer, or a logger
