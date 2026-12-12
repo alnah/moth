@@ -184,10 +184,11 @@ explicitly and excludes `--cache-dir`. The cache covers plain HTTP fetches only:
 expired, so remove the directory when freshness matters.
 
 `--render` performs one navigation per URL. The item reports `metadata.status`,
-the HTTP status of the navigation response, and `metadata.timings` with
-`navigation`, `wait`, `body`, and `total` as Go duration strings, so a slow
-render can be attributed to one phase. The status and HTML come from that single
-navigation, and the page load wait stays unchanged.
+the HTTP status of the navigation response, or 0 when the browser records none,
+and `metadata.timings` with `navigation`, `wait`, `body`, and `total` as Go
+duration strings, so a slow render can be attributed to one phase. `total` is
+wall-clock for the whole render and is at least the phase sum. The status and
+HTML come from that single navigation, and the page load wait stays unchanged.
 
 Download one raw response body without extraction:
 

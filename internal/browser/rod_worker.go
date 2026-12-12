@@ -119,21 +119,19 @@ func (worker *rodWorker) OpenPage(ctx context.Context, request PageRequest) (Loa
 		request.URL,
 		request.Headers,
 		request.UserAgent,
-		func(page *rod.Page, load pageLoad) error {
+		func(page *rod.Page, timings RenderTimings) error {
 			// Reuse the navigation response recorded by the browser instead of
 			// issuing a second navigation.
 			status := navigationStatus(ctx, page)
 			bodyStarted := time.Now()
 			html, err := page.HTML()
-			body := time.Since(bodyStarted)
+			timings.Body = time.Since(bodyStarted)
 			if err != nil {
 				if ctxErr := ctx.Err(); ctxErr != nil {
 					return ctxErr
 				}
 				return fmt.Errorf("read rendered html: %w", err)
 			}
-			timings := load.timings
-			timings.Body = body
 			timings.Total = time.Since(started)
 			loadedPage = LoadedPage{
 				URL:     request.URL,
@@ -154,7 +152,7 @@ func (worker *rodWorker) CaptureScreenshot(ctx context.Context, request Screensh
 		request.URL,
 		request.Headers,
 		request.UserAgent,
-		func(page *rod.Page, _ pageLoad) error {
+		func(page *rod.Page, _ RenderTimings) error {
 			capturedImage, err := capturePageScreenshot(page, request)
 			if err != nil {
 				if ctxErr := ctx.Err(); ctxErr != nil {

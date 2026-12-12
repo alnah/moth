@@ -166,7 +166,8 @@ type LoadedPage struct {
 
 // RenderTimings records the measured phases of one rendered page load.
 // Navigation covers the document request through response headers, Wait covers
-// the page load, and Body covers reading the rendered HTML.
+// the page load, and Body covers reading the rendered HTML. Total is wall-clock
+// for the render and is at least the sum of the phases.
 type RenderTimings struct {
 	Navigation time.Duration `json:"navigation"`
 	Wait       time.Duration `json:"wait"`

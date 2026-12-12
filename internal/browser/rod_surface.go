@@ -243,8 +243,9 @@ const navigationStatusScript = `() => {
 	return entry && entry.responseStatus ? entry.responseStatus : 0
 }`
 
-// navigationStatus returns the HTTP status of the page current document
-// navigation, or zero when the browser exposes none.
+// navigationStatus returns the HTTP status of the page's current document
+// navigation. A missing performance entry or a failed evaluation reports zero
+// so callers can still return the page.
 func navigationStatus(ctx context.Context, page *rod.Page) int {
 	result, err := page.Context(ctx).Eval(navigationStatusScript)
 	if err != nil {
