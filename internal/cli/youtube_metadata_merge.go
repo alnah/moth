@@ -3,6 +3,7 @@ package cli
 import (
 	"context"
 	"fmt"
+	"maps"
 	"strings"
 
 	"github.com/alnah/moth/internal/content"
@@ -60,9 +61,7 @@ func completeYouTubeMetadataItem(
 	}
 
 	metadata := make(map[string]any, len(item.Metadata)+len(youtubeMetadataFallbackFields))
-	for key, value := range item.Metadata {
-		metadata[key] = value
-	}
+	maps.Copy(metadata, item.Metadata)
 	for _, key := range youtubeMetadataFallbackFields {
 		if _, ok := metadata[key]; ok {
 			continue

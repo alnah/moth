@@ -146,7 +146,7 @@ func isPortableArtifactNameRune(char rune) bool {
 func nextArtifactPath(dir, name string) (string, error) {
 	extension := filepath.Ext(name)
 	stem := strings.TrimSuffix(name, extension)
-	for attempt := 0; attempt < rawArtifactNameAttempts; attempt++ {
+	for attempt := range rawArtifactNameAttempts {
 		candidate := name
 		if attempt > 0 {
 			candidate = fmt.Sprintf("%s-%d%s", stem, attempt, extension)

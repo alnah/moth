@@ -52,10 +52,7 @@ func readmeContractWindow(t *testing.T, readme string, anchor string, size int) 
 	if start < 0 {
 		t.Fatalf("README does not mention %q", anchor)
 	}
-	end := start + size
-	if end > len(readme) {
-		end = len(readme)
-	}
+	end := min(start+size, len(readme))
 	return readme[start:end]
 }
 

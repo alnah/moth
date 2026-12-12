@@ -103,12 +103,7 @@ func TestDownloadSubtitlesFallsBackToBaseLanguageForRegionalRequest(t *testing.T
 //
 //nolint:unparam // Helper keeps the flag explicit for readability.
 func subtitleArgsContain(args []string, flag string) bool {
-	for _, arg := range args {
-		if arg == flag {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(args, flag)
 }
 
 // subtitleFlagValue returns the value following flag, or "" when absent.
