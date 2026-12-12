@@ -197,11 +197,14 @@ moth web fetch https://example.com/data.json --raw --output-file data.json
 ```
 
 `--raw` performs one HTTP download and writes the exact server bytes with
-owner-only permissions to `--output-file`, or to standard output with
-`--output -`. It accepts exactly one URL, requires one of those destinations,
-and rejects `--render` and an explicit `--text`: raw mode never renders and
-never extracts text, and `--extractor` does not apply. A file destination prints
-a `content_pack` manifest with one `file` item whose `metadata.artifacts` entry
+owner-only permissions to `--output-file`, to a generated file below
+`--output-dir`, or to standard output with `--output -`. It accepts exactly one
+URL, requires one of those destinations, and rejects `--render` and an explicit
+`--text`: raw mode never renders and never extracts text, and `--extractor` does
+not apply. A directory destination derives the file name from the URL last path
+segment, keeps portable file name characters only, and adds a numeric suffix
+instead of overwriting an existing file. A file destination prints a
+`content_pack` manifest with one `file` item whose `metadata.artifacts` entry
 records the server `content_type`, or `application/octet-stream` when the server
 omits one. `--output -` writes the bytes alone, with no manifest.
 
@@ -470,12 +473,14 @@ Agent contract:
 - `--output-file PATH` and `--output-dir DIR` write command artifacts such as
   screenshots, PDFs, browser downloads, raw fetch bodies, YouTube audio and
   subtitles, podcast episode audio, and extracted PDF text. YouTube audio and
-  subtitles use `--output-dir`; the other artifact commands use `--output-file`.
+  subtitles use `--output-dir`, and so does `web fetch --raw`; the other
+  artifact commands use `--output-file`.
   Omit `--output-dir` for `youtube audio` and `youtube subtitles` to write into
   the user cache directory `moth/artifacts`, such as `~/.cache/moth/artifacts`
   on Linux, `~/Library/Caches/moth/artifacts` on macOS, or
   `%LocalAppData%\moth\artifacts` on Windows; Moth creates it with private
-  permissions. `web fetch --raw` requires `--output-file` or `--output -`.
+  permissions. `web fetch --raw` requires `--output-file`, `--output-dir`, or
+  `--output -`.
   Every artifact destination and manifest `path` is absolute, and `bytes` is
   measured after the write. Commands writing an artifact print a `content_pack`
   manifest on stdout while the artifact files are written to disk. The manifest
@@ -671,7 +676,7 @@ moth
 | Command group | Purpose |
 | --- | --- |
 | `moth web search <query>` | Search web pages. `--strict` is opt-in and off by default: it keeps only items whose combined title and text carry every query term, in provider order. When filtering removes every item, the pack reports `no_results` after the filter. |
-| `moth web fetch <url>...` | Retrieve 1 to 20 URLs sequentially into one `content_pack`. Page text is extracted by default; `--text=false` skips it. Text stops at 64 KiB on a whole word by default with `truncated`; `--max-text-bytes N` replaces that ceiling. A failing URL keeps the other items, adds `fetch_failed`, and exits 0. `--render` uses the browser, reports `metadata.status` and `metadata.timings` from the single navigation, and fails with `egress_blocked` when the rendered page is the egress refusal, `--extractor` selects auto, trafilatura, or visible, `--cache-dir` reuses stored HTTP responses and reports `metadata.cache` as `hit` or `miss` on plain HTTP items, `--no-cache` disables caching, and `--raw --output-file <path>` writes the exact response body of one URL, or `--raw --output -` streams it to stdout, while rejecting `--text` and `--render`. |
+| `moth web fetch <url>...` | Retrieve 1 to 20 URLs sequentially into one `content_pack`. Page text is extracted by default; `--text=false` skips it. Text stops at 64 KiB on a whole word by default with `truncated`; `--max-text-bytes N` replaces that ceiling. A failing URL keeps the other items, adds `fetch_failed`, and exits 0. `--render` uses the browser, reports `metadata.status` and `metadata.timings` from the single navigation, and fails with `egress_blocked` when the rendered page is the egress refusal, `--extractor` selects auto, trafilatura, or visible, `--cache-dir` reuses stored HTTP responses and reports `metadata.cache` as `hit` or `miss` on plain HTTP items, `--no-cache` disables caching, and `--raw --output-file <path>` writes the exact response body of one URL, `--raw --output-dir <dir>` writes it under a name derived from the URL, or `--raw --output -` streams it to stdout, while rejecting `--text` and `--render`. |
 | `moth images search <query>` | Search images. Accepts `--strict` to filter items on query terms like `web search`. |
 | `moth videos search <query>` | Search videos. Accepts `--strict` to filter items on query terms like `web search`. |
 | `moth audio transcribe <file>` | Transcribe one local audio file through AssemblyAI or OpenAI. |

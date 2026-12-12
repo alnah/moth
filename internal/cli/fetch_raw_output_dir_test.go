@@ -43,7 +43,7 @@ func TestWebFetchRawAcceptsOutputDir(t *testing.T) {
 		t.Fatalf("artifact.path = %q, want %q", artifact.Path, want)
 	}
 
-	written, readErr := os.ReadFile(artifact.Path) //nolint:gosec // Test reads the artifact path under t.TempDir().
+	written, readErr := os.ReadFile(artifact.Path)
 	if readErr != nil {
 		t.Fatalf("read artifact %q: %v", artifact.Path, readErr)
 	}
@@ -396,7 +396,7 @@ func singleRawOutputDirArtifact(t *testing.T, manifest rawFetchManifest) rawFetc
 func readRawOutputDirArtifact(t *testing.T, path string) string {
 	t.Helper()
 
-	body, err := os.ReadFile(path) //nolint:gosec // Test reads the artifact path under t.TempDir().
+	body, err := os.ReadFile(path) //nolint:gosec // Test reads an artifact under t.TempDir().
 	if err != nil {
 		t.Fatalf("read artifact %q: %v", path, err)
 	}

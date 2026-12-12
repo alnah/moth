@@ -206,17 +206,21 @@ const outputDocumentHelpLine = "flag --output string: accepted, writes the JSON 
 	"standard output by default"
 
 // newOutputLines renders the Output section for spec: the schema and kind, one
-// sorted artifacts line per declared kind, the output modes in publication
-// order, then one line per destination flag stating accepted or rejected.
-// Every command publishes all three flags so a refusal is documented before a
-// run.
+// artifacts line naming every declared kind in sorted order, the output modes in
+// publication order, then one line per destination flag stating accepted or
+// rejected. Every command publishes all three flags so a refusal is documented
+// before a run.
 func newOutputLines(spec CommandSpec) []string {
 	lines := []string{"schema: " + spec.OutputSchema}
 	if spec.OutputKind != "" {
 		lines = append(lines, "kind: "+string(spec.OutputKind))
 	}
-	for _, kind := range sortedArtifactKinds(spec.Artifacts) {
-		lines = append(lines, "artifacts: "+string(kind))
+	if kinds := sortedArtifactKinds(spec.Artifacts); len(kinds) > 0 {
+		names := make([]string, 0, len(kinds))
+		for _, kind := range kinds {
+			names = append(names, string(kind))
+		}
+		lines = append(lines, "artifacts: "+strings.Join(names, ", "))
 	}
 	lines = append(lines, "modes: "+strings.Join(outputModeNames(spec), ", "))
 	lines = append(lines, outputDocumentHelpLine)

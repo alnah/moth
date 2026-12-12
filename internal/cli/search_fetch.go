@@ -383,7 +383,7 @@ func newFetchCommandSpec() CommandSpec {
 		Effects:      []Effect{EffectRemoteRead, EffectLocalWrite},
 		Idempotent:   true,
 		OutputKind:   OutputJSON,
-		Artifacts:    []ArtifactKind{ArtifactFile},
+		Artifacts:    []ArtifactKind{ArtifactFile, ArtifactDirectory},
 		OutputSchema: "content_pack",
 		InputSchema: json.RawMessage(
 			`{"type":"object","properties":{"urls":` +
@@ -418,15 +418,17 @@ func newFetchCommandSpec() CommandSpec {
 				Description: fetchMaxTextBytesFlagUsage,
 			},
 			{
-				Name:        "raw",
-				Type:        "bool",
-				Description: "write the exact HTTP response body to --output-file or --output -; excludes --render and --text",
+				Name: "raw",
+				Type: "bool",
+				Description: "write the exact HTTP response body to --output-file, --output-dir, " +
+					"or --output -; excludes --render and --text",
 			},
 			{
 				Name:        "output-file",
 				Type:        "string",
 				Description: "write the raw response body to a file; omit it and pass --output - to write to standard output",
 			},
+			artifactFlagSpec(ArtifactDirectory, false),
 		},
 		ExitCodes: standardExitCodes(),
 	}
@@ -585,7 +587,8 @@ func registerFetchFlags(cmd *cobra.Command, options *fetchFlags) {
 		&options.Raw,
 		"raw",
 		false,
-		"write the exact HTTP response body; requires --output-file or --output - and excludes --render and --text",
+		"write the exact HTTP response body; requires --output-file, --output-dir, "+
+			"or --output - and excludes --render and --text",
 	)
 	cmd.Flags().StringVar(
 		&options.CacheDir,
@@ -671,11 +674,11 @@ func configureFetchTextBudget(fetcher WebFetchService, budget int, explicit bool
 // validateFetchFlags rejects the flag combinations the fetch command cannot
 // honor. --max-text-bytes must be positive. Raw mode writes the exact server
 // body, so it rejects --render and an explicit --text and requires
-// --output-file or --output -; every other mode writes no artifact, so it
-// rejects --output-file rather than silently ignoring it. --cache-dir and
-// --no-cache are mutually exclusive. Conflicts are reported before the
-// destination requirement, so one call names the flags to drop instead of a
-// destination a conflicted call could never use.
+// --output-file, --output-dir, or --output -; every other mode writes no
+// artifact, so it rejects --output-file and --output-dir rather than silently
+// ignoring them. --cache-dir and --no-cache are mutually exclusive. Conflicts
+// are reported before the destination requirement, so one call names the flags
+// to drop instead of a destination a conflicted call could never use.
 func validateFetchFlags(options fetchFlags, output outputFlags, textExplicit bool) error {
 	if options.MaxTextBytes <= 0 {
 		return newInvalidArgumentsError(fmt.Errorf(
@@ -694,6 +697,9 @@ func validateFetchFlags(options fetchFlags, output outputFlags, textExplicit boo
 				"web fetch --output-file requires --raw: only raw mode writes the response body",
 			))
 		}
+		if output.OutputDir != "" {
+			return outputDirRequiresRawError()
+		}
 		return nil
 	}
 	switch {
@@ -705,25 +711,42 @@ func validateFetchFlags(options fetchFlags, output outputFlags, textExplicit boo
 		return newInvalidArgumentsError(errors.New(
 			"web fetch --raw and --text are mutually exclusive: raw mode writes the exact response body, not extracted text",
 		))
-	case output.OutputFile == "" && !rawOutputToStdout(output):
+	case output.OutputFile == "" && output.OutputDir == "" && !rawOutputToStdout(output):
 		return newInvalidArgumentsError(errors.New(
-			"web fetch --raw requires --output-file or --output -: " +
-				"raw mode writes the exact response body to a file or standard output",
+			"web fetch --raw requires --output-file, --output-dir, or --output -: " +
+				"raw mode writes the exact response body to a file, a directory, or standard output",
 		))
 	}
 	return nil
 }
 
-// rawOutputToStdout reports whether raw mode writes the exact response body to
-// standard output: --output - without --output-file. An explicit --output-file
-// keeps the body in that file and renders the manifest.
-func rawOutputToStdout(output outputFlags) bool {
-	return output.OutputFile == "" && output.OutputPath == stdoutOutputPath
+// outputDirRequiresRawError refuses --output-dir outside raw mode with a hint
+// that names the raw destinations, so an agent fixes the call in one edit
+// instead of dropping a destination the command silently ignored.
+func outputDirRequiresRawError() error {
+	message := "web fetch --output-dir requires --raw: only raw mode writes a response body into a directory"
+	return &commandError{
+		cause:        errors.New(message),
+		code:         codeInvalidArguments,
+		message:      message,
+		hint:         "add --raw to write the exact response body, or use --output-file with --raw",
+		docs:         "moth help web fetch",
+		writeContext: "write command error",
+	}
 }
 
-// runRawFetch writes the exact HTTP response body of one URL to standard output
-// or to --output-file, and prints the artifact manifest only for a file.
-// Callers validate arguments and flag combinations before any network call.
+// rawOutputToStdout reports whether raw mode writes the exact response body to
+// standard output: --output - without an artifact destination. An explicit
+// --output-file or --output-dir keeps the body on disk and renders the manifest.
+func rawOutputToStdout(output outputFlags) bool {
+	return output.OutputFile == "" && output.OutputDir == "" &&
+		output.OutputPath == stdoutOutputPath
+}
+
+// runRawFetch writes the exact HTTP response body of one URL to standard output,
+// to --output-file, or to a generated file below --output-dir, and prints the
+// artifact manifest only for a file destination. Callers validate arguments and
+// flag combinations before any network call.
 func runRawFetch(
 	cmd *cobra.Command,
 	url string,
@@ -739,7 +762,11 @@ func runRawFetch(
 	toStdout := rawOutputToStdout(rootOptions.Output)
 	if !toStdout {
 		var err error
-		path, err = prepareArtifactFile(rootOptions.Output.OutputFile)
+		path, err = prepareRawArtifactDestination(
+			url,
+			rootOptions.Output.OutputFile,
+			rootOptions.Output.OutputDir,
+		)
 		if err != nil {
 			return fetchError(url, err)
 		}
