@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"strconv"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -85,10 +86,36 @@ func (err renderedCommandError) Unwrap() error {
 	return err.cause
 }
 
+// helpFlagValue records an explicit --help request. Root resolves the
+// requested command path itself, so a mistyped path fails as an unknown
+// command instead of printing root help. String always reports false because
+// Cobra only reads it to decide whether to print help.
+type helpFlagValue struct {
+	requested bool
+}
+
+// String reports false so Cobra keeps executing root and lets root resolve the
+// requested help path.
+func (value *helpFlagValue) String() string { return "false" }
+
+// Set records one --help value, accepting the bool forms pflag allows.
+func (value *helpFlagValue) Set(raw string) error {
+	requested, err := strconv.ParseBool(raw)
+	if err != nil {
+		return err
+	}
+	value.requested = requested
+	return nil
+}
+
+// Type names the flag type so pflag renders --help as a bool flag.
+func (value *helpFlagValue) Type() string { return "bool" }
+
 // NewRootCommand builds the testable root CLI without exiting the process.
 func NewRootCommand(deps Dependencies) *cobra.Command {
 	options := newRootFlags()
 	var versionFlag versionShortcut
+	helpRequest := &helpFlagValue{}
 	dependencyRuntime := newDefaultDependencyRuntime(options)
 	catalog := NewCatalog()
 
@@ -100,6 +127,9 @@ func NewRootCommand(deps Dependencies) *cobra.Command {
 		SilenceErrors:     true,
 		CompletionOptions: cobra.CompletionOptions{DisableDefaultCmd: true},
 		PersistentPreRunE: func(cmd *cobra.Command, _ []string) error {
+			if helpRequest.requested {
+				return nil
+			}
 			if versionFlag.active(cmd) {
 				if err := versionFlag.validate(cmd, options.Output); err != nil {
 					return renderCommandError(cmd, options.Output, err)
@@ -121,11 +151,14 @@ func NewRootCommand(deps Dependencies) *cobra.Command {
 			return nil
 		},
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if helpRequest.requested {
+				return renderRequestedHelp(cmd, args)
+			}
 			if versionFlag.active(cmd) {
 				return renderVersion(cmd, options.Output)
 			}
 			if len(args) > 0 {
-				return newUnknownCommandError(args[0])
+				return unknownCommandHelp(cmd, args)
 			}
 			if err := validateStandaloneOutputTargets(cmd); err != nil {
 				return err
@@ -145,6 +178,9 @@ func NewRootCommand(deps Dependencies) *cobra.Command {
 			"write command parse error",
 		))
 	})
+
+	cmd.Flags().VarP(helpRequest, "help", "h", "help for moth")
+	cmd.Flags().Lookup("help").NoOptDefVal = "true"
 
 	flags := cmd.PersistentFlags()
 	limitOptions := &options.Runtime.Limits
@@ -206,7 +242,7 @@ func newCommandGroup(use string, short string) *cobra.Command {
 		if len(args) == 0 {
 			return cmd.Help()
 		}
-		return newUnknownCommandError(args[0])
+		return unknownCommandHelp(cmd, args)
 	}
 	return group
 }
@@ -298,6 +334,20 @@ func newCommandError(code string, message string, cause error, writeContext stri
 	}
 }
 
+// newCommandErrorWithHint builds a command error whose hint depends on the
+// failing value, keeping the code default docs.
+func newCommandErrorWithHint(code string, message string, cause error, hint string, writeContext string) error {
+	_, docs := commandErrorGuidance(code)
+	return &commandError{
+		cause:        cause,
+		code:         code,
+		message:      message,
+		hint:         hint,
+		docs:         docs,
+		writeContext: writeContext,
+	}
+}
+
 // commandErrorGuidance returns actionable guidance for user-facing command errors.
 func commandErrorGuidance(code string) (string, string) {
 	switch code {
@@ -343,18 +393,19 @@ func renderCommandErrors(command *cobra.Command, output *outputFlags, cleanup fu
 
 // instrumentCommandLogging wraps command execution with debug traces when
 // --verbose is set. Traces go to the command error stream, so stdout keeps the
-// JSON contract and a quiet run writes nothing. The pre-run wrapper logs the
-// finished trace of a failure raised before the command body, which the run
-// wrapper never observes.
+// JSON contract and a quiet run writes nothing. One started trace and one
+// finished trace are emitted per run: the pre-run wrapper traces a failure
+// raised before the command body, which the run wrapper never observes, and
+// leaves a successful run to the run wrapper.
 func instrumentCommandLogging(command *cobra.Command, options *rootFlags) {
 	if command.PersistentPreRunE != nil {
 		preRun := command.PersistentPreRunE
 		command.PersistentPreRunE = func(cmd *cobra.Command, args []string) error {
-			newVerboseLogger(options.Verbose, cmd.ErrOrStderr()).
-				Debug("command started", "command", cmd.CommandPath())
 			started := time.Now()
 			preRunErr := preRun(cmd, args)
 			if preRunErr != nil {
+				newVerboseLogger(options.Verbose, cmd.ErrOrStderr()).
+					Debug("command started", "command", cmd.CommandPath())
 				logVerboseFinished(cmd, options, started, preRunErr)
 			}
 			return preRunErr

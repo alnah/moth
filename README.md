@@ -521,8 +521,9 @@ Agent contract:
   consent on the user's behalf. Without `--yes`, a non-TTY run fails closed with
   `approval_required` instead of waiting for input.
 - Use `--pretty` for indented JSON and `--config PATH` for non-secret
-  operational settings. `--verbose` writes debug traces to stderr; stdout still
-  carries exactly one JSON document. Each finished trace carries `command`,
+  operational settings. `--verbose` writes debug traces to stderr: exactly one
+  `command started` trace and one `command finished` trace per run, while
+  stdout still carries exactly one JSON document. Each finished trace carries `command`,
   `exit_code`, and `duration`; a failed run adds the full cause chain in
   `cause`, the failing step in `step`, and `provider`, `url`, and `attempt` when
   the failure names them. `cause` joins the chain outermost first with ` <- `,
@@ -542,6 +543,9 @@ Exit codes:
 | 3 | Local failure: missing or unreadable local file, non-regular absolute local path, permission denied, browser state, daemon, extraction tool, or local resource unavailable. |
 | 4 | Remote failure: provider, network, or remote operation failed. |
 | 5 | Policy refusal, including approval required: destructive action not approved, browser policy denied, or egress destination blocked. |
+
+A mistyped `fetch --help` does not print root help: it fails as an unknown command,
+suggests `web fetch`, and exits with exit code 2.
 
 ## Output
 
@@ -911,6 +915,9 @@ version, and the module status. Each `tools` entry uses `ok`, `missing`, or
 `warning` status and adds actionable warnings such as `tool_missing`. A
 warning keeps a tool usable, while a missing tool carries install hints. The
 report-level `ok` is false when `missing_required` is non-empty.
+
+The report carries a `missing_required_tools` warning when a required tool is
+missing, so exit code 0 stays verifiable through the warning.
 
 When a probed tool is missing, `moth tools check` still writes the report to
 stdout and exits with exit code 0, so a completed check is never a command

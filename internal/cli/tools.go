@@ -5,10 +5,12 @@ import (
 	"errors"
 	"fmt"
 	"runtime"
+	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
 
+	"github.com/alnah/moth/internal/content"
 	"github.com/alnah/moth/internal/tools"
 )
 
@@ -55,8 +57,10 @@ func addToolsCommands(root *cobra.Command, rootOptions *rootFlags, deps *Depende
 
 			// A completed check is a result: one JSON document on stdout and
 			// exit code 0, even when the report marks a tool missing. The
-			// report carries ok and missing_required, so callers read the
-			// outcome from the document rather than the exit code.
+			// report carries ok and missing_required, and the missing tool
+			// adds the missing_required_tools warning, so callers read the
+			// outcome and still find a warning to verify on exit code 0.
+			report.Warnings = doctorWarnings(report)
 			if err := renderResult(cmd, rootOptions.Output, report); err != nil {
 				return fmt.Errorf("write tools check JSON: %w", err)
 			}
@@ -69,6 +73,18 @@ func addToolsCommands(root *cobra.Command, rootOptions *rootFlags, deps *Depende
 
 	toolsCmd.AddCommand(checkCmd)
 	root.AddCommand(toolsCmd)
+}
+
+// doctorWarnings returns the report warnings plus one missing_required_tools
+// warning when a required tool is absent, so exit code 0 stays verifiable
+// through a warning without failing a completed check.
+func doctorWarnings(report tools.DoctorReport) []content.Warning {
+	warnings := make([]content.Warning, 0, len(report.Warnings)+1)
+	warnings = append(warnings, report.Warnings...)
+	if len(report.MissingRequired()) == 0 || slices.Contains(warnings, content.WarningMissingRequiredTools) {
+		return warnings
+	}
+	return append(warnings, content.WarningMissingRequiredTools)
 }
 
 // parseSelectedTools converts repeated --tool values into canonical tool names.

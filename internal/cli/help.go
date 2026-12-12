@@ -246,6 +246,59 @@ func newSeeAlsoLines(command *cobra.Command) []string {
 	return lines
 }
 
+// renderRequestedHelp prints the help of the command path named by args, so an
+// explicit --help on a nested command reaches its own help page. An unknown
+// path fails as an unknown command instead of printing root help.
+func renderRequestedHelp(cmd *cobra.Command, args []string) error {
+	if len(args) == 0 {
+		return cmd.Help()
+	}
+	target, remaining, err := cmd.Find(args)
+	if err != nil || len(remaining) > 0 || target == cmd {
+		return unknownCommandHelp(cmd, args)
+	}
+	return target.Help()
+}
+
+// unknownCommandHelp reports a command that is not registered and names the
+// closest registered path, so a mistyped command gets a targeted hint instead
+// of root help.
+func unknownCommandHelp(cmd *cobra.Command, args []string) error {
+	name := args[0]
+	hint, _ := commandErrorGuidance(codeUnknownCommand)
+	if suggestion := closestCommandPath(cmd.Root(), name); suggestion != "" {
+		topic := strings.TrimPrefix(suggestion, cmd.Root().Name()+" ")
+		hint = fmt.Sprintf(`did you mean "%s"? run "moth help %s"`, suggestion, topic)
+	}
+	return newCommandErrorWithHint(
+		codeUnknownCommand,
+		"unknown command: "+name,
+		fmt.Errorf("%w: %s", ErrUnknownCommand, name),
+		hint,
+		"write unknown command error",
+	)
+}
+
+// closestCommandPath returns the shortest available command path whose leaf
+// name equals name, or "" when no command matches.
+func closestCommandPath(root *cobra.Command, name string) string {
+	closest := ""
+	var visit func(*cobra.Command)
+	visit = func(command *cobra.Command) {
+		if command != root && command.IsAvailableCommand() && command.Name() == name {
+			path := command.CommandPath()
+			if closest == "" || len(path) < len(closest) || (len(path) == len(closest) && path < closest) {
+				closest = path
+			}
+		}
+		for _, child := range command.Commands() {
+			visit(child)
+		}
+	}
+	visit(root)
+	return closest
+}
+
 // newInvalidHelpTopicError reports a help path that does not resolve to a command.
 func newInvalidHelpTopicError(args []string) error {
 	message := "unknown help topic: " + strings.Join(args, " ")
