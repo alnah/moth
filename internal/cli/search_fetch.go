@@ -230,6 +230,7 @@ func newSearchCommand(group searchGroup, rootOptions *rootFlags, catalog *Catalo
 			if err != nil {
 				return fmt.Errorf("%s search: %w", group.name, err)
 			}
+			pack = annotateSearchRelevance(pack, args[0])
 			return renderDiscoveryResult(cmd, rootOptions, pack)
 		},
 	}
@@ -539,6 +540,19 @@ func mergePacks(merged content.Pack, extra content.Pack) content.Pack {
 	merged.Items = append(merged.Items, extra.Items...)
 	merged.Warnings = mergeWarnings(merged.Warnings, extra.Warnings)
 	return merged
+}
+
+// annotateSearchRelevance appends low_relevance to a search pack when no item
+// carries every query term, keeping existing warnings and every provider item.
+// An empty result is left to no_results, so the two warnings never overlap.
+func annotateSearchRelevance(pack content.Pack, query string) content.Pack {
+	warning := websearch.LowRelevanceWarning(pack.Items, query)
+	if warning == "" {
+		return pack
+	}
+	pack.Warnings = mergeWarnings(pack.Warnings, []content.Warning{warning})
+
+	return pack
 }
 
 // mergeWarnings appends the warnings merged does not carry yet, keeping

@@ -10,6 +10,7 @@ const (
 	WarningCaptchaPossible      Warning = "captcha_possible"
 	WarningNoTranscriptFound    Warning = "no_transcript_found"
 	WarningNoResults            Warning = "no_results"
+	WarningLowRelevance         Warning = "low_relevance"
 	WarningNoText               Warning = "no_text"
 	WarningEmptyPage            Warning = "empty_page"
 	WarningLoginWall            Warning = "login_wall"

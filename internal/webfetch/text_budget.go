@@ -11,6 +11,14 @@ const (
 	textTruncatedAtMetadataKey = "text_truncated_at"
 )
 
+// TextBudget describes the effective extracted-text ceiling of one fetch.
+// Bytes is the ceiling applied to one item. TruncatedAt is the byte length of
+// the kept prefix when text was cut, and zero when no text was cut.
+type TextBudget struct {
+	Bytes       int
+	TruncatedAt int
+}
+
 // TextBudgetBytes is the default ceiling for the extracted text of one item.
 // It keeps one page from flooding an agent context; --max-text-bytes replaces
 // it for the fetch service.

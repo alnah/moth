@@ -225,6 +225,13 @@ relevant item that never repeats a query term, so enable it only when off-topic
 results cost more than a missing one. When nothing survives the filter, the
 pack reports `no_results` after the filter.
 
+Every search group reports `low_relevance` when no returned item carries every
+query term: the pack keeps every provider item and adds the warning, so an
+off-topic result stays visible but flagged instead of disappearing. The check
+uses the same case-insensitive query-term match as `--strict` and never drops
+an item by itself. An empty result reports `no_results` alone, never
+`low_relevance`.
+
 Get YouTube metadata:
 
 ```sh
