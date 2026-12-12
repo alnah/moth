@@ -8,7 +8,8 @@ import (
 // missingRequestedSubtitleLanguage reports whether at least one requested
 // language has no produced subtitle path. Blank requests are ignored, and an
 // empty request list reports false. Languages compare on their lowercased base
-// tag, so "fr-FR" matches "fr".
+// tag, so "fr-FR" matches "fr". Only paths whose base name carries a language
+// segment count as produced.
 func missingRequestedSubtitleLanguage(paths, requestedLanguages []string) bool {
 	produced := producedSubtitleLanguages(paths)
 	for _, language := range requestedLanguages {

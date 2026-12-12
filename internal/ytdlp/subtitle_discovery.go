@@ -8,10 +8,10 @@ import (
 
 // discoverSubtitleFiles lists the subtitle files that yt-dlp wrote into
 // request.OutputDir, one per requested language, in request language order.
+// With no requested language, it lists every matching file in directory order.
 // yt-dlp prints no after_move path for subtitles, so files are matched by name:
 // the video ID from the request URL, the requested languages, and the requested
-// format extensions. When no language is requested, every matching language is
-// returned in directory order.
+// format extensions.
 // It returns nil when OutputDir or the video ID is missing, or when the
 // directory cannot be read, and reports the error when OutputDir cannot be made
 // absolute. A request that names no format extension matches any extension.
@@ -78,8 +78,8 @@ func (filter subtitleFileFilter) firstMatch(outputDir string, entries []os.DirEn
 	return "", false
 }
 
-// allMatches returns every regular file in entries that matches the video ID
-// and format, in directory order.
+// allMatches returns every regular file in entries whose name carries the video
+// ID and an allowed extension, in directory order.
 func (filter subtitleFileFilter) allMatches(outputDir string, entries []os.DirEntry) []string {
 	paths := make([]string, 0, len(entries))
 	for _, entry := range entries {
@@ -114,8 +114,8 @@ func (filter subtitleFileFilter) matches(name string, language string) bool {
 	return false
 }
 
-// split returns the segments of a subtitle name that carries the video ID and
-// an allowed extension, and reports false otherwise.
+// split returns the dot-separated segments of name when it carries the video ID
+// and an allowed extension, and reports false otherwise.
 func (filter subtitleFileFilter) split(name string) ([]string, bool) {
 	parts := strings.Split(name, ".")
 	if len(parts) < 3 || parts[0] != filter.videoID {

@@ -323,8 +323,10 @@ Agent contract:
   `metadata`, and `podcast search` and `episodes` report empty `items` with the
   `no_results` warning; `podcast transcript` reports `no_transcript_found` when
   no transcript matches; `youtube subtitles` reports `automatic_fallback` when
-  only automatic captions were produced, and `language_unavailable` when at
-  least one requested `--language` has no subtitle file; `web fetch`
+  no published subtitle was written and a retry produced automatic captions,
+  and `language_unavailable` when at least one requested `--language` has no
+  subtitle file; a run that produces no subtitle file at all fails with
+  `language_unavailable` and exit code 1; `web fetch`
   reports `text_unsupported` when text extraction targets a non-HTML file,
   `truncated` when item text reaches the configured text budget (64 KiB by
   default), and `fetch_failed`
@@ -676,7 +678,7 @@ moth
 | `moth pdf extract-text <file>` | Extract text from a local PDF with optional `--ocr` fallback. Download remote PDFs first. |
 | `moth youtube search <query>` | Search YouTube videos. `--cursor` paginates results. `--lang` takes an ISO 639-1 code and an unknown code fails with `invalid_arguments` before any provider call. |
 | `moth youtube metadata <video-id-or-url>` | Get YouTube video metadata for one video. Accepts an 11-character video ID from `A-Z`, `a-z`, `0-9`, `_`, and `-`, or one single-video URL such as `https://youtu.be/<id>`, `https://www.youtube.com/watch?v=<id>`, `https://www.youtube.com/shorts/<id>`, or `https://www.youtube.com/embed/<id>`. Playlist and channel URLs are rejected, and any other input fails with `invalid_arguments` before the API call. |
-| `moth youtube subtitles <url>` | Download YouTube subtitles from one video URL. A bare video ID is rejected. `--language` takes an ISO 639-1 code, optionally with a region suffix such as `pt-BR`, and an unknown code fails with `invalid_arguments` before yt-dlp runs. Files are matched on disk by video ID, requested `--language` values, and `--format` extensions, including automatic subtitles that repeat the language as `<id>.<language>.<language>.<ext>`, and `metadata.paths` lists the files kept. `--max-bytes` removes oversized files and fails with `file_too_large`, and so does a `--max-filesize` refusal from yt-dlp. Without `--output-dir`, files go to `moth/artifacts` below the user cache directory. Without `--automatic`, a run that writes no published subtitle retries with automatic captions and reports `automatic_fallback`; a run that writes no subtitle at all fails with `language_unavailable` and a negative exit code. |
+| `moth youtube subtitles <url>` | Download YouTube subtitles from one video URL. A bare video ID is rejected. `--language` takes an ISO 639-1 code, optionally with a region suffix such as `pt-BR`, and an unknown code fails with `invalid_arguments` before yt-dlp runs. Files are matched on disk by video ID, requested `--language` values when set, and `--format` extensions, including automatic subtitles that repeat the language as `<id>.<language>.<language>.<ext>`; without `--language`, every matching subtitle file is kept, and `metadata.paths` lists the files kept. Language matching compares the lowercased base tag, so `en-US` accepts an `en` file. `--max-bytes` removes oversized files and fails with `file_too_large`, and so does a `--max-filesize` refusal from yt-dlp. Without `--output-dir`, files go to `moth/artifacts` below the user cache directory. `--automatic` includes automatic captions in the first run and disables the retry. Without `--automatic`, a run that writes no published subtitle retries once with automatic captions and reports `automatic_fallback`; a run that still writes no subtitle fails with `language_unavailable`, exit code 1, and no artifact manifest. |
 | `moth youtube audio <url>` | Extract YouTube audio from one video URL. A bare video ID is rejected. `--max-bytes` removes an oversized file and fails with `file_too_large`, and so does a `--max-filesize` refusal from yt-dlp, including a silent one that prints no path. Without `--output-dir`, the file goes to `moth/artifacts` below the user cache directory. |
 | `moth podcast search <query>` | Search Podcast Index. |
 | `moth podcast episodes --feed-id <feed-id>` | List Podcast Index episodes, with `metadata.transcripts` when published. |

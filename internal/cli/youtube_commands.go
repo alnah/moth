@@ -29,6 +29,7 @@ func addYouTubeSearchFlags(cmd *cobra.Command, flags *youtubeSearchFlags) {
 }
 
 // youtubeSubtitleFlags holds the download options of youtube subtitles.
+// Automatic requests automatic captions in the first yt-dlp run.
 type youtubeSubtitleFlags struct {
 	Languages []string
 	Format    string
@@ -143,7 +144,10 @@ func newYouTubeMetadataCommand(
 	return cmd
 }
 
-// newYouTubeSubtitlesCommand builds the youtube subtitles leaf command.
+// newYouTubeSubtitlesCommand builds the youtube subtitles leaf command. It
+// downloads subtitles, reports automatic_fallback when the client retried with
+// automatic captions, and fails with ErrSubtitlesMissing when no file is
+// produced.
 func newYouTubeSubtitlesCommand(
 	rootOptions *rootFlags,
 	deps *Dependencies,

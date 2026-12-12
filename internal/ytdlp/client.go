@@ -46,10 +46,12 @@ type MetadataRequest struct {
 
 // SubtitleRequest asks yt-dlp to write subtitle files.
 type SubtitleRequest struct {
-	URL              string
-	OutputDir        string
-	Languages        []string
-	Format           string
+	URL       string
+	OutputDir string
+	Languages []string
+	Format    string
+	// IncludeAutomatic also requests automatic captions in the first run.
+	// DownloadSubtitles retries with automatic captions only when it is false.
 	IncludeAutomatic bool
 	// MaxBytes bounds the produced subtitle file and the remote download via
 	// --max-filesize; zero or negative disables both.
@@ -74,8 +76,8 @@ type TimeRange struct {
 }
 
 // SubtitleFiles lists the absolute subtitle file paths confirmed on disk after
-// the yt-dlp run. AutomaticFallback reports that only a second yt-dlp run with
-// --write-auto-subs produced a file.
+// the yt-dlp run. AutomaticFallback reports that the published run wrote no
+// file and a second run with --write-auto-subs produced the listed paths.
 type SubtitleFiles struct {
 	Paths             []string
 	AutomaticFallback bool
@@ -129,13 +131,16 @@ func (client *Client) Metadata(ctx context.Context, request MetadataRequest) (co
 // before yt-dlp runs. When OutputDir is empty, yt-dlp writes to the working
 // directory, no file is discovered, and every printed path that names an
 // existing regular file is kept.
+//
 // A positive MaxBytes rejects the request with ErrFileTooLarge when any produced
 // subtitle exceeds it, removing every produced subtitle, or when yt-dlp refuses
 // the remote file over --max-filesize, whatever the exit code.
-// Missing subtitles return ErrSubtitlesMissing. Known yt-dlp stderr failures
-// return ErrFormatUnavailable or ErrVideoUnavailable and take precedence over
-// ErrSubtitlesMissing. Unless IncludeAutomatic is set, a run that produces no
-// file is retried with --write-auto-subs, and AutomaticFallback reports it.
+//
+// Known yt-dlp stderr failures return ErrFormatUnavailable or
+// ErrVideoUnavailable and take precedence over ErrSubtitlesMissing. Unless
+// IncludeAutomatic is set, a run that writes no published subtitle is retried
+// once with --write-auto-subs, and AutomaticFallback reports that retry. A
+// request that still writes no file returns ErrSubtitlesMissing.
 func (client *Client) DownloadSubtitles(ctx context.Context, request SubtitleRequest) (SubtitleFiles, error) {
 	if err := validateRequestURL(request.URL); err != nil {
 		return SubtitleFiles{}, err
@@ -171,7 +176,9 @@ func (client *Client) DownloadSubtitles(ctx context.Context, request SubtitleReq
 }
 
 // downloadSubtitlesOnce runs one yt-dlp subtitle request and returns the paths
-// confirmed on disk. It applies the MaxBytes policy to the produced files.
+// confirmed on disk. It applies the MaxBytes policy. A successful run that
+// writes no matching file returns an empty result with a nil error; a reported
+// missing subtitle returns ErrSubtitlesMissing.
 func (client *Client) downloadSubtitlesOnce(ctx context.Context, request SubtitleRequest) (SubtitleFiles, error) {
 	result, err := client.runOperation(ctx, subtitlesOperation, subtitleArgs(request))
 	if err != nil {
