@@ -171,11 +171,10 @@ func redactVerboseText(text string) string {
 	return verboseURLPattern.ReplaceAllStringFunc(text, redactVerboseURL)
 }
 
-// redactVerboseURL removes sensitive query parameters from rawURL. It keeps the
-// scheme, host, path, fragment, and non-sensitive query values so the trace
-// still names the failing resource, and returns rawURL unchanged when no query
-// key is sensitive. Redacted queries are re-encoded, so their parameters appear
-// sorted by key.
+// redactVerboseURL removes userinfo and sensitive query parameters from rawURL.
+// It keeps the scheme, host, path, fragment, and non-sensitive query values so
+// the trace still names the failing resource. Redacted queries are re-encoded,
+// so their parameters appear sorted by key.
 func redactVerboseURL(rawURL string) string {
 	parsed, err := url.Parse(rawURL)
 	if err != nil {
@@ -185,8 +184,9 @@ func redactVerboseURL(rawURL string) string {
 		return rawURL
 	}
 
+	redacted := parsed.User != nil
+	parsed.User = nil
 	query := parsed.Query()
-	redacted := false
 	for key := range query {
 		if isSensitiveQueryKey(key) {
 			query.Del(key)
