@@ -98,7 +98,10 @@ func TestVerboseLogsPreRunFailureStepAndCode(t *testing.T) {
 
 	line := findVerboseFinishedLine(t, stderr)
 	assertVerboseAttribute(t, line, "cause", "load config")
-	assertVerboseAttribute(t, line, "cause", "no such file")
+	cause := verboseAttributeValue(t, line, "cause")
+	if !strings.Contains(cause, "no such file") && !strings.Contains(cause, "cannot find the file") {
+		t.Fatalf("verbose cause = %q, want the missing config file error", cause)
+	}
 	assertVerboseAttribute(t, line, "exit_code", "2")
 
 	step := verboseAttributeValue(t, line, "step")
@@ -143,7 +146,7 @@ func TestVerboseLogsFailureMetadataWithoutLeakingURLSecrets(t *testing.T) {
 // format: the full cause chain, the failing step, provider and URL metadata,
 // the attempt count, and query redaction.
 func TestReadmeDocumentsVerboseFailureAttributes(t *testing.T) {
-	readme := readReadmeLowercase(t)
+	readme := strings.ReplaceAll(readReadmeLowercase(t), "\r\n", "\n")
 	start := strings.Index(readme, "`--verbose`")
 	if start < 0 {
 		t.Fatal("README does not document --verbose")
