@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -129,7 +130,9 @@ func isolatedPATH(t *testing.T) string {
 
 type fakeDoctorRunner struct {
 	tesseractLanguages []string
-	commands           []tools.Command
+
+	mu       sync.Mutex
+	commands []tools.Command
 }
 
 func newFakeDoctorRunner(languages ...string) *fakeDoctorRunner {
@@ -145,7 +148,9 @@ func (runner *fakeDoctorRunner) Run(ctx context.Context, command tools.Command) 
 		return tools.Result{ExitCode: -1}, err
 	}
 
+	runner.mu.Lock()
 	runner.commands = append(runner.commands, command)
+	runner.mu.Unlock()
 	if len(command.Args) > 0 && command.Args[0] == "--list-langs" {
 		return tools.Result{Stdout: []byte(runner.tesseractLanguageOutput()), ExitCode: 0}, nil
 	}

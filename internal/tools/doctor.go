@@ -7,6 +7,7 @@ import (
 	"runtime"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/alnah/moth/internal/content"
@@ -17,6 +18,9 @@ const (
 	defaultBrowserLaunchTimeout = 5 * time.Second
 	toolProbeOutputLimitBytes   = 64 * 1024
 	toolVersionLimitBytes       = 256
+	// doctorProbeConcurrency bounds simultaneous probe processes so a check
+	// never spawns one external process per tool at once.
+	doctorProbeConcurrency = 4
 )
 
 // BrowserLauncher verifies a resolved browser executable without exposing Rod internals.
@@ -64,38 +68,90 @@ func Doctor(ctx context.Context, options DoctorOptions) (DoctorReport, error) {
 	includesTool := func(name ToolName) bool {
 		return len(options.OnlyTools) == 0 || slices.Contains(options.OnlyTools, name)
 	}
-	report := DoctorReport{
-		Type:     typeToolDoctor,
-		Tools:    make([]ToolStatus, 0, len(requiredToolSpecs())+2),
-		Warnings: []content.Warning{},
-	}
+	cache := newProbeCache()
+	probes := make([]doctorProbe, 0, len(requiredToolSpecs())+2)
 	for _, spec := range requiredToolSpecs() {
 		if !includesTool(spec.name) {
 			continue
 		}
-		if err := ctx.Err(); err != nil {
-			return report, fmt.Errorf("run tools check: %w", err)
-		}
-		status := checkTool(ctx, spec, options.ToolsDir, platform, runner)
-		if spec.name == ToolTesseract && status.Status != StatusMissing {
-			status = checkTesseractLanguages(ctx, runner, status, options.RequiredTesseractLanguages, platform)
-		}
-		report.Tools = append(report.Tools, status)
+		probes = append(probes, func(ctx context.Context) ToolStatus {
+			status := checkTool(ctx, spec, options.ToolsDir, platform, runner, cache)
+			if spec.name == ToolTesseract && status.Status != StatusMissing {
+				status = checkTesseractLanguages(ctx, runner, status, options.RequiredTesseractLanguages, platform)
+			}
+			return status
+		})
 	}
 
 	if includesTool(ToolTrafilatura) {
-		if err := ctx.Err(); err != nil {
-			return report, fmt.Errorf("run tools check: %w", err)
-		}
-		report.Tools = append(report.Tools, checkTrafilatura(ctx, runner, platform))
+		probes = append(probes, func(ctx context.Context) ToolStatus {
+			return checkTrafilatura(ctx, runner, platform)
+		})
 	}
 
 	if includesTool(ToolChromium) {
-		browserStatus := checkBrowser(ctx, options.Browser, browserDiscoveryPlatform, platform, runner)
-		report.Tools = append(report.Tools, browserStatus)
+		probes = append(probes, func(ctx context.Context) ToolStatus {
+			return checkBrowser(ctx, options.Browser, browserDiscoveryPlatform, platform, runner, cache)
+		})
+	}
+
+	statuses, err := runDoctorProbes(ctx, probes)
+	report := DoctorReport{
+		Type:     typeToolDoctor,
+		Tools:    statuses,
+		Warnings: []content.Warning{},
+	}
+	if err != nil {
+		return report, err
 	}
 
 	return report, nil
+}
+
+// doctorProbe produces one tool status; probes run concurrently and are
+// assembled in slice order.
+type doctorProbe func(context.Context) ToolStatus
+
+// runDoctorProbes runs probes with bounded concurrency and returns their
+// statuses in probe order. A canceled context stops pending probes and returns
+// the statuses that completed, so the caller can still publish a partial report.
+func runDoctorProbes(ctx context.Context, probes []doctorProbe) ([]ToolStatus, error) {
+	statuses := make([]ToolStatus, len(probes))
+	finished := make([]bool, len(probes))
+	slots := make(chan struct{}, doctorProbeConcurrency)
+
+	var waitGroup sync.WaitGroup
+	for index, probe := range probes {
+		waitGroup.Go(func() {
+			slots <- struct{}{}
+			defer func() { <-slots }()
+
+			if ctx.Err() != nil {
+				return
+			}
+			statuses[index] = probe(ctx)
+			finished[index] = true
+		})
+	}
+	waitGroup.Wait()
+
+	if err := ctx.Err(); err != nil {
+		return completedDoctorStatuses(statuses, finished), fmt.Errorf("run tools check: %w", err)
+	}
+
+	return statuses, nil
+}
+
+// completedDoctorStatuses keeps the statuses of finished probes in probe order.
+func completedDoctorStatuses(statuses []ToolStatus, finished []bool) []ToolStatus {
+	completed := make([]ToolStatus, 0, len(statuses))
+	for index, status := range statuses {
+		if finished[index] {
+			completed = append(completed, status)
+		}
+	}
+
+	return completed
 }
 
 // OK reports whether every probed tool is present. Warnings keep a tool
@@ -142,7 +198,14 @@ func requiredToolSpecs() []toolSpec {
 	}
 }
 
-func checkTool(ctx context.Context, spec toolSpec, toolsDir string, platform Platform, runner Runner) ToolStatus {
+func checkTool(
+	ctx context.Context,
+	spec toolSpec,
+	toolsDir string,
+	platform Platform,
+	runner Runner,
+	cache *probeCache,
+) ToolStatus {
 	resolved, err := Resolve(ctx, ResolveOptions{
 		Name:     spec.name,
 		EnvVar:   spec.envVar,
@@ -153,7 +216,7 @@ func checkTool(ctx context.Context, spec toolSpec, toolsDir string, platform Pla
 	}
 
 	status := okStatus(resolved)
-	status.Version = detectVersion(ctx, runner, resolved, spec.versionArgs)
+	status.Version = cache.version(ctx, runner, resolved, spec.versionArgs)
 	return status
 }
 

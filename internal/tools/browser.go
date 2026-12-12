@@ -17,6 +17,7 @@ func checkBrowser(
 	discoveryPlatform Platform,
 	hintPlatform Platform,
 	runner Runner,
+	cache *probeCache,
 ) ToolStatus {
 	resolved, err := ResolveBrowser(ctx, options, discoveryPlatform)
 	if err != nil {
@@ -24,7 +25,7 @@ func checkBrowser(
 	}
 
 	status := okStatus(resolved)
-	status.Version = detectVersion(ctx, runner, resolved, []string{"--version"})
+	status.Version = cache.version(ctx, runner, resolved, []string{"--version"})
 
 	if options.DeepLaunch {
 		status = deepLaunchBrowser(ctx, status, options.Launcher)
