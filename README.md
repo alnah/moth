@@ -499,8 +499,10 @@ Agent contract:
 - Use `--pretty` for indented JSON and `--config PATH` for non-secret
   operational settings. `--verbose` writes debug traces to stderr; stdout still
   carries exactly one JSON document. Each finished trace carries the command,
-  its exit code, and its duration; a failed run adds the cause and the failing
-  step.
+  its exit code, and its duration; a failed run adds the full cause chain, the
+  failing step, and the provider, URL, and attempt count when the failure names
+  them. URLs are redacted: sensitive query values such as `token` are hidden
+  before they reach the log.
 
 Exit codes:
 

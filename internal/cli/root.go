@@ -1,12 +1,12 @@
 package cli
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"log/slog"
-	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -343,24 +343,32 @@ func renderCommandErrors(command *cobra.Command, output *outputFlags, cleanup fu
 
 // instrumentCommandLogging wraps command execution with debug traces when
 // --verbose is set. Traces go to the command error stream, so stdout keeps the
-// JSON contract and a quiet run writes nothing.
+// JSON contract and a quiet run writes nothing. The pre-run wrapper logs the
+// finished trace of a failure raised before the command body, which the run
+// wrapper never observes.
 func instrumentCommandLogging(command *cobra.Command, options *rootFlags) {
+	if command.PersistentPreRunE != nil {
+		preRun := command.PersistentPreRunE
+		command.PersistentPreRunE = func(cmd *cobra.Command, args []string) error {
+			newVerboseLogger(options.Verbose, cmd.ErrOrStderr()).
+				Debug("command started", "command", cmd.CommandPath())
+			started := time.Now()
+			preRunErr := preRun(cmd, args)
+			if preRunErr != nil {
+				logVerboseFinished(cmd, options, started, preRunErr)
+			}
+			return preRunErr
+		}
+	}
+
 	if command.RunE != nil {
 		run := command.RunE
 		command.RunE = func(cmd *cobra.Command, args []string) error {
-			logger := newVerboseLogger(options.Verbose, cmd.ErrOrStderr())
-			logger.Debug("command started", "command", cmd.CommandPath())
+			newVerboseLogger(options.Verbose, cmd.ErrOrStderr()).
+				Debug("command started", "command", cmd.CommandPath())
 			started := time.Now()
 			runErr := run(cmd, args)
-			attributes := []any{
-				"command", cmd.CommandPath(),
-				"exit_code", ExitCode(runErr),
-				"duration", time.Since(started),
-			}
-			if runErr != nil {
-				attributes = append(attributes, "cause", runErr.Error(), "step", failureStep(cmd, runErr))
-			}
-			logger.Debug("command finished", attributes...)
+			logVerboseFinished(cmd, options, started, runErr)
 			return runErr
 		}
 	}
@@ -370,18 +378,33 @@ func instrumentCommandLogging(command *cobra.Command, options *rootFlags) {
 	}
 }
 
-// failureStep names the failing operation from the first context segment of the
-// error message, which follows the "<verb> <object>: cause" convention, and
-// falls back to the command path when the error carries no context. The write
-// context of a command error is not a step: it names where the JSON error
-// document would be written.
-func failureStep(cmd *cobra.Command, err error) string {
-	step, _, found := strings.Cut(err.Error(), ": ")
-	if found && step != "" {
-		return step
+// logVerboseFinished writes one finished trace with the exit code, duration,
+// and, on failure, the cause chain and failure metadata.
+func logVerboseFinished(cmd *cobra.Command, options *rootFlags, started time.Time, err error) {
+	attributes := []slog.Attr{
+		slog.String("command", cmd.CommandPath()),
+		slog.Int("exit_code", ExitCode(err)),
+		slog.Duration("duration", time.Since(started)),
+	}
+	if err != nil {
+		attributes = append(attributes, verboseFailureAttrs(cmd, err)...)
 	}
 
-	return cmd.CommandPath()
+	ctx := cmd.Context()
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	newVerboseLogger(options.Verbose, cmd.ErrOrStderr()).
+		LogAttrs(ctx, slog.LevelDebug, "command finished", attributes...)
+}
+
+// verboseFailureAttrs describes one failure for a verbose finished trace.
+func verboseFailureAttrs(cmd *cobra.Command, err error) []slog.Attr {
+	attributes := verboseErrorAttrs(err)
+	if provider := commandProvider(cmd.CommandPath()); provider != "" {
+		attributes = append([]slog.Attr{slog.String("provider", provider)}, attributes...)
+	}
+	return attributes
 }
 
 // newVerboseLogger returns a text debug logger writing to writer, or a logger
