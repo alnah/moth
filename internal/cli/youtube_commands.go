@@ -137,6 +137,11 @@ func newYouTubeMetadataCommand(
 			if err != nil {
 				return fmt.Errorf("youtube metadata: %w", err)
 			}
+			pack, err = completeYouTubeMetadata(ctx, deps.YTDLP, pack)
+			if err != nil {
+				return err
+			}
+
 			return renderDiscoveryResult(cmd, rootOptions, pack)
 		},
 	}

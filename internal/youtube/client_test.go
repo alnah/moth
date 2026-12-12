@@ -34,6 +34,7 @@ type youtubeSearchRequest struct {
 type youtubeVideoDurationFixture struct {
 	id       string
 	duration string
+	seconds  int
 }
 
 type roundTripFunc func(*http.Request) (*http.Response, error)
@@ -208,13 +209,16 @@ func TestVideoDetailsSendsDocumentedRequestAndMapsDurationChannelDate(t *testing
 				Title: "Never Gonna Give You Up",
 				Text:  "Official music video.",
 				Metadata: map[string]any{
-					"video_id":      "dQw4w9WgXcQ",
-					"channel_id":    "UCuAXFkgsw1L7xaCfnd5JJOw",
-					"channel_title": "Rick Astley",
-					"published_at":  "2009-10-25T06:57:33Z",
-					"duration":      "PT3M33S",
-					"view_count":    "1000000",
-					"thumbnail_url": "https://i.ytimg.com/vi/dQw4w9WgXcQ/default.jpg",
+					"video_id":         "dQw4w9WgXcQ",
+					"channel_id":       "UCuAXFkgsw1L7xaCfnd5JJOw",
+					"channel_title":    "Rick Astley",
+					"published_at":     "2009-10-25T06:57:33Z",
+					"duration":         "PT3M33S",
+					"duration_seconds": 213,
+					"channel":          "Rick Astley",
+					"upload_date":      "2009-10-25",
+					"view_count":       uint64(1000000),
+					"thumbnail_url":    "https://i.ytimg.com/vi/dQw4w9WgXcQ/default.jpg",
 				},
 			},
 		},
@@ -225,11 +229,11 @@ func TestVideoDetailsSendsDocumentedRequestAndMapsDurationChannelDate(t *testing
 
 func TestVideoDetailsPreservesYouTubeISO8601DurationEdges(t *testing.T) {
 	fixtures := []youtubeVideoDurationFixture{
-		{id: "zeroDuration", duration: "PT0S"},
-		{id: "secondsOnly", duration: "PT15S"},
-		{id: "minutesOnly", duration: "PT2M"},
-		{id: "fullClock", duration: "PT1H2M3S"},
-		{id: "dayClock", duration: "P1DT2H3M4S"},
+		{id: "zeroDuration", duration: "PT0S", seconds: 0},
+		{id: "secondsOnly", duration: "PT15S", seconds: 15},
+		{id: "minutesOnly", duration: "PT2M", seconds: 120},
+		{id: "fullClock", duration: "PT1H2M3S", seconds: 3723},
+		{id: "dayClock", duration: "P1DT2H3M4S", seconds: 93784},
 	}
 	ids := youtubeVideoDurationFixtureIDs(fixtures)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -251,8 +255,9 @@ func TestVideoDetailsPreservesYouTubeISO8601DurationEdges(t *testing.T) {
 			Kind: content.KindVideo,
 			URL:  "https://www.youtube.com/watch?v=" + fixture.id,
 			Metadata: map[string]any{
-				"video_id": fixture.id,
-				"duration": fixture.duration,
+				"video_id":         fixture.id,
+				"duration":         fixture.duration,
+				"duration_seconds": fixture.seconds,
 			},
 		})
 	}

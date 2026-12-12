@@ -215,9 +215,42 @@ func youtubeTransportError(operation string, err error, apiKey string) error {
 
 func youtubeStatusError(operation string, resp *http.Response, apiKey string) error {
 	body, _ := io.ReadAll(io.LimitReader(resp.Body, responseBodyMax))
-	message := redactYouTubeSecret(strings.TrimSpace(string(body)), apiKey)
+	detail := redactYouTubeSecret(youtubeErrorDetail(body), apiKey)
 
-	return fmt.Errorf("youtube %s failed: status %d: %s", operation, resp.StatusCode, message)
+	return fmt.Errorf("youtube %s failed: status %d: %s", operation, resp.StatusCode, detail)
+}
+
+// youtubeErrorResponse is the documented YouTube Data API error envelope.
+type youtubeErrorResponse struct {
+	Error struct {
+		Message string `json:"message"`
+		Errors  []struct {
+			Reason string `json:"reason"`
+		} `json:"errors"`
+	} `json:"error"`
+}
+
+// youtubeErrorDetail names the provider reason and message from a documented
+// error envelope, such as keyInvalid, quotaExceeded, or videoNotFound, and
+// falls back to the raw body when the envelope is not recognized.
+func youtubeErrorDetail(body []byte) string {
+	trimmed := strings.TrimSpace(string(body))
+
+	var response youtubeErrorResponse
+	if err := json.Unmarshal(body, &response); err != nil {
+		return trimmed
+	}
+
+	reason := ""
+	if len(response.Error.Errors) > 0 {
+		reason = response.Error.Errors[0].Reason
+	}
+	detail := strings.TrimSpace(strings.Join([]string{reason, response.Error.Message}, ": "))
+	if detail == "" {
+		return trimmed
+	}
+
+	return detail
 }
 
 func redactYouTubeSecret(message string, apiKey string) string {
