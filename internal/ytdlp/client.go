@@ -74,9 +74,11 @@ type TimeRange struct {
 }
 
 // SubtitleFiles lists the absolute subtitle file paths confirmed on disk after
-// the yt-dlp run.
+// the yt-dlp run. AutomaticFallback reports that only a second yt-dlp run with
+// --write-auto-subs produced a file.
 type SubtitleFiles struct {
-	Paths []string
+	Paths             []string
+	AutomaticFallback bool
 }
 
 // AudioFile is the absolute final audio file path printed by yt-dlp.
@@ -132,7 +134,8 @@ func (client *Client) Metadata(ctx context.Context, request MetadataRequest) (co
 // the remote file over --max-filesize, whatever the exit code.
 // Missing subtitles return ErrSubtitlesMissing. Known yt-dlp stderr failures
 // return ErrFormatUnavailable or ErrVideoUnavailable and take precedence over
-// ErrSubtitlesMissing.
+// ErrSubtitlesMissing. Unless IncludeAutomatic is set, a run that produces no
+// file is retried with --write-auto-subs, and AutomaticFallback reports it.
 func (client *Client) DownloadSubtitles(ctx context.Context, request SubtitleRequest) (SubtitleFiles, error) {
 	if err := validateRequestURL(request.URL); err != nil {
 		return SubtitleFiles{}, err
@@ -142,6 +145,34 @@ func (client *Client) DownloadSubtitles(ctx context.Context, request SubtitleReq
 		return SubtitleFiles{}, fmt.Errorf("%s: %w", subtitlesOperation, err)
 	}
 	request.OutputDir = outputDir
+	files, err := client.downloadSubtitlesOnce(ctx, request)
+	if err == nil && len(files.Paths) > 0 {
+		return files, nil
+	}
+	if err != nil && !errors.Is(err, ErrSubtitlesMissing) {
+		return SubtitleFiles{}, err
+	}
+	if request.IncludeAutomatic {
+		return SubtitleFiles{}, fmt.Errorf("%s: %w", subtitlesOperation, ErrSubtitlesMissing)
+	}
+
+	fallback := request
+	fallback.IncludeAutomatic = true
+	files, err = client.downloadSubtitlesOnce(ctx, fallback)
+	if err != nil {
+		return SubtitleFiles{}, err
+	}
+	if len(files.Paths) == 0 {
+		return SubtitleFiles{}, fmt.Errorf("%s: %w", subtitlesOperation, ErrSubtitlesMissing)
+	}
+	files.AutomaticFallback = true
+
+	return files, nil
+}
+
+// downloadSubtitlesOnce runs one yt-dlp subtitle request and returns the paths
+// confirmed on disk. It applies the MaxBytes policy to the produced files.
+func (client *Client) downloadSubtitlesOnce(ctx context.Context, request SubtitleRequest) (SubtitleFiles, error) {
 	result, err := client.runOperation(ctx, subtitlesOperation, subtitleArgs(request))
 	if err != nil {
 		if failure := operationFailure(subtitlesOperation, result.Stderr, request.Format); failure != nil {

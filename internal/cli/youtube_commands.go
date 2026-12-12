@@ -181,7 +181,13 @@ func newYouTubeSubtitlesCommand(
 			if err != nil {
 				return fmt.Errorf("youtube subtitles: %w", err)
 			}
+			if len(files.Paths) == 0 {
+				return fmt.Errorf("youtube subtitles: %w", ytdlp.ErrSubtitlesMissing)
+			}
 			pack := subtitlePack(files)
+			if files.AutomaticFallback {
+				pack.Warnings = append(pack.Warnings, content.WarningAutomaticFallback)
+			}
 			if missingRequestedSubtitleLanguage(files.Paths, languages) {
 				pack.Warnings = append(pack.Warnings, content.WarningLanguageUnavailable)
 			}

@@ -31,7 +31,7 @@ func buildAutomaticSubtitleFallbackYTDLP(t *testing.T) {
 func readAutomaticFallbackCalls(t *testing.T, path string) []string {
 	t.Helper()
 
-	payload, err := os.ReadFile(path)
+	payload, err := os.ReadFile(path) //nolint:gosec // Test fixture path is owned by the test.
 	if err != nil {
 		t.Fatalf("read fake yt-dlp args: %v", err)
 	}

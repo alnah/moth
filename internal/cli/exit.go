@@ -36,6 +36,7 @@ const (
 	codePageLimit                   = "page_limit_reached"
 	codeFormatUnavailable           = "format_unavailable"
 	codeVideoUnavailable            = "video_unavailable"
+	codeLanguageUnavailable         = "language_unavailable"
 )
 
 // Stable process exit statuses returned by ExitCode.
@@ -65,7 +66,8 @@ func ExitCode(err error) int {
 		errors.Is(err, browser.ErrPageNotFound) ||
 		errors.Is(err, browser.ErrPageLimit) ||
 		errors.Is(err, ytdlp.ErrFormatUnavailable) ||
-		errors.Is(err, ytdlp.ErrVideoUnavailable) {
+		errors.Is(err, ytdlp.ErrVideoUnavailable) ||
+		errors.Is(err, ytdlp.ErrSubtitlesMissing) {
 		return exitNegativeResult
 	}
 	if isInvalidArguments(err) {

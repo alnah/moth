@@ -524,6 +524,11 @@ var commandErrorMappings = []struct {
 		code:         codeVideoUnavailable,
 		writeContext: "write yt-dlp error",
 	},
+	{
+		err:          ytdlp.ErrSubtitlesMissing,
+		code:         codeLanguageUnavailable,
+		writeContext: "write yt-dlp error",
+	},
 }
 
 func commandErrorFields(err error) (string, string, string, string, string) {

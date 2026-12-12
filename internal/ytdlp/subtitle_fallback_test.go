@@ -100,6 +100,8 @@ func TestDownloadSubtitlesFallsBackToBaseLanguageForRegionalRequest(t *testing.T
 }
 
 // subtitleArgsContain reports whether args carries flag verbatim.
+//
+//nolint:unparam // Helper keeps the flag explicit for readability.
 func subtitleArgsContain(args []string, flag string) bool {
 	for _, arg := range args {
 		if arg == flag {
