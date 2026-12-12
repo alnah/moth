@@ -27,7 +27,8 @@ var artifactKinds = []ArtifactKind{ArtifactFile, ArtifactDirectory}
 type OutputMode string
 
 const (
-	// OutputModeJSON reports --output, which writes the JSON document.
+	// OutputModeJSON reports --output, the JSON document destination every
+	// command honors: a file, or standard output by default.
 	OutputModeJSON OutputMode = "json"
 	// OutputModeArtifactFile reports --output-file, which writes one file artifact.
 	OutputModeArtifactFile OutputMode = "artifact_file"
@@ -35,8 +36,9 @@ const (
 	OutputModeArtifactDir OutputMode = "artifact_dir"
 )
 
-// outputModes returns the destinations spec honors in canonical order: json
-// first, then the artifact modes the command declares.
+// outputModes returns the destinations spec honors: json always, then each
+// declared artifact mode in artifactKinds order. The order is stable so help
+// and schema publish the same sequence.
 func outputModes(spec CommandSpec) []OutputMode {
 	modes := []OutputMode{OutputModeJSON}
 	for _, kind := range artifactKinds {
@@ -47,7 +49,8 @@ func outputModes(spec CommandSpec) []OutputMode {
 	return modes
 }
 
-// artifactOutputMode returns the output mode that selects kind.
+// artifactOutputMode maps kind to its output mode. An unknown kind yields the
+// empty mode, which no declared artifact produces.
 func artifactOutputMode(kind ArtifactKind) OutputMode {
 	switch kind {
 	case ArtifactFile:
@@ -59,7 +62,8 @@ func artifactOutputMode(kind ArtifactKind) OutputMode {
 	}
 }
 
-// outputModeNames returns the mode names of spec in publication order.
+// outputModeNames returns outputModes(spec) as plain strings for help and
+// schema rendering.
 func outputModeNames(spec CommandSpec) []string {
 	modes := outputModes(spec)
 	names := make([]string, 0, len(modes))
@@ -207,7 +211,8 @@ func validateArtifactDestinations(output outputFlags) error {
 	return nil
 }
 
-// validateArtifactTargets rejects artifact destinations the command does not accept.
+// validateArtifactTargets rejects artifact destinations the command does not
+// accept and names the accepted output flags in the hint.
 func validateArtifactTargets(cmd *cobra.Command, output outputFlags, accepted []ArtifactKind) error {
 	for _, kind := range artifactKinds {
 		if artifactValue(output, kind) == "" || slices.Contains(accepted, kind) {
@@ -218,8 +223,9 @@ func validateArtifactTargets(cmd *cobra.Command, output outputFlags, accepted []
 	return nil
 }
 
-// acceptedOutputHint names the output flags a command honors, so a refusal
-// teaches the accepted destinations instead of leaving a bare error.
+// acceptedOutputHint returns one hint sentence naming --output and every
+// artifact flag in accepted. It never names a flag the command rejects, so a
+// refusal teaches the valid destinations instead of leaving a bare error.
 func acceptedOutputHint(accepted []ArtifactKind) string {
 	hint := "write the JSON document with --output"
 	for _, kind := range artifactKinds {
@@ -230,8 +236,8 @@ func acceptedOutputHint(accepted []ArtifactKind) string {
 	return hint
 }
 
-// outputFlagHint reports artifact flag name as refused by cmd and hints at the
-// output flags cmd accepts.
+// outputFlagHint returns an invalid_arguments command error naming --name as
+// refused by cmd. The hint lists the output flags cmd accepts.
 func outputFlagHint(cmd *cobra.Command, name string, accepted []ArtifactKind) error {
 	message := fmt.Sprintf("%s does not accept --%s", cmd.CommandPath(), name)
 	return &commandError{

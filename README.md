@@ -587,6 +587,12 @@ visible before a run. A rejected artifact flag carries a `hint` naming the
 output flags the command accepts. `moth schema <command-path>` publishes the
 same destinations as the `artifacts` and `output_modes` arrays.
 
+| Flag | Destination | `output_modes` value |
+| --- | --- | --- |
+| `--output PATH` | JSON document file, standard output by default | `json` |
+| `--output-file PATH` | one file artifact | `artifact_file` |
+| `--output-dir DIR` | directory artifacts | `artifact_dir` |
+
 ## Commands
 
 Final command tree:

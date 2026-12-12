@@ -199,14 +199,17 @@ func newExitCodeLine(exitCode ExitCodeSpec) string {
 	return fmt.Sprintf("%d\t%s", exitCode.Code, exitCode.Meaning)
 }
 
-// outputDocumentHelpLine documents --output, which every command accepts.
+// outputDocumentHelpLine documents --output, the one destination every command
+// honors. newOutputLines renders it before the artifact lines so help names the
+// JSON document destination first.
 const outputDocumentHelpLine = "flag --output string: accepted, writes the JSON document to a file; " +
 	"standard output by default"
 
-// newOutputLines describes the schema, kind, sorted artifact destinations, the
-// output modes, and the accepted or rejected output flag of the command output.
-// Every command publishes all three destination flags so a refusal is
-// documented before a run.
+// newOutputLines renders the Output section for spec: the schema and kind, one
+// sorted artifacts line per declared kind, the output modes in publication
+// order, then one line per destination flag stating accepted or rejected.
+// Every command publishes all three flags so a refusal is documented before a
+// run.
 func newOutputLines(spec CommandSpec) []string {
 	lines := []string{"schema: " + spec.OutputSchema}
 	if spec.OutputKind != "" {
