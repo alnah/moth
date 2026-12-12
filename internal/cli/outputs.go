@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 
 	"github.com/spf13/cobra"
 )
@@ -227,13 +228,14 @@ func validateArtifactTargets(cmd *cobra.Command, output outputFlags, accepted []
 // artifact flag in accepted. It never names a flag the command rejects, so a
 // refusal teaches the valid destinations instead of leaving a bare error.
 func acceptedOutputHint(accepted []ArtifactKind) string {
-	hint := "write the JSON document with --output"
+	var hint strings.Builder
+	hint.WriteString("write the JSON document with --output")
 	for _, kind := range artifactKinds {
 		if slices.Contains(accepted, kind) {
-			hint += ", or write the " + string(kind) + " artifact with --" + artifactFlagName(kind)
+			hint.WriteString(", or write the " + string(kind) + " artifact with --" + artifactFlagName(kind))
 		}
 	}
-	return hint
+	return hint.String()
 }
 
 // outputFlagHint returns an invalid_arguments command error naming --name as

@@ -178,8 +178,8 @@ func redactVerboseText(text string) string {
 func redactVerboseURL(rawURL string) string {
 	parsed, err := url.Parse(rawURL)
 	if err != nil {
-		if index := strings.IndexByte(rawURL, '?'); index >= 0 {
-			return rawURL[:index]
+		if before, _, ok := strings.Cut(rawURL, "?"); ok {
+			return before
 		}
 		return rawURL
 	}

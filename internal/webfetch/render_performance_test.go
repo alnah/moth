@@ -149,10 +149,7 @@ func TestWebFetchRenderReadsNavigationResponseOnce(t *testing.T) {
 // audit baseline. The page, status, and timing breakdown must stay identical,
 // so a faster but different render does not pass the guard.
 func TestWebFetchRenderRegressionGuard(t *testing.T) {
-	budget := time.Duration(float64(renderAuditBaseline) * (1 + renderRegressionRatio))
-	if budget > renderLocalCeiling {
-		budget = renderLocalCeiling
-	}
+	budget := min(time.Duration(float64(renderAuditBaseline)*(1+renderRegressionRatio)), renderLocalCeiling)
 	timings := webfetch.RenderTimings{
 		Navigation: 650 * time.Millisecond,
 		Wait:       100 * time.Millisecond,
