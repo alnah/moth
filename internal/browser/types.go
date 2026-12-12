@@ -155,10 +155,23 @@ type PageRequest struct {
 	UserAgent string
 }
 
-// LoadedPage is the rendered HTML returned by a browser worker.
+// LoadedPage is the rendered HTML returned by a browser worker together with
+// the navigation status and the measured load phases.
 type LoadedPage struct {
-	URL  string
-	HTML string
+	URL     string
+	HTML    string
+	Status  int
+	Timings RenderTimings
+}
+
+// RenderTimings records the measured phases of one rendered page load.
+// Navigation covers the document request through response headers, Wait covers
+// the page load, and Body covers reading the rendered HTML.
+type RenderTimings struct {
+	Navigation time.Duration `json:"navigation"`
+	Wait       time.Duration `json:"wait"`
+	Body       time.Duration `json:"body"`
+	Total      time.Duration `json:"total"`
 }
 
 // Screenshot scale bounds. Scale 1 captures at full size, and lower values

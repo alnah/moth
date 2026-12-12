@@ -36,5 +36,12 @@ func (fetcher supervisorBrowserFetcher) FetchRenderedPage(
 		URL:         page.URL,
 		ContentType: "text/html",
 		HTML:        page.HTML,
+		Status:      page.Status,
+		Timings: webfetch.RenderTimings{
+			Navigation: page.Timings.Navigation,
+			Wait:       page.Timings.Wait,
+			Body:       page.Timings.Body,
+			Total:      page.Timings.Total,
+		},
 	}, nil
 }

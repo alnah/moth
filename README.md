@@ -183,6 +183,12 @@ explicitly and excludes `--cache-dir`. The cache covers plain HTTP fetches only:
 `--render` always goes to the browser, and entries are never revalidated or
 expired, so remove the directory when freshness matters.
 
+`--render` performs one navigation per URL. The item reports `metadata.status`,
+the HTTP status of the navigation response, and `metadata.timings` with
+`navigation`, `wait`, `body`, and `total` as Go duration strings, so a slow
+render can be attributed to one phase. The status and HTML come from that single
+navigation, and the page load wait stays unchanged.
+
 Download one raw response body without extraction:
 
 ```sh
@@ -661,7 +667,7 @@ moth
 | Command group | Purpose |
 | --- | --- |
 | `moth web search <query>` | Search web pages. `--strict` is opt-in and off by default: it keeps only items whose combined title and text carry every query term, in provider order. When filtering removes every item, the pack reports `no_results` after the filter. |
-| `moth web fetch <url>...` | Retrieve 1 to 20 URLs sequentially into one `content_pack`. Page text is extracted by default; `--text=false` skips it. Text stops at 64 KiB on a whole word by default with `truncated`; `--max-text-bytes N` replaces that ceiling. A failing URL keeps the other items, adds `fetch_failed`, and exits 0. `--render` uses the browser and fails with `egress_blocked` when the rendered page is the egress refusal, `--extractor` selects auto, trafilatura, or visible, `--cache-dir` reuses stored HTTP responses and reports `metadata.cache` as `hit` or `miss` on plain HTTP items, `--no-cache` disables caching, and `--raw --output-file <path>` writes the exact response body of one URL, or `--raw --output -` streams it to stdout, while rejecting `--text` and `--render`. |
+| `moth web fetch <url>...` | Retrieve 1 to 20 URLs sequentially into one `content_pack`. Page text is extracted by default; `--text=false` skips it. Text stops at 64 KiB on a whole word by default with `truncated`; `--max-text-bytes N` replaces that ceiling. A failing URL keeps the other items, adds `fetch_failed`, and exits 0. `--render` uses the browser, reports `metadata.status` and `metadata.timings` from the single navigation, and fails with `egress_blocked` when the rendered page is the egress refusal, `--extractor` selects auto, trafilatura, or visible, `--cache-dir` reuses stored HTTP responses and reports `metadata.cache` as `hit` or `miss` on plain HTTP items, `--no-cache` disables caching, and `--raw --output-file <path>` writes the exact response body of one URL, or `--raw --output -` streams it to stdout, while rejecting `--text` and `--render`. |
 | `moth images search <query>` | Search images. Accepts `--strict` to filter items on query terms like `web search`. |
 | `moth videos search <query>` | Search videos. Accepts `--strict` to filter items on query terms like `web search`. |
 | `moth audio transcribe <file>` | Transcribe one local audio file through AssemblyAI or OpenAI. |

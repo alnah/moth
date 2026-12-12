@@ -391,7 +391,12 @@ func (server *Server) handleFetchRendered(
 	if err != nil {
 		return nil, fmt.Errorf("fetch rendered page: %w", err)
 	}
-	return marshalResult(FetchRenderedResult{URL: page.URL, HTML: page.HTML})
+	return marshalResult(FetchRenderedResult{
+		URL:     page.URL,
+		HTML:    page.HTML,
+		Status:  page.Status,
+		Timings: page.Timings,
+	})
 }
 
 func (server *Server) health() Health {

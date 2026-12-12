@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"sort"
+	"time"
 
 	"github.com/go-rod/rod"
 	"github.com/go-rod/rod/lib/proto"
@@ -14,14 +15,14 @@ func (worker *rodWorker) withStatelessPage(
 	pageURL string,
 	headers map[string]string,
 	userAgent string,
-	use func(*rod.Page) error,
+	use func(*rod.Page, pageLoad) error,
 ) error {
-	page, err := worker.newOperationPage(ctx, pageURL, headers, userAgent)
+	page, load, err := worker.newOperationPage(ctx, pageURL, headers, userAgent)
 	if err != nil {
 		return err
 	}
 	defer func() { _ = page.Close() }()
-	return use(page)
+	return use(page, load)
 }
 
 func (worker *rodWorker) newOperationPage(
@@ -29,8 +30,8 @@ func (worker *rodWorker) newOperationPage(
 	pageURL string,
 	headers map[string]string,
 	userAgent string,
-) (*rod.Page, error) {
-	return worker.newLoadedPage(ctx, pageURL, headers, userAgent, "page")
+) (*rod.Page, pageLoad, error) {
+	return worker.newLoadedPageWithLoad(ctx, pageURL, headers, userAgent, "page")
 }
 
 func (worker *rodWorker) newPersistentPage(
@@ -39,13 +40,21 @@ func (worker *rodWorker) newPersistentPage(
 	headers map[string]string,
 	userAgent string,
 ) (*rod.Page, error) {
-	page, err := worker.newLoadedPage(ctx, pageURL, headers, userAgent, "persistent page")
+	page, _, err := worker.newLoadedPageWithLoad(ctx, pageURL, headers, userAgent, "persistent page")
 	if err != nil {
 		return nil, err
 	}
 	return page.Context(context.Background()), nil
 }
 
+// pageLoad carries the phase timings observed while a page loaded. Body stays
+// zero until the caller reads the rendered HTML.
+type pageLoad struct {
+	timings RenderTimings
+}
+
+// newLoadedPage returns only the loaded page for callers that do not need the
+// navigation measurements.
 func (worker *rodWorker) newLoadedPage(
 	ctx context.Context,
 	pageURL string,
@@ -53,8 +62,19 @@ func (worker *rodWorker) newLoadedPage(
 	userAgent string,
 	label string,
 ) (*rod.Page, error) {
+	page, _, err := worker.newLoadedPageWithLoad(ctx, pageURL, headers, userAgent, label)
+	return page, err
+}
+
+func (worker *rodWorker) newLoadedPageWithLoad(
+	ctx context.Context,
+	pageURL string,
+	headers map[string]string,
+	userAgent string,
+	label string,
+) (*rod.Page, pageLoad, error) {
 	if err := ctx.Err(); err != nil {
-		return nil, err
+		return nil, pageLoad{}, err
 	}
 
 	// Create the cached page with the long-lived worker browser. Request
@@ -62,39 +82,49 @@ func (worker *rodWorker) newLoadedPage(
 	page, err := worker.browser.Page(proto.TargetCreateTarget{URL: "about:blank"})
 	if err != nil {
 		if ctxErr := ctx.Err(); ctxErr != nil {
-			return nil, ctxErr
+			return nil, pageLoad{}, ctxErr
 		}
-		return nil, fmt.Errorf("create %s: %w", label, err)
+		return nil, pageLoad{}, fmt.Errorf("create %s: %w", label, err)
 	}
 	page = page.Context(ctx)
 
 	if err := worker.configurePage(page, headers, userAgent); err != nil {
 		_ = page.Close()
-		return nil, err
+		return nil, pageLoad{}, err
 	}
 	if err := worker.configureRequestPolicy(page); err != nil {
 		_ = page.Close()
-		return nil, err
+		return nil, pageLoad{}, err
 	}
+
+	var load pageLoad
+	navigationStarted := time.Now()
 	if err := page.Navigate(pageURL); err != nil {
 		_ = page.Close()
 		if ctxErr := ctx.Err(); ctxErr != nil {
-			return nil, ctxErr
+			return nil, pageLoad{}, ctxErr
 		}
-		return nil, fmt.Errorf("navigate %s: %w", label, err)
+		return nil, pageLoad{}, fmt.Errorf("navigate %s: %w", label, err)
 	}
+	load.timings.Navigation = time.Since(navigationStarted)
+
+	waitStarted := time.Now()
 	if err := page.WaitLoad(); err != nil {
 		_ = page.Close()
 		if ctxErr := ctx.Err(); ctxErr != nil {
-			return nil, ctxErr
+			return nil, pageLoad{}, ctxErr
 		}
-		return nil, fmt.Errorf("wait %s load: %w", label, err)
+		return nil, pageLoad{}, fmt.Errorf("wait %s load: %w", label, err)
 	}
+	load.timings.Wait = time.Since(waitStarted)
+
 	if err := worker.configurePageDownloadPolicy(page); err != nil {
 		_ = page.Close()
-		return nil, err
+		return nil, pageLoad{}, err
 	}
-	return page, nil
+
+	load.timings.Total = load.timings.Navigation + load.timings.Wait
+	return page, load, nil
 }
 
 func (worker *rodWorker) configurePage(page *rod.Page, headers map[string]string, userAgent string) error {

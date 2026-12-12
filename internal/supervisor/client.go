@@ -277,7 +277,12 @@ func (client *Client) FetchRenderedPage(
 	}, &result); err != nil {
 		return browser.LoadedPage{}, err
 	}
-	return browser.LoadedPage{URL: result.URL, HTML: result.HTML}, nil
+	return browser.LoadedPage{
+		URL:     result.URL,
+		HTML:    result.HTML,
+		Status:  result.Status,
+		Timings: result.Timings,
+	}, nil
 }
 
 func (client *Client) callLocked(

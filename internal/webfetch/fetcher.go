@@ -52,11 +52,14 @@ type BrowserRequest struct {
 	Timeout  time.Duration
 }
 
-// BrowserResponse contains rendered page HTML and response metadata.
+// BrowserResponse contains rendered page HTML, the navigation status, and the
+// measured render phases.
 type BrowserResponse struct {
 	URL         string
 	ContentType string
 	HTML        string
+	Status      int
+	Timings     RenderTimings
 }
 
 type pageContent struct {
@@ -235,6 +238,8 @@ func (fetcher *Fetcher) fetchBrowser(ctx context.Context, request Request) (cont
 	if err != nil {
 		return content.Pack{}, fmt.Errorf("fetch %s: %w", request.URL, err)
 	}
+	item.Metadata["status"] = response.Status
+	item.Metadata["timings"] = response.Timings.metadata()
 
 	return packWithItem(item), nil
 }

@@ -113,36 +113,62 @@ func validateBrowserBin(path string) error {
 
 func (worker *rodWorker) OpenPage(ctx context.Context, request PageRequest) (LoadedPage, error) {
 	var loadedPage LoadedPage
-	err := worker.withStatelessPage(ctx, request.URL, request.Headers, request.UserAgent, func(page *rod.Page) error {
-		html, err := page.HTML()
-		if err != nil {
-			if ctxErr := ctx.Err(); ctxErr != nil {
-				return ctxErr
+	started := time.Now()
+	err := worker.withStatelessPage(
+		ctx,
+		request.URL,
+		request.Headers,
+		request.UserAgent,
+		func(page *rod.Page, load pageLoad) error {
+			// Reuse the navigation response recorded by the browser instead of
+			// issuing a second navigation.
+			status := navigationStatus(ctx, page)
+			bodyStarted := time.Now()
+			html, err := page.HTML()
+			body := time.Since(bodyStarted)
+			if err != nil {
+				if ctxErr := ctx.Err(); ctxErr != nil {
+					return ctxErr
+				}
+				return fmt.Errorf("read rendered html: %w", err)
 			}
-			return fmt.Errorf("read rendered html: %w", err)
-		}
-		loadedPage = LoadedPage{URL: request.URL, HTML: html}
-		return nil
-	})
+			timings := load.timings
+			timings.Body = body
+			timings.Total = time.Since(started)
+			loadedPage = LoadedPage{
+				URL:     request.URL,
+				HTML:    html,
+				Status:  status,
+				Timings: timings,
+			}
+			return nil
+		},
+	)
 	return loadedPage, err
 }
 
 func (worker *rodWorker) CaptureScreenshot(ctx context.Context, request ScreenshotRequest) ([]byte, error) {
 	var image []byte
-	err := worker.withStatelessPage(ctx, request.URL, request.Headers, request.UserAgent, func(page *rod.Page) error {
-		capturedImage, err := capturePageScreenshot(page, request)
-		if err != nil {
-			if ctxErr := ctx.Err(); ctxErr != nil {
-				return ctxErr
+	err := worker.withStatelessPage(
+		ctx,
+		request.URL,
+		request.Headers,
+		request.UserAgent,
+		func(page *rod.Page, _ pageLoad) error {
+			capturedImage, err := capturePageScreenshot(page, request)
+			if err != nil {
+				if ctxErr := ctx.Err(); ctxErr != nil {
+					return ctxErr
+				}
+				return fmt.Errorf("capture screenshot: %w", err)
 			}
-			return fmt.Errorf("capture screenshot: %w", err)
-		}
-		if err := rejectOversizedCapture(capturedImage, "screenshot", request.MaxBytes); err != nil {
-			return err
-		}
-		image = capturedImage
-		return nil
-	})
+			if err := rejectOversizedCapture(capturedImage, "screenshot", request.MaxBytes); err != nil {
+				return err
+			}
+			image = capturedImage
+			return nil
+		},
+	)
 	return image, err
 }
 

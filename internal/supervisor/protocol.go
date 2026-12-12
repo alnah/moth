@@ -119,10 +119,13 @@ type FetchRenderedParams struct {
 	UserAgent string            `json:"user_agent,omitempty"`
 }
 
-// FetchRenderedResult contains one rendered page.
+// FetchRenderedResult contains one rendered page with its navigation status and
+// measured load phases.
 type FetchRenderedResult struct {
-	URL  string `json:"url"`
-	HTML string `json:"html"`
+	URL     string                `json:"url"`
+	HTML    string                `json:"html"`
+	Status  int                   `json:"status"`
+	Timings browser.RenderTimings `json:"timings"`
 }
 
 // Endpoint identifies a daemon socket and bearer token.

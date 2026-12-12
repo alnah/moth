@@ -10,7 +10,7 @@ import (
 
 func (worker *rodWorker) CapturePDF(ctx context.Context, request PDFRequest) ([]byte, error) {
 	var pdf []byte
-	err := worker.withStatelessPage(ctx, request.URL, nil, "", func(page *rod.Page) error {
+	err := worker.withStatelessPage(ctx, request.URL, nil, "", func(page *rod.Page, _ pageLoad) error {
 		reader, err := page.PDF(&proto.PagePrintToPDF{PrintBackground: true})
 		if err != nil {
 			if ctxErr := ctx.Err(); ctxErr != nil {
