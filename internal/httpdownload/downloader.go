@@ -51,9 +51,10 @@ type Request struct {
 
 // Response describes one accepted HTTP download.
 type Response struct {
-	URL         string // URL echoes the request URL.
-	ContentType string // ContentType is the normalized response media type.
-	Bytes       []byte // Bytes holds the body for Download and stays nil for DownloadToWriter.
+	URL         string  // URL echoes the request URL.
+	ContentType string  // ContentType is the normalized response media type.
+	Bytes       []byte  // Bytes holds the body for Download and stays nil for DownloadToWriter.
+	Timings     Timings // Timings reports the measured connect and transfer phases.
 }
 
 // Downloader fetches one URL with type and byte limits. It is safe for
@@ -109,7 +110,9 @@ func (downloader *Downloader) DownloadToWriter(
 		return Response{}, fmt.Errorf("create download request: %w", err)
 	}
 
+	connectStarted := time.Now()
 	resp, err := downloader.httpClient.Do(httpRequest)
+	connect := time.Since(connectStarted)
 	if err != nil {
 		return Response{}, wrapTimeout("download request", err)
 	}
@@ -133,10 +136,16 @@ func (downloader *Downloader) DownloadToWriter(
 		return Response{}, fmt.Errorf("download content length %d over %d: %w", resp.ContentLength, maxBytes, ErrFileTooLarge)
 	}
 
+	transferStarted := time.Now()
 	err = copyBounded(writer, resp.Body, maxBytes)
+	transfer := time.Since(transferStarted)
 	if err != nil {
 		return Response{}, wrapTimeout("stream download body", err)
 	}
 
-	return Response{URL: request.URL, ContentType: contentType}, nil
+	return Response{
+		URL:         request.URL,
+		ContentType: contentType,
+		Timings:     Timings{Connect: connect, Transfer: transfer},
+	}, nil
 }

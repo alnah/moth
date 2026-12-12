@@ -34,6 +34,15 @@ linters:
     - usestdlibvars
     - whitespace
 
+  exclusions:
+    rules:
+      # Test-only RSS fixture served by httptest. gosec G705 taints the
+      # response with the request host, a false positive for a local XML feed.
+      - path: internal/cli/podcast_audio_timings_test.go
+        linters:
+          - gosec
+        text: "G705"
+
   settings:
     gocyclo:
       min-complexity: 15

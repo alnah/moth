@@ -479,6 +479,12 @@ Agent contract:
   prints no path at all, because yt-dlp can abort it silently. Commands that do not declare an artifact
   destination reject these flags. `--output-file -` and `--output-dir -` are
   rejected too: only `--output -` selects standard output.
+- `moth podcast audio` reports `metadata.timings` with `resolve`, `connect`,
+  `transfer`, and `commit` durations as Go duration strings, so a slow download
+  can be attributed to feed resolution, connection, body transfer, or
+  destination commit. The enclosure body is read once, with at most one
+  end-of-body read, so retries and copied buffers cannot hide in the transfer
+  phase.
 - `--no-input` disables interactive approval prompts. A non-TTY run never waits
   for input. `--no-input` never grants approval: only `--yes` does.
 - `browser.mode` accepts `readonly`, `interactive`, and `approval`. `readonly`

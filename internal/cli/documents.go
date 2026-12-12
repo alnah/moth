@@ -202,11 +202,19 @@ func audioPack(file ytdlp.AudioFile) content.Pack {
 }
 
 // podcastAudioPack wraps one downloaded podcast episode and its artifact manifest.
+// Metadata carries the measured download phases as Go duration strings, so a
+// slow download can be attributed to resolve, connect, transfer, or commit.
 func podcastAudioPack(file podcast.AudioFile, path string) content.Pack {
 	pack := audioArtifactPack(content.Item{
 		URL: file.URL,
 		Metadata: map[string]any{
 			"content_type": file.ContentType,
+			"timings": map[string]any{
+				"resolve":  file.Timings.Resolve.String(),
+				"connect":  file.Timings.Connect.String(),
+				"transfer": file.Timings.Transfer.String(),
+				"commit":   file.Timings.Commit.String(),
+			},
 		},
 	})
 	return withArtifactPath(pack, path, file.ContentType)

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"time"
 
 	"github.com/alnah/moth/internal/egress"
 	"github.com/alnah/moth/internal/httpdownload"
@@ -36,6 +37,18 @@ type AudioFile struct {
 	ContentType string
 	Path        string
 	Bytes       []byte
+	Timings     DownloadTimings
+}
+
+// DownloadTimings records the measured phases of one episode audio download.
+// Resolve covers the feed fetch and enclosure lookup, Connect covers the
+// enclosure request through response headers, Transfer covers the bounded
+// body stream, and Commit covers the destination permission and close.
+type DownloadTimings struct {
+	Resolve  time.Duration // Resolve is the time spent resolving the enclosure from the feed.
+	Connect  time.Duration // Connect is the time from enclosure request send to response headers.
+	Transfer time.Duration // Transfer is the time spent streaming the enclosure body.
+	Commit   time.Duration // Commit is the time spent finalizing the destination file.
 }
 
 // AudioDownloader resolves RSS enclosures and downloads bounded audio files.
@@ -70,7 +83,9 @@ func (downloader *AudioDownloader) DownloadEpisodeAudio(
 	ctx context.Context,
 	options AudioDownloadOptions,
 ) (AudioFile, error) {
+	resolveStarted := time.Now()
 	enclosure, err := downloader.resolveEnclosure(ctx, options)
+	resolve := time.Since(resolveStarted)
 	if err != nil {
 		return AudioFile{}, err
 	}
@@ -80,7 +95,11 @@ func (downloader *AudioDownloader) DownloadEpisodeAudio(
 		return AudioFile{}, err
 	}
 
-	return newAudioFile(response, ""), nil
+	return newAudioFile(response, "", DownloadTimings{
+		Resolve:  resolve,
+		Connect:  response.Timings.Connect,
+		Transfer: response.Timings.Transfer,
+	}), nil
 }
 
 // DownloadEpisodeAudioToFile streams the matching RSS enclosure into path with
@@ -91,17 +110,24 @@ func (downloader *AudioDownloader) DownloadEpisodeAudioToFile(
 	options AudioDownloadOptions,
 	path string,
 ) (AudioFile, error) {
+	resolveStarted := time.Now()
 	enclosure, err := downloader.resolveEnclosure(ctx, options)
+	resolve := time.Since(resolveStarted)
 	if err != nil {
 		return AudioFile{}, err
 	}
 
-	response, err := downloader.streamEnclosureToFile(ctx, enclosureRequest(enclosure, options), path)
+	response, commit, err := downloader.streamEnclosureToFile(ctx, enclosureRequest(enclosure, options), path)
 	if err != nil {
 		return AudioFile{}, err
 	}
 
-	return newAudioFile(response, path), nil
+	return newAudioFile(response, path, DownloadTimings{
+		Resolve:  resolve,
+		Connect:  response.Timings.Connect,
+		Transfer: response.Timings.Transfer,
+		Commit:   commit,
+	}), nil
 }
 
 // enclosureRequest describes the bounded HTTP fetch of one enclosure.
@@ -114,28 +140,31 @@ func enclosureRequest(enclosure rssfeed.Enclosure, options AudioDownloadOptions)
 }
 
 // streamEnclosureToFile writes one enclosure into path with owner-only
-// permissions. It removes path when opening, writing, or closing fails.
+// permissions and reports the commit phase. It removes path when opening,
+// writing, or closing fails.
 func (downloader *AudioDownloader) streamEnclosureToFile(
 	ctx context.Context,
 	request httpdownload.Request,
 	path string,
-) (httpdownload.Response, error) {
+) (httpdownload.Response, time.Duration, error) {
 	destination, err := openAudioDestination(path)
 	if err != nil {
-		return httpdownload.Response{}, err
+		return httpdownload.Response{}, 0, err
 	}
 
 	response, writeErr := downloader.downloader.DownloadToWriter(ctx, request, destination)
+	commitStarted := time.Now()
 	if writeErr == nil {
 		writeErr = destination.Chmod(audioFileMode)
 	}
 	writeErr = errors.Join(writeErr, destination.Close())
+	commit := time.Since(commitStarted)
 	if writeErr != nil {
 		_ = os.Remove(path)
-		return httpdownload.Response{}, fmt.Errorf("podcast audio download %q: %w", path, writeErr)
+		return httpdownload.Response{}, 0, fmt.Errorf("podcast audio download %q: %w", path, writeErr)
 	}
 
-	return response, nil
+	return response, commit, nil
 }
 
 // openAudioDestination creates or truncates path with owner-only permissions.
@@ -150,11 +179,12 @@ func openAudioDestination(path string) (*os.File, error) {
 }
 
 // newAudioFile maps an accepted download onto a podcast audio file.
-func newAudioFile(response httpdownload.Response, path string) AudioFile {
+func newAudioFile(response httpdownload.Response, path string, timings DownloadTimings) AudioFile {
 	return AudioFile{
 		URL:         response.URL,
 		ContentType: response.ContentType,
 		Path:        path,
 		Bytes:       response.Bytes,
+		Timings:     timings,
 	}
 }
