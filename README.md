@@ -523,13 +523,13 @@ Agent contract:
 - Use `--pretty` for indented JSON and `--config PATH` for non-secret
   operational settings. `--verbose` writes debug traces to stderr: exactly one
   `command started` trace and one `command finished` trace per run, while
-  stdout still carries exactly one JSON document. Each finished trace carries `command`,
-  `exit_code`, and `duration`; a failed run adds the full cause chain in
-  `cause`, the failing step in `step`, and `provider`, `url`, and `attempt` when
-  the failure names them. `cause` joins the chain outermost first with ` <- `,
-  bounded to eight causes. URLs are redacted: sensitive query values such as
-  `token` are hidden before they reach the log, while the scheme, host, path,
-  and fragment stay readable.
+  stdout still carries exactly one JSON document. Each finished trace carries
+  `command`, `exit_code`, and `duration`; a failed run adds the full cause chain
+  in `cause`, the failing step in `step`, and `provider`, `url`, and `attempt`
+  when the failure names them. `cause` joins the chain outermost first with
+  ` <- `, bounded to eight causes. URLs are redacted: sensitive query values
+  such as `token` are hidden before they reach the log, while the scheme, host,
+  path, and fragment stay readable.
 
 Exit codes:
 
@@ -544,8 +544,8 @@ Exit codes:
 | 4 | Remote failure: provider, network, or remote operation failed. |
 | 5 | Policy refusal, including approval required: destructive action not approved, browser policy denied, or egress destination blocked. |
 
-A mistyped `fetch --help` does not print root help: it fails as an unknown command,
-suggests `web fetch`, and exits with exit code 2.
+A bare `fetch --help` is not a command: it fails as an unknown command,
+suggests `web fetch`, and exits with exit code 2. It never prints root help.
 
 ## Output
 
@@ -916,15 +916,14 @@ version, and the module status. Each `tools` entry uses `ok`, `missing`, or
 warning keeps a tool usable, while a missing tool carries install hints. The
 report-level `ok` is false when `missing_required` is non-empty.
 
-The report carries a `missing_required_tools` warning when a required tool is
-missing, so exit code 0 stays verifiable through the warning.
-
 When a probed tool is missing, `moth tools check` still writes the report to
 stdout and exits with exit code 0, so a completed check is never a command
-failure. The report carries `ok: false` and `missing_required` lists the
-missing probed tools in report order, so a script reads the result from one
-document. Only a check that cannot complete returns a JSON error document on
-stderr and exit code 1, with stdout empty.
+failure. The report carries `ok: false`, `missing_required` lists the missing
+probed tools in report order, and a `missing_required_tools` warning keeps that
+exit code 0 outcome verifiable from one document. Only a check that cannot
+complete returns a JSON error document on stderr and exit code 1, with stdout
+empty.
+
 Add `--verbose` for debug traces on stderr: `moth --verbose tools check --pretty`.
 
 An external tool failure keeps the executable basename and the basename of any

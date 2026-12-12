@@ -247,8 +247,10 @@ func newSeeAlsoLines(command *cobra.Command) []string {
 }
 
 // renderRequestedHelp prints the help of the command path named by args, so an
-// explicit --help on a nested command reaches its own help page. An unknown
-// path fails as an unknown command instead of printing root help.
+// explicit --help on a nested command reaches its own help page. Empty args
+// print cmd's own help. A path that does not resolve to a child command, or
+// that resolves back to cmd, fails as an unknown command instead of printing
+// root help.
 func renderRequestedHelp(cmd *cobra.Command, args []string) error {
 	if len(args) == 0 {
 		return cmd.Help()
@@ -260,9 +262,11 @@ func renderRequestedHelp(cmd *cobra.Command, args []string) error {
 	return target.Help()
 }
 
-// unknownCommandHelp reports a command that is not registered and names the
-// closest registered path, so a mistyped command gets a targeted hint instead
-// of root help.
+// unknownCommandHelp reports the unregistered command named by args[0] with the
+// unknown command code, so the run exits with code 2. The hint names the
+// shortest registered path whose leaf name equals args[0], so a mistyped
+// command gets a targeted suggestion instead of root help; without a match it
+// keeps the generic command list hint.
 func unknownCommandHelp(cmd *cobra.Command, args []string) error {
 	name := args[0]
 	hint, _ := commandErrorGuidance(codeUnknownCommand)
@@ -280,7 +284,8 @@ func unknownCommandHelp(cmd *cobra.Command, args []string) error {
 }
 
 // closestCommandPath returns the shortest available command path whose leaf
-// name equals name, or "" when no command matches.
+// name equals name, or "" when no command matches. Equal-length paths resolve
+// lexicographically, so the suggestion stays stable across runs.
 func closestCommandPath(root *cobra.Command, name string) string {
 	closest := ""
 	var visit func(*cobra.Command)
@@ -299,7 +304,9 @@ func closestCommandPath(root *cobra.Command, name string) string {
 	return closest
 }
 
-// newInvalidHelpTopicError reports a help path that does not resolve to a command.
+// newInvalidHelpTopicError reports a help path that does not resolve to a
+// command as invalid_arguments, so the run exits with code 2 and the message
+// names the joined path.
 func newInvalidHelpTopicError(args []string) error {
 	message := "unknown help topic: " + strings.Join(args, " ")
 	return newCommandError(codeInvalidArguments, message, errors.New(message), "write help error")

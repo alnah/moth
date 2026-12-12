@@ -393,10 +393,11 @@ func renderCommandErrors(command *cobra.Command, output *outputFlags, cleanup fu
 
 // instrumentCommandLogging wraps command execution with debug traces when
 // --verbose is set. Traces go to the command error stream, so stdout keeps the
-// JSON contract and a quiet run writes nothing. One started trace and one
-// finished trace are emitted per run: the pre-run wrapper traces a failure
-// raised before the command body, which the run wrapper never observes, and
-// leaves a successful run to the run wrapper.
+// JSON contract and a quiet run writes nothing. Each run emits exactly one
+// started trace and one finished trace: the pre-run wrapper traces only a
+// failure raised before the command body, which the run wrapper never observes,
+// and leaves a successful run to the run wrapper. Duration is measured from the
+// start of the pre-run.
 func instrumentCommandLogging(command *cobra.Command, options *rootFlags) {
 	if command.PersistentPreRunE != nil {
 		preRun := command.PersistentPreRunE
@@ -404,8 +405,7 @@ func instrumentCommandLogging(command *cobra.Command, options *rootFlags) {
 			started := time.Now()
 			preRunErr := preRun(cmd, args)
 			if preRunErr != nil {
-				newVerboseLogger(options.Verbose, cmd.ErrOrStderr()).
-					Debug("command started", "command", cmd.CommandPath())
+				logVerboseStarted(cmd, options)
 				logVerboseFinished(cmd, options, started, preRunErr)
 			}
 			return preRunErr
@@ -415,8 +415,7 @@ func instrumentCommandLogging(command *cobra.Command, options *rootFlags) {
 	if command.RunE != nil {
 		run := command.RunE
 		command.RunE = func(cmd *cobra.Command, args []string) error {
-			newVerboseLogger(options.Verbose, cmd.ErrOrStderr()).
-				Debug("command started", "command", cmd.CommandPath())
+			logVerboseStarted(cmd, options)
 			started := time.Now()
 			runErr := run(cmd, args)
 			logVerboseFinished(cmd, options, started, runErr)
@@ -427,6 +426,12 @@ func instrumentCommandLogging(command *cobra.Command, options *rootFlags) {
 	for _, child := range command.Commands() {
 		instrumentCommandLogging(child, options)
 	}
+}
+
+// logVerboseStarted writes one started trace for cmd when verbose is set.
+func logVerboseStarted(cmd *cobra.Command, options *rootFlags) {
+	newVerboseLogger(options.Verbose, cmd.ErrOrStderr()).
+		Debug("command started", "command", cmd.CommandPath())
 }
 
 // logVerboseFinished writes one finished trace with the command, exit code,
