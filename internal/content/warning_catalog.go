@@ -5,16 +5,18 @@ import (
 	"slices"
 )
 
-// WarningInfo is one public warning code and its stable description.
+// WarningInfo is one public warning code and the stable description published
+// with it. Consumers branch on Code and treat Description as prose.
 type WarningInfo struct {
 	Code        Warning
 	Description string
 }
 
-// WarningCatalog returns every public warning code with its description in
-// ascending code order. It is the single source published by schema and help
-// --json, so a declared Warning constant without an entry fails the catalog
-// test before a consumer sees an undocumented code.
+// WarningCatalog returns a fresh slice holding every public warning code with
+// its description, sorted by ascending code. It is the single source that
+// schema warning_codes and help --json publish, so a declared Warning constant
+// without an entry fails the catalog test before a consumer sees an
+// undocumented code.
 func WarningCatalog() []WarningInfo {
 	catalog := []WarningInfo{
 		{

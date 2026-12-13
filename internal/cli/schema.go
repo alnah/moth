@@ -17,7 +17,8 @@ import (
 // cliSchemaVersion is the version of the machine-readable CLI schema document.
 const cliSchemaVersion = "1"
 
-// schemaDocument is the top-level cli_schema JSON document.
+// schemaDocument is the top-level cli_schema JSON document. warning_codes is
+// always present and keeps the content.WarningCatalog order.
 type schemaDocument struct {
 	Type          string               `json:"type"`
 	SchemaVersion string               `json:"schema_version"`
@@ -145,6 +146,7 @@ func newSchemaDocument(catalog *Catalog, globalFlags *pflag.FlagSet, selectors [
 
 // newSchemaWarningCodes converts the public warning catalog to stable JSON
 // entries, preserving the ascending code order of content.WarningCatalog.
+// It always returns a non-nil slice, so the field encodes as [] not null.
 func newSchemaWarningCodes(catalog []content.WarningInfo) []schemaWarningEntry {
 	codes := make([]schemaWarningEntry, 0, len(catalog))
 	for _, info := range catalog {

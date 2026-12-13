@@ -3,7 +3,9 @@ package content
 // Warning is a machine-readable Moth technical fact code.
 type Warning string
 
-// Supported warning codes emitted by Moth.
+// Public warning codes emitted by Moth. Every constant must appear in
+// WarningCatalog, which schema and help --json publish; the catalog test
+// fails otherwise.
 const (
 	WarningTimeout              Warning = "timeout"
 	WarningLoginRequired        Warning = "login_required"

@@ -367,7 +367,8 @@ Agent contract:
   Artifact destinations are absent from `global_flags`; read the command
   `flags` list before passing one.
   `warning_codes` publishes every public warning code with a description in
-  ascending code order, so agents can discover codes without a run.
+  ascending code order, so agents can discover codes without a run. The
+  Warning codes table below lists the same codes.
   `moth schema web.fetch --pretty` prints one command entry.
 - `moth help [command]` prints human-readable catalog help, such as
   `moth help browser page open` for one command; without `--json`, help stays
@@ -566,7 +567,8 @@ Exit codes:
 `moth schema` and `moth help --json` publish the same `warning_codes` array,
 with one description per code in ascending code order. A warning reports a
 stable technical fact and never changes the exit code by itself: read the
-`warnings` array even when the exit code is 0.
+`warnings` array even when the exit code is 0. Match on the code, not the
+description text: a description may gain detail without changing its code.
 
 | Code | Meaning |
 | --- | --- |

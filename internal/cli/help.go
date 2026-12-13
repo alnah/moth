@@ -41,8 +41,8 @@ func installCommandHelpFuncs(command *cobra.Command, catalog *Catalog) {
 
 // newHelpCommand builds the help command that resolves a command path below
 // root and prints its catalog help. With --json it prints the cli_schema
-// document for the same selection as schema, indented with --pretty. It never
-// loads configuration or dependencies.
+// document for the same selection as schema, warning_codes included, indented
+// with --pretty. It never loads configuration or dependencies.
 func newHelpCommand(root *cobra.Command, catalog *Catalog) *cobra.Command {
 	var jsonOutput bool
 	var pretty bool
