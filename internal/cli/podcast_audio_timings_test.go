@@ -158,8 +158,8 @@ func newPodcastAudioTimingFixture(t *testing.T, size int) *podcastAudioFixture {
 			fixture.audioRequests.Add(1)
 			w.Header().Set("Content-Type", "audio/mpeg")
 			w.Header().Set("Content-Length", strconv.Itoa(size))
-			written, _ := w.Write(body)
-			fixture.audioBytes.Add(int64(written))
+			_, _ = w.Write(body)
+			fixture.audioBytes.Add(int64(len(body)))
 		default:
 			http.NotFound(w, r)
 		}
