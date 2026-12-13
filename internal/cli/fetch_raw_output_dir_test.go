@@ -285,7 +285,7 @@ func TestWebFetchOutputDirRequiresRaw(t *testing.T) {
 func TestWebFetchHelpDocumentsOutputDir(t *testing.T) {
 	assertHelpOutputSection(t, []string{"help", "web", "fetch"}, []string{
 		"schema: content_pack",
-		"kind: json",
+		"kind: artifact",
 		"artifacts: directory, file",
 		"modes: json, artifact_file, artifact_dir",
 		"flag --output string: accepted, writes the JSON document to a file; standard output by default",

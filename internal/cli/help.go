@@ -211,9 +211,9 @@ const outputDocumentHelpLine = "flag --output string: accepted, writes the JSON 
 // rejected. Every command publishes all three flags so a refusal is documented
 // before a run.
 func newOutputLines(spec CommandSpec) []string {
-	lines := []string{"schema: " + spec.OutputSchema}
-	if spec.OutputKind != "" {
-		lines = append(lines, "kind: "+string(spec.OutputKind))
+	lines := []string{
+		"schema: " + spec.OutputSchema,
+		"kind: " + string(resultKind(spec)),
 	}
 	if kinds := sortedArtifactKinds(spec.Artifacts); len(kinds) > 0 {
 		names := make([]string, 0, len(kinds))

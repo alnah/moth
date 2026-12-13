@@ -436,7 +436,7 @@ When to use:
 
 Output:
   schema: version
-  kind: json
+  kind: document
   modes: json
   flag --output string: accepted, writes the JSON document to a file; standard output by default
   flag --output-file string: rejected, this command writes no file artifact
@@ -446,7 +446,8 @@ Streams:
   stdout: one JSON document on success; stderr stays empty
   stderr: one JSON error document and a non-zero exit code on failure
   warnings: always present in the JSON document; read them even when the exit code is 0
-  invariant: exit code 0 implies items, warnings, or one artifact on disk
+  invariant: data commands exiting 0 imply items, warnings, or one artifact on disk
+  documents: version, schema, and tools check exit 0 without pack evidence
 
 Effects:
   read_only
@@ -506,7 +507,7 @@ const contractVersionSchemaGolden = `{"type":"cli_schema","schema_version":"1","
 	`"commands":[` +
 	`{"id":"version","path":["version"],"description":"Print Moth version",` +
 	`"usage":"moth version","effects":["read_only"],` +
-	`"input_schema":{"type":"object"},"output_schema":"version","artifacts":[],` +
+	`"input_schema":{"type":"object"},"output_schema":"version","output_kind":"document","artifacts":[],` +
 	`"output_modes":["json"],"flags":[],` +
 	`"exit_codes":[{"code":0,"meaning":"success"},{"code":1,"meaning":"negative result"},` +
 	`{"code":2,"meaning":"invalid arguments"},{"code":3,"meaning":"local failure"},` +

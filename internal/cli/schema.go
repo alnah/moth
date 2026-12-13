@@ -33,6 +33,7 @@ type schemaCommand struct {
 	Effects      []Effect         `json:"effects"`
 	InputSchema  json.RawMessage  `json:"input_schema"`
 	OutputSchema string           `json:"output_schema"`
+	OutputKind   ResultKind       `json:"output_kind"`
 	Artifacts    []ArtifactKind   `json:"artifacts"`
 	OutputModes  []OutputMode     `json:"output_modes"`
 	Flags        []schemaFlag     `json:"flags"`
@@ -248,6 +249,7 @@ func newSchemaCommandSpec(spec CommandSpec) schemaCommand {
 		Effects:      cloneSlice(spec.Effects),
 		InputSchema:  newSchemaInput(spec.InputSchema),
 		OutputSchema: spec.OutputSchema,
+		OutputKind:   resultKind(spec),
 		Artifacts:    sortedArtifactKinds(spec.Artifacts),
 		OutputModes:  outputModes(spec),
 		Flags:        newSchemaFlags(spec.Flags),

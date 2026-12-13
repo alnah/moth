@@ -19,7 +19,7 @@ func TestHelpOutputDeclaresArtifactDestinations(t *testing.T) {
 			args: []string{"help", "podcast", "audio"},
 			lines: []string{
 				"schema: content_pack",
-				"kind: json",
+				"kind: artifact",
 				"artifacts: file",
 				"modes: json, artifact_file",
 				"flag --output string: accepted, writes the JSON document to a file; standard output by default",
@@ -32,7 +32,7 @@ func TestHelpOutputDeclaresArtifactDestinations(t *testing.T) {
 			args: []string{"help", "youtube", "audio"},
 			lines: []string{
 				"schema: content_pack",
-				"kind: json",
+				"kind: artifact",
 				"artifacts: directory",
 				"modes: json, artifact_dir",
 				"flag --output string: accepted, writes the JSON document to a file; standard output by default",
@@ -45,7 +45,7 @@ func TestHelpOutputDeclaresArtifactDestinations(t *testing.T) {
 			args: []string{"help", "youtube", "subtitles"},
 			lines: []string{
 				"schema: content_pack",
-				"kind: json",
+				"kind: artifact",
 				"artifacts: directory",
 				"modes: json, artifact_dir",
 				"flag --output string: accepted, writes the JSON document to a file; standard output by default",
@@ -58,7 +58,7 @@ func TestHelpOutputDeclaresArtifactDestinations(t *testing.T) {
 			args: []string{"help", "browser", "capture", "screenshot"},
 			lines: []string{
 				"schema: content_pack",
-				"kind: json",
+				"kind: artifact",
 				"artifacts: file",
 				"modes: json, artifact_file",
 				"flag --output string: accepted, writes the JSON document to a file; standard output by default",
@@ -71,7 +71,7 @@ func TestHelpOutputDeclaresArtifactDestinations(t *testing.T) {
 			args: []string{"help", "browser", "capture", "pdf"},
 			lines: []string{
 				"schema: content_pack",
-				"kind: json",
+				"kind: artifact",
 				"artifacts: file",
 				"modes: json, artifact_file",
 				"flag --output string: accepted, writes the JSON document to a file; standard output by default",
@@ -84,7 +84,7 @@ func TestHelpOutputDeclaresArtifactDestinations(t *testing.T) {
 			args: []string{"help", "browser", "capture", "download"},
 			lines: []string{
 				"schema: content_pack",
-				"kind: json",
+				"kind: artifact",
 				"artifacts: file",
 				"modes: json, artifact_file",
 				"flag --output string: accepted, writes the JSON document to a file; standard output by default",
@@ -97,7 +97,7 @@ func TestHelpOutputDeclaresArtifactDestinations(t *testing.T) {
 			args: []string{"help", "pdf", "extract-text"},
 			lines: []string{
 				"schema: content_pack",
-				"kind: json",
+				"kind: artifact",
 				"artifacts: file",
 				"modes: json, artifact_file",
 				"flag --output string: accepted, writes the JSON document to a file; standard output by default",
@@ -127,7 +127,7 @@ func TestHelpOutputOmitsArtifactDestinations(t *testing.T) {
 			args: []string{"help", "web", "search"},
 			lines: []string{
 				"schema: content_pack",
-				"kind: json",
+				"kind: pack",
 				"modes: json",
 				"flag --output string: accepted, writes the JSON document to a file; standard output by default",
 				"flag --output-file string: rejected, this command writes no file artifact",
@@ -139,7 +139,7 @@ func TestHelpOutputOmitsArtifactDestinations(t *testing.T) {
 			args: []string{"help", "version"},
 			lines: []string{
 				"schema: version",
-				"kind: json",
+				"kind: document",
 				"modes: json",
 				"flag --output string: accepted, writes the JSON document to a file; standard output by default",
 				"flag --output-file string: rejected, this command writes no file artifact",

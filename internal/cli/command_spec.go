@@ -32,6 +32,34 @@ const (
 	OutputDirectory OutputKind = "directory"
 )
 
+// ResultKind classifies how a successful command result is published.
+type ResultKind string
+
+const (
+	// ResultPack reports a content pack carrying data items and warnings.
+	ResultPack ResultKind = "pack"
+	// ResultDocument reports a self-describing JSON document.
+	ResultDocument ResultKind = "document"
+	// ResultArtifact reports a content pack that writes an artifact.
+	ResultArtifact ResultKind = "artifact"
+)
+
+// contentPackOutputSchema names the output schema of content pack results.
+const contentPackOutputSchema = "content_pack"
+
+// resultKind classifies spec from its published result contract. A content
+// pack that declares artifact destinations is an artifact producer; every
+// other content pack carries data items, and every other schema is a document.
+func resultKind(spec CommandSpec) ResultKind {
+	if spec.OutputSchema != contentPackOutputSchema {
+		return ResultDocument
+	}
+	if len(spec.Artifacts) > 0 {
+		return ResultArtifact
+	}
+	return ResultPack
+}
+
 // ArtifactKind identifies an artifact destination flag accepted by a command.
 type ArtifactKind string
 
@@ -63,7 +91,7 @@ type CommandSpec struct {
 	Idempotent       bool            // Idempotent reports repeated runs with the same result.
 	SupportsDryRun   bool            // SupportsDryRun reports a --dry-run that changes no state.
 	ApprovalRequired bool            // ApprovalRequired reports a mutation gated by the global --yes flag.
-	OutputKind       OutputKind      // OutputKind identifies the primary command output.
+	OutputKind       OutputKind      // OutputKind identifies the serialization format of the command output.
 	Artifacts        []ArtifactKind  // Artifacts lists the artifact flags the command honors.
 	OutputSchema     string          // OutputSchema names the JSON schema of the result.
 	InputSchema      json.RawMessage // InputSchema validates the command inputs.

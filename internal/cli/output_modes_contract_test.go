@@ -37,7 +37,7 @@ var outputModeContracts = []outputModeContract{
 		modes:    []string{outputModeJSON},
 		helpLines: []string{
 			"schema: content_pack",
-			"kind: json",
+			"kind: pack",
 			"modes: json",
 			"flag --output string: accepted, writes the JSON document to a file; standard output by default",
 			"flag --output-file string: rejected, this command writes no file artifact",
@@ -53,7 +53,7 @@ var outputModeContracts = []outputModeContract{
 		modes:    []string{outputModeJSON, outputModeArtifactFile},
 		helpLines: []string{
 			"schema: content_pack",
-			"kind: json",
+			"kind: artifact",
 			"artifacts: file",
 			"modes: json, artifact_file",
 			"flag --output string: accepted, writes the JSON document to a file; standard output by default",
@@ -70,7 +70,7 @@ var outputModeContracts = []outputModeContract{
 		modes:    []string{outputModeJSON, outputModeArtifactDir},
 		helpLines: []string{
 			"schema: content_pack",
-			"kind: json",
+			"kind: artifact",
 			"artifacts: directory",
 			"modes: json, artifact_dir",
 			"flag --output string: accepted, writes the JSON document to a file; standard output by default",
