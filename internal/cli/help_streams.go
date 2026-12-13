@@ -11,7 +11,8 @@ import (
 // It is the single source of the Streams text: catalog help places it after
 // Output, root help appends it through installStreamsHelpFallback. It states
 // where success, error, and warning output goes so callers can parse a run
-// without guessing, and states what makes an exit code of 0 verifiable.
+// without guessing. It scopes the exit code 0 invariant to data commands, so
+// document commands such as version are not measured against pack evidence.
 func newStreamsSection() helpSection {
 	return helpSection{
 		title: "Streams",

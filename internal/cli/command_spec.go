@@ -32,24 +32,29 @@ const (
 	OutputDirectory OutputKind = "directory"
 )
 
-// ResultKind classifies how a successful command result is published.
+// ResultKind classifies how a successful command result is published. It
+// tells callers whether the exit code 0 invariant applies: packs and artifacts
+// carry pack evidence, documents do not.
 type ResultKind string
 
 const (
-	// ResultPack reports a content pack carrying data items and warnings.
+	// ResultPack reports a content pack carrying data items and warnings and
+	// writing no artifact.
 	ResultPack ResultKind = "pack"
-	// ResultDocument reports a self-describing JSON document.
+	// ResultDocument reports a self-describing JSON document without pack
+	// evidence.
 	ResultDocument ResultKind = "document"
-	// ResultArtifact reports a content pack that writes an artifact.
+	// ResultArtifact reports a content pack that writes at least one artifact.
 	ResultArtifact ResultKind = "artifact"
 )
 
 // contentPackOutputSchema names the output schema of content pack results.
 const contentPackOutputSchema = "content_pack"
 
-// resultKind classifies spec from its published result contract. A content
-// pack that declares artifact destinations is an artifact producer; every
-// other content pack carries data items, and every other schema is a document.
+// resultKind returns the kind published for spec, derived from OutputSchema and
+// Artifacts. A schema other than content_pack is a document; a content pack that
+// declares an artifact destination is an artifact; every other content pack is
+// a pack. It never inspects a run result.
 func resultKind(spec CommandSpec) ResultKind {
 	if spec.OutputSchema != contentPackOutputSchema {
 		return ResultDocument

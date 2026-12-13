@@ -360,10 +360,10 @@ Agent contract:
   `directory` for `--output-dir`, and empty when the command writes none. The
   `output_modes` array publishes the same destinations as `json` for `--output`,
   `artifact_file` for `--output-file`, and `artifact_dir` for `--output-dir`,
-  in that order. The `output_kind` field classifies the success result: `pack`
-  for a content pack with items, `artifact` for a content pack that writes an
-  artifact, and `document` for a self-describing JSON document such as
-  `version`, `schema`, or `tools check`.
+  in that order. The `output_kind` field classifies the success result from
+  `output_schema` and `artifacts`: `artifact` for a `content_pack` declaring an
+  artifact destination, `pack` for any other `content_pack`, and `document` for
+  every other schema, such as `version`, `schema`, or `tools check`.
   Artifact destinations are absent from `global_flags`; read the command
   `flags` list before passing one.
   `moth schema web.fetch --pretty` prints one command entry.
@@ -371,9 +371,9 @@ Agent contract:
   `moth help browser page open` for one command; without `--json`, help stays
   text. Each help page, root included, ends with a `Streams` section stating
   where success, error, and warning output goes. The success invariant applies
-  to data commands only: a data command exiting 0 implies items, warnings, or
-  one artifact on disk. Document commands such as `version`, `schema`, and
-  `tools check` exit 0 without pack evidence. `moth help --json [command]`
+  to data commands only: a `pack` or `artifact` command exiting 0 implies items,
+  warnings, or one artifact on disk. `document` commands such as `version`,
+  `schema`, and `tools check` exit 0 without pack evidence. `moth help --json [command]`
   is equivalent to `moth schema [command]`: it prints the same `cli_schema`
   document for the same selection, and `--pretty` indents it. `--json` needs no
   configuration and no runtime dependency.

@@ -205,8 +205,9 @@ func newExitCodeLine(exitCode ExitCodeSpec) string {
 const outputDocumentHelpLine = "flag --output string: accepted, writes the JSON document to a file; " +
 	"standard output by default"
 
-// newOutputLines renders the Output section for spec: the schema and kind, one
-// artifacts line naming every declared kind in sorted order, the output modes in
+// newOutputLines renders the Output section for spec: the output schema, the
+// result kind (pack, document, or artifact), one artifacts line naming every
+// declared kind in sorted order, the output modes in
 // publication order, then one line per destination flag stating accepted or
 // rejected. Every command publishes all three flags so a refusal is documented
 // before a run.
