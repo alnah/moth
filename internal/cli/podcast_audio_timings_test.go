@@ -133,7 +133,6 @@ func TestPodcastAudioLocal5700KBRegressionGuard(t *testing.T) {
 type podcastAudioFixture struct {
 	server        *httptest.Server
 	audioRequests atomic.Int64
-	audioBytes    atomic.Int64
 }
 
 func newPodcastAudioTimingFixture(t *testing.T, size int) *podcastAudioFixture {
@@ -159,7 +158,6 @@ func newPodcastAudioTimingFixture(t *testing.T, size int) *podcastAudioFixture {
 			w.Header().Set("Content-Type", "audio/mpeg")
 			w.Header().Set("Content-Length", strconv.Itoa(size))
 			_, _ = w.Write(body)
-			fixture.audioBytes.Add(int64(len(body)))
 		default:
 			http.NotFound(w, r)
 		}
@@ -247,10 +245,6 @@ func assertPodcastAudioSingleTransfer(
 	if got := fixture.audioRequests.Load(); got != 1 {
 		t.Fatalf("audio requests = %d, want 1", got)
 	}
-	if got := fixture.audioBytes.Load(); got != int64(size) {
-		t.Fatalf("server sent %d audio bytes, want %d", got, size)
-	}
-
 	eofReads, readBytes := counter.snapshot()
 	if readBytes != int64(size) {
 		t.Fatalf("client read %d audio bytes, want %d", readBytes, size)
