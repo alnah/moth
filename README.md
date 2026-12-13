@@ -140,7 +140,9 @@ Page text is extracted by default, so `--text` is optional and
 a whole word, then the item sets `truncated` to true and both the item and the
 pack carry the `truncated` warning. `--max-text-bytes N` replaces that ceiling
 for one call, upward or downward; zero and negative values fail as
-`invalid_arguments`. The budget applies only when text extraction runs, so
+`invalid_arguments`. `limits.max_text_bytes` in the `--config` file sets the
+same ceiling when the flag is absent, must be greater than 0, and defaults to
+65536 bytes (64 KiB); the flag wins when both are present. The budget applies only when text extraction runs, so
 `--text=false` and `--raw` ignore it. Every text-bearing item publishes
 `metadata.text_budget_bytes`, the effective ceiling in bytes, and a truncated
 item publishes `metadata.text_truncated_at`, the byte length of the kept
@@ -908,6 +910,7 @@ Example:
     "timeout": "30s",
     "limit": 10,
     "max_bytes": 26214400,
+    "max_text_bytes": 200000,
     "retries": 2,
     "retry_base": "500ms",
     "retry_max": "5s"
@@ -929,6 +932,10 @@ be greater than 0, `limits.retries` must be at least 0, and
 `limits.retry_base` must not exceed `limits.retry_max`. Negative values fail
 when the config file loads; the stricter bounds fail after flags and config
 merge, so a flag override rescues an invalid config value.
+
+`limits.max_text_bytes` is the config-file ceiling for the extracted page
+text of `moth web fetch`: it must be greater than 0 and defaults to 65536
+bytes (64 KiB). An explicit `--max-text-bytes` wins over the config value.
 
 Secrets always come from environment variables.
 

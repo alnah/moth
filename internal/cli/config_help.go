@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/alnah/moth/internal/limits"
+	"github.com/alnah/moth/internal/webfetch"
 )
 
 // configHelpTopic is the help topic that documents the JSON config file.
@@ -41,6 +42,7 @@ limits:
   limits.timeout: duration string such as 30s; 0 disables the deadline
   limits.limit: integer from %d to %d
   limits.max_bytes: integer greater than 0
+  limits.max_text_bytes: integer greater than 0; extracted text ceiling, %d bytes (64 KiB) by default
   limits.retries: integer at least 0
   limits.retry_base: duration greater than 0
   limits.retry_max: duration greater than 0 and at least limits.retry_base
@@ -59,10 +61,11 @@ Example:
     "timeout": "30s",
     "limit": 10,
     "max_bytes": 26214400,
+    "max_text_bytes": 200000,
     "retries": 2,
     "retry_base": "500ms",
     "retry_max": "5s"
   }
 }
-`, strings.Join(browserModes, ", "), limits.MinLimit, limits.MaxLimit)
+`, strings.Join(browserModes, ", "), limits.MinLimit, limits.MaxLimit, webfetch.TextBudgetBytes)
 }

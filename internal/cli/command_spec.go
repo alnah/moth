@@ -94,6 +94,7 @@ type CommandSpec struct {
 	// Behavior.
 	Effects          []Effect        // Effects lists the observable side effects.
 	Idempotent       bool            // Idempotent reports repeated runs with the same result.
+	Limits           []string        // Limits documents ceilings shared with the config file.
 	SupportsDryRun   bool            // SupportsDryRun reports a --dry-run that changes no state.
 	ApprovalRequired bool            // ApprovalRequired reports a mutation gated by the global --yes flag.
 	OutputKind       OutputKind      // OutputKind identifies the serialization format of the command output.

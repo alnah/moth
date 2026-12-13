@@ -32,6 +32,7 @@ type FieldSet struct {
 	Timeout                bool
 	Limit                  bool
 	MaxBytes               bool
+	MaxTextBytes           bool
 	Retries                bool
 	RetryBase              bool
 	RetryMax               bool
@@ -107,6 +108,10 @@ func mergeLimitsConfig(
 	if filePresence.MaxBytes && !flags.MaxBytes {
 		base.MaxBytes = file.MaxBytes
 		applied.MaxBytes = true
+	}
+	if filePresence.MaxTextBytes && !flags.MaxTextBytes {
+		base.MaxTextBytes = file.MaxTextBytes
+		applied.MaxTextBytes = true
 	}
 	if filePresence.Retries && !flags.Retries {
 		base.Retries = file.Retries

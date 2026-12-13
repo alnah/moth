@@ -61,6 +61,19 @@ const (
 // call into an unbounded crawl.
 const maxFetchURLs = 20
 
+// newFetchLimitsLines documents the text ceiling the fetch help Limits section
+// publishes: the flag, the equivalent config key, and the built-in default.
+func newFetchLimitsLines() []string {
+	return []string{
+		fmt.Sprintf(
+			"--max-text-bytes int: extracted text ceiling per item, %d bytes (64 KiB) by default",
+			webfetch.TextBudgetBytes,
+		),
+		"limits.max_text_bytes: the same ceiling from the --config file; " +
+			"an explicit --max-text-bytes wins",
+	}
+}
+
 // searchOffsetMin and searchOffsetMax bound --offset to the Brave pagination
 // window. Offsets outside the inclusive range fail before any provider call.
 const (
@@ -324,11 +337,12 @@ func addFetchCommand(webCmd *cobra.Command, rootOptions *rootFlags, deps *Depend
 			if err := configureFetchCache(deps.WebFetch, options); err != nil {
 				return err
 			}
-			if err := configureFetchTextBudget(
-				deps.WebFetch,
-				options.MaxTextBytes,
+			textBudget, textBudgetSet := resolveFetchTextBudget(
+				options,
+				rootOptions.Runtime.Limits.MaxTextBytes,
 				cmd.Flags().Changed("max-text-bytes"),
-			); err != nil {
+			)
+			if err := configureFetchTextBudget(deps.WebFetch, textBudget, textBudgetSet); err != nil {
 				return err
 			}
 			if options.Raw {
@@ -383,6 +397,7 @@ func newFetchCommandSpec() CommandSpec {
 		},
 		Effects:      []Effect{EffectRemoteRead, EffectLocalWrite},
 		Idempotent:   true,
+		Limits:       newFetchLimitsLines(),
 		OutputKind:   OutputJSON,
 		Artifacts:    []ArtifactKind{ArtifactFile, ArtifactDirectory},
 		OutputSchema: "content_pack",
@@ -664,17 +679,31 @@ func configureFetchCache(fetcher WebFetchService, options fetchFlags) error {
 	return nil
 }
 
-// textBudgetFetcher is the optional capability that lets --max-text-bytes
-// replace the configured fetch service text ceiling.
+// textBudgetFetcher is the optional capability that lets --max-text-bytes or
+// limits.max_text_bytes replace the configured fetch service text ceiling.
 type textBudgetFetcher interface {
 	SetTextBudget(int)
 }
 
-// configureFetchTextBudget applies an explicit --max-text-bytes to the fetch
-// service. Without the flag nothing changes, so an injected service keeps its
-// own ceiling.
-func configureFetchTextBudget(fetcher WebFetchService, budget int, explicit bool) error {
-	if !explicit {
+// resolveFetchTextBudget returns the effective extracted-text ceiling and
+// whether a caller chose it: an explicit --max-text-bytes wins, then
+// limits.max_text_bytes from the config file, then the built-in default. An
+// unchosen ceiling leaves an injected fetch service on its own budget.
+func resolveFetchTextBudget(options fetchFlags, configured int, flagChanged bool) (int, bool) {
+	if flagChanged {
+		return options.MaxTextBytes, true
+	}
+	if configured > 0 {
+		return configured, true
+	}
+	return webfetch.TextBudgetBytes, false
+}
+
+// configureFetchTextBudget applies a chosen text ceiling to the fetch service.
+// Without a flag or a config value nothing changes, so an injected service
+// keeps its own ceiling.
+func configureFetchTextBudget(fetcher WebFetchService, budget int, chosen bool) error {
+	if !chosen {
 		return nil
 	}
 	budgetFetcher, ok := fetcher.(textBudgetFetcher)

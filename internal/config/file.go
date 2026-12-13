@@ -51,12 +51,13 @@ type FileConfigPresence struct {
 
 // LimitsConfigPresence reports limit fields explicitly present in the config file.
 type LimitsConfigPresence struct {
-	Timeout   bool
-	Limit     bool
-	MaxBytes  bool
-	Retries   bool
-	RetryBase bool
-	RetryMax  bool
+	Timeout      bool
+	Limit        bool
+	MaxBytes     bool
+	MaxTextBytes bool
+	Retries      bool
+	RetryBase    bool
+	RetryMax     bool
 }
 
 // LoadFile loads non-secret settings from an explicit JSON config file path.
@@ -180,12 +181,13 @@ func parseFileLimits(data json.RawMessage) (limits.Options, LimitsConfigPresence
 		return limits.Options{}, LimitsConfigPresence{}, fmt.Errorf("parse JSON config limits: must be an object")
 	}
 	allowed := map[string]struct{}{
-		"timeout":    {},
-		"limit":      {},
-		"max_bytes":  {},
-		"retries":    {},
-		"retry_base": {},
-		"retry_max":  {},
+		"timeout":        {},
+		"limit":          {},
+		"max_bytes":      {},
+		"max_text_bytes": {},
+		"retries":        {},
+		"retry_base":     {},
+		"retry_max":      {},
 	}
 	if err := rejectUnsupportedConfigFields(raw, allowed, "limits"); err != nil {
 		return limits.Options{}, LimitsConfigPresence{}, err
@@ -256,6 +258,13 @@ func parseNumericLimitValues(
 			return err
 		}
 	}
+	if data, ok := raw["max_text_bytes"]; ok {
+		present.MaxTextBytes = true
+		options.MaxTextBytes, err = parsePositiveConfigInt(data, "limits.max_text_bytes")
+		if err != nil {
+			return err
+		}
+	}
 	if data, ok := raw["retries"]; ok {
 		present.Retries = true
 		options.Retries, err = parseNonNegativeConfigInt(data, "limits.retries")
@@ -305,6 +314,17 @@ func parseNonNegativeConfigInt(data json.RawMessage, field string) (int, error) 
 	}
 	if value < 0 {
 		return 0, fmt.Errorf("validate config %s: must be non-negative", field)
+	}
+	return value, nil
+}
+
+func parsePositiveConfigInt(data json.RawMessage, field string) (int, error) {
+	var value int
+	if err := json.Unmarshal(data, &value); err != nil {
+		return 0, fmt.Errorf("parse JSON config %s: %w", field, err)
+	}
+	if value <= 0 {
+		return 0, fmt.Errorf("validate config %s: must be greater than 0", field)
 	}
 	return value, nil
 }

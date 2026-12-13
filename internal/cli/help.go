@@ -126,10 +126,16 @@ func newHelpSections(command *cobra.Command, spec CommandSpec) []helpSection {
 	if len(spec.Modes) > 0 {
 		sections = append(sections, newModesSection(spec.Modes))
 	}
-	return append(sections,
+	sections = append(
+		sections,
 		helpSection{title: "Output", lines: newOutputLines(spec)},
 		newStreamsSection(),
 		helpSection{title: "Effects", lines: newHelpLines(spec.Effects, newEffectLine)},
+	)
+	if len(spec.Limits) > 0 {
+		sections = append(sections, helpSection{title: "Limits", lines: spec.Limits})
+	}
+	return append(sections,
 		helpSection{title: "Flags", lines: newHelpLines(spec.Flags, newFlagLine)},
 		helpSection{title: "Examples", lines: spec.Examples},
 		helpSection{title: "Exit codes", lines: newHelpLines(spec.ExitCodes, newExitCodeLine)},

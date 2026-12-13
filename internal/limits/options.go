@@ -20,12 +20,13 @@ const (
 
 // Options contains conservative global command limits.
 type Options struct {
-	Timeout   time.Duration // Timeout bounds one command.
-	Limit     int           // Limit bounds provider-backed result lists.
-	MaxBytes  int64         // MaxBytes bounds each downloaded body.
-	Retries   int           // Retries is the retry count for transient failures.
-	RetryBase time.Duration // RetryBase is the first retry delay.
-	RetryMax  time.Duration // RetryMax caps the retry delay.
+	Timeout      time.Duration // Timeout bounds one command.
+	Limit        int           // Limit bounds provider-backed result lists.
+	MaxBytes     int64         // MaxBytes bounds each downloaded body.
+	MaxTextBytes int           // MaxTextBytes bounds extracted text; zero keeps the fetch default.
+	Retries      int           // Retries is the retry count for transient failures.
+	RetryBase    time.Duration // RetryBase is the first retry delay.
+	RetryMax     time.Duration // RetryMax caps the retry delay.
 }
 
 // DefaultOptions returns conservative global limits for CLI commands.
