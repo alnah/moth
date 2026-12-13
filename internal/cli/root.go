@@ -348,7 +348,8 @@ func newCommandErrorWithHint(code string, message string, cause error, hint stri
 	}
 }
 
-// commandErrorGuidance returns actionable guidance for user-facing command errors.
+// commandErrorGuidance returns the hint and docs for a command error code, or
+// empty strings when the code carries no guidance.
 func commandErrorGuidance(code string) (string, string) {
 	switch code {
 	case codeInvalidArguments:

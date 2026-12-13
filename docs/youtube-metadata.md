@@ -104,4 +104,5 @@ An API failure is reported explicitly and never triggers the fallback; yt-dlp
 is not a retry for API errors. The fallback receives the canonical watch URL. yt-dlp names the channel
 `uploader`, and its `upload_date` is `YYYYMMDD`, which is normalized to
 `YYYY-MM-DD`. If the fallback fails, the command fails explicitly instead of
-returning a partially documented item.
+returning a partially documented item; an upstream HTTP 429 from yt-dlp
+surfaces as `rate_limited`.

@@ -143,10 +143,10 @@ func (client *Client) Metadata(ctx context.Context, request MetadataRequest) (co
 //
 // Known yt-dlp stderr failures return ErrRateLimited, ErrFormatUnavailable, or
 // ErrVideoUnavailable and take precedence over ErrSubtitlesMissing. A throttled
-// run is never retried with automatic captions. Unless
-// IncludeAutomatic is set, a run that writes no published subtitle is retried
-// once with --write-auto-subs, and AutomaticFallback reports that retry. A
-// request that still writes no file returns ErrSubtitlesMissing.
+// run returns ErrRateLimited and is never retried with automatic captions.
+// Unless IncludeAutomatic is set, a run that writes no published subtitle is
+// retried once with --write-auto-subs, and AutomaticFallback reports that retry.
+// A request that still writes no file returns ErrSubtitlesMissing.
 func (client *Client) DownloadSubtitles(ctx context.Context, request SubtitleRequest) (SubtitleFiles, error) {
 	if err := validateRequestURL(request.URL); err != nil {
 		return SubtitleFiles{}, err
@@ -227,11 +227,10 @@ func (client *Client) downloadSubtitlesOnce(ctx context.Context, request Subtitl
 // ErrRateLimited, ErrFormatUnavailable, or ErrVideoUnavailable; a positive
 // MaxBytes returns ErrFileTooLarge when yt-dlp refused the remote file over
 // --max-filesize, whatever the exit code, when a produced file exceeds the
-// limit, removing it,
-// or when yt-dlp printed no path at all, so a silent limited run never surfaces
-// as a missing output path; an unresolvable printed path and any other tool
-// failure come last. The returned path is only checked on disk when MaxBytes is
-// positive.
+// limit, removing it, or when yt-dlp printed no path at all, so a silent
+// limited run never surfaces as a missing output path; an unresolvable printed
+// path and any other tool failure come last. The returned path is only checked
+// on disk when MaxBytes is positive.
 func (client *Client) ExtractAudio(ctx context.Context, request AudioRequest) (AudioFile, error) {
 	if err := validateRequestURL(request.URL); err != nil {
 		return AudioFile{}, err
@@ -307,10 +306,10 @@ func (client *Client) runOperation(ctx context.Context, operation string, args [
 	return result, nil
 }
 
-// operationFailure returns the short named failure for a known yt-dlp stderr
-// message, or nil when stderr matches no known failure. format names the
-// requested format and languages the requested subtitle languages when the
-// caller knows them, so a throttled request names what was asked for.
+// operationFailure returns the named failure for a known yt-dlp stderr message,
+// or nil when stderr matches no known failure. format and languages carry the
+// caller's request when known, so a throttled or unavailable-format failure
+// names what was asked for instead of exposing raw stderr.
 func operationFailure(operation string, stderr []byte, format string, languages []string) error {
 	sentinel := knownStderrCause(stderr)
 	switch {

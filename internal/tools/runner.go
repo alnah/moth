@@ -55,9 +55,9 @@ func Run(ctx context.Context, command Command) (Result, error) {
 // Run executes a command with context cancellation and captured output. Errors
 // name the tool and, for failed exits, the exit code plus a bounded stderr
 // excerpt. The diagnostic hides the executable directory, URLs, and every
-// non-path argument; a path argument keeps only its basename and a language or
-// format flag keeps its value, so argv and filesystem layout stay out of
-// user-visible messages while the request stays identifiable.
+// non-path argument; a path argument keeps only its basename, and a flag in
+// readableArgumentFlags keeps its name and value, so argv and filesystem layout
+// stay out of user-visible messages while the request stays identifiable.
 func (LocalRunner) Run(ctx context.Context, command Command) (Result, error) {
 	result := Result{ExitCode: -1}
 	toolName := commandToolName(command)
@@ -188,8 +188,10 @@ type commandRedaction struct {
 	replacement string
 }
 
-// readableArgumentFlags lists flags whose values name what the user requested
-// and carry no secret, so diagnostics keep the flag and its value readable.
+// readableArgumentFlags lists flags whose next argument names what the user
+// requested and carries no secret, so diagnostics keep the flag and its value
+// readable. Only add a flag whose value is validated before the tool runs,
+// because that value reaches user-visible error messages.
 var readableArgumentFlags = map[string]bool{
 	"--audio-format": true,
 	"--sub-format":   true,
@@ -198,8 +200,8 @@ var readableArgumentFlags = map[string]bool{
 
 // commandRedactions lists the executable path and redactable arguments with
 // their replacements, longest token first so a short token never leaves a
-// longer one partially visible. A readable flag and its value are omitted, so a
-// throttled request still names the language and format it asked for.
+// longer one partially visible. A readable flag and its value are omitted, so
+// diagnostics still name the requested language or format.
 func commandRedactions(command Command) []commandRedaction {
 	redactions := make([]commandRedaction, 0, 1+len(command.Args))
 	if command.Path != "" {
