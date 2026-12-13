@@ -10,6 +10,8 @@ import (
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
+
+	"github.com/alnah/moth/internal/content"
 )
 
 // cliSchemaVersion is the version of the machine-readable CLI schema document.
@@ -17,10 +19,17 @@ const cliSchemaVersion = "1"
 
 // schemaDocument is the top-level cli_schema JSON document.
 type schemaDocument struct {
-	Type          string          `json:"type"`
-	SchemaVersion string          `json:"schema_version"`
-	GlobalFlags   []schemaFlag    `json:"global_flags"`
-	Commands      []schemaCommand `json:"commands"`
+	Type          string               `json:"type"`
+	SchemaVersion string               `json:"schema_version"`
+	GlobalFlags   []schemaFlag         `json:"global_flags"`
+	WarningCodes  []schemaWarningEntry `json:"warning_codes"`
+	Commands      []schemaCommand      `json:"commands"`
+}
+
+// schemaWarningEntry is the stable JSON representation of one public warning code.
+type schemaWarningEntry struct {
+	Code        content.Warning `json:"code"`
+	Description string          `json:"description"`
 }
 
 // schemaCommand is the stable JSON representation of one catalog command.
@@ -129,8 +138,19 @@ func newSchemaDocument(catalog *Catalog, globalFlags *pflag.FlagSet, selectors [
 		Type:          "cli_schema",
 		SchemaVersion: cliSchemaVersion,
 		GlobalFlags:   newGlobalSchemaFlags(globalFlags),
+		WarningCodes:  newSchemaWarningCodes(content.WarningCatalog()),
 		Commands:      commands,
 	}, nil
+}
+
+// newSchemaWarningCodes converts the public warning catalog to stable JSON
+// entries, preserving the ascending code order of content.WarningCatalog.
+func newSchemaWarningCodes(catalog []content.WarningInfo) []schemaWarningEntry {
+	codes := make([]schemaWarningEntry, 0, len(catalog))
+	for _, info := range catalog {
+		codes = append(codes, schemaWarningEntry{Code: info.Code, Description: info.Description})
+	}
+	return codes
 }
 
 // newGlobalSchemaFlags converts the registered root persistent flags to schema flags.

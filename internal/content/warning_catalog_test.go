@@ -4,7 +4,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
-	"io/fs"
+	"os"
 	"slices"
 	"strconv"
 	"strings"
@@ -69,18 +69,22 @@ func declaredWarningCodes(t *testing.T) []string {
 	t.Helper()
 
 	fset := token.NewFileSet()
-	packages, err := parser.ParseDir(fset, ".", func(info fs.FileInfo) bool {
-		return !strings.HasSuffix(info.Name(), "_test.go")
-	}, 0)
+	entries, err := os.ReadDir(".")
 	if err != nil {
-		t.Fatalf("parse content package for Warning constants: %v", err)
+		t.Fatalf("read content package for Warning constants: %v", err)
 	}
 
 	codes := make([]string, 0)
-	for _, pkg := range packages {
-		for _, file := range pkg.Files {
-			codes = append(codes, warningCodesInFile(t, fset, file)...)
+	for _, entry := range entries {
+		name := entry.Name()
+		if entry.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
+			continue
 		}
+		file, parseErr := parser.ParseFile(fset, name, nil, 0)
+		if parseErr != nil {
+			t.Fatalf("parse %s for Warning constants: %v", name, parseErr)
+		}
+		codes = append(codes, warningCodesInFile(t, fset, file)...)
 	}
 	if len(codes) == 0 {
 		t.Fatal("found no Warning constants in the content package")
@@ -108,7 +112,7 @@ func warningCodesInFile(t *testing.T, fset *token.FileSet, file *ast.File) []str
 				continue
 			}
 			if valueSpec.Type != nil {
-				if ident, ok := valueSpec.Type.(*ast.Ident); ok {
+				if ident, isIdent := valueSpec.Type.(*ast.Ident); isIdent {
 					currentType = ident.Name
 				} else {
 					currentType = ""

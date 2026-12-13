@@ -366,6 +366,8 @@ Agent contract:
   every other schema, such as `version`, `schema`, or `tools check`.
   Artifact destinations are absent from `global_flags`; read the command
   `flags` list before passing one.
+  `warning_codes` publishes every public warning code with a description in
+  ascending code order, so agents can discover codes without a run.
   `moth schema web.fetch --pretty` prints one command entry.
 - `moth help [command]` prints human-readable catalog help, such as
   `moth help browser page open` for one command; without `--json`, help stays
@@ -558,6 +560,39 @@ Exit codes:
 | 3 | Local failure: missing or unreadable local file, non-regular absolute local path, permission denied, browser state, daemon, extraction tool, or local resource unavailable. |
 | 4 | Remote failure: provider, network, or remote operation failed. |
 | 5 | Policy refusal, including approval required: destructive action not approved, browser policy denied, or egress destination blocked. |
+
+### Warning codes
+
+`moth schema` and `moth help --json` publish the same `warning_codes` array,
+with one description per code in ascending code order. A warning reports a
+stable technical fact and never changes the exit code by itself: read the
+`warnings` array even when the exit code is 0.
+
+| Code | Meaning |
+| --- | --- |
+| `automatic_fallback` | Automatic captions were used because no published subtitle was written. |
+| `captcha_possible` | The page may be gated by a CAPTCHA challenge. |
+| `empty_page` | The page returned no visible text. |
+| `empty_result` | The command returned no items and no other warning. |
+| `fetch_failed` | At least one URL in a batch failed to fetch. |
+| `file_too_large` | A downloaded or extracted file exceeded the configured size limit. |
+| `language_unavailable` | At least one requested language has no matching subtitle, or the run produced no subtitle. |
+| `login_required` | The site requires authentication before it returns the requested content. |
+| `login_wall` | The page body carries a password field, so content may be gated behind a login. |
+| `low_relevance` | No returned item carries every query term. |
+| `missing_artifact` | An artifact manifest was published without a file entry. |
+| `missing_required_tools` | One or more required external tools are missing; the command still exits 0. |
+| `no_results` | The result list is empty. |
+| `no_text` | No text could be extracted from the source. |
+| `no_transcript_found` | No transcript matches the requested source. |
+| `ocr_failed` | The OCR pass failed to extract text. |
+| `ocr_used` | Text was recovered by an OCR pass. |
+| `partial_content` | Only part of the requested content was retrieved. |
+| `provider_rate_limited` | The provider refused or throttled the request. |
+| `text_unsupported` | Text extraction targets a file type it does not support. |
+| `timeout` | An operation exceeded its deadline. |
+| `tool_missing` | An external tool is missing; the affected check or command stays usable. |
+| `truncated` | Text or content reached the configured size budget and was cut. |
 
 A bare `fetch --help` is not a command: it fails as an unknown command,
 suggests `web fetch`, and exits with exit code 2. It never prints root help.

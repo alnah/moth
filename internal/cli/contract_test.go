@@ -504,6 +504,35 @@ const contractVersionSchemaGolden = `{"type":"cli_schema","schema_version":"1","
 	`"command timeout (--timeout must be non-negative; 0 disables the timeout)"},` +
 	`{"name":"verbose","type":"bool","required":false,"description":"enable verbose logs"},` +
 	`{"name":"yes","type":"bool","required":false,"description":"approve the action without prompting"}],` +
+	`"warning_codes":[` +
+	`{"code":"automatic_fallback","description":` +
+	`"Automatic captions were used because no published subtitle was written."},` +
+	`{"code":"captcha_possible","description":"The page may be gated by a CAPTCHA challenge."},` +
+	`{"code":"empty_page","description":"The page returned no visible text."},` +
+	`{"code":"empty_result","description":"The command returned no items and no other warning."},` +
+	`{"code":"fetch_failed","description":"At least one URL in a batch failed to fetch."},` +
+	`{"code":"file_too_large","description":"A downloaded or extracted file exceeded the configured size limit."},` +
+	`{"code":"language_unavailable","description":` +
+	`"At least one requested language has no matching subtitle, or the run produced no subtitle."},` +
+	`{"code":"login_required","description":` +
+	`"The site requires authentication before it returns the requested content."},` +
+	`{"code":"login_wall","description":` +
+	`"The page body carries a password field, so content may be gated behind a login."},` +
+	`{"code":"low_relevance","description":"No returned item carries every query term."},` +
+	`{"code":"missing_artifact","description":"An artifact manifest was published without a file entry."},` +
+	`{"code":"missing_required_tools","description":` +
+	`"One or more required external tools are missing; the command still exits 0."},` +
+	`{"code":"no_results","description":"The result list is empty."},` +
+	`{"code":"no_text","description":"No text could be extracted from the source."},` +
+	`{"code":"no_transcript_found","description":"No transcript matches the requested source."},` +
+	`{"code":"ocr_failed","description":"The OCR pass failed to extract text."},` +
+	`{"code":"ocr_used","description":"Text was recovered by an OCR pass."},` +
+	`{"code":"partial_content","description":"Only part of the requested content was retrieved."},` +
+	`{"code":"provider_rate_limited","description":"The provider refused or throttled the request."},` +
+	`{"code":"text_unsupported","description":"Text extraction targets a file type it does not support."},` +
+	`{"code":"timeout","description":"An operation exceeded its deadline."},` +
+	`{"code":"tool_missing","description":"An external tool is missing; the affected check or command stays usable."},` +
+	`{"code":"truncated","description":"Text or content reached the configured size budget and was cut."}],` +
 	`"commands":[` +
 	`{"id":"version","path":["version"],"description":"Print Moth version",` +
 	`"usage":"moth version","effects":["read_only"],` +
