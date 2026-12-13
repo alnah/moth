@@ -3,6 +3,7 @@ package tools_test
 import (
 	"context"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -97,13 +98,7 @@ func TestRunKeepsQuotedLanguageInRateLimitedStderr(t *testing.T) {
 // containsArgumentToken reports whether text carries token as one whole
 // whitespace-separated field.
 func containsArgumentToken(text string, token string) bool {
-	for _, field := range strings.Fields(text) {
-		if field == token {
-			return true
-		}
-	}
-
-	return false
+	return slices.Contains(strings.Fields(text), token)
 }
 
 // TestRunKeepsBasenameForPathArgumentsInRedactedErrors pins the argument
