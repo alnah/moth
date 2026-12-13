@@ -366,6 +366,8 @@ func commandErrorGuidance(code string) (string, string) {
 		return "verify the URL and the allowed egress destinations, then retry", "moth help web fetch"
 	case codePageLimit:
 		return `close a page with "moth browser page close <page-id>", then retry`, "moth help browser page close"
+	case codeRateLimited:
+		return "retry later: the upstream provider is throttling requests", "moth help youtube subtitles"
 	case codeCommandFailed:
 		return "rerun with --verbose to inspect the cause and failing step", "moth help"
 	default:
@@ -578,6 +580,11 @@ var commandErrorMappings = []struct {
 	{
 		err:          ytdlp.ErrVideoUnavailable,
 		code:         codeVideoUnavailable,
+		writeContext: "write yt-dlp error",
+	},
+	{
+		err:          ytdlp.ErrRateLimited,
+		code:         codeRateLimited,
 		writeContext: "write yt-dlp error",
 	},
 	{

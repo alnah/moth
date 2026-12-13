@@ -59,6 +59,14 @@ type stderrCause struct {
 // matching entry wins.
 var stderrCauses = []stderrCause{
 	{
+		sentinel: ErrRateLimited,
+		fragments: []string{
+			"http error 429",
+			"429 too many requests",
+			"too many requests",
+		},
+	},
+	{
 		sentinel:  ErrFormatUnavailable,
 		fragments: []string{"requested format is not available"},
 	},

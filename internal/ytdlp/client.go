@@ -33,6 +33,10 @@ var ErrFormatUnavailable = errors.New("format_unavailable")
 // for example because it is deleted or private.
 var ErrVideoUnavailable = errors.New("video_unavailable")
 
+// ErrRateLimited reports that yt-dlp was throttled upstream, for example by an
+// HTTP 429 response, so the request may succeed later.
+var ErrRateLimited = errors.New("rate_limited")
+
 // Config contains yt-dlp dependencies.
 type Config struct {
 	ToolPath string
@@ -108,14 +112,15 @@ func New(cfg Config) *Client {
 }
 
 // Metadata returns normalized video metadata from yt-dlp JSON output. Known
-// yt-dlp stderr failures return ErrFormatUnavailable or ErrVideoUnavailable.
+// yt-dlp stderr failures return ErrRateLimited, ErrFormatUnavailable, or
+// ErrVideoUnavailable.
 func (client *Client) Metadata(ctx context.Context, request MetadataRequest) (content.Item, error) {
 	if err := validateRequestURL(request.URL); err != nil {
 		return content.Item{}, err
 	}
 	result, err := client.runOperation(ctx, metadataOperation, metadataArgs(request))
 	if err != nil {
-		if failure := operationFailure(metadataOperation, result.Stderr, ""); failure != nil {
+		if failure := operationFailure(metadataOperation, result.Stderr, "", nil); failure != nil {
 			return content.Item{}, failure
 		}
 		return content.Item{}, err
@@ -136,8 +141,9 @@ func (client *Client) Metadata(ctx context.Context, request MetadataRequest) (co
 // subtitle exceeds it, removing every produced subtitle, or when yt-dlp refuses
 // the remote file over --max-filesize, whatever the exit code.
 //
-// Known yt-dlp stderr failures return ErrFormatUnavailable or
-// ErrVideoUnavailable and take precedence over ErrSubtitlesMissing. Unless
+// Known yt-dlp stderr failures return ErrRateLimited, ErrFormatUnavailable, or
+// ErrVideoUnavailable and take precedence over ErrSubtitlesMissing. A throttled
+// run is never retried with automatic captions. Unless
 // IncludeAutomatic is set, a run that writes no published subtitle is retried
 // once with --write-auto-subs, and AutomaticFallback reports that retry. A
 // request that still writes no file returns ErrSubtitlesMissing.
@@ -182,7 +188,7 @@ func (client *Client) DownloadSubtitles(ctx context.Context, request SubtitleReq
 func (client *Client) downloadSubtitlesOnce(ctx context.Context, request SubtitleRequest) (SubtitleFiles, error) {
 	result, err := client.runOperation(ctx, subtitlesOperation, subtitleArgs(request))
 	if err != nil {
-		if failure := operationFailure(subtitlesOperation, result.Stderr, request.Format); failure != nil {
+		if failure := operationFailure(subtitlesOperation, result.Stderr, request.Format, request.Languages); failure != nil {
 			return SubtitleFiles{}, failure
 		}
 		if failure := maxFilesizeFailure(subtitlesOperation, result.Stdout, result.Stderr, request.MaxBytes); failure != nil {
@@ -218,9 +224,10 @@ func (client *Client) downloadSubtitlesOnce(ctx context.Context, request Subtitl
 // runs. When OutputDir is empty, yt-dlp writes to the working directory and the
 // last printed path is resolved from there.
 // Failures are reported in this order: known yt-dlp stderr failures return
-// ErrFormatUnavailable or ErrVideoUnavailable; a positive MaxBytes returns
-// ErrFileTooLarge when yt-dlp refused the remote file over --max-filesize,
-// whatever the exit code, when a produced file exceeds the limit, removing it,
+// ErrRateLimited, ErrFormatUnavailable, or ErrVideoUnavailable; a positive
+// MaxBytes returns ErrFileTooLarge when yt-dlp refused the remote file over
+// --max-filesize, whatever the exit code, when a produced file exceeds the
+// limit, removing it,
 // or when yt-dlp printed no path at all, so a silent limited run never surfaces
 // as a missing output path; an unresolvable printed path and any other tool
 // failure come last. The returned path is only checked on disk when MaxBytes is
@@ -239,7 +246,7 @@ func (client *Client) ExtractAudio(ctx context.Context, request AudioRequest) (A
 	request.OutputDir = outputDir
 	result, runErr := client.runOperation(ctx, audioOperation, audioArgs(request))
 
-	if failure := operationFailure(audioOperation, result.Stderr, request.Format); failure != nil {
+	if failure := operationFailure(audioOperation, result.Stderr, request.Format, nil); failure != nil {
 		return AudioFile{}, failure
 	}
 	if failure := maxFilesizeFailure(audioOperation, result.Stdout, result.Stderr, request.MaxBytes); failure != nil {
@@ -302,10 +309,17 @@ func (client *Client) runOperation(ctx context.Context, operation string, args [
 
 // operationFailure returns the short named failure for a known yt-dlp stderr
 // message, or nil when stderr matches no known failure. format names the
-// requested format when the caller knows one.
-func operationFailure(operation string, stderr []byte, format string) error {
+// requested format and languages the requested subtitle languages when the
+// caller knows them, so a throttled request names what was asked for.
+func operationFailure(operation string, stderr []byte, format string, languages []string) error {
 	sentinel := knownStderrCause(stderr)
 	switch {
+	case errors.Is(sentinel, ErrRateLimited):
+		detail := "upstream rate limited"
+		if len(languages) > 0 {
+			detail = fmt.Sprintf("upstream rate limited for language %q", strings.Join(languages, ","))
+		}
+		return namedFailure(operation, detail, sentinel)
 	case errors.Is(sentinel, ErrFormatUnavailable):
 		detail := "requested format is not available"
 		if format != "" {

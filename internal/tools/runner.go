@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -53,9 +54,10 @@ func Run(ctx context.Context, command Command) (Result, error) {
 
 // Run executes a command with context cancellation and captured output. Errors
 // name the tool and, for failed exits, the exit code plus a bounded stderr
-// excerpt. The diagnostic hides the executable directory and every non-path
-// argument; a path argument keeps only its basename, so argv and filesystem
-// layout stay out of user-visible messages.
+// excerpt. The diagnostic hides the executable directory, URLs, and every
+// non-path argument; a path argument keeps only its basename and a language or
+// format flag keeps its value, so argv and filesystem layout stay out of
+// user-visible messages while the request stays identifiable.
 func (LocalRunner) Run(ctx context.Context, command Command) (Result, error) {
 	result := Result{ExitCode: -1}
 	toolName := commandToolName(command)
@@ -169,8 +171,9 @@ func commandDiagnostic(command Command, text string) string {
 }
 
 // redactCommandParts replaces the executable path with its basename and each
-// argument with its redacted form, longest token first, so diagnostics never
-// expose argv or filesystem layout while the failing tool stays identifiable.
+// redactable argument with its redacted form, longest token first, so
+// diagnostics never expose argv, URLs, or filesystem layout while the failing
+// tool and the requested language or format stay identifiable.
 func redactCommandParts(text string, command Command) string {
 	for _, redaction := range commandRedactions(command) {
 		text = strings.ReplaceAll(text, redaction.token, redaction.replacement)
@@ -185,9 +188,18 @@ type commandRedaction struct {
 	replacement string
 }
 
-// commandRedactions lists the executable path and non-empty arguments with
+// readableArgumentFlags lists flags whose values name what the user requested
+// and carry no secret, so diagnostics keep the flag and its value readable.
+var readableArgumentFlags = map[string]bool{
+	"--audio-format": true,
+	"--sub-format":   true,
+	"--sub-langs":    true,
+}
+
+// commandRedactions lists the executable path and redactable arguments with
 // their replacements, longest token first so a short token never leaves a
-// longer one partially visible.
+// longer one partially visible. A readable flag and its value are omitted, so a
+// throttled request still names the language and format it asked for.
 func commandRedactions(command Command) []commandRedaction {
 	redactions := make([]commandRedaction, 0, 1+len(command.Args))
 	if command.Path != "" {
@@ -196,10 +208,20 @@ func commandRedactions(command Command) []commandRedaction {
 			replacement: redactPath(command.Path),
 		})
 	}
+	keepValue := false
 	for _, arg := range command.Args {
-		if arg != "" {
-			redactions = append(redactions, commandRedaction{token: arg, replacement: redactArgument(arg)})
+		if arg == "" {
+			continue
 		}
+		if keepValue {
+			keepValue = false
+			continue
+		}
+		if readableArgumentFlags[arg] {
+			keepValue = true
+			continue
+		}
+		redactions = append(redactions, commandRedaction{token: arg, replacement: redactArgument(arg)})
 	}
 	slices.SortFunc(redactions, func(left commandRedaction, right commandRedaction) int {
 		return len(right.token) - len(left.token)
@@ -213,16 +235,28 @@ func redactPath(path string) string {
 	return filepath.Base(path)
 }
 
-// redactArgument hides one argument value. A path argument keeps its basename
-// so the diagnostic stays actionable while the directory stays hidden; any
-// other argument is replaced entirely.
+// redactArgument hides one argument value. A URL is replaced entirely because
+// its path and query can carry identifiers and credentials; a path argument
+// keeps its basename so the diagnostic stays actionable while the directory
+// stays hidden; any other argument is replaced entirely.
 func redactArgument(arg string) string {
+	if isURL(arg) {
+		return redactedCommandPart
+	}
+
 	base := redactPath(arg)
 	if base == arg || base == "." || base == ".." {
 		return redactedCommandPart
 	}
 
 	return base
+}
+
+// isURL reports whether arg is an absolute URL with a scheme and a host.
+func isURL(arg string) bool {
+	parsed, err := url.Parse(arg)
+
+	return err == nil && parsed.Scheme != "" && parsed.Host != ""
 }
 
 // truncateUTF8 cuts text at maxBytes without splitting a rune and trims the

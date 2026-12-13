@@ -36,6 +36,7 @@ const (
 	codePageLimit                   = "page_limit_reached"
 	codeFormatUnavailable           = "format_unavailable"
 	codeVideoUnavailable            = "video_unavailable"
+	codeRateLimited                 = "rate_limited"
 	codeLanguageUnavailable         = "language_unavailable"
 )
 
