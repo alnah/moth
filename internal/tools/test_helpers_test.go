@@ -62,6 +62,10 @@ func main() {
 		fmt.Fprintln(os.Stderr, "first line")
 		fmt.Fprintln(os.Stderr, "second line")
 		os.Exit(5)
+	case "fail-rate-limited":
+		fmt.Fprintln(os.Stderr,
+			"ERROR: Unable to download video subtitles for 'fr': HTTP Error 429: Too Many Requests")
+		os.Exit(5)
 	case "wait-for-cancel":
 		if len(args) > 1 {
 			_ = os.WriteFile(args[1], []byte("ready\n"), 0o600)

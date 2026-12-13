@@ -229,6 +229,10 @@ func main() {
 	case scenario == "missing-subtitles":
 		fmt.Fprintln(os.Stderr, "There are no subtitles for the requested languages")
 		os.Exit(1)
+	case scenario == "rate-limited":
+		fmt.Fprintln(os.Stderr,
+			"ERROR: Unable to download video subtitles for 'fr': HTTP Error 429: Too Many Requests")
+		os.Exit(1)
 	case scenario == "format-unavailable":
 		fmt.Fprintln(os.Stderr,
 			"ERROR: [youtube] dQw4w9WgXcQ: Requested format is not available. "+
