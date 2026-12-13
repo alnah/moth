@@ -99,7 +99,7 @@ func helpOutputKind(t *testing.T, help string) string {
 	t.Helper()
 
 	inOutput := false
-	for _, line := range strings.Split(help, "\n") {
+	for line := range strings.SplitSeq(help, "\n") {
 		if line == "Output:" {
 			inOutput = true
 			continue
