@@ -12,9 +12,10 @@ import (
 const configHelpTopic = "config"
 
 // newConfigHelp renders the config help topic: the JSON file shape, the
-// browser.mode values, and every non-secret key Moth accepts. The mode list and
-// limit bounds come from the same values help and validation use, so the topic
-// cannot drift. It never loads a config file or a runtime dependency.
+// browser.mode values, and every non-secret key Moth accepts. The mode list,
+// limit bounds, and default text budget come from the same values help and
+// validation use, so the topic cannot drift. It never loads a config file or a
+// runtime dependency.
 func newConfigHelp() string {
 	return fmt.Sprintf(`moth config - Configuration file format
 
@@ -42,7 +43,7 @@ limits:
   limits.timeout: duration string such as 30s; 0 disables the deadline
   limits.limit: integer from %d to %d
   limits.max_bytes: integer greater than 0
-  limits.max_text_bytes: integer greater than 0; extracted text ceiling, %d bytes (64 KiB) by default
+  limits.max_text_bytes: integer greater than 0; extracted text ceiling, %d bytes (%d KiB) by default
   limits.retries: integer at least 0
   limits.retry_base: duration greater than 0
   limits.retry_max: duration greater than 0 and at least limits.retry_base
@@ -67,5 +68,6 @@ Example:
     "retry_max": "5s"
   }
 }
-`, strings.Join(browserModes, ", "), limits.MinLimit, limits.MaxLimit, webfetch.TextBudgetBytes)
+`, strings.Join(browserModes, ", "), limits.MinLimit, limits.MaxLimit,
+		webfetch.TextBudgetBytes, webfetch.TextBudgetBytes/1024)
 }

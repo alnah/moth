@@ -36,7 +36,8 @@ type searchFlags struct {
 // selects one exact-body download and rejects Render and an explicit IncludeText;
 // the extractor only applies to normalized fetches. CacheDir enables a response
 // cache and NoCache turns caching off explicitly; both are opt-in. MaxTextBytes
-// bounds the extracted text of one item and defaults to the fetch service bound.
+// bounds the extracted text of one item and follows the precedence flag, then
+// config, then the fetch service default.
 type fetchFlags struct {
 	Render       bool
 	IncludeText  bool
@@ -62,12 +63,14 @@ const (
 const maxFetchURLs = 20
 
 // newFetchLimitsLines documents the text ceiling the fetch help Limits section
-// publishes: the flag, the equivalent config key, and the built-in default.
+// publishes: the flag, the equivalent config key, and the built-in default in
+// bytes and KiB.
 func newFetchLimitsLines() []string {
 	return []string{
 		fmt.Sprintf(
-			"--max-text-bytes int: extracted text ceiling per item, %d bytes (64 KiB) by default",
+			"--max-text-bytes int: extracted text ceiling per item, %d bytes (%d KiB) by default",
 			webfetch.TextBudgetBytes,
+			webfetch.TextBudgetBytes/1024,
 		),
 		"limits.max_text_bytes: the same ceiling from the --config file; " +
 			"an explicit --max-text-bytes wins",
@@ -687,8 +690,9 @@ type textBudgetFetcher interface {
 
 // resolveFetchTextBudget returns the effective extracted-text ceiling and
 // whether a caller chose it: an explicit --max-text-bytes wins, then
-// limits.max_text_bytes from the config file, then the built-in default. An
-// unchosen ceiling leaves an injected fetch service on its own budget.
+// limits.max_text_bytes from the config file, then the built-in default. The
+// returned ceiling is meaningful only when chosen is true; an unchosen ceiling
+// leaves an injected fetch service on its own budget.
 func resolveFetchTextBudget(options fetchFlags, configured int, flagChanged bool) (int, bool) {
 	if flagChanged {
 		return options.MaxTextBytes, true

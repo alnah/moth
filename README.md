@@ -142,12 +142,12 @@ pack carry the `truncated` warning. `--max-text-bytes N` replaces that ceiling
 for one call, upward or downward; zero and negative values fail as
 `invalid_arguments`. `limits.max_text_bytes` in the `--config` file sets the
 same ceiling when the flag is absent, must be greater than 0, and defaults to
-65536 bytes (64 KiB); the flag wins when both are present. The budget applies only when text extraction runs, so
-`--text=false` and `--raw` ignore it. Every text-bearing item publishes
-`metadata.text_budget_bytes`, the effective ceiling in bytes, and a truncated
-item publishes `metadata.text_truncated_at`, the byte length of the kept
-prefix, which is the offset where the cut happened, so a consumer locates the
-truncation without guessing the default.
+65536 bytes (64 KiB); the flag wins when both are present. The budget applies
+only when text extraction runs, so `--text=false` and `--raw` ignore it. Every
+text-bearing item publishes `metadata.text_budget_bytes`, the effective ceiling
+in bytes, and a truncated item publishes `metadata.text_truncated_at`, the byte
+length of the kept prefix, which is the offset where the cut happened, so a
+consumer locates the truncation without guessing the default.
 
 Select the extractor explicitly:
 

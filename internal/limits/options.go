@@ -18,12 +18,15 @@ const (
 	DefaultRetryMax  = 5 * time.Second
 )
 
-// Options contains conservative global command limits.
+// Options contains conservative global command limits. MaxTextBytes is the
+// extracted-text ceiling of one fetch item, filled from limits.max_text_bytes
+// or --max-text-bytes; zero means unset, so the fetch service keeps its own
+// default.
 type Options struct {
 	Timeout      time.Duration // Timeout bounds one command.
 	Limit        int           // Limit bounds provider-backed result lists.
 	MaxBytes     int64         // MaxBytes bounds each downloaded body.
-	MaxTextBytes int           // MaxTextBytes bounds extracted text; zero keeps the fetch default.
+	MaxTextBytes int           // MaxTextBytes bounds extracted text; zero means unset.
 	Retries      int           // Retries is the retry count for transient failures.
 	RetryBase    time.Duration // RetryBase is the first retry delay.
 	RetryMax     time.Duration // RetryMax caps the retry delay.

@@ -13,15 +13,17 @@ const (
 
 // TextBudget describes the effective extracted-text ceiling of one fetch.
 // Bytes is the ceiling applied to one item. TruncatedAt is the byte length of
-// the kept prefix when text was cut, and zero when no text was cut.
+// the kept prefix when the text was cut; it stays zero when no text was cut,
+// so read it only for an item whose truncated flag is true.
 type TextBudget struct {
 	Bytes       int
 	TruncatedAt int
 }
 
-// TextBudgetBytes is the default ceiling for the extracted text of one item.
-// It keeps one page from flooding an agent context; --max-text-bytes replaces
-// it for the fetch service.
+// TextBudgetBytes is the default ceiling, in bytes, for the extracted text of
+// one fetch item. It keeps one page from flooding an agent context. An
+// explicit --max-text-bytes or limits.max_text_bytes replaces it for the fetch
+// service.
 const TextBudgetBytes = 64 * 1024
 
 // boundText returns text cut to at most budget bytes on a word boundary and
@@ -47,9 +49,9 @@ func boundText(text string, budget int) (string, bool) {
 }
 
 // publishTextBudget records budget.Bytes under metadata.text_budget_bytes and,
-// when truncated, budget.TruncatedAt under metadata.text_truncated_at, the
-// offset where the cut happened. The truncation key stays absent when truncated
-// is false, so the ceiling is published even for text that was not cut.
+// when truncated, budget.TruncatedAt under metadata.text_truncated_at. Both
+// values are byte counts. The truncation key stays absent when truncated is
+// false, so the ceiling is published even for text that was not cut.
 func publishTextBudget(metadata map[string]any, budget TextBudget, truncated bool) {
 	metadata[textBudgetMetadataKey] = budget.Bytes
 	if truncated {
