@@ -3,10 +3,11 @@ package webfetch
 import "time"
 
 // RenderTimings records the measured phases of one browser-rendered fetch.
-// Spawn covers the delay before the render, such as a cold daemon start and
-// transport. Navigation covers the document request through response headers,
-// Wait covers the page load, and Body covers reading the rendered HTML. Total
-// covers the render only, so a cold fetch takes at least Spawn plus Total.
+// Navigation covers the document request through response headers, Wait covers
+// the page load, and Body covers reading the rendered HTML, so Total is
+// wall-clock for the render and is at least their sum. Spawn covers the call
+// time outside the render, such as a cold daemon start and transport, and is
+// never negative: a call that takes no longer than Total reports no Spawn.
 type RenderTimings struct {
 	Spawn      time.Duration `json:"spawn"`
 	Navigation time.Duration `json:"navigation"`
@@ -15,9 +16,9 @@ type RenderTimings struct {
 	Total      time.Duration `json:"total"`
 }
 
-// attributed reports the delay spent outside the render as Spawn. The elapsed
-// time is the whole browser call, so a response that reports more render time
-// than the call took keeps Spawn at zero.
+// attributed returns timings whose Spawn is the part of elapsed that Total does
+// not cover. elapsed is the whole browser call, so a Total that already covers
+// the call adds no Spawn.
 func (timings RenderTimings) attributed(elapsed time.Duration) RenderTimings {
 	if spawn := elapsed - timings.Total; spawn > 0 {
 		timings.Spawn = spawn
@@ -27,7 +28,8 @@ func (timings RenderTimings) attributed(elapsed time.Duration) RenderTimings {
 }
 
 // metadata publishes the phases as Go duration strings, matching the other
-// command timing contracts.
+// command timing contracts. Every phase is always present, and a zero duration
+// renders as "0s".
 func (timings RenderTimings) metadata() map[string]any {
 	return map[string]any{
 		"spawn":      timings.Spawn.String(),

@@ -186,13 +186,15 @@ expired, so remove the directory when freshness matters.
 
 `--render` performs one navigation per URL. The item reports `metadata.status`,
 the HTTP status of the navigation response, or 0 when the browser records none,
-and `metadata.timings` with `spawn`, `navigation`, `wait`, `body`, and
-`total` as Go duration strings, so a slow render can be attributed to one
-phase. `spawn` is the delay outside the render, such as a cold daemon start and
-transport, so a first fetch is not mistaken for a navigation regression.
-`total` is wall-clock for the render only and is at least the phase sum. The
-status and HTML come from that single navigation, and the page load wait stays
-unchanged.
+and `metadata.timings` with `spawn`, `navigation`, `wait`, `body`, and `total`
+as Go duration strings, so a slow render can be attributed to one phase.
+`navigation`, `wait`, `body`, and `total` come from the browser; `total` is
+wall-clock for the render and is at least the sum of `navigation`, `wait`, and
+`body`. `spawn` is the rest of the browser call, such as a cold daemon start and
+transport, and is never negative. Compare warm fetches on `navigation` and
+`total`, because a first fetch also pays `spawn` and is not a navigation
+regression. The status and HTML come from that single navigation, and the page
+load wait stays unchanged.
 
 Download one raw response body without extraction:
 
@@ -770,7 +772,7 @@ moth
 | Command group | Purpose |
 | --- | --- |
 | `moth web search <query>` | Search web pages. `--strict` is opt-in and off by default: it keeps only items whose combined title and text carry every query term, in provider order. When filtering removes every item, the pack reports `no_results` after the filter. Without `--strict`, every provider item is kept, and the pack adds `low_relevance` when no item carries every query term. |
-| `moth web fetch <url>...` | Retrieve 1 to 20 URLs sequentially into one `content_pack`. Page text is extracted by default; `--text=false` skips it. Text stops at 64 KiB on a whole word by default with `truncated`; `--max-text-bytes N` replaces that ceiling. A failing URL keeps the other items, adds `fetch_failed`, and exits 0. `--render` uses the browser, reports `metadata.status` and `metadata.timings` from the single navigation, and fails with `egress_blocked` when the rendered page is the egress refusal, `--extractor` selects auto, trafilatura, or visible, `--cache-dir` reuses stored HTTP responses and reports `metadata.cache` as `hit` or `miss` on plain HTTP items, `--no-cache` disables caching, and `--raw --output-file <path>` writes the exact response body of one URL, `--raw --output-dir <dir>` writes it under a name derived from the URL, or `--raw --output -` streams it to stdout, while rejecting `--text` and `--render`. |
+| `moth web fetch <url>...` | Retrieve 1 to 20 URLs sequentially into one `content_pack`. Page text is extracted by default; `--text=false` skips it. Text stops at 64 KiB on a whole word by default with `truncated`; `--max-text-bytes N` replaces that ceiling. A failing URL keeps the other items, adds `fetch_failed`, and exits 0. `--render` uses the browser, reports `metadata.status` and `metadata.timings` for the single navigation, separates `spawn` from the render phases, and fails with `egress_blocked` when the rendered page is the egress refusal, `--extractor` selects auto, trafilatura, or visible, `--cache-dir` reuses stored HTTP responses and reports `metadata.cache` as `hit` or `miss` on plain HTTP items, `--no-cache` disables caching, and `--raw --output-file <path>` writes the exact response body of one URL, `--raw --output-dir <dir>` writes it under a name derived from the URL, or `--raw --output -` streams it to stdout, while rejecting `--text` and `--render`. |
 | `moth images search <query>` | Search images. Accepts `--strict` to filter items on query terms like `web search`; without it, adds `low_relevance` when no item carries every query term. |
 | `moth videos search <query>` | Search videos. Accepts `--strict` to filter items on query terms like `web search`; without it, adds `low_relevance` when no item carries every query term. |
 | `moth audio transcribe <file>` | Transcribe one local audio file through AssemblyAI or OpenAI. |

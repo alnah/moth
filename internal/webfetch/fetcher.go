@@ -53,7 +53,9 @@ type BrowserRequest struct {
 }
 
 // BrowserResponse contains rendered page HTML, the navigation status, and the
-// measured render phases.
+// measured render phases. A BrowserFetcher reports the render phases; the
+// fetcher derives Spawn from the call time, so a zero Total attributes the
+// whole call to Spawn.
 type BrowserResponse struct {
 	URL         string
 	ContentType string
