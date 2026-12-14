@@ -66,7 +66,9 @@ var (
 	ErrDaemonMethod = errors.New("daemon method failed")
 	// ErrNavigationFailed reports a Chromium navigation failure.
 	ErrNavigationFailed = errors.New("navigation failed")
-	// ErrBrowserIsolationUnavailable reports a missing or unusable container runtime.
+	// ErrBrowserIsolationUnavailable reports a missing or unusable container
+	// runtime. The daemon detects it lazily on the first browser command and keeps
+	// running, so non-browser commands stay available.
 	ErrBrowserIsolationUnavailable = errors.New("browser isolation unavailable")
 
 	// DaemonSpecEnv carries the internal daemon spawn spec outside CLI arguments.
@@ -196,8 +198,11 @@ type RunOptions struct {
 	LogMaxBytes            int64
 	Pool                   *browser.Pool
 	Audit                  audit.Recorder
-	OCIRuntime             oci.Runtime
-	OCISelect              func(context.Context, oci.Config) (oci.Runtime, oci.Info, error)
+	// OCIRuntime bypasses container runtime selection when set.
+	OCIRuntime oci.Runtime
+	// OCISelect resolves the container runtime on the first browser command and
+	// defaults to oci.Select.
+	OCISelect func(context.Context, oci.Config) (oci.Runtime, oci.Info, error)
 }
 
 // BrowserServiceFactory creates one persistent browser service.
@@ -225,7 +230,7 @@ type ServerOptions struct {
 	BrowserSeccompProfile    string
 	Policy                   browser.RequestPolicy
 	Audit                    audit.Recorder
-	Runtime                  oci.Runtime
+	Runtime                  oci.Runtime // manages containers; *lazyOCIRuntime defers selection
 	PersistentServiceFactory BrowserServiceFactory
 	ManagerFactory           func(browser.ManagerOptions) *browser.ProfileManager
 }

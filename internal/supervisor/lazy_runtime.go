@@ -10,6 +10,10 @@ import (
 	"github.com/alnah/moth/internal/oci"
 )
 
+// lazyOCIRuntime implements oci.Runtime by forwarding every call to the runtime
+// selected on demand.
+var _ oci.Runtime = (*lazyOCIRuntime)(nil)
+
 // lazyOCIRuntime defers container runtime selection until the first browser
 // command. A failed selection is cached and reported as
 // ErrBrowserIsolationUnavailable, so the daemon keeps serving health while
@@ -22,8 +26,10 @@ type lazyOCIRuntime struct {
 	err           error
 }
 
-// Select resolves the container runtime once and caches the outcome. A context
-// error is not cached, so a canceled first command does not poison later ones.
+// Select resolves the container runtime once and caches the outcome. It is safe
+// for concurrent use, and concurrent callers serialize on the first selection.
+// A context error is not cached, so a canceled first command does not poison
+// later ones.
 func (runtime *lazyOCIRuntime) Select(ctx context.Context) (oci.Runtime, error) {
 	runtime.mu.Lock()
 	defer runtime.mu.Unlock()

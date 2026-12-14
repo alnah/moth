@@ -31,6 +31,8 @@ type poolConfig struct {
 
 // ContainerPoolOptions configures containerized stateless pool workers.
 type ContainerPoolOptions struct {
+	// Runtime manages browser containers. A nil runtime fails worker creation
+	// with ErrContainerLaunch.
 	Runtime             oci.Runtime
 	Image               string
 	NetworkName         string

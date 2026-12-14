@@ -1032,7 +1032,8 @@ docker build -f docker/egress.Containerfile -t localhost/moth/egress:latest .
 
 On Linux, use rootless Podman with cgroups v2. On macOS and Windows, Docker
 Desktop is the supported runtime. Browser containers have no host browser
-fallback.
+fallback. The backend follows `browser.backend`: `auto` selects Podman on Linux
+and Docker on macOS and Windows, while `podman` or `docker` pins one.
 
 Host mode is explicit. Configure it in the JSON config file:
 
@@ -1048,12 +1049,12 @@ Host mode is explicit. Configure it in the JSON config file:
 When no container runtime is available, `moth daemon run` still starts so
 non-browser commands keep working. Every browser command then fails with
 `browser_isolation_unavailable` and the hint to set `browser.isolation=host`.
-That fallback stays explicit: Moth never switches to host isolation on its own.
+Runtime selection happens on the first browser command, not at startup, and
+Moth never switches to host isolation on its own.
 
 Host mode requires `browser.bin` or `ROD_BROWSER_BIN`. The internal
 `moth daemon run` command also accepts `--browser-bin`. Moth does not search
-common install paths or fall back to a host browser when container isolation
-fails.
+common install paths for a host browser.
 
 The embedded seccomp profile is written owner-only into each browser profile
 state directory. Set `browser.seccomp_profile` to override it.

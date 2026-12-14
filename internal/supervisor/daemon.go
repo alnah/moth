@@ -54,8 +54,9 @@ func Run(ctx context.Context, options RunOptions) (runErr error) {
 }
 
 // selectContainerRuntime returns the container runtime for isolation, or nil
-// when the browser runs on the host. Container selection is deferred to the
-// first browser command so a missing runtime never blocks daemon startup.
+// when the browser runs on the host. An explicit options.OCIRuntime bypasses
+// selection; otherwise selection is deferred to the first browser command so a
+// missing runtime never blocks daemon startup.
 func selectContainerRuntime(options RunOptions, isolation browser.Isolation) oci.Runtime {
 	if isolation != browser.IsolationContainer {
 		return nil
