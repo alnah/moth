@@ -144,10 +144,12 @@ for one call, upward or downward; zero and negative values fail as
 same ceiling when the flag is absent, must be greater than 0, and defaults to
 65536 bytes (64 KiB); the flag wins when both are present. The budget applies
 only when text extraction runs, so `--text=false` and `--raw` ignore it. Every
-text-bearing item publishes `metadata.text_budget_bytes`, the effective ceiling
-in bytes, and a truncated item publishes `metadata.text_truncated_at`, the byte
-length of the kept prefix, which is the offset where the cut happened, so a
-consumer locates the truncation without guessing the default.
+text-bearing item publishes one shared accounting schema: `metadata.text_bytes`
+is the kept text length, `metadata.source_bytes` the full extracted text
+length, and `metadata.text_budget_bytes` the effective ceiling, all in bytes. A
+truncated item also publishes `metadata.text_truncated_at`, the byte length of
+the kept prefix, which is the offset where the cut happened, so a consumer
+locates the truncation without guessing the default.
 
 Select the extractor explicitly:
 
@@ -262,12 +264,13 @@ Remote PDFs are not fetched: download the file first, then pass its local path.
 Pass `-` as the file to read the PDF from standard input.
 
 PDF text is capped at 64 KiB by default. `--max-text-bytes N` changes the cap,
-and `--max-text-bytes 0` disables it. `--pages 1-40` extracts one inclusive,
-one-based page range and publishes `page_start`, `page_end`, `pages_returned`,
-and, when pdfinfo is available, `pages_total`. A cut sets `truncated: true`, appends the
-`truncated` warning, and publishes `metadata.text_bytes`, `source_bytes`,
-`pages_returned`, and `pages_total`, so the kept prefix and the full document
-size are both visible. With `--output-file`, the file receives the text and
+and `--max-text-bytes 0` disables it. Extracted PDF text uses the same
+accounting schema as page text: `metadata.text_bytes`, `metadata.source_bytes`,
+and `metadata.text_budget_bytes` in bytes, plus `metadata.text_truncated_at`
+when the text is cut; a cut also sets `truncated: true` and appends the
+`truncated` warning. `--pages 1-40` extracts one inclusive, one-based page range
+and publishes `page_start`, `page_end`, `pages_returned`, and, when pdfinfo is
+available, `pages_total`. With `--output-file`, the file receives the text and
 stdout carries the pack without `text`, so the payload is not duplicated.
 
 Start a persistent browser, open a page, and inspect it:
@@ -411,9 +414,10 @@ Agent contract:
   its filesystem causes also keep exit code 3. `moth pdf extract-text` reports
   extraction metadata. `metadata.source` echoes
   the local path as given, `metadata.ocr_used` is true only when the OCR pass
-  produced the returned text, and `metadata.pages` counts pdftotext pages from
-  form feed separators, omitted when the text is blank. Blank text also adds
-  the `no_text` warning to the item and repeats it at pack level.
+  produced the returned text, and `pages_returned` counts the returned
+  pdftotext pages from form feed separators, omitted when the text is blank.
+  Blank text also adds the `no_text` warning to the item and repeats it at pack
+  level.
 - `moth images search` reports image metadata. `metadata.width` and
   `metadata.height` hold the full image dimensions, while
   `metadata.thumbnail_width` and `metadata.thumbnail_height` hold the thumbnail

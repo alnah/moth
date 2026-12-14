@@ -18,9 +18,6 @@ const (
 
 	metadataSource        = "source"
 	metadataOCRUsed       = "ocr_used"
-	metadataPages         = "pages"
-	metadataTextBytes     = "text_bytes"
-	metadataSourceBytes   = "source_bytes"
 	metadataPagesTotal    = "pages_total"
 	metadataPagesReturned = "pages_returned"
 	metadataPageStart     = "page_start"
@@ -102,11 +99,12 @@ func New(options Options) *Extractor {
 
 // Extract returns one PDF content item for a local file path. The item echoes
 // source as provided, sets ocr_used only when the OCR pass produced the returned
-// text, and sets pages from pdftotext form feeds when that text has visible
-// content. Text over MaxTextBytes is truncated on a word boundary, sets
-// truncated, and publishes text_bytes, source_bytes, pages_returned, and
-// pages_total. Weak first-pass text survives a missing OCR tool, and no_text is
-// always the last warning when the returned text has no visible content.
+// text, and publishes the shared text accounting plus pages_returned from
+// pdftotext form feeds when that text has visible content. Text over
+// MaxTextBytes is truncated on a word boundary, sets truncated, and publishes
+// text_budget_bytes and text_truncated_at alongside the shared byte counts.
+// Weak first-pass text survives a missing OCR tool, and no_text is always the
+// last warning when the returned text has no visible content.
 func (extractor *Extractor) Extract(ctx context.Context, inputPDF string) (content.Item, error) {
 	item := content.Item{
 		Kind: content.KindPDF,
@@ -132,7 +130,7 @@ func (extractor *Extractor) Extract(ctx context.Context, inputPDF string) (conte
 		return item, err
 	}
 	if isStrongText(firstText.Text) || !extractor.ocrAllowed {
-		return withText(item, firstText), nil
+		return extractor.withText(item, firstText), nil
 	}
 
 	// Keep first-pass text as fallback when OCR or its text pass fails.
@@ -141,7 +139,7 @@ func (extractor *Extractor) Extract(ctx context.Context, inputPDF string) (conte
 	ocrPDFPath := filepath.Join(workDir.path, "ocr.pdf")
 	err = extractor.runOCRMyPDF(ctx, inputPDF, ocrPDFPath)
 	if err != nil {
-		return handleOCRError(item, err)
+		return extractor.handleOCRError(item, firstText, err)
 	}
 
 	ocrText, err := extractor.runPDFToText(ctx, ocrPDFPath, filepath.Join(workDir.path, "ocr.txt"))
@@ -151,7 +149,7 @@ func (extractor *Extractor) Extract(ctx context.Context, inputPDF string) (conte
 	item.Warnings = append(item.Warnings, content.WarningOCRUsed)
 	item.Metadata[metadataOCRUsed] = true
 
-	return withText(item, ocrText), nil
+	return extractor.withText(item, ocrText), nil
 }
 
 // statInputPDF reports a missing or inaccessible input path before external
@@ -166,12 +164,27 @@ func statInputPDF(inputPDF string) error {
 
 // withText stores the returned text, then derives its metadata and warnings.
 // The accounting fields describe the kept prefix against the full extraction.
-func withText(item content.Item, text pdfText) content.Item {
+func (extractor *Extractor) withText(item content.Item, text pdfText) content.Item {
 	item.Text = text.Text
 	item.Truncated = text.Truncated
-	item = finalizeText(item)
-	item.Metadata[metadataTextBytes] = len(item.Text)
-	item.Metadata[metadataSourceBytes] = text.SourceBytes
+	item = extractor.recordTextAccounting(item, text)
+
+	return withNoTextWarning(item)
+}
+
+// recordTextAccounting publishes the shared accounting, the page range, the
+// returned page count, and the truncated warning for the stored item text.
+func (extractor *Extractor) recordTextAccounting(item content.Item, text pdfText) content.Item {
+	truncatedAt := 0
+	if text.Truncated {
+		truncatedAt = len(item.Text)
+	}
+	content.PublishTextAccounting(item.Metadata, content.TextAccounting{
+		TextBytes:   len(item.Text),
+		SourceBytes: text.SourceBytes,
+		BudgetBytes: int(extractor.maxTextBytes),
+		TruncatedAt: truncatedAt,
+	})
 	if text.PageStart > 0 {
 		item.Metadata[metadataPageStart] = text.PageStart
 		item.Metadata[metadataPageEnd] = text.PageEnd
@@ -187,16 +200,6 @@ func withText(item content.Item, text pdfText) content.Item {
 	}
 
 	return item
-}
-
-// finalizeText records the page count of item.Text when it has visible content
-// and appends no_text, always last, when it does not.
-func finalizeText(item content.Item) content.Item {
-	if hasVisibleText(item.Text) {
-		item.Metadata[metadataPages] = countPages(item.Text)
-	}
-
-	return withNoTextWarning(item)
 }
 
 // withNoTextWarning appends the no_text warning when item.Text has no visible content.

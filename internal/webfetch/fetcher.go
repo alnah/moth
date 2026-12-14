@@ -351,13 +351,19 @@ func (fetcher *Fetcher) pageItem(
 		return content.Item{}, err
 	}
 	item.Text = extraction.result.Text
+	sourceBytes := len(item.Text)
 	budget := fetcher.textBudget
 	bounded, truncated := boundText(item.Text, budget.Bytes)
 	item.Text = bounded
 	if truncated {
 		budget.TruncatedAt = len(bounded)
 	}
-	publishTextBudget(item.Metadata, budget, truncated)
+	content.PublishTextAccounting(item.Metadata, content.TextAccounting{
+		TextBytes:   len(bounded),
+		SourceBytes: sourceBytes,
+		BudgetBytes: budget.Bytes,
+		TruncatedAt: budget.TruncatedAt,
+	})
 	if truncated {
 		item.Truncated = true
 		item.Warnings = append(item.Warnings, content.WarningTruncated)

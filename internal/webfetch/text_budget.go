@@ -7,12 +7,6 @@ import (
 	"github.com/alnah/moth/internal/limits"
 )
 
-// Text budget metadata keys published on every text-bearing fetch item.
-const (
-	textBudgetMetadataKey      = "text_budget_bytes"
-	textTruncatedAtMetadataKey = "text_truncated_at"
-)
-
 // TextBudget describes the effective extracted-text ceiling of one fetch.
 // Bytes is the ceiling applied to one item. TruncatedAt is the byte length of
 // the kept prefix when the text was cut; it stays zero when no text was cut,
@@ -47,15 +41,4 @@ func boundText(text string, budget int) (string, bool) {
 	bounded = strings.TrimRight(bounded, " \t\n")
 
 	return bounded, true
-}
-
-// publishTextBudget records budget.Bytes under metadata.text_budget_bytes and,
-// when truncated, budget.TruncatedAt under metadata.text_truncated_at. Both
-// values are byte counts. The truncation key stays absent when truncated is
-// false, so the ceiling is published even for text that was not cut.
-func publishTextBudget(metadata map[string]any, budget TextBudget, truncated bool) {
-	metadata[textBudgetMetadataKey] = budget.Bytes
-	if truncated {
-		metadata[textTruncatedAtMetadataKey] = budget.TruncatedAt
-	}
 }
