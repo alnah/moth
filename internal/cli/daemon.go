@@ -161,6 +161,9 @@ func newDaemonStopCommand(rootOptions *rootFlags, daemonOptions *daemonFlags, ca
 	return cmd
 }
 
+// inspectDaemon reports missing, stale, or running, and returns health only for
+// a running daemon that answered the health call. A missing or unreachable
+// runtime yields nil health, so callers never publish stale readiness.
 func inspectDaemon(ctx context.Context, runtimeDir string) (string, *supervisor.Health) {
 	_, err := supervisor.ReadRuntime(runtimeDir)
 	if errors.Is(err, os.ErrNotExist) {

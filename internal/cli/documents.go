@@ -11,6 +11,9 @@ import (
 	"github.com/alnah/moth/internal/ytdlp"
 )
 
+// daemonStatusDocument is the daemon status payload. Browser mirrors the
+// readiness nested in Health so agents read one top-level object: running
+// liveness and browser readiness stay separate facts.
 type daemonStatusDocument struct {
 	Type     string                       `json:"type"`
 	Status   string                       `json:"status"`

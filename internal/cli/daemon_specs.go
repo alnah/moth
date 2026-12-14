@@ -8,7 +8,7 @@ func newDaemonStatusCommandSpec() CommandSpec {
 		ID:          "daemon.status",
 		Path:        []string{"daemon", "status"},
 		Summary:     "Show the local daemon status",
-		Description: "Report the local daemon runtime state and health.",
+		Description: "Report the local daemon runtime state and health, including browser isolation readiness.",
 		Usage:       "moth daemon status [flags]",
 		Examples: []string{
 			"moth daemon status",

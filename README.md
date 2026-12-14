@@ -1038,7 +1038,8 @@ Moth runs one local daemon per runtime directory. Browser commands start it on
 demand, and `moth daemon status` reports `missing`, `stale`, or `running`.
 It also publishes `browser` readiness with `isolation`, `ready`, `reason`, and
 `hint`, so `running` never hides an unavailable browser: container isolation
-without a container runtime stays `running` with `browser.ready` false and the
+without a container runtime stays `running` with `browser.ready` false,
+`browser.reason` set to `browser_isolation_unavailable`, and the
 `browser.isolation=host` hint.
 `moth daemon stop` asks the daemon to stop and waits for its runtime file to
 disappear, which happens only after browser resources are closed. A missing
