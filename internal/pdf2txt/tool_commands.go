@@ -12,6 +12,9 @@ import (
 // pdfInfoPagesPattern matches the Pages line printed by pdfinfo.
 var pdfInfoPagesPattern = regexp.MustCompile(`(?m)^Pages:\s+(\d+)\s*$`)
 
+// runPDFToText runs pdftotext for the configured page range and records that
+// range plus pagesTotal, which callers precompute with validatePageRange. A
+// zero pagesTotal leaves pages_total unpublished.
 func (extractor *Extractor) runPDFToText(
 	ctx context.Context,
 	inputPDF string,
@@ -40,8 +43,9 @@ func (extractor *Extractor) runPDFToText(
 	return text, nil
 }
 
-// documentPages reads the total page count with pdfinfo. It is best effort:
-// a missing tool or unparsable output leaves pages_total to the extracted text.
+// documentPages reads the total page count with pdfinfo. It is best effort: a
+// missing tool, a failing run, or unparsable output reports false, so callers
+// skip the page bound and leave pages_total unpublished.
 func (extractor *Extractor) documentPages(ctx context.Context, inputPDF string) (int, bool) {
 	path, err := extractor.toolPath(ctx, tools.ToolPDFInfo, extractor.pdfInfoPath, "PDFINFO_PATH")
 	if err != nil {

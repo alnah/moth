@@ -89,7 +89,12 @@ func addPDFCommands(root *cobra.Command, rootOptions *rootFlags, deps *Dependenc
 		0,
 		"maximum extracted text bytes; 0 disables the cap",
 	)
-	cmd.Flags().StringVar(&options.Pages, "pages", "", "inclusive page range, for example 1-40")
+	cmd.Flags().StringVar(
+		&options.Pages,
+		"pages",
+		"",
+		"inclusive page range, for example 1-40 or 7; bounded by pages_total when pdfinfo is available",
+	)
 	attachCommandSpec(catalog, cmd, newPDFExtractTextCommandSpec())
 	pdfCmd.AddCommand(cmd)
 	root.AddCommand(pdfCmd)
@@ -102,7 +107,8 @@ func newPDFExtractTextCommandSpec() CommandSpec {
 		Path:    []string{"pdf", "extract-text"},
 		Summary: "Extract text from a local PDF",
 		Description: "Extract text from a local PDF file with optional OCR fallback. Download remote PDFs first. " +
-			"A missing or unreadable local input fails with exit code 3 before any tool runs.",
+			"A missing or unreadable local input fails with exit code 3 before any tool runs. " +
+			"A page selection past pages_total fails with exit code 2 before pdftotext runs.",
 		Usage: "moth pdf extract-text <file> [flags]",
 		Examples: []string{
 			"moth pdf extract-text document.pdf",
@@ -121,7 +127,10 @@ func newPDFExtractTextCommandSpec() CommandSpec {
 			{Name: "ocr", Type: "bool", Description: "allow OCR fallback"},
 			{Name: "ocr-language", Type: "string", Description: "OCR language"},
 			{Name: "max-text-bytes", Type: "int", Description: "maximum extracted text bytes; 0 disables the cap"},
-			{Name: "pages", Type: "string", Description: "inclusive page range, for example 1-40"},
+			{
+				Name: "pages", Type: "string",
+				Description: "inclusive page range, for example 1-40 or 7; bounded by pages_total when pdfinfo is available",
+			},
 			artifactFlagSpec(ArtifactFile, false),
 		},
 		ExitCodes: standardExitCodes(),

@@ -273,14 +273,15 @@ PDF text is capped at 64 KiB by default. `--max-text-bytes N` changes the cap,
 and `--max-text-bytes 0` disables it. Extracted PDF text publishes the shared
 accounting schema described under Output; a cut also sets `truncated: true`,
 appends the `truncated` warning, and publishes `metadata.text_truncated_at`.
-`--pages 1-40` extracts one inclusive, one-based page range and publishes
-`page_start`, `page_end`, `pages_returned`, and, when pdfinfo is available,
-`pages_total`. A selection beyond the document total fails as
-`invalid_arguments` with exit code 2 before pdftotext runs, and the message
-names the requested range and the reported total. Without pdfinfo the bound is
-skipped: the range is still passed to pdftotext best effort. With
-`--output-file`, the file receives the text and stdout carries the pack without
-`text`, so the payload is not duplicated.
+`--pages 1-40` extracts one inclusive, one-based page range; `--pages 7`
+selects a single page. A ranged extraction publishes `page_start`, `page_end`,
+`pages_returned`, and, when pdfinfo is available, `pages_total`. A selection
+beyond the document total fails as `invalid_arguments` with exit code 2
+before pdftotext runs, and the message names the requested range and the
+reported total. Without pdfinfo the bound is skipped and the range is still
+passed to pdftotext best effort. With `--output-file`, the file receives the
+text and stdout carries the pack without `text`, so the payload is not
+duplicated.
 
 Start a persistent browser, open a page, and inspect it:
 

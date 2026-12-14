@@ -26,6 +26,7 @@ const (
 )
 
 // ErrPageRangeBeyondTotal reports a page selection past the document total.
+// Extract wraps it in a descriptive error before any text tool runs.
 var ErrPageRangeBeyondTotal = errors.New("page range beyond document total")
 
 // Options configures PDF text extraction.
@@ -101,7 +102,9 @@ func New(options Options) *Extractor {
 	}
 }
 
-// Extract returns one PDF content item for a local file path. The item echoes
+// Extract returns one PDF content item for a local file path. A page selection
+// past pages_total returns an error wrapping ErrPageRangeBeyondTotal before
+// pdftotext runs; without pdfinfo the range stays best effort. The item echoes
 // source as provided and sets ocr_used only when the OCR pass produced the
 // returned text. It publishes the shared text accounting, the selected page
 // range when one is set, pages_total when pdfinfo reports it, and
@@ -164,11 +167,11 @@ func (extractor *Extractor) Extract(ctx context.Context, inputPDF string) (conte
 	return extractor.withText(item, ocrText), nil
 }
 
-// validatePageRange checks the requested page selection against the pdfinfo
-// page total. It returns the reported total, or zero when no range is set or
-// pdfinfo is unavailable, so extraction can publish pages_total without a
-// second probe. A selection past the total returns an error wrapping
-// ErrPageRangeBeyondTotal.
+// validatePageRange checks a requested page selection against the pdfinfo page
+// total and returns that total so extraction can publish pages_total without a
+// second probe. It returns zero when no range is set or pdfinfo is unavailable,
+// leaving the range best effort. A selection past the total returns an error
+// wrapping ErrPageRangeBeyondTotal.
 func (extractor *Extractor) validatePageRange(ctx context.Context, inputPDF string) (int, error) {
 	if extractor.firstPage <= 0 {
 		return 0, nil
@@ -185,7 +188,7 @@ func (extractor *Extractor) validatePageRange(ctx context.Context, inputPDF stri
 }
 
 // pageRangeError names the requested selection and the document total.
-func pageRangeError(first int, last int, total int) error {
+func pageRangeError(first, last, total int) error {
 	selection := fmt.Sprintf("pages %d-%d", first, last)
 	if first == last {
 		selection = fmt.Sprintf("page %d", first)
