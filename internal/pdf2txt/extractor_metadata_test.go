@@ -76,8 +76,8 @@ func TestExtractEchoesProvidedSourcePath(t *testing.T) {
 	assertPDFMetadataSource(t, got.Metadata, inputPDF)
 }
 
-// TestExtractOmitsPageCountWhenReturnedTextIsEmpty requires pages to be absent
-// whenever the returned text has no visible content.
+// TestExtractOmitsPageCountWhenReturnedTextIsEmpty requires pages and
+// pages_returned to be absent whenever the returned text has no visible content.
 func TestExtractOmitsPageCountWhenReturnedTextIsEmpty(t *testing.T) {
 	tests := []struct {
 		name string
@@ -105,7 +105,7 @@ func TestExtractOmitsPageCountWhenReturnedTextIsEmpty(t *testing.T) {
 
 			assertPDFMetadataSource(t, got.Metadata, inputPDF)
 			assertPDFMetadataOCRUsed(t, got.Metadata, false)
-			assertPDFMetadataPagesAbsent(t, got.Metadata)
+			assertPDFMetadataNoPageCount(t, got.Metadata)
 			assertWarningsExactly(t, got.Warnings, content.WarningNoText)
 		})
 	}
@@ -200,12 +200,13 @@ func assertPDFMetadataOCRUsed(t *testing.T, metadata map[string]any, want bool) 
 	}
 }
 
-// assertPDFMetadataPages requires metadata.pages to be a number equal to want.
+// assertPDFMetadataPages requires metadata.pages_returned to be a number equal
+// to want and the redundant metadata.pages key to stay absent.
 func assertPDFMetadataPages(t *testing.T, metadata map[string]any, want int) {
 	t.Helper()
 
 	var got int
-	switch value := metadata["pages"].(type) {
+	switch value := metadata["pages_returned"].(type) {
 	case int:
 		got = value
 	case int64:
@@ -213,19 +214,36 @@ func assertPDFMetadataPages(t *testing.T, metadata map[string]any, want int) {
 	case float64:
 		got = int(value)
 	default:
-		t.Fatalf("metadata[pages] = %#v, want number %d (metadata: %v)", metadata["pages"], want, metadata)
+		t.Fatalf(
+			"metadata[pages_returned] = %#v, want number %d (metadata: %v)",
+			metadata["pages_returned"],
+			want,
+			metadata,
+		)
 	}
 	if got != want {
-		t.Fatalf("metadata[pages] = %d, want %d", got, want)
+		t.Fatalf("metadata[pages_returned] = %d, want %d", got, want)
 	}
+	assertPDFMetadataPagesAbsent(t, metadata)
 }
 
-// assertPDFMetadataPagesAbsent requires metadata to carry no pages key.
+// assertPDFMetadataPagesAbsent requires metadata to carry no redundant pages key.
 func assertPDFMetadataPagesAbsent(t *testing.T, metadata map[string]any) {
 	t.Helper()
 
 	if value, found := metadata["pages"]; found {
 		t.Fatalf("metadata[pages] = %#v, want absent", value)
+	}
+}
+
+// assertPDFMetadataNoPageCount requires metadata to carry neither the redundant
+// pages key nor a returned page count.
+func assertPDFMetadataNoPageCount(t *testing.T, metadata map[string]any) {
+	t.Helper()
+
+	assertPDFMetadataPagesAbsent(t, metadata)
+	if value, found := metadata["pages_returned"]; found {
+		t.Fatalf("metadata[pages_returned] = %#v, want absent", value)
 	}
 }
 

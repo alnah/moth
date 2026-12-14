@@ -41,7 +41,7 @@ func TestPDFExtractTextJSONReportsExtractionMetadata(t *testing.T) {
 }
 
 // TestPDFExtractTextJSONOmitsPagesWhenTextIsEmpty requires the CLI JSON to omit
-// metadata.pages for an empty extraction.
+// metadata.pages and metadata.pages_returned for an empty extraction.
 func TestPDFExtractTextJSONOmitsPagesWhenTextIsEmpty(t *testing.T) {
 	harness := newCommandHarness()
 	harness.deps.PDF2Text = newStubbedPDF2Text(t, "")
@@ -58,6 +58,9 @@ func TestPDFExtractTextJSONOmitsPagesWhenTextIsEmpty(t *testing.T) {
 	assertPDFExtractTextMetadataOCRUsed(t, item.Metadata, false)
 	if pages, found := item.Metadata["pages"]; found {
 		t.Fatalf("metadata.pages = %#v, want absent for empty text", pages)
+	}
+	if pages, found := item.Metadata["pages_returned"]; found {
+		t.Fatalf("metadata.pages_returned = %#v, want absent for empty text", pages)
 	}
 	if !slices.Contains(item.Warnings, string(content.WarningNoText)) {
 		t.Fatalf("item warnings = %v, want %q", item.Warnings, content.WarningNoText)
@@ -248,16 +251,25 @@ func assertPDFExtractTextMetadataOCRUsed(t *testing.T, metadata map[string]any, 
 	}
 }
 
-// assertPDFExtractTextPages requires the JSON page count to equal want.
+// assertPDFExtractTextPages requires the JSON pages_returned count to equal want
+// and the redundant pages key to stay absent.
 func assertPDFExtractTextPages(t *testing.T, metadata map[string]any, want int) {
 	t.Helper()
 
-	got, ok := metadata["pages"].(float64)
+	got, ok := metadata["pages_returned"].(float64)
 	if !ok {
-		t.Fatalf("metadata[pages] = %#v, want number %d (metadata: %v)", metadata["pages"], want, metadata)
+		t.Fatalf(
+			"metadata[pages_returned] = %#v, want number %d (metadata: %v)",
+			metadata["pages_returned"],
+			want,
+			metadata,
+		)
 	}
 	if int(got) != want {
-		t.Fatalf("metadata[pages] = %v, want %d", got, want)
+		t.Fatalf("metadata[pages_returned] = %v, want %d", got, want)
+	}
+	if pages, found := metadata["pages"]; found {
+		t.Fatalf("metadata[pages] = %#v, want absent", pages)
 	}
 }
 
