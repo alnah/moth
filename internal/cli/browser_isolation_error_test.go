@@ -125,7 +125,7 @@ func startDaemonWithoutOCI(t *testing.T) string {
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)
 
-	runtimeDir, err := os.MkdirTemp("/tmp", "moth-run-")
+	runtimeDir, err := os.MkdirTemp("", "moth-run-")
 	if err != nil {
 		t.Fatalf("create short runtime dir: %v", err)
 	}
