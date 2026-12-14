@@ -98,13 +98,15 @@ func New(options Options) *Extractor {
 }
 
 // Extract returns one PDF content item for a local file path. The item echoes
-// source as provided, sets ocr_used only when the OCR pass produced the returned
-// text, and publishes the shared text accounting plus pages_returned from
-// pdftotext form feeds when that text has visible content. Text over
-// MaxTextBytes is truncated on a word boundary, sets truncated, and publishes
-// text_budget_bytes and text_truncated_at alongside the shared byte counts.
-// Weak first-pass text survives a missing OCR tool, and no_text is always the
-// last warning when the returned text has no visible content.
+// source as provided and sets ocr_used only when the OCR pass produced the
+// returned text. It publishes the shared text accounting, the selected page
+// range when one is set, pages_total when pdfinfo reports it, and
+// pages_returned counted from pdftotext form feeds when the returned text has
+// visible content. Text over the effective ceiling is cut on a word boundary,
+// sets truncated, appends the truncated warning, and publishes
+// text_truncated_at; NoTextLimit removes the ceiling. Weak first-pass text
+// survives a missing OCR tool, and no_text is always the last warning when the
+// returned text has no visible content.
 func (extractor *Extractor) Extract(ctx context.Context, inputPDF string) (content.Item, error) {
 	item := content.Item{
 		Kind: content.KindPDF,
@@ -173,7 +175,8 @@ func (extractor *Extractor) withText(item content.Item, text pdfText) content.It
 }
 
 // recordTextAccounting publishes the shared accounting, the page range, the
-// returned page count, and the truncated warning for the stored item text.
+// total and returned page counts, and the truncated warning for the stored
+// item text.
 func (extractor *Extractor) recordTextAccounting(item content.Item, text pdfText) content.Item {
 	truncatedAt := 0
 	if text.Truncated {

@@ -11,9 +11,10 @@ const (
 
 // TextAccounting describes the kept text of one item against its full
 // extraction. Every field is a byte count: TextBytes is the kept prefix,
-// SourceBytes the full extracted text, and BudgetBytes the effective ceiling.
-// TruncatedAt is the kept prefix length when the text was cut and stays zero
-// otherwise, so it is published only for a truncated item.
+// SourceBytes the full extracted text before the cut, and BudgetBytes the
+// effective ceiling, zero when extraction is uncapped. TruncatedAt is the kept
+// prefix length when the text was cut and stays zero otherwise, so it is
+// published only for a truncated item.
 type TextAccounting struct {
 	TextBytes   int
 	SourceBytes int
@@ -22,8 +23,9 @@ type TextAccounting struct {
 }
 
 // PublishTextAccounting records accounting under the shared item metadata
-// keys. The kept, source, and budget byte counts are always published; the cut
-// offset is published only when TruncatedAt is positive.
+// keys. The kept, source, and budget byte counts are always published as JSON
+// numbers; the cut offset is published only when TruncatedAt is positive, so
+// its presence marks a truncated item.
 func PublishTextAccounting(metadata map[string]any, accounting TextAccounting) {
 	metadata[metadataTextBytes] = accounting.TextBytes
 	metadata[metadataSourceBytes] = accounting.SourceBytes

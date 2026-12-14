@@ -25,8 +25,8 @@ type Item struct {
 	URL   string `json:"url,omitempty"`
 	Title string `json:"title,omitempty"`
 	Text  string `json:"text,omitempty"`
-	// Truncated reports that Text stopped at the output budget; the shared
-	// TextAccounting metadata describes the cut.
+	// Truncated reports that Text stopped at the text budget; the shared
+	// TextAccounting metadata carries the byte counts and the cut offset.
 	Truncated  bool           `json:"truncated,omitempty"`
 	Transcript string         `json:"transcript,omitempty"`
 	Links      []Link         `json:"links"`

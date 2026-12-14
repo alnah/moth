@@ -144,12 +144,9 @@ for one call, upward or downward; zero and negative values fail as
 same ceiling when the flag is absent, must be greater than 0, and defaults to
 65536 bytes (64 KiB); the flag wins when both are present. The budget applies
 only when text extraction runs, so `--text=false` and `--raw` ignore it. Every
-text-bearing item publishes one shared accounting schema: `metadata.text_bytes`
-is the kept text length, `metadata.source_bytes` the full extracted text
-length, and `metadata.text_budget_bytes` the effective ceiling, all in bytes. A
-truncated item also publishes `metadata.text_truncated_at`, the byte length of
-the kept prefix, which is the offset where the cut happened, so a consumer
-locates the truncation without guessing the default.
+fetched page item with extracted text publishes the shared text accounting
+schema described under Output, so a consumer reads the kept, source, and budget
+byte counts and locates the truncation without guessing the default.
 
 Select the extractor explicitly:
 
@@ -264,14 +261,13 @@ Remote PDFs are not fetched: download the file first, then pass its local path.
 Pass `-` as the file to read the PDF from standard input.
 
 PDF text is capped at 64 KiB by default. `--max-text-bytes N` changes the cap,
-and `--max-text-bytes 0` disables it. Extracted PDF text uses the same
-accounting schema as page text: `metadata.text_bytes`, `metadata.source_bytes`,
-and `metadata.text_budget_bytes` in bytes, plus `metadata.text_truncated_at`
-when the text is cut; a cut also sets `truncated: true` and appends the
-`truncated` warning. `--pages 1-40` extracts one inclusive, one-based page range
-and publishes `page_start`, `page_end`, `pages_returned`, and, when pdfinfo is
-available, `pages_total`. With `--output-file`, the file receives the text and
-stdout carries the pack without `text`, so the payload is not duplicated.
+and `--max-text-bytes 0` disables it. Extracted PDF text publishes the shared
+accounting schema described under Output; a cut also sets `truncated: true`,
+appends the `truncated` warning, and publishes `metadata.text_truncated_at`.
+`--pages 1-40` extracts one inclusive, one-based page range and publishes
+`page_start`, `page_end`, `pages_returned`, and, when pdfinfo is available,
+`pages_total`. With `--output-file`, the file receives the text and stdout
+carries the pack without `text`, so the payload is not duplicated.
 
 Start a persistent browser, open a page, and inspect it:
 
@@ -637,6 +633,21 @@ Data commands return JSON. The default normalized payload is a `content_pack`:
 
 Command-specific fields include `url`, `title`, `text`, `truncated`,
 `transcript`, `links`, `metadata`, and `warnings`.
+
+### Text accounting
+
+Page items with extracted text and PDF items publish the same byte accounting
+under `metadata`:
+
+| Key | Meaning |
+| --- | --- |
+| `text_bytes` | kept text length, in bytes |
+| `source_bytes` | full extracted text length before the cut, in bytes |
+| `text_budget_bytes` | effective ceiling applied to the item, in bytes; 0 when uncapped |
+| `text_truncated_at` | byte length of the kept prefix, which is the offset where the cut happened; truncated items only |
+
+A cut also sets `truncated` to true and adds the `truncated` warning, so
+`text_truncated_at` marks the truncation instead of a guessed default.
 
 Page items always carry `links`, an array in document order. Each link has an
 absolute `url` resolved against the final page URL and a whitespace-compacted

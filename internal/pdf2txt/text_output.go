@@ -7,15 +7,15 @@ import (
 	"unicode/utf8"
 )
 
-// pdfText is the extracted text plus the accounting needed to describe a
-// truncation without rereading the source file.
+// pdfText is one pdftotext output plus the accounting needed to describe a
+// truncation or a page selection without rereading the source file.
 type pdfText struct {
-	Text        string
-	SourceBytes int
-	PagesTotal  int
-	PageStart   int
-	PageEnd     int
-	Truncated   bool
+	Text        string // Text is the kept, trimmed text.
+	SourceBytes int    // SourceBytes is the trimmed full text length before the cut.
+	PagesTotal  int    // PagesTotal counts form feeds, or holds the pdfinfo total for a page range.
+	PageStart   int    // PageStart is the first selected page, zero when all pages are kept.
+	PageEnd     int    // PageEnd is the last selected page, zero when all pages are kept.
+	Truncated   bool   // Truncated reports that Text was cut to the ceiling.
 }
 
 // countPages returns the number of pdftotext pages in text, one per form feed
@@ -25,9 +25,11 @@ func countPages(text string) int {
 	return strings.Count(text, "\f") + 1
 }
 
-// readTextFile reads one pdftotext output file and applies maxBytes to its
-// trimmed text. A non-positive maxBytes keeps the full text. Oversized text is
-// cut on a word boundary, not rejected, so one large PDF stays readable.
+// readTextFile reads one pdftotext output file, trims it, and applies maxBytes
+// to the trimmed text. SourceBytes always measures the trimmed full text and
+// PagesTotal counts its form feeds. A non-positive maxBytes keeps the full
+// text. Oversized text is cut on a word boundary, not rejected, so one large
+// PDF stays readable.
 func readTextFile(path string, maxBytes int64) (pdfText, error) {
 	data, err := os.ReadFile(path) //nolint:gosec // The path is a temp output file created for this extraction.
 	if err != nil {

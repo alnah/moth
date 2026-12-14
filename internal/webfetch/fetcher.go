@@ -313,7 +313,8 @@ func pageMetadata(page pageContent) map[string]any {
 }
 
 // pageItem builds one page item from a single visible parse plus optional text
-// extraction.
+// extraction. When extraction yields text, the item publishes the shared text
+// accounting; a cut also sets truncated and appends the truncated warning.
 func (fetcher *Fetcher) pageItem(
 	ctx context.Context,
 	htmlBody []byte,

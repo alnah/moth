@@ -8,9 +8,10 @@ import (
 )
 
 // TextBudget describes the effective extracted-text ceiling of one fetch.
-// Bytes is the ceiling applied to one item. TruncatedAt is the byte length of
-// the kept prefix when the text was cut; it stays zero when no text was cut,
-// so read it only for an item whose truncated flag is true.
+// Bytes is the ceiling applied to one item; zero or negative means no ceiling.
+// TruncatedAt is the byte length of the kept prefix when the text was cut; it
+// stays zero when no text was cut, so read it only for an item whose truncated
+// flag is true.
 type TextBudget struct {
 	Bytes       int
 	TruncatedAt int
