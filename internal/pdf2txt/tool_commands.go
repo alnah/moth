@@ -3,9 +3,14 @@ package pdf2txt
 import (
 	"context"
 	"fmt"
+	"regexp"
+	"strconv"
 
 	"github.com/alnah/moth/internal/tools"
 )
+
+// pdfInfoPagesPattern matches the Pages line printed by pdfinfo.
+var pdfInfoPagesPattern = regexp.MustCompile(`(?m)^Pages:\s+(\d+)\s*$`)
 
 func (extractor *Extractor) runPDFToText(ctx context.Context, inputPDF string, outputPath string) (pdfText, error) {
 	path, err := extractor.toolPath(ctx, tools.ToolPDFToText, extractor.pdfToTextPath, "PDFTOTEXT_PATH")
@@ -17,7 +22,49 @@ func (extractor *Extractor) runPDFToText(ctx context.Context, inputPDF string, o
 		return pdfText{}, fmt.Errorf("run pdftotext: %w", err)
 	}
 
-	return readTextFile(outputPath, extractor.maxTextBytes)
+	text, err := readTextFile(outputPath, extractor.maxTextBytes)
+	if err != nil {
+		return pdfText{}, err
+	}
+	if extractor.firstPage > 0 {
+		text.PageStart = extractor.firstPage
+		text.PageEnd = extractor.lastPage
+		text.PagesTotal = 0
+		if total, ok := extractor.documentPages(ctx, inputPDF); ok {
+			text.PagesTotal = total
+		}
+	}
+
+	return text, nil
+}
+
+// documentPages reads the total page count with pdfinfo. It is best effort:
+// a missing tool or unparsable output leaves pages_total to the extracted text.
+func (extractor *Extractor) documentPages(ctx context.Context, inputPDF string) (int, bool) {
+	path, err := extractor.toolPath(ctx, tools.ToolPDFInfo, extractor.pdfInfoPath, "PDFINFO_PATH")
+	if err != nil {
+		return 0, false
+	}
+	result, err := extractor.runner.Run(ctx, tools.Command{
+		Tool:             tools.ToolPDFInfo,
+		Path:             path,
+		Args:             []string{inputPDF},
+		StdoutLimitBytes: 4096,
+		StderrLimitBytes: 4096,
+	})
+	if err != nil {
+		return 0, false
+	}
+	match := pdfInfoPagesPattern.FindSubmatch(result.Stdout)
+	if len(match) != 2 {
+		return 0, false
+	}
+	total, err := strconv.Atoi(string(match[1]))
+	if err != nil || total <= 0 {
+		return 0, false
+	}
+
+	return total, true
 }
 
 func (extractor *Extractor) runOCRMyPDF(ctx context.Context, inputPDF string, outputPDF string) error {
@@ -39,10 +86,16 @@ func (extractor *Extractor) runOCRMyPDF(ctx context.Context, inputPDF string, ou
 }
 
 func (extractor *Extractor) pdfToTextCommand(path string, inputPDF string, outputPath string) tools.Command {
+	args := []string{"-layout"}
+	if extractor.firstPage > 0 {
+		args = append(args, "-f", strconv.Itoa(extractor.firstPage), "-l", strconv.Itoa(extractor.lastPage))
+	}
+	args = append(args, inputPDF, outputPath)
+
 	return tools.Command{
 		Tool:             tools.ToolPDFToText,
 		Path:             path,
-		Args:             []string{"-layout", inputPDF, outputPath},
+		Args:             args,
 		StdoutLimitBytes: extractor.maxTextBytes,
 		StderrLimitBytes: extractor.maxTextBytes,
 	}

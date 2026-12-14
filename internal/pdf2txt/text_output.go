@@ -13,6 +13,8 @@ type pdfText struct {
 	Text        string
 	SourceBytes int
 	PagesTotal  int
+	PageStart   int
+	PageEnd     int
 	Truncated   bool
 }
 

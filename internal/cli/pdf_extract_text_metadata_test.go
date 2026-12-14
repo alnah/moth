@@ -319,3 +319,18 @@ func TestPDFExtractTextZeroMaxTextBytesDisablesCap(t *testing.T) {
 		t.Fatalf("item.Text length = %d, want full text", len(item.Text))
 	}
 }
+
+// TestPDFExtractTextPagesFlagPassesInclusiveRange requires --pages to reach the
+// extractor as a one-based inclusive range.
+func TestPDFExtractTextPagesFlagPassesInclusiveRange(t *testing.T) {
+	harness := newCommandHarness()
+	inputPath := writePDFInput(t, "range.pdf")
+
+	_, stderr, err := harness.execute("pdf", "extract-text", inputPath, "--pages", "2-3")
+	if err != nil {
+		t.Fatalf("execute pdf extract-text: %v\nstderr: %s", err, stderr)
+	}
+	if harness.pdf.options.FirstPage != 2 || harness.pdf.options.LastPage != 3 {
+		t.Fatalf("pdf pages = %d-%d, want 2-3", harness.pdf.options.FirstPage, harness.pdf.options.LastPage)
+	}
+}

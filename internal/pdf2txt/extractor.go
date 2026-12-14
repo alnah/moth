@@ -23,12 +23,15 @@ const (
 	metadataSourceBytes   = "source_bytes"
 	metadataPagesTotal    = "pages_total"
 	metadataPagesReturned = "pages_returned"
+	metadataPageStart     = "page_start"
+	metadataPageEnd       = "page_end"
 )
 
 // Options configures PDF text extraction.
 type Options struct {
 	Runner        tools.Runner
 	PDFToTextPath string
+	PDFInfoPath   string
 	OCRMyPDFPath  string
 	TesseractPath string
 	ToolsDir      string
@@ -38,12 +41,15 @@ type Options struct {
 	OCRMode       string
 	MaxTextBytes  int64
 	NoTextLimit   bool
+	FirstPage     int
+	LastPage      int
 }
 
 // Extractor runs pdftotext first, then OCRmyPDF when extracted text is weak or empty.
 type Extractor struct {
 	runner        tools.Runner
 	pdfToTextPath string
+	pdfInfoPath   string
 	ocrMyPDFPath  string
 	tesseractPath string
 	toolsDir      string
@@ -52,6 +58,8 @@ type Extractor struct {
 	ocrLanguage   string
 	ocrMode       string
 	maxTextBytes  int64
+	firstPage     int
+	lastPage      int
 }
 
 // New creates an Extractor with conservative defaults.
@@ -78,6 +86,7 @@ func New(options Options) *Extractor {
 	return &Extractor{
 		runner:        runner,
 		pdfToTextPath: options.PDFToTextPath,
+		pdfInfoPath:   options.PDFInfoPath,
 		ocrMyPDFPath:  options.OCRMyPDFPath,
 		tesseractPath: options.TesseractPath,
 		toolsDir:      options.ToolsDir,
@@ -86,6 +95,8 @@ func New(options Options) *Extractor {
 		ocrLanguage:   ocrLanguage,
 		ocrMode:       ocrMode,
 		maxTextBytes:  maxTextBytes,
+		firstPage:     options.FirstPage,
+		lastPage:      options.LastPage,
 	}
 }
 
@@ -161,11 +172,15 @@ func withText(item content.Item, text pdfText) content.Item {
 	item = finalizeText(item)
 	item.Metadata[metadataTextBytes] = len(item.Text)
 	item.Metadata[metadataSourceBytes] = text.SourceBytes
-	if text.SourceBytes > 0 {
+	if text.PageStart > 0 {
+		item.Metadata[metadataPageStart] = text.PageStart
+		item.Metadata[metadataPageEnd] = text.PageEnd
+	}
+	if text.PagesTotal > 0 {
 		item.Metadata[metadataPagesTotal] = text.PagesTotal
-		if hasVisibleText(item.Text) {
-			item.Metadata[metadataPagesReturned] = countPages(item.Text)
-		}
+	}
+	if text.SourceBytes > 0 && hasVisibleText(item.Text) {
+		item.Metadata[metadataPagesReturned] = countPages(item.Text)
 	}
 	if text.Truncated {
 		item.Warnings = append(item.Warnings, content.WarningTruncated)

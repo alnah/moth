@@ -15,6 +15,7 @@ const (
 	ToolFFmpeg      ToolName = "ffmpeg"
 	ToolFFprobe     ToolName = "ffprobe"
 	ToolPDFToText   ToolName = "pdftotext"
+	ToolPDFInfo     ToolName = "pdfinfo"
 	ToolOCRMyPDF    ToolName = "ocrmypdf"
 	ToolTesseract   ToolName = "tesseract"
 	ToolChromium    ToolName = "chromium"

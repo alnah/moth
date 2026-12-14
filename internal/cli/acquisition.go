@@ -18,6 +18,7 @@ func addPDFCommands(root *cobra.Command, rootOptions *rootFlags, deps *Dependenc
 		OCRAllowed   bool
 		OCRLanguage  string
 		MaxTextBytes int64
+		Pages        string
 	}
 	cmd := &cobra.Command{
 		Use:   "extract-text <file>",
@@ -30,6 +31,10 @@ func addPDFCommands(root *cobra.Command, rootOptions *rootFlags, deps *Dependenc
 				return newInvalidArgumentsError(errors.New(
 					"pdf extract-text URL input is not supported: download the PDF first and pass its local path",
 				))
+			}
+			pageRange, err := parsePDFPageRange(options.Pages)
+			if err != nil {
+				return newInvalidArgumentsError(err)
 			}
 			ctx, cancel := commandContext(cmd, rootOptions)
 			defer cancel()
@@ -55,6 +60,8 @@ func addPDFCommands(root *cobra.Command, rootOptions *rootFlags, deps *Dependenc
 					OCRLanguage:  options.OCRLanguage,
 					MaxTextBytes: maxTextBytes,
 					NoTextLimit:  noTextLimit,
+					FirstPage:    pageRange.First,
+					LastPage:     pageRange.Last,
 				})
 				if err != nil {
 					return fmt.Errorf("pdf extract-text: %w", err)
@@ -79,6 +86,7 @@ func addPDFCommands(root *cobra.Command, rootOptions *rootFlags, deps *Dependenc
 		0,
 		"maximum extracted text bytes; 0 disables the cap",
 	)
+	cmd.Flags().StringVar(&options.Pages, "pages", "", "inclusive page range, for example 1-40")
 	attachCommandSpec(catalog, cmd, newPDFExtractTextCommandSpec())
 	pdfCmd.AddCommand(cmd)
 	root.AddCommand(pdfCmd)
@@ -95,6 +103,7 @@ func newPDFExtractTextCommandSpec() CommandSpec {
 		Usage: "moth pdf extract-text <file> [flags]",
 		Examples: []string{
 			"moth pdf extract-text document.pdf",
+			"moth pdf extract-text document.pdf --pages 1-40",
 			"moth pdf extract-text scan.pdf --ocr --ocr-language fra --output-file scan.txt",
 		},
 		Effects:      []Effect{EffectLocalWrite},
@@ -109,6 +118,7 @@ func newPDFExtractTextCommandSpec() CommandSpec {
 			{Name: "ocr", Type: "bool", Description: "allow OCR fallback"},
 			{Name: "ocr-language", Type: "string", Description: "OCR language"},
 			{Name: "max-text-bytes", Type: "int", Description: "maximum extracted text bytes; 0 disables the cap"},
+			{Name: "pages", Type: "string", Description: "inclusive page range, for example 1-40"},
 			artifactFlagSpec(ArtifactFile, false),
 		},
 		ExitCodes: standardExitCodes(),
