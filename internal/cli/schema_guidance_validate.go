@@ -40,7 +40,8 @@ func validateSchemaGuidance(catalog *Catalog, next map[string][]schemaNext, reci
 	}
 	warnings := schemaPublishedWarnings()
 
-	if err := validateSchemaNext(specs, warnings, next); err != nil {
+	knownErrors := schemaPublishedErrorCodes()
+	if err := validateSchemaNext(specs, warnings, knownErrors, next); err != nil {
 		return err
 	}
 	if err := validateSchemaRecipes(specs, warnings, next, recipes); err != nil {
@@ -51,7 +52,7 @@ func validateSchemaGuidance(catalog *Catalog, next map[string][]schemaNext, reci
 
 // validateSchemaNext checks coverage, commands, flags, and warnings of next.
 func validateSchemaNext(
-	specs map[string]CommandSpec, warnings map[string]bool, next map[string][]schemaNext,
+	specs map[string]CommandSpec, warnings, knownErrors map[string]bool, next map[string][]schemaNext,
 ) error {
 	if len(next) != len(specs) {
 		return fmt.Errorf(
@@ -80,7 +81,7 @@ func validateSchemaNext(
 			if err := validateSchemaGuidanceCommand(specs, entry.Command); err != nil {
 				return fmt.Errorf("validate schema guidance: next[%q][%d]: %w", source, index, err)
 			}
-			if err := validateSchemaWhen(entry.When, warnings, schemaKnownErrorCodes()); err != nil {
+			if err := validateSchemaWhen(entry.When, warnings, knownErrors); err != nil {
 				return fmt.Errorf("validate schema guidance: next[%q][%d]: %w", source, index, err)
 			}
 		}
@@ -323,19 +324,12 @@ func schemaGuidanceCitedErrors(text string) []string {
 	return codes
 }
 
-// schemaKnownErrorCodes indexes stable error document codes.
-func schemaKnownErrorCodes() map[string]bool {
-	codes := map[string]bool{
-		codeInvalidArguments: true, codeUnknownCommand: true, codeCommandFailed: true,
-		codeApprovalRequired: true, codePolicyDenied: true, codeEgressBlocked: true,
-		codeFileTooLarge: true, codeBrowserStateUnavailable: true,
-		codeBrowserIsolationUnavailable: true, codeBrowserStateCorrupt: true,
-		codeBrowserLifecycleCorrupt: true, codeBrowserLifecycleUnsupported: true,
-		codeSelectorNotFound: true, codeElementNotInteractive: true,
-		codeDownloadTimeout: true, codePageNotFound: true, codePageLimit: true,
-		codeFormatUnavailable: true, codeVideoUnavailable: true,
-		codeRateLimited: true, codeLanguageUnavailable: true,
-		"daemon_unavailable": true, "daemon_method_failed": true,
+// schemaPublishedErrorCodes indexes the public error catalog by code.
+func schemaPublishedErrorCodes() map[string]bool {
+	catalog := ErrorCatalog()
+	codes := make(map[string]bool, len(catalog))
+	for _, info := range catalog {
+		codes[info.Code] = true
 	}
 	return codes
 }

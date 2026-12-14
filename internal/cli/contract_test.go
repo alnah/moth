@@ -533,6 +533,37 @@ const contractVersionSchemaGolden = `{"type":"cli_schema","schema_version":"1","
 	`{"code":"timeout","description":"An operation exceeded its deadline."},` +
 	`{"code":"tool_missing","description":"An external tool is missing; the affected check or command stays usable."},` +
 	`{"code":"truncated","description":"Text or content reached the configured size budget and was cut."}],` +
+	`"error_codes":[` +
+	`{"code":"approval_denied","description":"An interactive approval was denied."},` +
+	`{"code":"approval_required","description":"The command needs explicit approval."},` +
+	`{"code":"audit_unavailable","description":"The audit recorder is unavailable."},` +
+	`{"code":"browser_isolation_unavailable","description":"The browser container runtime is unavailable."},` +
+	`{"code":"browser_lifecycle_corrupt","description":"The persistent browser lifecycle is corrupt."},` +
+	`{"code":"browser_lifecycle_unsupported","description":"The persistent browser lifecycle version is unsupported."},` +
+	`{"code":"browser_state_corrupt","description":"The persistent browser state is corrupt."},` +
+	`{"code":"browser_state_unavailable","description":"The persistent browser state is unavailable."},` +
+	`{"code":"command_failed","description":"The command failed without a more specific code."},` +
+	`{"code":"daemon_already_running","description":"A daemon is already running for this runtime directory."},` +
+	`{"code":"daemon_method_failed","description":"The daemon rejected or failed a method call."},` +
+	`{"code":"daemon_protocol_error","description":"The daemon protocol response is invalid."},` +
+	`{"code":"daemon_unauthorized","description":"The daemon rejected the bearer token."},` +
+	`{"code":"daemon_unavailable","description":"The local daemon is unavailable."},` +
+	`{"code":"daemon_version_mismatch","description":"The daemon version does not match the client."},` +
+	`{"code":"download_timeout","description":"A browser download timed out."},` +
+	`{"code":"egress_blocked","description":"The destination is blocked by the egress policy."},` +
+	`{"code":"element_not_interactive","description":"The selected element cannot receive the interaction."},` +
+	`{"code":"file_too_large","description":"The file or response exceeds the byte limit."},` +
+	`{"code":"format_unavailable","description":"The requested media format is unavailable."},` +
+	`{"code":"invalid_arguments","description":"The command arguments are invalid."},` +
+	`{"code":"language_unavailable","description":"The requested subtitle language is unavailable."},` +
+	`{"code":"navigation_failed","description":"The browser navigation failed."},` +
+	`{"code":"page_limit_reached","description":"The persistent browser page limit was reached."},` +
+	`{"code":"page_not_found","description":"The requested browser page does not exist."},` +
+	`{"code":"policy_denied","description":"The browser policy denied the action."},` +
+	`{"code":"rate_limited","description":"The upstream provider is rate limiting requests."},` +
+	`{"code":"selector_not_found","description":"The selector or accessibility id was not found."},` +
+	`{"code":"unknown_command","description":"The command name is unknown."},` +
+	`{"code":"video_unavailable","description":"The requested video is unavailable."}],` +
 	`"commands":[` +
 	`{"id":"version","path":["version"],"description":"Print Moth version",` +
 	`"usage":"moth version","effects":["read_only"],` +

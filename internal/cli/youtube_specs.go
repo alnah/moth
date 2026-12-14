@@ -113,6 +113,7 @@ func newYouTubeAudioCommandSpec() CommandSpec {
 		InputSchema:  newVideoInputSchema("YouTube video URL, http or https"),
 		Flags: []FlagSpec{
 			{Name: "format", Type: "string", Description: "audio format"},
+			{Name: "max-bytes", Type: "int64", Description: maxBytesFlagUsage},
 			artifactFlagSpec(ArtifactDirectory, false),
 		},
 		ExitCodes: standardExitCodes(),

@@ -396,9 +396,11 @@ Agent contract:
   every other schema, such as `version`, `schema`, or `tools check`.
   Artifact destinations are absent from `global_flags`; read the command
   `flags` list before passing one.
-  `warning_codes` publishes every public warning code with a description in
-  ascending code order, so agents can discover codes without a run. The
-  Warning codes table below lists the same codes. `next` publishes one entry
+  `warning_codes` and `error_codes` publish every public code with a
+  description in ascending order, so agents can discover them without a run.
+  The Warning codes table below lists the same warning codes. Recipe signals
+  are validated against `warning_codes`, and `when` error codes against
+  `error_codes`. `next` publishes one entry
   per catalog command, including empty arrays, so agents can follow a result
   to the command that reads it; every cited command, flag, and warning is
   validated against the catalog before publication, every `when` cites a real

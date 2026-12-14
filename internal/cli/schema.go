@@ -17,13 +17,14 @@ import (
 // cliSchemaVersion is the version of the machine-readable CLI schema document.
 const cliSchemaVersion = "1"
 
-// schemaDocument is the top-level cli_schema JSON document. warning_codes is
-// always present and keeps the content.WarningCatalog order.
+// schemaDocument is the top-level cli_schema JSON document. warning_codes and
+// error_codes are always present and keep their catalog order.
 type schemaDocument struct {
 	Type          string                  `json:"type"`
 	SchemaVersion string                  `json:"schema_version"`
 	GlobalFlags   []schemaFlag            `json:"global_flags"`
 	WarningCodes  []schemaWarningEntry    `json:"warning_codes"`
+	ErrorCodes    []schemaErrorEntry      `json:"error_codes"`
 	Commands      []schemaCommand         `json:"commands"`
 	Next          map[string][]schemaNext `json:"next"`
 	Recipes       []schemaRecipe          `json:"recipes"`
@@ -33,6 +34,12 @@ type schemaDocument struct {
 type schemaWarningEntry struct {
 	Code        content.Warning `json:"code"`
 	Description string          `json:"description"`
+}
+
+// schemaErrorEntry is the stable JSON representation of one public error code.
+type schemaErrorEntry struct {
+	Code        string `json:"code"`
+	Description string `json:"description"`
 }
 
 // schemaCommand is the stable JSON representation of one catalog command.
@@ -149,6 +156,7 @@ func newSchemaDocument(catalog *Catalog, globalFlags *pflag.FlagSet, selectors [
 		SchemaVersion: cliSchemaVersion,
 		GlobalFlags:   newGlobalSchemaFlags(globalFlags),
 		WarningCodes:  newSchemaWarningCodes(content.WarningCatalog()),
+		ErrorCodes:    newSchemaErrorCodes(ErrorCatalog()),
 		Commands:      commands,
 		Next:          publishedNext,
 		Recipes:       publishedRecipes,
@@ -348,4 +356,14 @@ func newSchemaExitCodes(exitCodes []ExitCodeSpec) []schemaExitCode {
 func newSchemaSelectionError(selectors []string) error {
 	message := "unknown command ID or group path: " + strings.Join(selectors, ".")
 	return newCommandError(codeInvalidArguments, message, errors.New(message), "write schema error")
+}
+
+// newSchemaErrorCodes converts the public error catalog to stable JSON entries.
+// It always returns a non-nil slice, so the field encodes as [] not null.
+func newSchemaErrorCodes(catalog []ErrorInfo) []schemaErrorEntry {
+	codes := make([]schemaErrorEntry, 0, len(catalog))
+	for _, info := range catalog {
+		codes = append(codes, schemaErrorEntry(info))
+	}
+	return codes
 }

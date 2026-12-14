@@ -85,6 +85,7 @@ func newPodcastAudioCommandSpec() CommandSpec {
 		),
 		Flags: []FlagSpec{
 			{Name: "content-type", Type: "stringArray", Description: "allowed audio content type"},
+			{Name: "max-bytes", Type: "int64", Description: maxBytesFlagUsage},
 			artifactFlagSpec(ArtifactFile, true),
 		},
 		ExitCodes: standardExitCodes(),
