@@ -64,6 +64,9 @@ func addPDFCommands(root *cobra.Command, rootOptions *rootFlags, deps *Dependenc
 					LastPage:     pageRange.Last,
 				})
 				if err != nil {
+					if errors.Is(err, pdf2txt.ErrPageRangeBeyondTotal) {
+						return newInvalidArgumentsError(err)
+					}
 					return fmt.Errorf("pdf extract-text: %w", err)
 				}
 				if outputFile != "" {

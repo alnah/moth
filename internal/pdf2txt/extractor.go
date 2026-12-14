@@ -3,6 +3,7 @@ package pdf2txt
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -23,6 +24,9 @@ const (
 	metadataPageStart     = "page_start"
 	metadataPageEnd       = "page_end"
 )
+
+// ErrPageRangeBeyondTotal reports a page selection past the document total.
+var ErrPageRangeBeyondTotal = errors.New("page range beyond document total")
 
 // Options configures PDF text extraction.
 type Options struct {
@@ -121,13 +125,19 @@ func (extractor *Extractor) Extract(ctx context.Context, inputPDF string) (conte
 	if err := statInputPDF(inputPDF); err != nil {
 		return item, err
 	}
+	// Reject a page selection past the document total before any text tool
+	// runs; a missing pdfinfo keeps the range best effort.
+	pagesTotal, err := extractor.validatePageRange(ctx, inputPDF)
+	if err != nil {
+		return item, err
+	}
 	workDir, err := extractor.createWorkDir()
 	if err != nil {
 		return item, err
 	}
 	defer workDir.close()
 
-	firstText, err := extractor.runPDFToText(ctx, inputPDF, filepath.Join(workDir.path, "first.txt"))
+	firstText, err := extractor.runPDFToText(ctx, inputPDF, filepath.Join(workDir.path, "first.txt"), pagesTotal)
 	if err != nil {
 		return item, err
 	}
@@ -144,7 +154,7 @@ func (extractor *Extractor) Extract(ctx context.Context, inputPDF string) (conte
 		return extractor.handleOCRError(item, firstText, err)
 	}
 
-	ocrText, err := extractor.runPDFToText(ctx, ocrPDFPath, filepath.Join(workDir.path, "ocr.txt"))
+	ocrText, err := extractor.runPDFToText(ctx, ocrPDFPath, filepath.Join(workDir.path, "ocr.txt"), pagesTotal)
 	if err != nil {
 		return item, err
 	}
@@ -152,6 +162,36 @@ func (extractor *Extractor) Extract(ctx context.Context, inputPDF string) (conte
 	item.Metadata[metadataOCRUsed] = true
 
 	return extractor.withText(item, ocrText), nil
+}
+
+// validatePageRange checks the requested page selection against the pdfinfo
+// page total. It returns the reported total, or zero when no range is set or
+// pdfinfo is unavailable, so extraction can publish pages_total without a
+// second probe. A selection past the total returns an error wrapping
+// ErrPageRangeBeyondTotal.
+func (extractor *Extractor) validatePageRange(ctx context.Context, inputPDF string) (int, error) {
+	if extractor.firstPage <= 0 {
+		return 0, nil
+	}
+	total, ok := extractor.documentPages(ctx, inputPDF)
+	if !ok {
+		return 0, nil
+	}
+	if extractor.lastPage > total {
+		return total, pageRangeError(extractor.firstPage, extractor.lastPage, total)
+	}
+
+	return total, nil
+}
+
+// pageRangeError names the requested selection and the document total.
+func pageRangeError(first int, last int, total int) error {
+	selection := fmt.Sprintf("pages %d-%d", first, last)
+	if first == last {
+		selection = fmt.Sprintf("page %d", first)
+	}
+
+	return fmt.Errorf("%w: %s exceeds pages_total %d", ErrPageRangeBeyondTotal, selection, total)
 }
 
 // statInputPDF reports a missing or inaccessible input path before external

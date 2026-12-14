@@ -12,7 +12,12 @@ import (
 // pdfInfoPagesPattern matches the Pages line printed by pdfinfo.
 var pdfInfoPagesPattern = regexp.MustCompile(`(?m)^Pages:\s+(\d+)\s*$`)
 
-func (extractor *Extractor) runPDFToText(ctx context.Context, inputPDF string, outputPath string) (pdfText, error) {
+func (extractor *Extractor) runPDFToText(
+	ctx context.Context,
+	inputPDF string,
+	outputPath string,
+	pagesTotal int,
+) (pdfText, error) {
 	path, err := extractor.toolPath(ctx, tools.ToolPDFToText, extractor.pdfToTextPath, "PDFTOTEXT_PATH")
 	if err != nil {
 		return pdfText{}, err
@@ -29,10 +34,7 @@ func (extractor *Extractor) runPDFToText(ctx context.Context, inputPDF string, o
 	if extractor.firstPage > 0 {
 		text.PageStart = extractor.firstPage
 		text.PageEnd = extractor.lastPage
-		text.PagesTotal = 0
-		if total, ok := extractor.documentPages(ctx, inputPDF); ok {
-			text.PagesTotal = total
-		}
+		text.PagesTotal = pagesTotal
 	}
 
 	return text, nil
