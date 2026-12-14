@@ -9,6 +9,10 @@ import (
 	"github.com/alnah/moth/internal/content"
 )
 
+// DetectManualChallenge inspects the selected page for a manual challenge. It
+// sets ManualRequired and Kind "captcha" when the visible text names a CAPTCHA
+// or a human check, adding captcha_possible when the shared detector missed it.
+// The result always carries the page warnings.
 func (worker *rodWorker) DetectManualChallenge(
 	ctx context.Context,
 	request ManualChallengeRequest,

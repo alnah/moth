@@ -355,11 +355,14 @@ Agent contract:
   default), and `fetch_failed`
   when at least one URL of a batch fails. `web fetch` also reports
   `empty_page` when a page has no visible text, `captcha_possible` when the body
-  carries a reCAPTCHA, hCaptcha, or Turnstile widget, `login_wall` when a login URL
-  and sign-in text identify a login page or the body carries a password field, and
-  `login_required` when the visible text names gated content such as members-only
-  pages. Detection is heuristic: it reads URL, body, and visible text markers,
-  never solves a challenge, and never changes the exit code.
+  carries a reCAPTCHA, hCaptcha, or Turnstile widget, `login_wall` when sign-in
+  text pairs with a login URL or a known login host, or the body carries a
+  password field, and `login_required` when the visible text names gated content
+  such as members only, subscribers only, or login required. Detection is
+  heuristic: it reads URL, body, and visible text markers, never solves a
+  challenge, and never changes the exit code. It reports captcha_possible
+  alongside a login warning when both apply, and prefers login_required over
+  login_wall.
 - `moth schema [command-path]` prints the versioned `cli_schema` document.
   Pass an exact command ID such as `web.search`, or a command path such as
   `web`, `browser page`, or `browser.capture` at any depth, to print that
@@ -783,7 +786,7 @@ moth
 | `moth browser page list`, `moth browser page select`, `moth browser page close` | List, select, or close pages in the persistent session. Only navigable `http` and `https` pages are listed; Chromium internal targets such as `chrome://` pages, DevTools, extensions, and `about:blank` are hidden, and selecting or closing one fails with `page_not_found`. |
 | `moth browser interact click`, `moth browser interact type`, `moth browser interact wait` | Interact with the selected page. |
 | `moth browser capture screenshot`, `moth browser capture pdf`, `moth browser capture download` | Write browser artifacts through `--output-file`. Screenshot and PDF accept one optional URL: without it they capture the selected persistent page without reloading it, and a missing page fails with `page_not_found`. `--profile`, `--session`, and `--page` are accepted only without a URL. `browser capture screenshot` accepts `--scale` from 0.1 through 1, default 1, to shrink the PNG; a scale below 1 captures the full page content. `--full-page` captures the whole page. |
-| `moth browser inspect accessibility`, `moth browser inspect challenge`, `moth browser inspect metadata` | Inspect page structure, challenge state, and response metadata. `inspect metadata` accepts one optional URL: without it it probes the selected persistent page URL. |
+| `moth browser inspect accessibility`, `moth browser inspect challenge`, `moth browser inspect metadata` | Inspect page structure, challenge state, and response metadata. `inspect challenge` carries the page warnings and adds `captcha_possible` when the visible text names a CAPTCHA or a human check, without solving it. `inspect metadata` accepts one optional URL: without it it probes the selected persistent page URL. |
 | `moth browser maintenance prune`, `moth browser maintenance reap --all` | `prune` removes orphan state, lifecycle files, proxies, and networks, and expires inactive pages; it never kills a browser process. `reap --all` performs the same non-killing work plus verified stale owned process kills. `reap` without `--all` is rejected with `invalid_arguments` and points at `prune`. Both report their own decisions under a distinct `mode`: `prune` drops process decisions, `reap` keeps them. |
 | `moth tools check` | Report external tool availability. `--tool NAME` narrows the report to named tools. |
 | `moth schema [command-path]` | Print the machine-readable command schema, or one command ID or group path at any depth. |

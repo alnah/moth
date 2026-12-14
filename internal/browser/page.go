@@ -21,6 +21,9 @@ type mediaCandidate struct {
 	Type string `json:"type"`
 }
 
+// extractPageItem builds a page item from rendered HTML. Warnings come from the
+// shared detector, which reads the final page URL, the rendered HTML, and the
+// visible text.
 func extractPageItem(loadedPage LoadedPage) (content.Item, error) {
 	document, err := html.Parse(strings.NewReader(loadedPage.HTML))
 	if err != nil {
