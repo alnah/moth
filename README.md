@@ -1028,6 +1028,21 @@ path argument, and hides executable directories, non-path arguments, and full
 paths, so the diagnostic names the failing tool without exposing argv or
 filesystem layout.
 
+## Local daemon
+
+Moth runs one local daemon per runtime directory. Browser commands start it on
+demand, and `moth daemon status` reports `missing`, `stale`, or `running`.
+`moth daemon stop` asks the daemon to stop and waits for its runtime file to
+disappear, which happens only after browser resources are closed.
+
+`daemon stop` keeps waiting while an active browser closes, for up to fifteen
+seconds, so a slow browser close reports `stopped` instead of a false
+`daemon_unavailable`. The command is idempotent: a retry, or a second stop
+issued while the first one still closes the browser, waits for the same
+shutdown and returns `stopped` once the runtime file is gone.
+`daemon_unavailable` is reserved for real failures, such as an unreachable
+daemon or a stop that exceeds the budget.
+
 ## Browser isolation
 
 Container isolation is the default for browser commands. Build the browser and

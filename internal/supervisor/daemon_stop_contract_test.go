@@ -125,7 +125,9 @@ func TestDaemonStopRetryWaitsWhileBrowserCloses(t *testing.T) {
 	select {
 	case err := <-retryDone:
 		worker.release()
-		<-firstDone
+		if firstErr := <-firstDone; firstErr != nil {
+			t.Logf("first shutdown: %v", firstErr)
+		}
 		t.Fatalf(
 			"retry Shutdown() = %v before the browser close finished, want wait for stopped",
 			err,
@@ -135,7 +137,9 @@ func TestDaemonStopRetryWaitsWhileBrowserCloses(t *testing.T) {
 
 	if _, err := os.Stat(supervisor.RuntimePath(runtimeDir)); err != nil {
 		worker.release()
-		<-firstDone
+		if firstErr := <-firstDone; firstErr != nil {
+			t.Logf("first shutdown: %v", firstErr)
+		}
 		t.Fatalf("runtime removed while the browser was still closing: %v", err)
 	}
 

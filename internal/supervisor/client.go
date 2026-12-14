@@ -71,11 +71,22 @@ func (client *Client) Shutdown(ctx context.Context) error {
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		return ctxErr
 	}
-	if callErr != nil {
+	// A failed shutdown call is expected when the daemon is already stopping:
+	// it closes its listener before browser resources finish closing. Keep
+	// waiting for the runtime file instead of removing it and reporting a
+	// premature stop. A dead daemon leaves a stale runtime file, so drop it.
+	if callErr != nil && !processAlive(runtime.PID) {
 		client.forgetRuntimeLocked()
 		return nil
 	}
+	return client.waitStoppedLocked(ctx)
+}
 
+// waitStoppedLocked waits until the daemon removes its runtime file, which it
+// does only after closing browser resources. It returns nil once the file is
+// gone, the context error when canceled, and ErrDaemonUnavailable after the
+// shutdown budget.
+func (client *Client) waitStoppedLocked(ctx context.Context) error {
 	deadline := time.Now().Add(defaultShutdownWait)
 	for {
 		_, statErr := os.Stat(RuntimePath(client.options.RuntimeDir))
