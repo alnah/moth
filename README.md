@@ -186,10 +186,13 @@ expired, so remove the directory when freshness matters.
 
 `--render` performs one navigation per URL. The item reports `metadata.status`,
 the HTTP status of the navigation response, or 0 when the browser records none,
-and `metadata.timings` with `navigation`, `wait`, `body`, and `total` as Go
-duration strings, so a slow render can be attributed to one phase. `total` is
-wall-clock for the whole render and is at least the phase sum. The status and
-HTML come from that single navigation, and the page load wait stays unchanged.
+and `metadata.timings` with `spawn`, `navigation`, `wait`, `body`, and
+`total` as Go duration strings, so a slow render can be attributed to one
+phase. `spawn` is the delay outside the render, such as a cold daemon start and
+transport, so a first fetch is not mistaken for a navigation regression.
+`total` is wall-clock for the render only and is at least the phase sum. The
+status and HTML come from that single navigation, and the page load wait stays
+unchanged.
 
 Download one raw response body without extraction:
 

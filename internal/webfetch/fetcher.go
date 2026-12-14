@@ -216,6 +216,7 @@ func (fetcher *Fetcher) fetchBrowser(ctx context.Context, request Request) (cont
 		return content.Pack{}, fmt.Errorf("fetch %s: %w", request.URL, ErrBrowserFetcherRequired)
 	}
 
+	started := time.Now()
 	response, err := fetcher.browserFetcher.FetchRenderedPage(ctx, BrowserRequest{
 		URL:      request.URL,
 		MaxBytes: request.MaxBytes,
@@ -224,6 +225,7 @@ func (fetcher *Fetcher) fetchBrowser(ctx context.Context, request Request) (cont
 	if err != nil {
 		return content.Pack{}, fmt.Errorf("fetch %s: %w", request.URL, err)
 	}
+	response.Timings = response.Timings.attributed(time.Since(started))
 
 	page := newBrowserPage(request.URL, response)
 	if isBlockedDestinationBody(ctx, page.body) {
