@@ -129,7 +129,7 @@ func TestConfigMaxBytesAppliesToBoundedAcquisitionCommands(t *testing.T) {
 			args: []string{"--config", configPath, "pdf", "extract-text", "paper.pdf"},
 			assert: func(t *testing.T, harness *commandHarness) {
 				t.Helper()
-				want := pdf2txt.Options{MaxTextBytes: 8192}
+				want := pdf2txt.Options{MaxTextBytes: limits.DefaultMaxTextBytes}
 				if !reflect.DeepEqual(harness.pdf.options, want) {
 					t.Fatalf("pdf2txt options = %#v, want %#v", harness.pdf.options, want)
 				}
@@ -464,4 +464,19 @@ func writeCLIConfigFile(t *testing.T, body string) string {
 		t.Fatalf("write CLI config fixture: %v", err)
 	}
 	return path
+}
+
+// TestConfigMaxTextBytesAppliesToPDFExtractText requires the extracted-text
+// ceiling to govern PDF text, independently from the downloaded-body ceiling.
+func TestConfigMaxTextBytesAppliesToPDFExtractText(t *testing.T) {
+	configPath := writeCLIConfigFile(t, `{"limits": {"max_bytes": 8192, "max_text_bytes": 4096}}`)
+	harness := newCommandHarness()
+
+	_, stderr, err := harness.execute("--config", configPath, "pdf", "extract-text", "paper.pdf")
+	if err != nil {
+		t.Fatalf("execute pdf extract-text: %v\nstderr: %s", err, stderr)
+	}
+	if got := harness.pdf.options.MaxTextBytes; got != 4096 {
+		t.Fatalf("pdf max text bytes = %d, want config max_text_bytes 4096", got)
+	}
 }

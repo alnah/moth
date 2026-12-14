@@ -43,7 +43,7 @@ limits:
   limits.timeout: duration string such as 30s; 0 disables the deadline
   limits.limit: integer from %d to %d
   limits.max_bytes: integer greater than 0
-  limits.max_text_bytes: integer greater than 0; extracted text ceiling, %d bytes (%d KiB) by default
+  limits.max_text_bytes: integer greater than 0; extracted page and PDF text ceiling, %d bytes (%d KiB) by default
   limits.retries: integer at least 0
   limits.retry_base: duration greater than 0
   limits.retry_max: duration greater than 0 and at least limits.retry_base

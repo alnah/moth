@@ -3,6 +3,8 @@ package webfetch
 import (
 	"strings"
 	"unicode/utf8"
+
+	"github.com/alnah/moth/internal/limits"
 )
 
 // Text budget metadata keys published on every text-bearing fetch item.
@@ -20,11 +22,10 @@ type TextBudget struct {
 	TruncatedAt int
 }
 
-// TextBudgetBytes is the default ceiling, in bytes, for the extracted text of
-// one fetch item. It keeps one page from flooding an agent context. An
-// explicit --max-text-bytes or limits.max_text_bytes replaces it for the fetch
-// service.
-const TextBudgetBytes = 64 * 1024
+// TextBudgetBytes is the default ceiling, in bytes, for extracted text. It
+// keeps one page from flooding an agent context. An explicit --max-text-bytes
+// or limits.max_text_bytes replaces it for the fetch service.
+const TextBudgetBytes = limits.DefaultMaxTextBytes
 
 // boundText returns text cut to at most budget bytes on a word boundary and
 // reports whether the text was cut. Text within the budget passes through

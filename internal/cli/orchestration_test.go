@@ -285,7 +285,7 @@ func TestAcquisitionCommandsRouteFakesAndRenderOutputs(t *testing.T) {
 				if harness.pdf.input != "paper.pdf" {
 					t.Fatalf("pdf input = %q, want paper.pdf", harness.pdf.input)
 				}
-				want := pdf2txt.Options{OCRAllowed: true, OCRLanguage: "fra", MaxTextBytes: 8192}
+				want := pdf2txt.Options{OCRAllowed: true, OCRLanguage: "fra", MaxTextBytes: limits.DefaultMaxTextBytes}
 				if !reflect.DeepEqual(harness.pdf.options, want) {
 					t.Fatalf("pdf options = %#v, want %#v", harness.pdf.options, want)
 				}

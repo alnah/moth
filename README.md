@@ -935,9 +935,10 @@ be greater than 0, `limits.retries` must be at least 0, and
 when the config file loads; the stricter bounds fail after flags and config
 merge, so a flag override rescues an invalid config value.
 
-`limits.max_text_bytes` is the config-file ceiling for the extracted page
-text of `moth web fetch`: it must be greater than 0 and defaults to 65536
-bytes (64 KiB). An explicit `--max-text-bytes` wins over the config value.
+`limits.max_text_bytes` is the config-file ceiling for extracted page and
+PDF text: it must be greater than 0 and defaults to 65536 bytes (64 KiB).
+For `moth web fetch`, an explicit `--max-text-bytes` wins over the config
+value. `moth pdf extract-text` uses the config value or the default.
 
 Secrets always come from environment variables.
 

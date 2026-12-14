@@ -10,18 +10,18 @@ const (
 
 // Default root command limits.
 const (
-	DefaultTimeout   = 30 * time.Second
-	DefaultLimit     = 10
-	DefaultMaxBytes  = 25 * 1024 * 1024
-	DefaultRetries   = 0
-	DefaultRetryBase = 500 * time.Millisecond
-	DefaultRetryMax  = 5 * time.Second
+	DefaultTimeout      = 30 * time.Second
+	DefaultLimit        = 10
+	DefaultMaxBytes     = 25 * 1024 * 1024
+	DefaultMaxTextBytes = 64 * 1024
+	DefaultRetries      = 0
+	DefaultRetryBase    = 500 * time.Millisecond
+	DefaultRetryMax     = 5 * time.Second
 )
 
 // Options contains conservative global command limits. MaxTextBytes is the
-// extracted-text ceiling of one fetch item, filled from limits.max_text_bytes
-// or --max-text-bytes; zero means unset, so the fetch service keeps its own
-// default.
+// extracted-text ceiling of one item, filled from limits.max_text_bytes or
+// --max-text-bytes; zero means unset, so consumers use DefaultMaxTextBytes.
 type Options struct {
 	Timeout      time.Duration // Timeout bounds one command.
 	Limit        int           // Limit bounds provider-backed result lists.

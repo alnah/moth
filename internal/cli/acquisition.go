@@ -8,6 +8,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/alnah/moth/internal/limits"
 	"github.com/alnah/moth/internal/pdf2txt"
 )
 
@@ -37,10 +38,14 @@ func addPDFCommands(root *cobra.Command, rootOptions *rootFlags, deps *Dependenc
 				if err != nil {
 					return err
 				}
+				maxTextBytes := rootOptions.Runtime.Limits.MaxTextBytes
+				if maxTextBytes <= 0 {
+					maxTextBytes = limits.DefaultMaxTextBytes
+				}
 				item, err := deps.PDF2Text.Extract(ctx, inputPDF, pdf2txt.Options{
 					OCRAllowed:   options.OCRAllowed,
 					OCRLanguage:  options.OCRLanguage,
-					MaxTextBytes: rootOptions.Runtime.Limits.MaxBytes,
+					MaxTextBytes: int64(maxTextBytes),
 				})
 				if err != nil {
 					return fmt.Errorf("pdf extract-text: %w", err)
