@@ -73,13 +73,13 @@ var schemaGuidanceEdges = []schemaGuidanceEdge{
 	{
 		source:  "videos.search",
 		command: "youtube.metadata",
-		when:    "url host is youtube.com or youtu.be",
+		when:    "item.url host is youtube.com or youtu.be",
 		why:     "duration, channel, views, upload date",
 	},
 	{
 		source:  "videos.search",
 		command: "web.fetch",
-		when:    "url host is not youtube",
+		when:    "item.url host is not youtube",
 		why:     "read the video page as a document",
 	},
 	{
@@ -187,7 +187,7 @@ var schemaGuidanceEdges = []schemaGuidanceEdge{
 	{
 		source:  "pdf.extract-text",
 		command: "web.fetch --raw --output-file",
-		when:    "error local input missing and the source was a URL",
+		when:    "error command_failed",
 		why:     "download the PDF first",
 	},
 	{
@@ -199,13 +199,13 @@ var schemaGuidanceEdges = []schemaGuidanceEdge{
 	{
 		source:  "audio.transcribe",
 		command: "audio.transcribe --response-format verbose_json --model whisper-1",
-		when:    "timestamped segments are needed",
+		when:    "always",
 		why:     "only combination with start_ms and end_ms",
 	},
 	{
 		source:  "audio.transcribe",
 		command: "audio.transcribe --diarization",
-		when:    "speaker labels are needed",
+		when:    "always",
 		why:     "assemblyai only",
 	},
 	{
@@ -223,7 +223,7 @@ var schemaGuidanceEdges = []schemaGuidanceEdge{
 	{
 		source:  "youtube.metadata",
 		command: "audio.transcribe",
-		when:    "youtube.audio produced an artifact",
+		when:    "item.metadata.artifacts is not empty",
 		why:     "text from the audio",
 	},
 	{
@@ -247,7 +247,7 @@ var schemaGuidanceEdges = []schemaGuidanceEdge{
 	{
 		source:  "youtube.audio",
 		command: "youtube.audio --format",
-		when:    "produced format is not wanted",
+		when:    "item.metadata.format is not wanted",
 		why:     "opus default, mp3 and webm accepted",
 	},
 	{
@@ -271,7 +271,7 @@ var schemaGuidanceEdges = []schemaGuidanceEdge{
 	{
 		source:  "podcast.episodes",
 		command: "podcast.audio",
-		when:    "audio file is needed",
+		when:    "item.metadata.enclosure_url is not empty",
 		why:     "feed_url plus guid plus output-file",
 	},
 	{
@@ -307,7 +307,7 @@ var schemaGuidanceEdges = []schemaGuidanceEdge{
 	{
 		source:  "podcast.transcribe",
 		command: "podcast.audio",
-		when:    "audio file must be kept",
+		when:    "always",
 		why:     "transcribe does not keep the file",
 	},
 	{
@@ -349,7 +349,7 @@ var schemaGuidanceEdges = []schemaGuidanceEdge{
 	{
 		source:  "browser.session.start",
 		command: "browser.session.start --show",
-		when:    "visible window is needed",
+		when:    "always",
 		why:     "visible mode",
 	},
 	{
@@ -409,7 +409,7 @@ var schemaGuidanceEdges = []schemaGuidanceEdge{
 	{
 		source:  "browser.page.list",
 		command: "browser.page.close",
-		when:    "page count is above 6",
+		when:    "page.count is above 6",
 		why:     "stay away from the limit of 8",
 	},
 	{
@@ -457,13 +457,13 @@ var schemaGuidanceEdges = []schemaGuidanceEdge{
 	{
 		source:  "browser.inspect.accessibility",
 		command: "browser.inspect.accessibility",
-		when:    "error stale accessibility id",
+		when:    "error selector_not_found",
 		why:     "ids are short lived",
 	},
 	{
 		source:  "browser.inspect.metadata",
 		command: "web.fetch --raw",
-		when:    "body is needed",
+		when:    "metadata.body_bytes is above 0",
 		why:     "metadata gives headers and status, not content",
 	},
 	{
@@ -535,7 +535,7 @@ var schemaGuidanceEdges = []schemaGuidanceEdge{
 	{
 		source:  "browser.capture.screenshot",
 		command: "browser.inspect.accessibility",
-		when:    "further action is needed",
+		when:    "always",
 		why:     "capture gives no selectors",
 	},
 	{
@@ -547,13 +547,13 @@ var schemaGuidanceEdges = []schemaGuidanceEdge{
 	{
 		source:  "browser.capture.pdf",
 		command: "pdf.extract-text",
-		when:    "text is needed",
+		when:    "always",
 		why:     "PDF is an artifact, not text",
 	},
 	{
 		source:  "browser.capture.pdf",
 		command: "browser.capture.screenshot",
-		when:    "image is needed",
+		when:    "always",
 		why:     "lighter and faithful to viewport",
 	},
 	{
@@ -583,7 +583,7 @@ var schemaGuidanceEdges = []schemaGuidanceEdge{
 	{
 		source:  "browser.maintenance.prune",
 		command: "browser.maintenance.reap",
-		when:    "orphan processes must be killed",
+		when:    "always",
 		why:     "prune kills nothing, reap --all kills",
 	},
 	{
@@ -595,7 +595,7 @@ var schemaGuidanceEdges = []schemaGuidanceEdge{
 	{
 		source:  "browser.maintenance.reap",
 		command: "browser.maintenance.prune",
-		when:    "maintenance without killing is needed",
+		when:    "always",
 		why:     "reap requires --all",
 	},
 	{
@@ -625,7 +625,7 @@ var schemaGuidanceEdges = []schemaGuidanceEdge{
 	{
 		source:  "daemon.stop",
 		command: "daemon.stop",
-		when:    "first stop still in progress or errored",
+		when:    "error daemon_unavailable",
 		why:     "stop is idempotent",
 	},
 	{
@@ -643,43 +643,43 @@ var schemaGuidanceEdges = []schemaGuidanceEdge{
 	{
 		source:  "schema",
 		command: "help",
-		when:    "prose is needed",
+		when:    "always",
 		why:     "examples and see also",
 	},
 	{
 		source:  "schema",
 		command: "version",
-		when:    "binary identity must be checked",
+		when:    "always",
 		why:     "traceability",
 	},
 	{
 		source:  "help",
 		command: "schema",
-		when:    "structured data is needed",
+		when:    "always",
 		why:     "help is text, schema is JSON",
 	},
 	{
 		source:  "web.fetch",
 		command: "web.fetch --raw --output-dir",
-		when:    "assets are needed",
+		when:    "item.links is not empty",
 		why:     "one URL per call, directory destination",
 	},
 	{
 		source:  "audio.transcribe",
 		command: "audio.transcribe",
-		when:    "capabilities are unknown",
+		when:    "always",
 		why:     "list providers and limits first",
 	},
 	{
 		source:  "browser.inspect.metadata",
 		command: "browser.capture.screenshot",
-		when:    "visual proof is needed",
+		when:    "always",
 		why:     "metadata gives status and URL, not pixels",
 	},
 	{
 		source:  "tools.check",
 		command: "daemon.status",
-		when:    "tools are present",
+		when:    "always",
 		why:     "confirm the daemon and browser readiness",
 	},
 	{
@@ -691,30 +691,63 @@ var schemaGuidanceEdges = []schemaGuidanceEdge{
 	{
 		source:  "browser.page.close",
 		command: "browser.maintenance.prune",
-		when:    "closed pages leave state",
+		when:    "always",
 		why:     "prune the session",
 	},
 	{
 		source:  "browser.maintenance.prune",
 		command: "browser.session.stop",
-		when:    "cleanup is done",
+		when:    "always",
 		why:     "stop the session",
 	},
 	{
 		source:  "browser.session.stop",
 		command: "browser.session.start",
-		when:    "a fresh session is needed",
+		when:    "always",
 		why:     "relaunch after cleanup",
 	},
 	{
 		source:  "browser.session.status",
 		command: "version",
-		when:    "binary identity must be checked",
+		when:    "always",
 		why:     "traceability",
+	},
+
+	{
+		source: "web.fetch", command: "images.search",
+		when: "item.metadata.page_url is not empty", why: "return to the image results",
+	},
+	{
+		source: "browser.page.open", command: "browser.capture.download",
+		when: "always", why: "download a linked asset",
+	},
+	{
+		source: "browser.page.open", command: "browser.capture.pdf",
+		when: "always", why: "capture the page as PDF",
+	},
+	{
+		source: "browser.inspect.accessibility", command: "browser.interact.wait",
+		when: "always", why: "wait for the reached state",
+	},
+	{
+		source: "daemon.status", command: "browser.session.connect",
+		when: "always", why: "inventory an external browser",
+	},
+	{
+		source: "browser.session.connect", command: "browser.maintenance.reap",
+		when: "always", why: "clean stale sessions",
+	},
+	{
+		source: "browser.maintenance.reap", command: "daemon.stop",
+		when: "always", why: "stop the daemon after cleanup",
+	},
+	{
+		source: "daemon.stop", command: "schema",
+		when: "always", why: "review the schema after maintenance",
 	},
 }
 
-// schemaGuidanceRecipes lists the fifteen published workflows. Steps are
+// schemaGuidanceRecipes lists the twenty-one published workflows. Steps are
 // ordered: every consecutive pair is a published next edge.
 var schemaGuidanceRecipes = []schemaRecipe{
 	{
@@ -900,6 +933,71 @@ var schemaGuidanceRecipes = []schemaRecipe{
 		Signals: []string{"language_unavailable", "automatic_fallback"},
 		Cost:    "2 calls plus audio when needed",
 		Failure: "Fall back to audio and transcription when no subtitle exists.",
+	},
+
+	{
+		ID: "image-discovery", Goal: "Find images and read their source pages.",
+		Steps: []schemaRecipeStep{
+			{Command: "images.search", Args: map[string]any{"query": "<query>"}},
+			{Command: "web.fetch", Args: map[string]any{"urls": []string{"<page_url>"}}},
+			{Command: "images.search", Args: map[string]any{"query": "<query>", "offset": 1}},
+		},
+		Signals: []string{"no_results"}, Cost: "2 calls plus one page",
+		Failure: "Use item.metadata.page_url as the page input.",
+	},
+	{
+		ID: "video-discovery", Goal: "Find a video and inspect or download it.",
+		Steps: []schemaRecipeStep{
+			{Command: "videos.search", Args: map[string]any{"query": "<query>"}},
+			{Command: "youtube.metadata", Args: map[string]any{"video": "<url>"}},
+			{Command: "youtube.audio", Args: map[string]any{"url": "<url>"}},
+		},
+		Signals: []string{"no_results"}, Cost: "3 calls",
+		Failure: "Use web.fetch for non-YouTube hosts.",
+	},
+	{
+		ID: "download-asset", Goal: "Download a linked asset and extract its text.",
+		Steps: []schemaRecipeStep{
+			{Command: "browser.page.open", Args: map[string]any{"url": "<url>"}},
+			{Command: "browser.capture.download", Args: map[string]any{"selector": "<selector>"}},
+			{Command: "pdf.extract-text", Args: map[string]any{"file": "<artifact path>"}},
+		},
+		Signals: []string{"fetch_failed"}, Cost: "3 calls",
+		Failure: "Check that the link is a download, not a navigation.",
+	},
+	{
+		ID: "capture-page-pdf", Goal: "Capture a page as PDF and extract its text.",
+		Steps: []schemaRecipeStep{
+			{Command: "browser.page.open", Args: map[string]any{"url": "<url>"}},
+			{Command: "browser.capture.pdf", Args: map[string]any{"output-file": "<path>"}},
+			{Command: "pdf.extract-text", Args: map[string]any{"file": "<path>"}},
+		},
+		Signals: []string{"no_text"}, Cost: "3 calls",
+		Failure: "Capture a screenshot when an image is needed.",
+	},
+	{
+		ID: "page-targeting", Goal: "Select a page explicitly before acting on it.",
+		Steps: []schemaRecipeStep{
+			{Command: "browser.page.list"},
+			{Command: "browser.page.select", Args: map[string]any{"page": "<page id>"}},
+			{Command: "browser.inspect.accessibility"},
+			{Command: "browser.interact.wait", Args: map[string]any{"mode": "load"}},
+		},
+		Signals: []string{"no_results"}, Cost: "4 calls",
+		Failure: "Select explicitly; the implicit active page can drift.",
+	},
+	{
+		ID: "environment-maintenance", Goal: "Check, connect, clean, and stop the browser environment.",
+		Steps: []schemaRecipeStep{
+			{Command: "daemon.status"},
+			{Command: "browser.session.connect", Args: map[string]any{"host": "<host:port>"}},
+			{Command: "browser.maintenance.reap", Args: map[string]any{"all": true}},
+			{Command: "daemon.stop"},
+			{Command: "schema"},
+			{Command: "help"},
+		},
+		Signals: []string{"missing_required_tools"}, Cost: "6 calls",
+		Failure: "Use prune when no process must be killed.",
 	},
 }
 

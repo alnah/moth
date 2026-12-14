@@ -401,9 +401,12 @@ Agent contract:
   Warning codes table below lists the same codes. `next` publishes one entry
   per catalog command, including empty arrays, so agents can follow a result
   to the command that reads it; every cited command, flag, and warning is
-  validated against the catalog before publication. `recipes` publishes
-  fifteen named workflows with steps, trigger signals, cost, and failure
-  guidance; every consecutive step pair is a published `next` edge.
+  validated against the catalog before publication, every `when` cites a real
+  output fact or a published warning/error code, and every edge source is a
+  recipe step. `recipes` publishes twenty-one named workflows with steps,
+  trigger signals, cost, and failure guidance; every consecutive step pair is
+  a published `next` edge. A non-blocking lint reports flow edges that no
+  recipe pair exercises; branch, recovery, and terminal edges are excluded.
   `moth schema web.fetch --pretty` prints one command entry.
 - `moth help [command]` prints human-readable catalog help, such as
   `moth help browser page open` for one command; without `--json`, help stays

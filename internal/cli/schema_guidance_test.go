@@ -49,13 +49,18 @@ type schemaGuidanceDocument struct {
 	Recipes     []schemaGuidanceRecipe               `json:"recipes"`
 }
 
-// guidanceRecipeIDs pins the fifteen recipes of the guidance design.
+// guidanceRecipeIDs pins the twenty-one recipes of the guidance design.
 var guidanceRecipeIDs = []string{
 	"browse-and-act",
 	"capture-current-state",
+	"capture-page-pdf",
 	"cleanup-browser",
 	"collect-assets",
 	"detect-gating",
+	"download-asset",
+	"environment-maintenance",
+	"image-discovery",
+	"page-targeting",
 	"podcast-audio",
 	"podcast-to-text",
 	"read-long-pdf",
@@ -65,12 +70,13 @@ var guidanceRecipeIDs = []string{
 	"transcribe-file",
 	"triage-environment",
 	"verify-http",
+	"video-discovery",
 	"youtube-to-text",
 }
 
 // TestSchemaGuidancePublishesNextAndRecipes requires the schema document to
 // publish both guidance sections with one next entry per catalog command and
-// the fifteen designed recipes, each fully described.
+// the designed recipes, each fully described.
 func TestSchemaGuidancePublishesNextAndRecipes(t *testing.T) {
 	document := decodeSchemaGuidance(t, "schema")
 	requireSchemaGuidance(t, document)
@@ -399,4 +405,35 @@ func decodeSchemaGuidance(t *testing.T, args ...string) schemaGuidanceDocument {
 		t.Fatalf("decode %v guidance: %v\n%s", args, err, output)
 	}
 	return document
+}
+
+// TestSchemaGuidanceFlowCoverage is the non-blocking B4 lint: it reports flow
+// edges that no recipe pair exercises. Branch, recovery, and terminal edges are
+// intentionally excluded because they cannot live in a happy-path recipe.
+func TestSchemaGuidanceFlowCoverage(t *testing.T) {
+	document := decodeSchemaGuidance(t, "schema")
+	pairs := make(map[string]bool)
+	for _, recipe := range document.Recipes {
+		for index := 1; index < len(recipe.Steps); index++ {
+			source := guidanceCommandName(recipe.Steps[index-1].Command)
+			target := guidanceCommandName(recipe.Steps[index].Command)
+			pairs[source+"\x00"+target] = true
+		}
+	}
+	uncovered := 0
+	for source, entries := range document.Next {
+		for _, entry := range entries {
+			target := guidanceCommandName(entry.Command)
+			if target == "help" || target == "version" || target == "schema" {
+				continue
+			}
+			if strings.Contains(entry.When, "warning ") || strings.Contains(entry.When, "error ") {
+				continue
+			}
+			if !pairs[source+"\x00"+target] {
+				uncovered++
+			}
+		}
+	}
+	t.Logf("flow edges without recipe pair: %d", uncovered)
 }

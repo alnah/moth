@@ -43,7 +43,10 @@ func validateSchemaGuidance(catalog *Catalog, next map[string][]schemaNext, reci
 	if err := validateSchemaNext(specs, warnings, next); err != nil {
 		return err
 	}
-	return validateSchemaRecipes(specs, warnings, next, recipes)
+	if err := validateSchemaRecipes(specs, warnings, next, recipes); err != nil {
+		return err
+	}
+	return validateSchemaNextSources(next, recipes)
 }
 
 // validateSchemaNext checks coverage, commands, flags, and warnings of next.
@@ -77,13 +80,8 @@ func validateSchemaNext(
 			if err := validateSchemaGuidanceCommand(specs, entry.Command); err != nil {
 				return fmt.Errorf("validate schema guidance: next[%q][%d]: %w", source, index, err)
 			}
-			for _, code := range schemaGuidanceCitedWarnings(entry.When) {
-				if !warnings[code] {
-					return fmt.Errorf(
-						"validate schema guidance: next[%q][%d] cites unpublished warning %q",
-						source, index, code,
-					)
-				}
+			if err := validateSchemaWhen(entry.When, warnings, schemaKnownErrorCodes()); err != nil {
+				return fmt.Errorf("validate schema guidance: next[%q][%d]: %w", source, index, err)
 			}
 		}
 	}
@@ -270,4 +268,97 @@ func schemaPublishedWarnings() map[string]bool {
 		warnings[string(info.Code)] = true
 	}
 	return warnings
+}
+
+// validateSchemaWhen requires a when clause to name a real output fact, a
+// published warning, a known error code, or always. Free prose is rejected.
+func validateSchemaWhen(when string, warnings, knownErrors map[string]bool) error {
+	fields := strings.Fields(when)
+	if len(fields) == 0 {
+		return errors.New("when is empty")
+	}
+	switch fields[0] {
+	case "always":
+		return nil
+	case "warning":
+		for _, code := range schemaGuidanceCitedWarnings(when) {
+			if !warnings[code] {
+				return fmt.Errorf("cites unpublished warning %q", code)
+			}
+		}
+		return nil
+	case "error":
+		for _, code := range schemaGuidanceCitedErrors(when) {
+			if !knownErrors[code] {
+				return fmt.Errorf("cites unknown error code %q", code)
+			}
+		}
+		return nil
+	}
+	allowed := []string{
+		"item.", "metadata.", "artifacts[", "offset", "status", "page.",
+		"node.", "tree.", "challenge.", "browser.", "content_type",
+	}
+	for _, prefix := range allowed {
+		if strings.HasPrefix(fields[0], prefix) {
+			return nil
+		}
+	}
+	return fmt.Errorf("when %q does not cite a real output fact", when)
+}
+
+// schemaGuidanceCitedErrors returns the codes written as `error <code>`.
+func schemaGuidanceCitedErrors(text string) []string {
+	var codes []string
+	fields := strings.Fields(text)
+	for index, field := range fields {
+		if field != "error" || index+1 >= len(fields) {
+			continue
+		}
+		code := strings.Trim(fields[index+1], ",.;:()")
+		if code != "" {
+			codes = append(codes, code)
+		}
+	}
+	return codes
+}
+
+// schemaKnownErrorCodes indexes stable error document codes.
+func schemaKnownErrorCodes() map[string]bool {
+	codes := map[string]bool{
+		codeInvalidArguments: true, codeUnknownCommand: true, codeCommandFailed: true,
+		codeApprovalRequired: true, codePolicyDenied: true, codeEgressBlocked: true,
+		codeFileTooLarge: true, codeBrowserStateUnavailable: true,
+		codeBrowserIsolationUnavailable: true, codeBrowserStateCorrupt: true,
+		codeBrowserLifecycleCorrupt: true, codeBrowserLifecycleUnsupported: true,
+		codeSelectorNotFound: true, codeElementNotInteractive: true,
+		codeDownloadTimeout: true, codePageNotFound: true, codePageLimit: true,
+		codeFormatUnavailable: true, codeVideoUnavailable: true,
+		codeRateLimited: true, codeLanguageUnavailable: true,
+		"daemon_unavailable": true, "daemon_method_failed": true,
+	}
+	return codes
+}
+
+// validateSchemaNextSources rejects an edge whose source is never a recipe
+// step, so every next entry has a reachable starting point.
+func validateSchemaNextSources(next map[string][]schemaNext, recipes []schemaRecipe) error {
+	steps := make(map[string]bool)
+	for _, recipe := range recipes {
+		for _, step := range recipe.Steps {
+			steps[schemaGuidanceCommandName(step.Command)] = true
+		}
+	}
+	for source, entries := range next {
+		if len(entries) == 0 {
+			continue
+		}
+		if !steps[source] {
+			return fmt.Errorf(
+				"validate schema guidance: next source %q is not a recipe step",
+				source,
+			)
+		}
+	}
+	return nil
 }
