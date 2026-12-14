@@ -38,7 +38,7 @@ const (
 	codeFormatUnavailable           = "format_unavailable"
 	codeVideoUnavailable            = "video_unavailable"
 	codeRateLimited                 = "rate_limited"
-	codeLanguageUnavailable         = "language_unavailable"
+	codeSubtitlesMissing            = "subtitles_missing"
 )
 
 // Stable process exit statuses returned by ExitCode.

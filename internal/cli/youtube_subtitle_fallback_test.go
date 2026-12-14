@@ -154,10 +154,10 @@ func (fake *emptySubtitleYTDLP) DownloadSubtitles(
 	return ytdlp.SubtitleFiles{Paths: []string{}}, nil
 }
 
-// TestYouTubeSubtitlesWithoutAnyTrackFailsWithLanguageUnavailable requires an
+// TestYouTubeSubtitlesWithoutAnyTrackFailsWithSubtitlesMissing requires an
 // empty subtitle result to be a negative result with rc=1 and a named
-// language_unavailable error instead of a success with missing_artifact.
-func TestYouTubeSubtitlesWithoutAnyTrackFailsWithLanguageUnavailable(t *testing.T) {
+// subtitles_missing error instead of a success with missing_artifact.
+func TestYouTubeSubtitlesWithoutAnyTrackFailsWithSubtitlesMissing(t *testing.T) {
 	harness := newCommandHarness()
 	harness.deps.YTDLP = &emptySubtitleYTDLP{fakeYTDLP: harness.ytdlp}
 	outputDir := t.TempDir()
@@ -168,7 +168,7 @@ func TestYouTubeSubtitlesWithoutAnyTrackFailsWithLanguageUnavailable(t *testing.
 		"--language", "en",
 	)
 	if err == nil {
-		t.Fatalf("execute youtube subtitles without any track: error = nil, want language_unavailable\nstdout: %s", stdout)
+		t.Fatalf("execute youtube subtitles without any track: error = nil, want subtitles_missing\nstdout: %s", stdout)
 	}
 	if code := ExitCode(err); code != exitNegativeResult {
 		t.Fatalf("ExitCode(%v) = %d, want %d", err, code, exitNegativeResult)
@@ -178,11 +178,11 @@ func TestYouTubeSubtitlesWithoutAnyTrackFailsWithLanguageUnavailable(t *testing.
 	}
 
 	document := decodeSingleJSONErrorDocument(t, stderr)
-	if document.Error.Code != "language_unavailable" {
-		t.Fatalf("error.code = %q, want language_unavailable", document.Error.Code)
+	if document.Error.Code != "subtitles_missing" {
+		t.Fatalf("error.code = %q, want subtitles_missing", document.Error.Code)
 	}
 	if len(document.Warnings) != 0 {
-		t.Fatalf("warnings = %v, want none on a language_unavailable error", document.Warnings)
+		t.Fatalf("warnings = %v, want none on a subtitles_missing error", document.Warnings)
 	}
 	entries, readErr := os.ReadDir(outputDir)
 	if readErr != nil {

@@ -555,13 +555,13 @@ const contractVersionSchemaGolden = `{"type":"cli_schema","schema_version":"1","
 	`{"code":"file_too_large","description":"The file or response exceeds the byte limit."},` +
 	`{"code":"format_unavailable","description":"The requested media format is unavailable."},` +
 	`{"code":"invalid_arguments","description":"The command arguments are invalid."},` +
-	`{"code":"language_unavailable","description":"The requested subtitle language is unavailable."},` +
 	`{"code":"navigation_failed","description":"The browser navigation failed."},` +
 	`{"code":"page_limit_reached","description":"The persistent browser page limit was reached."},` +
 	`{"code":"page_not_found","description":"The requested browser page does not exist."},` +
 	`{"code":"policy_denied","description":"The browser policy denied the action."},` +
 	`{"code":"rate_limited","description":"The upstream provider is rate limiting requests."},` +
 	`{"code":"selector_not_found","description":"The selector or accessibility id was not found."},` +
+	`{"code":"subtitles_missing","description":"No subtitle file was produced for the request."},` +
 	`{"code":"unknown_command","description":"The command name is unknown."},` +
 	`{"code":"video_unavailable","description":"The requested video is unavailable."}],` +
 	`"commands":[` +

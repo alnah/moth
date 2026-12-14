@@ -593,7 +593,7 @@ var commandErrorMappings = []struct {
 	},
 	{
 		err:          ytdlp.ErrSubtitlesMissing,
-		code:         codeLanguageUnavailable,
+		code:         codeSubtitlesMissing,
 		writeContext: "write yt-dlp error",
 	},
 }
