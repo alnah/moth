@@ -20,11 +20,13 @@ const cliSchemaVersion = "1"
 // schemaDocument is the top-level cli_schema JSON document. warning_codes is
 // always present and keeps the content.WarningCatalog order.
 type schemaDocument struct {
-	Type          string               `json:"type"`
-	SchemaVersion string               `json:"schema_version"`
-	GlobalFlags   []schemaFlag         `json:"global_flags"`
-	WarningCodes  []schemaWarningEntry `json:"warning_codes"`
-	Commands      []schemaCommand      `json:"commands"`
+	Type          string                  `json:"type"`
+	SchemaVersion string                  `json:"schema_version"`
+	GlobalFlags   []schemaFlag            `json:"global_flags"`
+	WarningCodes  []schemaWarningEntry    `json:"warning_codes"`
+	Commands      []schemaCommand         `json:"commands"`
+	Next          map[string][]schemaNext `json:"next"`
+	Recipes       []schemaRecipe          `json:"recipes"`
 }
 
 // schemaWarningEntry is the stable JSON representation of one public warning code.
@@ -135,13 +137,42 @@ func newSchemaDocument(catalog *Catalog, globalFlags *pflag.FlagSet, selectors [
 	if err != nil {
 		return schemaDocument{}, err
 	}
+	next, recipes := newSchemaGuidance(catalog)
+	if shouldValidateSchemaGuidance(catalog, globalFlags) {
+		if err := validateSchemaGuidance(catalog, next, recipes); err != nil {
+			return schemaDocument{}, err
+		}
+	}
+	publishedNext, publishedRecipes := selectSchemaGuidance(next, recipes, commands)
 	return schemaDocument{
 		Type:          "cli_schema",
 		SchemaVersion: cliSchemaVersion,
 		GlobalFlags:   newGlobalSchemaFlags(globalFlags),
 		WarningCodes:  newSchemaWarningCodes(content.WarningCatalog()),
 		Commands:      commands,
+		Next:          publishedNext,
+		Recipes:       publishedRecipes,
 	}, nil
+}
+
+// shouldValidateSchemaGuidance reports whether the catalog publishes the full
+// guidance. Partial test catalogs keep the schema document usable; a nil flag
+// set marks a programmatic full-document build and always validates.
+func shouldValidateSchemaGuidance(catalog *Catalog, globalFlags *pflag.FlagSet) bool {
+	if globalFlags == nil {
+		return true
+	}
+	sources := schemaGuidanceSourceIDs()
+	specs := catalog.List()
+	if len(specs) != len(sources) {
+		return false
+	}
+	for _, spec := range specs {
+		if !sources[string(spec.ID)] {
+			return false
+		}
+	}
+	return true
 }
 
 // newSchemaWarningCodes converts the public warning catalog to stable JSON

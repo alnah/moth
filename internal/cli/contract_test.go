@@ -541,5 +541,8 @@ const contractVersionSchemaGolden = `{"type":"cli_schema","schema_version":"1","
 	`"exit_codes":[{"code":0,"meaning":"success"},{"code":1,"meaning":"negative result"},` +
 	`{"code":2,"meaning":"invalid arguments"},{"code":3,"meaning":"local failure"},` +
 	`{"code":4,"meaning":"remote failure"},{"code":5,"meaning":"policy refusal"}],` +
-	`"examples":["moth version","moth version --pretty"]}]}
-`
+	`"examples":["moth version","moth version --pretty"]}],"next":{"version":[]},` +
+	`"recipes":[{"id":"triage-environment","goal":"Check the binary, tools, daemon,` +
+	` and browser before a browser run.","steps":[{"command":"tools.check"},{"command":"daemon.status"},` +
+	`{"command":"browser.session.status"},{"command":"version"}],"signals":["missing_required_tools",` +
+	`"tool_missing"],"cost":"4 calls","failure":"Fix missing tools before starting the browser."}]}` + "\n"

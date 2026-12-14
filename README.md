@@ -398,7 +398,12 @@ Agent contract:
   `flags` list before passing one.
   `warning_codes` publishes every public warning code with a description in
   ascending code order, so agents can discover codes without a run. The
-  Warning codes table below lists the same codes.
+  Warning codes table below lists the same codes. `next` publishes one entry
+  per catalog command, including empty arrays, so agents can follow a result
+  to the command that reads it; every cited command, flag, and warning is
+  validated against the catalog before publication. `recipes` publishes
+  fifteen named workflows with steps, trigger signals, cost, and failure
+  guidance; every consecutive step pair is a published `next` edge.
   `moth schema web.fetch --pretty` prints one command entry.
 - `moth help [command]` prints human-readable catalog help, such as
   `moth help browser page open` for one command; without `--json`, help stays

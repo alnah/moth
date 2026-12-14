@@ -42,6 +42,12 @@ linters:
         linters:
           - gosec
         text: "G705"
+      # Guidance tests mirror the production structs so they can tamper with
+      # decoded JSON; keep their explicit field-by-field conversions.
+      - path: internal/cli/schema_guidance_validate_test.go
+        linters:
+          - staticcheck
+        text: "S1016"
 
   settings:
     gocyclo:
