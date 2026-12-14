@@ -363,6 +363,8 @@ func commandErrorGuidance(code string) (string, string) {
 			"--yes when the mode requires approval", "moth help browser"
 	case codeBrowserStateUnavailable:
 		return `run "moth browser session start" to launch the persistent browser`, "moth help browser session start"
+	case codeBrowserIsolationUnavailable:
+		return "set browser.isolation=host when no container runtime is available, then retry", "moth help config"
 	case codeEgressBlocked:
 		return "verify the URL and the allowed egress destinations, then retry", "moth help web fetch"
 	case codePageLimit:

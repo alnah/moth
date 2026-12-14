@@ -40,6 +40,9 @@ const (
 	// MethodBrowserReap runs one reaper pass and may kill stale owned browsers.
 	MethodBrowserReap = "browser.reap"
 
+	// CodeBrowserIsolationUnavailable reports a browser command refused because
+	// no usable container runtime is available.
+	CodeBrowserIsolationUnavailable = "browser_isolation_unavailable"
 	// CodeBrowserStateUnavailable reports missing or unusable browser state.
 	CodeBrowserStateUnavailable = "browser_state_unavailable"
 	// CodeBrowserStateCorrupt reports corrupt browser state.

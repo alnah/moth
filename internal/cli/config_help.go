@@ -31,6 +31,7 @@ browser:
   browser.bin: string, browser executable path
   browser.backend: auto, podman, docker
   browser.isolation: container, host
+  browser.isolation=host is the explicit fallback when no container runtime is available
   browser.mode: %s (default readonly)
   browser.approval_hosts: array of host names approved in approval mode
   browser.critical_actions: array of download, input, connect

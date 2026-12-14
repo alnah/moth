@@ -1045,6 +1045,11 @@ Host mode is explicit. Configure it in the JSON config file:
 }
 ```
 
+When no container runtime is available, `moth daemon run` still starts so
+non-browser commands keep working. Every browser command then fails with
+`browser_isolation_unavailable` and the hint to set `browser.isolation=host`.
+That fallback stays explicit: Moth never switches to host isolation on its own.
+
 Host mode requires `browser.bin` or `ROD_BROWSER_BIN`. The internal
 `moth daemon run` command also accepts `--browser-bin`. Moth does not search
 common install paths or fall back to a host browser when container isolation

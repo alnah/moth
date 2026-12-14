@@ -26,6 +26,7 @@ const (
 	codeEgressBlocked               = "egress_blocked"
 	codeFileTooLarge                = "file_too_large"
 	codeBrowserStateUnavailable     = "browser_state_unavailable"
+	codeBrowserIsolationUnavailable = "browser_isolation_unavailable"
 	codeBrowserStateCorrupt         = "browser_state_corrupt"
 	codeBrowserLifecycleCorrupt     = "browser_lifecycle_corrupt"
 	codeBrowserLifecycleUnsupported = "browser_lifecycle_unsupported"

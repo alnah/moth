@@ -308,11 +308,13 @@ type callErrorSentinelRule struct {
 
 // callErrorSentinelRules lists the sentinel rules in match order. Corrupt state
 // precedes unavailable state because connectFromState wraps the former in the
-// latter.
+// latter; isolation unavailable precedes browser state unavailable for the same
+// reason.
 var callErrorSentinelRules = [...]callErrorSentinelRule{
 	{sentinel: browser.ErrPolicyDenied, code: CodePolicyDenied},
 	{sentinel: browser.ErrApprovalRequired, code: CodeApprovalRequired},
 	{sentinel: audit.ErrUnavailable, code: CodeAuditUnavailable},
+	{sentinel: ErrBrowserIsolationUnavailable, code: CodeBrowserIsolationUnavailable},
 	{sentinel: browser.ErrBrowserStateCorrupt, code: CodeBrowserStateCorrupt},
 	{sentinel: browser.ErrBrowserStateUnavailable, code: CodeBrowserStateUnavailable},
 	{sentinel: browser.ErrBrowserLifecycleCorrupt, code: CodeBrowserLifecycleCorrupt},
@@ -346,7 +348,30 @@ func (server *Server) dispatch(
 	if !ok {
 		return nil, fmt.Errorf("%w: %s", errMethodNotFound, call.Method)
 	}
+	if err := server.containerRuntimeError(ctx, call.Method); err != nil {
+		return nil, err
+	}
 	return handler(ctx, metadata, call.Params)
+}
+
+// containerRuntimeError reports a failed deferred container runtime selection
+// before a browser command reaches its handler, so callers get the isolation
+// sentinel instead of a misleading browser state error. It only checks browser
+// methods and the lazy runtime selected by the daemon, so injected runtimes stay
+// untouched.
+func (server *Server) containerRuntimeError(ctx context.Context, method string) error {
+	if server.browserIsolation != browser.IsolationContainer {
+		return nil
+	}
+	if !strings.HasPrefix(method, "browser.") {
+		return nil
+	}
+	lazy, ok := server.runtime.(*lazyOCIRuntime)
+	if !ok {
+		return nil
+	}
+	_, err := lazy.Select(ctx)
+	return err
 }
 
 func (server *Server) handleHealth(

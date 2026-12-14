@@ -34,7 +34,7 @@ var daemonErrorMappings = []struct {
 	{err: audit.ErrApprovalDenied, code: "approval_denied"},
 	{err: audit.ErrApprovalNotTTY, code: "approval_required"},
 	{err: audit.ErrUnavailable, code: "audit_unavailable"},
-	{err: supervisor.ErrBrowserIsolationUnavailable, code: "browser_isolation_unavailable"},
+	{err: supervisor.ErrBrowserIsolationUnavailable, code: codeBrowserIsolationUnavailable},
 	{err: supervisor.ErrDaemonUnavailable, code: "daemon_unavailable"},
 	{err: supervisor.ErrDaemonVersion, code: "daemon_version_mismatch"},
 	{err: supervisor.ErrDaemonAuth, code: "daemon_unauthorized"},

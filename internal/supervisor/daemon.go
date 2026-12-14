@@ -53,28 +53,26 @@ func Run(ctx context.Context, options RunOptions) (runErr error) {
 	return daemon.wait(ctx)
 }
 
-func selectContainerRuntime(
-	ctx context.Context,
-	options RunOptions,
-	isolation browser.Isolation,
-) (oci.Runtime, bool, error) {
+// selectContainerRuntime returns the container runtime for isolation, or nil
+// when the browser runs on the host. Container selection is deferred to the
+// first browser command so a missing runtime never blocks daemon startup.
+func selectContainerRuntime(options RunOptions, isolation browser.Isolation) oci.Runtime {
 	if isolation != browser.IsolationContainer {
-		return nil, false, nil
+		return nil
 	}
 	if options.OCIRuntime != nil {
-		return options.OCIRuntime, true, nil
+		return options.OCIRuntime
 	}
 	selectRuntime := options.OCISelect
 	if selectRuntime == nil {
 		selectRuntime = oci.Select
 	}
-	selected, _, err := selectRuntime(ctx, oci.Config{
-		Backend: oci.Backend(options.BrowserBackend),
-	})
-	if err != nil {
-		return nil, false, fmt.Errorf("%w: %w", ErrBrowserIsolationUnavailable, err)
+	return &lazyOCIRuntime{
+		selectRuntime: selectRuntime,
+		config: oci.Config{
+			Backend: oci.Backend(options.BrowserBackend),
+		},
 	}
-	return selected, true, nil
 }
 
 //nolint:gocyclo // Startup keeps lock, listener, runtime, server and reaper setup sequentially explicit.
@@ -143,10 +141,7 @@ func startDaemon(ctx context.Context, options RunOptions) (*daemonProcess, error
 	if isolation == "" {
 		isolation = browser.IsolationHost
 	}
-	containerRuntime, _, err := selectContainerRuntime(ctx, options, isolation)
-	if err != nil {
-		return nil, err
-	}
+	containerRuntime := selectContainerRuntime(options, isolation)
 	browserImage := strings.TrimSpace(options.BrowserImage)
 	if isolation == browser.IsolationContainer && browserImage == "" {
 		browserImage = browser.DefaultBrowserImage
