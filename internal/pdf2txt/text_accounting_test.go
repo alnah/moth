@@ -2,6 +2,7 @@ package pdf2txt
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"testing"
 
@@ -154,12 +155,7 @@ func TestExtractKeepsPageRangeWithoutRedundantPageCount(t *testing.T) {
 
 // containsWarning reports whether warnings carries want.
 func containsWarning(warnings []content.Warning, want content.Warning) bool {
-	for _, warning := range warnings {
-		if warning == want {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(warnings, want)
 }
 
 // assertPDFAccountingInt requires metadata[key] to be a number equal to want.

@@ -6,6 +6,7 @@ package pagewarn
 
 import (
 	"net/url"
+	"slices"
 	"strings"
 
 	"golang.org/x/net/html"
@@ -100,24 +101,19 @@ func hasSignInText(lowerText string) bool {
 // www prefix.
 func isLoginHost(host string) bool {
 	host = strings.TrimPrefix(strings.ToLower(host), "www.")
-	for _, loginHost := range []string{
+	return slices.Contains([]string{
 		"x.com",
 		"twitter.com",
 		"instagram.com",
 		"facebook.com",
 		"linkedin.com",
-	} {
-		if host == loginHost {
-			return true
-		}
-	}
-	return false
+	}, host)
 }
 
 // hasLoginPath reports whether any path segment names a login route, so a
 // query string or an unrelated segment stays silent.
 func hasLoginPath(path string) bool {
-	for _, segment := range strings.Split(strings.ToLower(path), "/") {
+	for segment := range strings.SplitSeq(strings.ToLower(path), "/") {
 		switch segment {
 		case "login", "signin", "sign-in", "log-in", "auth", "authenticate", "session":
 			return true
