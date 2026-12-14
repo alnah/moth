@@ -138,18 +138,31 @@ func TestServerContainerProfilesAndHandlers(t *testing.T) {
 	}
 }
 
-func TestServerContainerRuntimeUnavailableAtDaemonStart(t *testing.T) {
+func TestDaemonStartsWithContainerIsolationWhenOCIUnavailable(t *testing.T) {
 	runtimeDir := shortRuntimeDir(t)
-	err := supervisor.Run(context.Background(), supervisor.RunOptions{
-		RuntimeDir:       runtimeDir,
-		Version:          testVersion,
+	daemon, err := launchDaemonWithOptions(runtimeDir, testVersion, supervisor.RunOptions{
 		BrowserIsolation: string(browser.IsolationContainer),
 		OCISelect: func(context.Context, oci.Config) (oci.Runtime, oci.Info, error) {
-			return nil, oci.Info{}, errors.New("no runtime")
+			return nil, oci.Info{}, errors.New("oci command failed: docker.sock: no such file or directory")
 		},
 	})
-	if !errors.Is(err, supervisor.ErrBrowserIsolationUnavailable) {
-		t.Fatalf("Run(container unavailable) error = %v, want ErrBrowserIsolationUnavailable", err)
+	if err != nil {
+		t.Fatalf("launchDaemonWithOptions(container without OCI) error = %v, want daemon started", err)
+	}
+	t.Cleanup(func() { _ = daemon.stop() })
+
+	client := supervisor.NewClient(supervisor.ClientOptions{
+		RuntimeDir: runtimeDir,
+		Version:    testVersion,
+	})
+	t.Cleanup(func() { _ = client.Close() })
+
+	health, err := client.Health(context.Background())
+	if err != nil {
+		t.Fatalf("Health() after OCI-unavailable startup error = %v, want nil", err)
+	}
+	if health.Status != "ok" {
+		t.Fatalf("Health().Status = %q, want ok", health.Status)
 	}
 }
 
