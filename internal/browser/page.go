@@ -8,6 +8,7 @@ import (
 	"golang.org/x/net/html"
 
 	"github.com/alnah/moth/internal/content"
+	"github.com/alnah/moth/internal/pagewarn"
 )
 
 type pageLink struct {
@@ -36,13 +37,18 @@ func extractPageItem(loadedPage LoadedPage) (content.Item, error) {
 		metadata["media_candidates"] = media
 	}
 
+	text := visibleText(document)
 	return content.Item{
 		Kind:     content.KindPage,
 		URL:      loadedPage.URL,
 		Title:    firstTitle(document),
-		Text:     visibleText(document),
+		Text:     text,
 		Metadata: metadata,
-		Warnings: []content.Warning{},
+		Warnings: pagewarn.Detect(pagewarn.Signals{
+			URL:         loadedPage.URL,
+			Body:        loadedPage.HTML,
+			VisibleText: text,
+		}),
 	}, nil
 }
 

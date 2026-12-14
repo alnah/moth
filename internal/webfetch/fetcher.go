@@ -333,7 +333,7 @@ func (fetcher *Fetcher) pageItem(
 		Title:    visible.Title,
 		Links:    toContentLinks(visible.Links),
 		Metadata: metadata,
-		Warnings: pageWarnings(htmlBody, visible.Text),
+		Warnings: pageWarnings(url, htmlBody, visible.Text),
 	}
 	if !request.IncludeText {
 		return item, nil

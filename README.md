@@ -354,9 +354,12 @@ Agent contract:
   `truncated` when item text reaches the configured text budget (64 KiB by
   default), and `fetch_failed`
   when at least one URL of a batch fails. `web fetch` also reports
-  `empty_page` when a page has no visible text and `login_wall` when the body
-  carries a password field; login detection is heuristic and does not catch
-  pages that gate content behind a link or script.
+  `empty_page` when a page has no visible text, `captcha_possible` when the body
+  carries a reCAPTCHA, hCaptcha, or Turnstile widget, `login_wall` when a login URL
+  and sign-in text identify a login page or the body carries a password field, and
+  `login_required` when the visible text names gated content such as members-only
+  pages. Detection is heuristic: it reads URL, body, and visible text markers,
+  never solves a challenge, and never changes the exit code.
 - `moth schema [command-path]` prints the versioned `cli_schema` document.
   Pass an exact command ID such as `web.search`, or a command path such as
   `web`, `browser page`, or `browser.capture` at any depth, to print that
@@ -584,14 +587,14 @@ description text: a description may gain detail without changing its code.
 | Code | Meaning |
 | --- | --- |
 | `automatic_fallback` | Automatic captions were used because no published subtitle was written. |
-| `captcha_possible` | The page may be gated by a CAPTCHA challenge. |
+| `captcha_possible` | The page body carries a reCAPTCHA, hCaptcha, or Turnstile widget marker. |
 | `empty_page` | The page returned no visible text. |
 | `empty_result` | The command returned no items and no other warning. |
 | `fetch_failed` | At least one URL in a batch failed to fetch. |
 | `file_too_large` | A downloaded or extracted file exceeded the configured size limit. |
 | `language_unavailable` | At least one requested language has no matching subtitle, or the run produced no subtitle. |
-| `login_required` | The site requires authentication before it returns the requested content. |
-| `login_wall` | The page body carries a password field, so content may be gated behind a login. |
+| `login_required` | The visible text names a content gate such as members only, subscribers only, or login required. |
+| `login_wall` | The page is a login page: a login URL with sign-in text, a known login host with sign-in text, or a password field. |
 | `low_relevance` | No returned item carries every query term. |
 | `missing_artifact` | An artifact manifest was published without a file entry. |
 | `missing_required_tools` | One or more required external tools are missing; the command still exits 0. |

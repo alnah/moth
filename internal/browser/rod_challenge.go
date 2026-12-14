@@ -3,6 +3,7 @@ package browser
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/alnah/moth/internal/content"
@@ -26,11 +27,15 @@ func (worker *rodWorker) DetectManualChallenge(
 	}
 	lowerText := strings.ToLower(item.Text)
 	if strings.Contains(lowerText, "captcha") || strings.Contains(lowerText, "verify you are human") {
+		warnings := item.Warnings
+		if !slices.Contains(warnings, content.WarningCaptchaPossible) {
+			warnings = append(warnings, content.WarningCaptchaPossible)
+		}
 		return ManualChallengeResult{
 			ManualRequired: true,
 			Kind:           "captcha",
-			Warnings:       []content.Warning{content.WarningCaptchaPossible},
+			Warnings:       warnings,
 		}, nil
 	}
-	return ManualChallengeResult{Warnings: []content.Warning{}}, nil
+	return ManualChallengeResult{Warnings: item.Warnings}, nil
 }
