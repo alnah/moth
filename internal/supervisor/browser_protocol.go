@@ -66,7 +66,24 @@ const (
 	// CodePageLimit reports a session that already holds the maximum number of
 	// navigable pages.
 	CodePageLimit = "page_limit_reached"
+
+	// BrowserIsolationHint names the explicit host escape hatch for machines
+	// without a container runtime. It is shared by daemon health, daemon status,
+	// and command error hints so the recovery path never drifts.
+	BrowserIsolationHint = "set browser.isolation=host when no container runtime is available, then retry"
 )
+
+// BrowserReadiness describes whether the configured browser isolation can serve
+// browser commands. Container isolation is ready only once the container
+// runtime resolves, so a degraded browser is never hidden behind a running
+// daemon. Reason carries the stable error code and Hint the recovery path when
+// Ready is false.
+type BrowserReadiness struct {
+	Isolation string `json:"isolation"`
+	Ready     bool   `json:"ready"`
+	Reason    string `json:"reason,omitempty"`
+	Hint      string `json:"hint,omitempty"`
+}
 
 // BrowserStartParams describes a persistent browser start.
 type BrowserStartParams struct {

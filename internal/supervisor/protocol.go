@@ -92,13 +92,16 @@ type Runtime struct {
 	StartedAt time.Time `json:"started_at"`
 }
 
-// Health describes a live daemon.
+// Health describes a live daemon. Browser reports the readiness of the
+// configured browser isolation next to daemon liveness, so a running daemon
+// never hides an unavailable browser.
 type Health struct {
-	Status         string    `json:"status"`
-	Version        string    `json:"version"`
-	PID            int       `json:"pid"`
-	StartedAt      time.Time `json:"started_at"`
-	ActiveBrowsers int       `json:"active_browsers"`
+	Status         string            `json:"status"`
+	Version        string            `json:"version"`
+	PID            int               `json:"pid"`
+	StartedAt      time.Time         `json:"started_at"`
+	ActiveBrowsers int               `json:"active_browsers"`
+	Browser        *BrowserReadiness `json:"browser,omitempty"`
 }
 
 // Call is one daemon request.

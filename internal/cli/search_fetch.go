@@ -48,13 +48,15 @@ type fetchFlags struct {
 	MaxTextBytes int
 }
 
-// Cache, text budget, and strict search flag descriptions are shared by command
-// help and schema output so both surfaces never drift.
+// Cache, text budget, render, and strict search flag descriptions are shared by
+// command help and schema output so both surfaces never drift.
 const (
 	fetchCacheDirFlagDescription = "reuse HTTP responses stored in this directory across runs"
 	fetchNoCacheFlagDescription  = "disable HTTP response caching; excludes --cache-dir"
 	fetchMaxTextBytesFlagUsage   = "maximum extracted text bytes per item"
-	searchStrictFlagDescription  = "keep only items whose title or text matches every query term"
+	fetchRenderFlagDescription   = "fetch with browser rendering; follows browser isolation, so " +
+		"browser.isolation=host is the explicit fallback when no container runtime is available"
+	searchStrictFlagDescription = "keep only items whose title or text matches every query term"
 )
 
 // maxFetchURLs bounds one web fetch invocation: a batch stays small enough to
@@ -410,7 +412,7 @@ func newFetchCommandSpec() CommandSpec {
 				`"required":["urls"]}`,
 		),
 		Flags: []FlagSpec{
-			{Name: "render", Type: "bool", Description: "fetch with browser rendering"},
+			{Name: "render", Type: "bool", Description: fetchRenderFlagDescription},
 			{
 				Name:        "text",
 				Type:        "bool",
@@ -608,7 +610,7 @@ func parseFetchExtractor(raw string) (extract.Mode, error) {
 // off at the flag level because extraction is the default for normalized
 // fetches; callers use fetchIncludesText to resolve the effective value.
 func registerFetchFlags(cmd *cobra.Command, options *fetchFlags) {
-	cmd.Flags().BoolVar(&options.Render, "render", false, "fetch with browser rendering")
+	cmd.Flags().BoolVar(&options.Render, "render", false, fetchRenderFlagDescription)
 	cmd.Flags().BoolVar(&options.IncludeText, "text", false, "include extracted text (default true)")
 	cmd.Flags().StringVar(
 		&options.Extractor,

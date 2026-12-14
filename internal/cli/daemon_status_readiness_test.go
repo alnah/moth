@@ -137,7 +137,7 @@ func newReadinessDaemon(t *testing.T, health map[string]any) string {
 			return
 		}
 		var call supervisor.Call
-		if err := json.NewDecoder(request.Body).Decode(&call); err != nil {
+		if decodeErr := json.NewDecoder(request.Body).Decode(&call); decodeErr != nil {
 			writer.WriteHeader(http.StatusBadRequest)
 			return
 		}

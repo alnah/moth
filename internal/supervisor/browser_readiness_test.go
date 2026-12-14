@@ -33,6 +33,8 @@ type healthReadinessPayload struct {
 // report ready, an absent container runtime reports an explicit degraded state
 // with the isolation mode, reason, and host hint instead of hiding behind a
 // healthy daemon.
+//
+//nolint:gocyclo // Matrix test keeps all readiness states together.
 func TestDaemonHealthPublishesBrowserReadinessMatrix(t *testing.T) {
 	tests := []struct {
 		name             string
@@ -186,6 +188,7 @@ func readDaemonHealthReadiness(t *testing.T, runtimeDir string) healthReadinessP
 		runtime.Token,
 		marshalCall(t, supervisor.Call{Method: supervisor.MethodHealth}),
 	)
+	defer func() { _ = response.Body.Close() }()
 	reply := decodeReply(t, response)
 	if reply.Error != nil {
 		t.Fatalf("daemon.health reply error = %#v, want nil", reply.Error)

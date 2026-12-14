@@ -12,11 +12,12 @@ import (
 )
 
 type daemonStatusDocument struct {
-	Type     string             `json:"type"`
-	Status   string             `json:"status"`
-	Health   *supervisor.Health `json:"health,omitempty"`
-	DryRun   bool               `json:"dry_run,omitempty"`
-	Warnings []content.Warning  `json:"warnings"`
+	Type     string                       `json:"type"`
+	Status   string                       `json:"status"`
+	Browser  *supervisor.BrowserReadiness `json:"browser,omitempty"`
+	Health   *supervisor.Health           `json:"health,omitempty"`
+	DryRun   bool                         `json:"dry_run,omitempty"`
+	Warnings []content.Warning            `json:"warnings"`
 }
 
 type browserStatusDocument struct {
@@ -99,13 +100,19 @@ type browserChallengeDocument struct {
 	Warnings  []content.Warning             `json:"warnings"`
 }
 
+// daemonStatusResult publishes browser readiness next to the daemon status, so
+// a running daemon never hides an unavailable browser.
 func daemonStatusResult(status string, health *supervisor.Health) daemonStatusDocument {
-	return daemonStatusDocument{
+	document := daemonStatusDocument{
 		Type:     "daemon_status",
 		Status:   status,
 		Health:   health,
 		Warnings: []content.Warning{},
 	}
+	if health != nil {
+		document.Browser = health.Browser
+	}
+	return document
 }
 
 // daemonStatusDryRunResult reports a planned daemon stop without changing state.

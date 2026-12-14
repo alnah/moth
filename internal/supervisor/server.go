@@ -375,20 +375,20 @@ func (server *Server) containerRuntimeError(ctx context.Context, method string) 
 }
 
 func (server *Server) handleHealth(
-	context.Context,
-	requestMetadata,
-	json.RawMessage,
+	ctx context.Context,
+	_ requestMetadata,
+	_ json.RawMessage,
 ) (json.RawMessage, error) {
-	return marshalResult(server.health())
+	return marshalResult(server.healthWithContext(ctx))
 }
 
 func (server *Server) handleShutdown(
-	context.Context,
-	requestMetadata,
-	json.RawMessage,
+	ctx context.Context,
+	_ requestMetadata,
+	_ json.RawMessage,
 ) (json.RawMessage, error) {
 	server.requestShutdown()
-	return marshalResult(server.health())
+	return marshalResult(server.healthWithContext(ctx))
 }
 
 func (server *Server) handleFetchRendered(
@@ -424,14 +424,46 @@ func (server *Server) handleFetchRendered(
 	})
 }
 
+// health reports daemon health without a request deadline.
 func (server *Server) health() Health {
+	return server.healthWithContext(context.Background())
+}
+
+// healthWithContext reports daemon health and bounds the browser readiness
+// probe by the caller context, so a slow container runtime cannot outlive the
+// request.
+func (server *Server) healthWithContext(ctx context.Context) Health {
+	readiness := server.BrowserReadiness(ctx)
 	return Health{
 		Status:         "ok",
 		Version:        server.version,
 		PID:            os.Getpid(),
 		StartedAt:      server.startedAt,
 		ActiveBrowsers: server.activeBrowsers(),
+		Browser:        &readiness,
 	}
+}
+
+// BrowserReadiness reports the configured browser isolation and whether it can
+// serve browser commands. Host isolation is always ready and never touches the
+// container runtime. Container isolation resolves the deferred runtime, whose
+// selection is cached, and reports an explicit degraded state with the
+// isolation code and host hint when no container runtime is available. It never
+// falls back to host on its own.
+func (server *Server) BrowserReadiness(ctx context.Context) BrowserReadiness {
+	readiness := BrowserReadiness{Isolation: string(server.browserIsolation), Ready: true}
+	lazy, ok := server.runtime.(*lazyOCIRuntime)
+	if server.browserIsolation != browser.IsolationContainer || !ok {
+		return readiness
+	}
+	if _, err := lazy.Select(ctx); err != nil {
+		return BrowserReadiness{
+			Isolation: readiness.Isolation,
+			Reason:    CodeBrowserIsolationUnavailable,
+			Hint:      BrowserIsolationHint,
+		}
+	}
+	return readiness
 }
 
 func marshalResult(value any) (json.RawMessage, error) {

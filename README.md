@@ -194,7 +194,11 @@ wall-clock for the render and is at least the sum of `navigation`, `wait`, and
 transport, and is never negative. Compare warm fetches on `navigation` and
 `total`, because a first fetch also pays `spawn` and is not a navigation
 regression. The status and HTML come from that single navigation, and the page
-load wait stays unchanged.
+load wait stays unchanged. `--render` follows browser isolation: with container
+isolation and no container runtime the fetch fails with
+`browser_isolation_unavailable` instead of rendering, and `browser.isolation=host`
+is the explicit fallback to render on the host. There is no automatic fallback,
+so a degraded browser never turns into a host render.
 
 Download one raw response body without extraction:
 
@@ -1032,6 +1036,10 @@ filesystem layout.
 
 Moth runs one local daemon per runtime directory. Browser commands start it on
 demand, and `moth daemon status` reports `missing`, `stale`, or `running`.
+It also publishes `browser` readiness with `isolation`, `ready`, `reason`, and
+`hint`, so `running` never hides an unavailable browser: container isolation
+without a container runtime stays `running` with `browser.ready` false and the
+`browser.isolation=host` hint.
 `moth daemon stop` asks the daemon to stop and waits for its runtime file to
 disappear, which happens only after browser resources are closed. A missing
 runtime file, or one left by a dead daemon, is treated as stopped.
