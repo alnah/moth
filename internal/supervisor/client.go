@@ -48,7 +48,12 @@ func (client *Client) Health(ctx context.Context) (Health, error) {
 	return client.ensureLocked(ctx)
 }
 
-// Shutdown asks the daemon to stop and waits for its runtime file to disappear.
+// Shutdown asks the daemon to stop and waits until its runtime file is gone,
+// which happens only after browser resources close. It is idempotent: a
+// missing runtime file, or one left by a dead daemon, is treated as stopped,
+// and a daemon that is already stopping is awaited instead of reported as
+// unavailable. It returns the context error when canceled and
+// ErrDaemonUnavailable when the shutdown budget expires.
 func (client *Client) Shutdown(ctx context.Context) error {
 	client.mu.Lock()
 	defer client.mu.Unlock()

@@ -1033,15 +1033,17 @@ filesystem layout.
 Moth runs one local daemon per runtime directory. Browser commands start it on
 demand, and `moth daemon status` reports `missing`, `stale`, or `running`.
 `moth daemon stop` asks the daemon to stop and waits for its runtime file to
-disappear, which happens only after browser resources are closed.
+disappear, which happens only after browser resources are closed. A missing
+runtime file, or one left by a dead daemon, is treated as stopped.
 
-`daemon stop` keeps waiting while an active browser closes, for up to fifteen
-seconds, so a slow browser close reports `stopped` instead of a false
+Each stop attempt waits up to fifteen seconds for the runtime file to
+disappear, so a slow browser close reports `stopped` instead of a false
 `daemon_unavailable`. The command is idempotent: a retry, or a second stop
 issued while the first one still closes the browser, waits for the same
-shutdown and returns `stopped` once the runtime file is gone.
+shutdown and returns `stopped` once the runtime file is gone. A canceled
+command returns immediately and leaves the daemon to finish closing.
 `daemon_unavailable` is reserved for real failures, such as an unreachable
-daemon or a stop that exceeds the budget.
+daemon or a stop that exceeds its budget.
 
 ## Browser isolation
 

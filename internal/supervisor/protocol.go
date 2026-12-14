@@ -19,7 +19,8 @@ const (
 
 	// MethodHealth reports daemon liveness and version.
 	MethodHealth = "daemon.health"
-	// MethodShutdown asks the daemon to stop.
+	// MethodShutdown asks the daemon to stop. The call returns before browser
+	// resources finish closing; clients wait for the runtime file to disappear.
 	MethodShutdown = "daemon.shutdown"
 	// MethodFetchRendered fetches one rendered page through the daemon pool.
 	MethodFetchRendered = "browser.fetch-rendered"
@@ -47,12 +48,13 @@ const (
 	maxResponseBody     = 64 << 20
 
 	defaultHealthTimeout = 2 * time.Second
-	// defaultShutdownWait bounds how long a client waits for the daemon to
-	// remove its runtime file, which happens after browser resources close.
+	// defaultShutdownWait bounds one client stop attempt, including the wait
+	// for the daemon to remove its runtime file after browser resources close.
 	defaultShutdownWait = 15 * time.Second
-	// defaultServerTimeout is the daemon budget for one shutdown stage, such
-	// as closing browser resources. It matches the client wait so a browser
-	// close that fits the client budget is never cut short by the daemon.
+	// defaultServerTimeout bounds each daemon shutdown stage, such as closing
+	// browser resources. It matches the client wait so a browser close that
+	// fits the client budget is not cut short by the daemon; sequential stages
+	// can still exceed one client attempt.
 	defaultServerTimeout = 15 * time.Second
 )
 

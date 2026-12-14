@@ -160,13 +160,15 @@ func (server *Server) Idle(timeout time.Duration) bool {
 	return server.activeBrowsers() == 0
 }
 
-// Shutdown requests a graceful daemon stop.
+// Shutdown signals a graceful daemon stop and returns immediately. The daemon
+// process then closes browser resources and removes its runtime file.
 func (server *Server) Shutdown(context.Context) error {
 	server.requestShutdown()
 	return nil
 }
 
-// Close releases browser resources owned by the server.
+// Close releases browser resources owned by the server. It is safe to call
+// more than once, and browser shutdown is bounded by defaultServerTimeout.
 func (server *Server) Close() error {
 	server.closeOnce.Do(func() {
 		server.cancelCalls()

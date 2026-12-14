@@ -250,6 +250,9 @@ func newDaemonHTTPServer(handler http.Handler) (*http.Server, context.CancelFunc
 	return httpServer, cancelRequests
 }
 
+// wait blocks until the daemon stops serving, then shuts down the HTTP server
+// within defaultServerTimeout. On a serve error it returns before that
+// shutdown.
 func (daemon *daemonProcess) wait(ctx context.Context) error {
 	reason := "shutdown"
 	var serveErr error
@@ -276,6 +279,8 @@ func (daemon *daemonProcess) wait(ctx context.Context) error {
 	return nil
 }
 
+// close shuts down the HTTP server, closes browser resources, then removes the
+// runtime file so clients observe stopped only after resources are released.
 func (daemon *daemonProcess) close() error {
 	if daemon.cancelReaper != nil {
 		daemon.cancelReaper()
