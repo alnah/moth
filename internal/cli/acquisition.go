@@ -15,8 +15,9 @@ import (
 func addPDFCommands(root *cobra.Command, rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) {
 	pdfCmd := newCommandGroup("pdf", "Extract PDF content")
 	var options struct {
-		OCRAllowed  bool
-		OCRLanguage string
+		OCRAllowed   bool
+		OCRLanguage  string
+		MaxTextBytes int64
 	}
 	cmd := &cobra.Command{
 		Use:   "extract-text <file>",
@@ -38,14 +39,22 @@ func addPDFCommands(root *cobra.Command, rootOptions *rootFlags, deps *Dependenc
 				if err != nil {
 					return err
 				}
-				maxTextBytes := rootOptions.Runtime.Limits.MaxTextBytes
-				if maxTextBytes <= 0 {
+				maxTextBytes := int64(rootOptions.Runtime.Limits.MaxTextBytes)
+				noTextLimit := false
+				if cmd.Flags().Changed("max-text-bytes") {
+					if options.MaxTextBytes < 0 {
+						return newInvalidArgumentsError(errors.New("--max-text-bytes must be zero or greater"))
+					}
+					maxTextBytes = options.MaxTextBytes
+					noTextLimit = maxTextBytes == 0
+				} else if maxTextBytes <= 0 {
 					maxTextBytes = limits.DefaultMaxTextBytes
 				}
 				item, err := deps.PDF2Text.Extract(ctx, inputPDF, pdf2txt.Options{
 					OCRAllowed:   options.OCRAllowed,
 					OCRLanguage:  options.OCRLanguage,
-					MaxTextBytes: int64(maxTextBytes),
+					MaxTextBytes: maxTextBytes,
+					NoTextLimit:  noTextLimit,
 				})
 				if err != nil {
 					return fmt.Errorf("pdf extract-text: %w", err)
@@ -54,6 +63,7 @@ func addPDFCommands(root *cobra.Command, rootOptions *rootFlags, deps *Dependenc
 					if err := writeOutputFile(outputFile, []byte(item.Text)); err != nil {
 						return fmt.Errorf("write pdf text: %w", err)
 					}
+					item.Text = ""
 					pack := withArtifacts(contentPack(item), describeArtifacts([]string{outputFile}, "text/plain"))
 					return renderResult(cmd, rootOptions.Output, pack)
 				}
@@ -63,6 +73,12 @@ func addPDFCommands(root *cobra.Command, rootOptions *rootFlags, deps *Dependenc
 	}
 	cmd.Flags().BoolVar(&options.OCRAllowed, "ocr", false, "allow OCR fallback")
 	cmd.Flags().StringVar(&options.OCRLanguage, "ocr-language", "", "OCR language")
+	cmd.Flags().Int64Var(
+		&options.MaxTextBytes,
+		"max-text-bytes",
+		0,
+		"maximum extracted text bytes; 0 disables the cap",
+	)
 	attachCommandSpec(catalog, cmd, newPDFExtractTextCommandSpec())
 	pdfCmd.AddCommand(cmd)
 	root.AddCommand(pdfCmd)
@@ -92,6 +108,7 @@ func newPDFExtractTextCommandSpec() CommandSpec {
 		Flags: []FlagSpec{
 			{Name: "ocr", Type: "bool", Description: "allow OCR fallback"},
 			{Name: "ocr-language", Type: "string", Description: "OCR language"},
+			{Name: "max-text-bytes", Type: "int", Description: "maximum extracted text bytes; 0 disables the cap"},
 			artifactFlagSpec(ArtifactFile, false),
 		},
 		ExitCodes: standardExitCodes(),

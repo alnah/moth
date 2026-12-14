@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/alnah/moth/internal/content"
@@ -196,10 +197,11 @@ type pdfExtractTextPack struct {
 }
 
 type pdfExtractTextItem struct {
-	Kind     string         `json:"kind"`
-	Text     string         `json:"text"`
-	Metadata map[string]any `json:"metadata"`
-	Warnings []string       `json:"warnings"`
+	Kind      string         `json:"kind"`
+	Text      string         `json:"text"`
+	Truncated bool           `json:"truncated"`
+	Metadata  map[string]any `json:"metadata"`
+	Warnings  []string       `json:"warnings"`
 }
 
 // decodePDFExtractTextPack decodes one content pack with exactly one item.
@@ -256,5 +258,64 @@ func assertPDFExtractTextPages(t *testing.T, metadata map[string]any, want int) 
 	}
 	if int(got) != want {
 		t.Fatalf("metadata[pages] = %v, want %d", got, want)
+	}
+}
+
+// TestPDFExtractTextCapsTextAndOmitsItFromOutputFile requires the PDF text
+// budget to apply, and an output file to keep stdout free of the same text.
+func TestPDFExtractTextCapsTextAndOmitsItFromOutputFile(t *testing.T) {
+	harness := newCommandHarness()
+	harness.deps.PDF2Text = newStubbedPDF2Text(t, strings.Repeat("page text. ", 20))
+	inputPath := writePDFInput(t, "long.pdf")
+	outputPath := filepath.Join(t.TempDir(), "long.txt")
+
+	stdout, stderr, err := harness.execute(
+		"pdf", "extract-text", inputPath,
+		"--max-text-bytes", "32",
+		"--output-file", outputPath,
+	)
+	if err != nil {
+		t.Fatalf("execute pdf extract-text: %v\nstderr: %s", err, stderr)
+	}
+
+	document := decodePDFExtractTextPack(t, stdout)
+	item := document.Items[0]
+	if item.Text != "" {
+		t.Fatalf("item.Text = %q, want empty when output file carries the text", item.Text)
+	}
+	if !item.Truncated {
+		t.Fatal("item.Truncated = false, want true")
+	}
+	if !slices.Contains(item.Warnings, string(content.WarningTruncated)) {
+		t.Fatalf("item warnings = %v, want %q", item.Warnings, content.WarningTruncated)
+	}
+	info, statErr := os.Stat(outputPath)
+	if statErr != nil {
+		t.Fatalf("stat output file: %v", statErr)
+	}
+	if info.Size() == 0 {
+		t.Fatal("output file is empty")
+	}
+}
+
+// TestPDFExtractTextZeroMaxTextBytesDisablesCap requires an explicit zero to
+// keep the full extracted text instead of selecting the default ceiling.
+func TestPDFExtractTextZeroMaxTextBytesDisablesCap(t *testing.T) {
+	harness := newCommandHarness()
+	text := strings.Repeat("page text. ", 20)
+	harness.deps.PDF2Text = newStubbedPDF2Text(t, text)
+	inputPath := writePDFInput(t, "full.pdf")
+
+	stdout, stderr, err := harness.execute("pdf", "extract-text", inputPath, "--max-text-bytes", "0")
+	if err != nil {
+		t.Fatalf("execute pdf extract-text: %v\nstderr: %s", err, stderr)
+	}
+
+	item := decodePDFExtractTextPack(t, stdout).Items[0]
+	if item.Truncated {
+		t.Fatal("item.Truncated = true, want false")
+	}
+	if item.Text != strings.TrimSpace(text) {
+		t.Fatalf("item.Text length = %d, want full text", len(item.Text))
 	}
 }

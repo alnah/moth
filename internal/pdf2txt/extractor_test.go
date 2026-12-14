@@ -339,7 +339,7 @@ func TestExtractReturnsOCRFailedErrorWhenOCRToolFails(t *testing.T) {
 	assertWarningsContain(t, got.Warnings, content.WarningOCRFailed)
 }
 
-func TestExtractRejectsOversizedTextOutput(t *testing.T) {
+func TestExtractTruncatesOversizedTextOutput(t *testing.T) {
 	inputPDF := writeTestPDF(t)
 	runner := newFakePDFRunner([]string{"text output over limit"})
 	extractor := New(Options{
@@ -350,12 +350,15 @@ func TestExtractRejectsOversizedTextOutput(t *testing.T) {
 		MaxTextBytes:  4,
 	})
 
-	_, err := extractor.Extract(context.Background(), inputPDF)
-	if err == nil {
-		t.Fatal("Extract(oversized text output) error = nil, want size error")
+	item, err := extractor.Extract(context.Background(), inputPDF)
+	if err != nil {
+		t.Fatalf("Extract(oversized text output) error = %v, want nil", err)
 	}
-	if !strings.Contains(err.Error(), "over 4 bytes") {
-		t.Fatalf("Extract(oversized text output) error = %v, want size context", err)
+	if !item.Truncated {
+		t.Fatal("item.Truncated = false, want true")
+	}
+	if !strings.Contains(item.Text, "text") {
+		t.Fatalf("item.Text = %q, want kept prefix", item.Text)
 	}
 }
 

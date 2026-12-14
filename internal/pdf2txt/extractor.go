@@ -16,9 +16,13 @@ const (
 	defaultOCRLanguage = "fra+eng"
 	defaultOCRMode     = "skip"
 
-	metadataSource  = "source"
-	metadataOCRUsed = "ocr_used"
-	metadataPages   = "pages"
+	metadataSource        = "source"
+	metadataOCRUsed       = "ocr_used"
+	metadataPages         = "pages"
+	metadataTextBytes     = "text_bytes"
+	metadataSourceBytes   = "source_bytes"
+	metadataPagesTotal    = "pages_total"
+	metadataPagesReturned = "pages_returned"
 )
 
 // Options configures PDF text extraction.
@@ -33,6 +37,7 @@ type Options struct {
 	OCRLanguage   string
 	OCRMode       string
 	MaxTextBytes  int64
+	NoTextLimit   bool
 }
 
 // Extractor runs pdftotext first, then OCRmyPDF when extracted text is weak or empty.
@@ -64,8 +69,10 @@ func New(options Options) *Extractor {
 		ocrMode = defaultOCRMode
 	}
 	maxTextBytes := options.MaxTextBytes
-	if maxTextBytes <= 0 {
-		maxTextBytes = limits.DefaultMaxBytes
+	if options.NoTextLimit {
+		maxTextBytes = 0
+	} else if maxTextBytes <= 0 {
+		maxTextBytes = limits.DefaultMaxTextBytes
 	}
 
 	return &Extractor{
@@ -85,7 +92,9 @@ func New(options Options) *Extractor {
 // Extract returns one PDF content item for a local file path. The item echoes
 // source as provided, sets ocr_used only when the OCR pass produced the returned
 // text, and sets pages from pdftotext form feeds when that text has visible
-// content. Weak first-pass text survives a missing OCR tool, and no_text is
+// content. Text over MaxTextBytes is truncated on a word boundary, sets
+// truncated, and publishes text_bytes, source_bytes, pages_returned, and
+// pages_total. Weak first-pass text survives a missing OCR tool, and no_text is
 // always the last warning when the returned text has no visible content.
 func (extractor *Extractor) Extract(ctx context.Context, inputPDF string) (content.Item, error) {
 	item := content.Item{
@@ -111,12 +120,12 @@ func (extractor *Extractor) Extract(ctx context.Context, inputPDF string) (conte
 	if err != nil {
 		return item, err
 	}
-	if isStrongText(firstText) || !extractor.ocrAllowed {
+	if isStrongText(firstText.Text) || !extractor.ocrAllowed {
 		return withText(item, firstText), nil
 	}
 
 	// Keep first-pass text as fallback when OCR or its text pass fails.
-	item.Text = firstText
+	item.Text = firstText.Text
 
 	ocrPDFPath := filepath.Join(workDir.path, "ocr.pdf")
 	err = extractor.runOCRMyPDF(ctx, inputPDF, ocrPDFPath)
@@ -145,10 +154,24 @@ func statInputPDF(inputPDF string) error {
 }
 
 // withText stores the returned text, then derives its metadata and warnings.
-func withText(item content.Item, text string) content.Item {
-	item.Text = text
+// The accounting fields describe the kept prefix against the full extraction.
+func withText(item content.Item, text pdfText) content.Item {
+	item.Text = text.Text
+	item.Truncated = text.Truncated
+	item = finalizeText(item)
+	item.Metadata[metadataTextBytes] = len(item.Text)
+	item.Metadata[metadataSourceBytes] = text.SourceBytes
+	if text.SourceBytes > 0 {
+		item.Metadata[metadataPagesTotal] = text.PagesTotal
+		if hasVisibleText(item.Text) {
+			item.Metadata[metadataPagesReturned] = countPages(item.Text)
+		}
+	}
+	if text.Truncated {
+		item.Warnings = append(item.Warnings, content.WarningTruncated)
+	}
 
-	return finalizeText(item)
+	return item
 }
 
 // finalizeText records the page count of item.Text when it has visible content

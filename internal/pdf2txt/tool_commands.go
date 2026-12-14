@@ -7,14 +7,14 @@ import (
 	"github.com/alnah/moth/internal/tools"
 )
 
-func (extractor *Extractor) runPDFToText(ctx context.Context, inputPDF string, outputPath string) (string, error) {
+func (extractor *Extractor) runPDFToText(ctx context.Context, inputPDF string, outputPath string) (pdfText, error) {
 	path, err := extractor.toolPath(ctx, tools.ToolPDFToText, extractor.pdfToTextPath, "PDFTOTEXT_PATH")
 	if err != nil {
-		return "", err
+		return pdfText{}, err
 	}
 	_, err = extractor.runner.Run(ctx, extractor.pdfToTextCommand(path, inputPDF, outputPath))
 	if err != nil {
-		return "", fmt.Errorf("run pdftotext: %w", err)
+		return pdfText{}, fmt.Errorf("run pdftotext: %w", err)
 	}
 
 	return readTextFile(outputPath, extractor.maxTextBytes)

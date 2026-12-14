@@ -261,6 +261,13 @@ moth pdf extract-text scan.pdf --ocr --ocr-language fra --output-file scan.txt
 Remote PDFs are not fetched: download the file first, then pass its local path.
 Pass `-` as the file to read the PDF from standard input.
 
+PDF text is capped at 64 KiB by default. `--max-text-bytes N` changes the cap,
+and `--max-text-bytes 0` disables it. A cut sets `truncated: true`, appends the
+`truncated` warning, and publishes `metadata.text_bytes`, `source_bytes`,
+`pages_returned`, and `pages_total`, so the kept prefix and the full document
+size are both visible. With `--output-file`, the file receives the text and
+stdout carries the pack without `text`, so the payload is not duplicated.
+
 Start a persistent browser, open a page, and inspect it:
 
 ```sh
