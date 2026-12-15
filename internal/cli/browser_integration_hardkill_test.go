@@ -3,6 +3,7 @@
 package cli
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -76,4 +77,32 @@ func TestDaemonHardKillGuardKillsOwnedChrome(t *testing.T) {
 	}
 
 	stopDaemonAndWait(t, env, restarted.Tree)
+}
+
+// TestDaemonHardKillReapsEightSessions opens eight logical sessions on one real
+// browser, hard-kills the daemon, and requires the leakless guard to remove the
+// owned Chrome tree.
+func TestDaemonHardKillReapsEightSessions(t *testing.T) {
+	env := newBrowserIntegrationEnv(t)
+	env.requireBrowser(t)
+	browser := startRealBrowser(t, env)
+	server := newIntegrationPageServer(t)
+	t.Cleanup(server.Close)
+
+	for index := range 8 {
+		session := fmt.Sprintf("session-%d", index+1)
+		opened := env.run(
+			t,
+			"browser", "page", "open",
+			fmt.Sprintf("%s/page?session=%d", server.URL, index+1),
+			"--session", session,
+			"--pretty",
+		)
+		requireCommandSuccess(t, "browser open session "+session, opened)
+	}
+
+	hardKillDaemon(t, browser.Runtime.PID)
+	waitProcessGone(t, browser.Tree.Chrome.PID)
+	waitProcessGone(t, browser.Tree.Guard.PID)
+	env.assertNoTestChrome(t)
 }
