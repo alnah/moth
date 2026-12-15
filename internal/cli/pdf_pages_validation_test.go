@@ -120,7 +120,6 @@ func TestPDFExtractTextWithoutPDFInfoKeepsPageRange(t *testing.T) {
 	if stdout == "" {
 		t.Fatal("stdout = empty, want the extracted content pack")
 	}
-
 }
 
 // hasArgSequence reports whether args contains want as one contiguous run.

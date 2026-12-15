@@ -413,7 +413,6 @@ func TestWebFetchDocumentsMultipleURLForm(t *testing.T) {
 	if !found {
 		t.Fatal("schema is missing web.fetch")
 	}
-
 }
 
 // numberedFetchURLs returns count distinct example URLs.
