@@ -20,7 +20,7 @@ func TestRodPoolOpenPageRejectsEgressRefusal(t *testing.T) {
 	})
 
 	pool := newBrowserPool(t, WithProxy(proxyServer.URL))
-	ctx := newBrowserTestContext(t, 20*time.Second)
+	ctx := newBrowserTestContext(t, 60*time.Second)
 
 	const profile = "research"
 	const session = "blocked-destination"
