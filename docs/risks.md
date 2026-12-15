@@ -1,6 +1,6 @@
 # Risks and limits
 
-Scope: local, single-user Moth. The daemon, browser, egress proxy, audit log,
+Scope: local, single-user Skixx. The daemon, browser, egress proxy, audit log,
 and state files are local assets.
 
 ## Threat model

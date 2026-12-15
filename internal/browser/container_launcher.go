@@ -22,10 +22,10 @@ import (
 const (
 	defaultContainerCDPTimeout  = 30 * time.Second
 	defaultContainerStopTimeout = 10 * time.Second
-	defaultContainerNetwork     = "moth-internal"
-	defaultEgressNetwork        = "moth-external"
-	defaultEgressProxyImage     = "localhost/moth/egress:latest"
-	defaultEgressProxyName      = "moth-egress-proxy"
+	defaultContainerNetwork     = "skixx-internal"
+	defaultEgressNetwork        = "skixx-external"
+	defaultEgressProxyImage     = "localhost/skixx/egress:latest"
+	defaultEgressProxyName      = "skixx-egress-proxy"
 	egressProxyPort             = 8080
 	egressRelayPort             = 9223
 	egressProxyPidsLimit        = 128
@@ -263,13 +263,13 @@ func (launcher *ContainerLauncher) resolveSeccomp(request LaunchRequest) error {
 
 func (launcher *ContainerLauncher) containerSpec(request LaunchRequest, proxyName string) oci.ContainerSpec {
 	labels := map[string]string{
-		"moth.managed":     "true",
-		"moth.role":        "browser",
-		"moth.network":     launcher.networkName,
-		"moth.scope":       normalizedScope(request.Scope),
-		"moth.profile":     normalizedBrowserProfile(request.Profile),
-		"moth.instance_id": request.InstanceID,
-		"moth.isolation":   string(IsolationContainer),
+		"skixx.managed":     "true",
+		"skixx.role":        "browser",
+		"skixx.network":     launcher.networkName,
+		"skixx.scope":       normalizedScope(request.Scope),
+		"skixx.profile":     normalizedBrowserProfile(request.Profile),
+		"skixx.instance_id": request.InstanceID,
+		"skixx.isolation":   string(IsolationContainer),
 	}
 	securityOpts := []string{"no-new-privileges"}
 	if launcher.seccompProfile != "" {
@@ -284,12 +284,12 @@ func (launcher *ContainerLauncher) containerSpec(request LaunchRequest, proxyNam
 			"--disable-breakpad",
 			"--remote-debugging-address=0.0.0.0",
 			"--remote-debugging-port=9222",
-			"--user-data-dir=/home/moth/chrome-data",
+			"--user-data-dir=/home/skixx/chrome-data",
 			"--no-first-run",
 			"--proxy-server=http://" + proxyName + ":" + strconv.Itoa(egressProxyPort),
 			"--proxy-bypass-list=<-loopback>",
 		},
-		Env:          map[string]string{"HOME": "/home/moth"},
+		Env:          map[string]string{"HOME": "/home/skixx"},
 		Labels:       labels,
 		User:         "1000:1000",
 		UserNS:       "keep-id",
@@ -305,19 +305,19 @@ func (launcher *ContainerLauncher) containerSpec(request LaunchRequest, proxyNam
 			{
 				Type:        "bind",
 				Source:      request.DataDir,
-				Destination: "/home/moth/chrome-data",
+				Destination: "/home/skixx/chrome-data",
 			},
 			{
 				Type:        "bind",
 				Source:      filepath.Join(filepath.Dir(request.DataDir), "downloads"),
-				Destination: "/home/moth/downloads",
+				Destination: "/home/skixx/downloads",
 			},
 		},
 		Tmpfs: []oci.Tmpfs{
 			{Destination: "/tmp", Size: containerTmpBytes},
 			{Destination: "/dev/shm", Size: containerShmBytes},
-			{Destination: "/home/moth/.config", Size: containerConfigBytes},
-			{Destination: "/home/moth/.cache", Size: containerCacheBytes},
+			{Destination: "/home/skixx/.config", Size: containerConfigBytes},
+			{Destination: "/home/skixx/.cache", Size: containerCacheBytes},
 		},
 	}
 }
@@ -330,7 +330,7 @@ func containerName(request LaunchRequest) string {
 	if instance == "" {
 		instance = "unknown"
 	}
-	return "moth-browser-" + normalizedScope(request.Scope) + "-" + ProfileHash(request.Profile)[:12] + "-" + instance
+	return "skixx-browser-" + normalizedScope(request.Scope) + "-" + ProfileHash(request.Profile)[:12] + "-" + instance
 }
 
 func cdpPort(state oci.ContainerState) (int, string, error) {

@@ -17,8 +17,8 @@ import (
 )
 
 const (
-	daemonSignalHelperEnv  = "MOTH_TEST_DAEMON_SIGNAL_HELPER"
-	daemonSignalRuntimeEnv = "MOTH_TEST_DAEMON_SIGNAL_RUNTIME_DIR"
+	daemonSignalHelperEnv  = "SKIXX_TEST_DAEMON_SIGNAL_HELPER"
+	daemonSignalRuntimeEnv = "SKIXX_TEST_DAEMON_SIGNAL_RUNTIME_DIR"
 )
 
 func TestDaemonRunStopsOnSignals(t *testing.T) {
@@ -49,7 +49,7 @@ func runDaemonSignalHelper(t *testing.T) {
 		t.Fatalf("%s is empty", daemonSignalRuntimeEnv)
 	}
 
-	configPath := filepath.Join(t.TempDir(), "moth.json")
+	configPath := filepath.Join(t.TempDir(), "skixx.json")
 	if err := os.WriteFile(configPath, []byte(`{"browser":{"isolation":"host"}}`), 0o600); err != nil {
 		t.Fatalf("write host config: %v", err)
 	}

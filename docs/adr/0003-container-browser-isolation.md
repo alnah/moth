@@ -6,7 +6,7 @@ Accepted.
 
 ## Context
 
-Moth renders untrusted pages. A host browser shares the user's profile, network,
+Skixx renders untrusted pages. A host browser shares the user's profile, network,
 and filesystem surface. Container isolation limits that exposure but requires a
 runtime and adds startup cost.
 

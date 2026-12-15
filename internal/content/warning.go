@@ -1,9 +1,9 @@
 package content
 
-// Warning is a machine-readable Moth technical fact code.
+// Warning is a machine-readable Skixx technical fact code.
 type Warning string
 
-// Public warning codes emitted by Moth. Every constant must appear in
+// Public warning codes emitted by Skixx. Every constant must appear in
 // WarningCatalog, which schema and help --json publish; the catalog test
 // fails otherwise.
 const (

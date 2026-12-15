@@ -53,7 +53,7 @@ func TestSchemaConfigFlagPointsToConfigHelp(t *testing.T) {
 	description := strings.ToLower(flag.Description)
 	if !strings.Contains(description, "help config") {
 		t.Fatalf(
-			"schema --config description = %q, want it to point to moth help config",
+			"schema --config description = %q, want it to point to skixx help config",
 			flag.Description,
 		)
 	}

@@ -20,7 +20,7 @@ import (
 	"github.com/alnah/skixx/internal/egress"
 )
 
-// Client talks to the local Moth daemon.
+// Client talks to the local Skixx daemon.
 type Client struct {
 	options ClientOptions
 
@@ -370,7 +370,7 @@ func (client *Client) sendCallLocked(
 	request, err := http.NewRequestWithContext(
 		ctx,
 		http.MethodPost,
-		"http://moth"+CallPath,
+		"http://skixx"+CallPath,
 		bytes.NewReader(payload),
 	)
 	if err != nil {

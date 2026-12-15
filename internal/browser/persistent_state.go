@@ -12,12 +12,12 @@ func DefaultStateDirs() StateDirs {
 }
 
 func defaultStateDirs() StateDirs {
-	local := filepath.Join(".moth", "browser")
+	local := filepath.Join(".skixx", "browser")
 	home, err := os.UserHomeDir()
 	if err != nil || home == "" {
 		home = os.TempDir()
 	}
-	return StateDirs{Local: local, Global: filepath.Join(home, ".moth", "browser")}
+	return StateDirs{Local: local, Global: filepath.Join(home, ".skixx", "browser")}
 }
 
 func normalizedScope(scope string) string {

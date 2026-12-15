@@ -102,10 +102,10 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 	"browser.session.start": {
 		Summary:     "Start a persistent browser",
 		Description: "Launch or reuse the persistent browser for one profile and state scope.",
-		Usage:       "moth browser session start [flags]",
+		Usage:       "skixx browser session start [flags]",
 		Examples: []string{
-			"moth browser session start --scope local --profile research",
-			"moth browser session start --show",
+			"skixx browser session start --scope local --profile research",
+			"skixx browser session start --show",
 		},
 		Effects:      []Effect{EffectLocalState, EffectLocalWrite},
 		OutputSchema: "browser_status",
@@ -119,10 +119,10 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 	"browser.session.stop": {
 		Summary:     "Stop a persistent browser",
 		Description: "Stop the persistent browser and release its owned process.",
-		Usage:       "moth browser session stop [flags]",
+		Usage:       "skixx browser session stop [flags]",
 		Examples: []string{
-			"moth browser session stop --scope local --profile research --yes",
-			"moth browser session stop --dry-run",
+			"skixx browser session stop --scope local --profile research --yes",
+			"skixx browser session stop --dry-run",
 		},
 		Effects:          []Effect{EffectLocalState, EffectDestructive},
 		Idempotent:       true,
@@ -135,10 +135,10 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 	"browser.session.status": {
 		Summary:     "Show persistent browser status",
 		Description: "Report the persistent browser state for one profile and scope.",
-		Usage:       "moth browser session status [flags]",
+		Usage:       "skixx browser session status [flags]",
 		Examples: []string{
-			"moth browser session status --scope local --pretty",
-			"moth browser session status --scope global",
+			"skixx browser session status --scope local --pretty",
+			"skixx browser session status --scope global",
 		},
 		Effects:      []Effect{EffectReadOnly, EffectLocalState},
 		Idempotent:   true,
@@ -148,9 +148,9 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 	},
 	"browser.session.connect": {
 		Summary:      "Connect to an external browser",
-		Description:  "Connect Moth to an external browser debugger endpoint.",
-		Usage:        "moth browser session connect <host:port> [flags]",
-		Examples:     []string{"moth browser session connect 127.0.0.1:9222 --scope local"},
+		Description:  "Connect Skixx to an external browser debugger endpoint.",
+		Usage:        "skixx browser session connect <host:port> [flags]",
+		Examples:     []string{"skixx browser session connect 127.0.0.1:9222 --scope local"},
 		Effects:      []Effect{EffectLocalState, EffectRemoteRead},
 		OutputSchema: "browser_status",
 		InputSchema:  browserInputSchema("host_port"),
@@ -164,10 +164,10 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 				"without closing an existing page, while reusing an equivalent page stays allowed.",
 			browser.DefaultMaxPages,
 		),
-		Usage: "moth browser page open <url> [flags]",
+		Usage: "skixx browser page open <url> [flags]",
 		Examples: []string{
-			"moth browser page open https://example.com --profile research",
-			"moth browser page open https://example.com --profile research --yes",
+			"skixx browser page open https://example.com --profile research",
+			"skixx browser page open https://example.com --profile research --yes",
 		},
 		Effects:      []Effect{EffectLocalState, EffectRemoteRead},
 		OutputSchema: "browser_page",
@@ -177,8 +177,8 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 	"browser.page.list": {
 		Summary:      "List browser pages",
 		Description:  "List the navigable pages tracked by the current browser session.",
-		Usage:        "moth browser page list [flags]",
-		Examples:     []string{"moth browser page list --profile research --pretty"},
+		Usage:        "skixx browser page list [flags]",
+		Examples:     []string{"skixx browser page list --profile research --pretty"},
 		Effects:      []Effect{EffectReadOnly, EffectLocalState},
 		Idempotent:   true,
 		OutputSchema: "browser_pages",
@@ -189,8 +189,8 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Summary: "Select the active browser page",
 		Description: "Choose the page targeted by later browser commands. " +
 			"A Chromium internal page fails with page_not_found.",
-		Usage:        "moth browser page select <page-id> [flags]",
-		Examples:     []string{"moth browser page select 02FA"},
+		Usage:        "skixx browser page select <page-id> [flags]",
+		Examples:     []string{"skixx browser page select 02FA"},
 		Effects:      []Effect{EffectLocalState},
 		Idempotent:   true,
 		OutputSchema: "browser_page",
@@ -201,10 +201,10 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Summary: "Close a browser page",
 		Description: "Close one page tracked by the current browser session. " +
 			"A Chromium internal page fails with page_not_found.",
-		Usage: "moth browser page close <page-id> [flags]",
+		Usage: "skixx browser page close <page-id> [flags]",
 		Examples: []string{
-			"moth browser page close 02FA --yes",
-			"moth browser page close 02FA --dry-run",
+			"skixx browser page close 02FA --yes",
+			"skixx browser page close 02FA --dry-run",
 		},
 		Effects:          []Effect{EffectLocalState, EffectDestructive},
 		Idempotent:       true,
@@ -222,10 +222,10 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 	"browser.interact.click": {
 		Summary:     "Click a browser element",
 		Description: "Click one selector or one accessibility node in the selected browser page.",
-		Usage:       "moth browser interact click <selector> | --a11y-id <id> [flags]",
+		Usage:       "skixx browser interact click <selector> | --a11y-id <id> [flags]",
 		Examples: []string{
-			"moth browser interact click '#accept' --page 02FA",
-			"moth browser interact click --a11y-id 27 --page 02FA",
+			"skixx browser interact click '#accept' --page 02FA",
+			"skixx browser interact click --a11y-id 27 --page 02FA",
 		},
 		Effects:      []Effect{EffectLocalState, EffectRemoteWrite},
 		OutputSchema: "browser_operation",
@@ -235,10 +235,10 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 	"browser.interact.type": {
 		Summary:     "Type text into a browser element",
 		Description: "Type text into one selector or one accessibility node in the selected browser page.",
-		Usage:       "moth browser interact type <selector> <text> | --a11y-id <id> <text> [flags]",
+		Usage:       "skixx browser interact type <selector> <text> | --a11y-id <id> <text> [flags]",
 		Examples: []string{
-			"moth browser interact type textarea 'hello world' --page 02FA",
-			"moth browser interact type --a11y-id 28 'hello world' --page 02FA",
+			"skixx browser interact type textarea 'hello world' --page 02FA",
+			"skixx browser interact type --a11y-id 28 'hello world' --page 02FA",
 		},
 		Effects:      []Effect{EffectLocalState, EffectRemoteWrite},
 		OutputSchema: "browser_operation",
@@ -248,8 +248,8 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 	"browser.interact.wait": {
 		Summary:      "Wait for a browser selector",
 		Description:  "Wait until one selector is attached or visible in the selected page.",
-		Usage:        "moth browser interact wait <selector> [flags]",
-		Examples:     []string{"moth browser interact wait '.ready' --state visible --page 02FA"},
+		Usage:        "skixx browser interact wait <selector> [flags]",
+		Examples:     []string{"skixx browser interact wait '.ready' --state visible --page 02FA"},
 		Effects:      []Effect{EffectLocalState, EffectRemoteRead},
 		Idempotent:   true,
 		OutputSchema: "browser_operation",
@@ -262,12 +262,12 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 	"browser.capture.screenshot": {
 		Summary:     "Capture a page screenshot",
 		Description: "Render one URL or capture the selected persistent page, and write a PNG screenshot artifact.",
-		Usage:       "moth browser capture screenshot [url] --output-file <path> [flags]",
+		Usage:       "skixx browser capture screenshot [url] --output-file <path> [flags]",
 		Examples: []string{
-			"moth browser capture screenshot https://example.com --output-file shot.png",
-			"moth browser capture screenshot --output-file active.png --page 02FA",
-			"moth browser capture screenshot https://example.com --output-file half.png --scale 0.5 --yes",
-			"moth browser capture screenshot https://example.com --output-file full.png --full-page --yes",
+			"skixx browser capture screenshot https://example.com --output-file shot.png",
+			"skixx browser capture screenshot --output-file active.png --page 02FA",
+			"skixx browser capture screenshot https://example.com --output-file half.png --scale 0.5 --yes",
+			"skixx browser capture screenshot https://example.com --output-file full.png --full-page --yes",
 		},
 		Effects:      []Effect{EffectLocalState, EffectLocalWrite},
 		Artifacts:    []ArtifactKind{ArtifactFile},
@@ -289,11 +289,11 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 	"browser.capture.pdf": {
 		Summary:     "Capture a page PDF",
 		Description: "Render one URL or capture the selected persistent page, and write a PDF artifact.",
-		Usage:       "moth browser capture pdf [url] --output-file <path> [flags]",
+		Usage:       "skixx browser capture pdf [url] --output-file <path> [flags]",
 		Examples: []string{
-			"moth browser capture pdf https://example.com --output-file page.pdf",
-			"moth browser capture pdf --output-file active.pdf --page 02FA",
-			"moth browser capture pdf https://example.com --output-file page.pdf --yes",
+			"skixx browser capture pdf https://example.com --output-file page.pdf",
+			"skixx browser capture pdf --output-file active.pdf --page 02FA",
+			"skixx browser capture pdf https://example.com --output-file page.pdf --yes",
 		},
 		Effects:      []Effect{EffectLocalState, EffectLocalWrite},
 		Artifacts:    []ArtifactKind{ArtifactFile},
@@ -309,10 +309,10 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 	"browser.capture.download": {
 		Summary:     "Capture a browser download",
 		Description: "Click one selector and write the downloaded artifact.",
-		Usage:       "moth browser capture download <selector> --output-file <path> [flags]",
+		Usage:       "skixx browser capture download <selector> --output-file <path> [flags]",
 		Examples: []string{
-			"moth browser capture download 'a.save' --output-file file.bin --page 02FA",
-			"moth browser capture download 'a.save' --output-file file.bin --page 02FA --yes",
+			"skixx browser capture download 'a.save' --output-file file.bin --page 02FA",
+			"skixx browser capture download 'a.save' --output-file file.bin --page 02FA --yes",
 		},
 		Effects:      []Effect{EffectLocalState, EffectLocalWrite},
 		Artifacts:    []ArtifactKind{ArtifactFile},
@@ -328,8 +328,8 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Summary: "Extract the accessibility tree",
 		Description: "Extract a bounded accessibility tree with role, name, value, state, and bounds " +
 			"from the selected page.",
-		Usage:        "moth browser inspect accessibility [flags]",
-		Examples:     []string{"moth browser inspect accessibility --page 02FA --max-depth 3"},
+		Usage:        "skixx browser inspect accessibility [flags]",
+		Examples:     []string{"skixx browser inspect accessibility --page 02FA --max-depth 3"},
 		Effects:      []Effect{EffectReadOnly, EffectLocalState, EffectRemoteRead},
 		Idempotent:   true,
 		OutputSchema: "browser_accessibility_tree",
@@ -344,8 +344,8 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 	"browser.inspect.challenge": {
 		Summary:      "Detect manual challenge state",
 		Description:  "Report whether the selected page requires manual challenge solving.",
-		Usage:        "moth browser inspect challenge [flags]",
-		Examples:     []string{"moth browser inspect challenge --page 02FA"},
+		Usage:        "skixx browser inspect challenge [flags]",
+		Examples:     []string{"skixx browser inspect challenge --page 02FA"},
 		Effects:      []Effect{EffectReadOnly, EffectLocalState, EffectRemoteRead},
 		Idempotent:   true,
 		OutputSchema: "browser_challenge",
@@ -356,10 +356,10 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Summary: "Capture response metadata",
 		Description: "Capture bounded network response metadata for one URL, " +
 			"or the selected persistent page URL when omitted.",
-		Usage: "moth browser inspect metadata [url] [flags]",
+		Usage: "skixx browser inspect metadata [url] [flags]",
 		Examples: []string{
-			"moth browser inspect metadata https://example.com --max-header-bytes 2048",
-			"moth browser inspect metadata --page 02FA",
+			"skixx browser inspect metadata https://example.com --max-header-bytes 2048",
+			"skixx browser inspect metadata --page 02FA",
 		},
 		Effects:      []Effect{EffectReadOnly, EffectLocalState, EffectRemoteRead},
 		Idempotent:   true,
@@ -376,10 +376,10 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Summary: "Remove dead browser state and expired pages",
 		Description: "Remove orphan state, lifecycle files, proxies, networks, and expired pages " +
 			"without killing browser processes.",
-		Usage: "moth browser maintenance prune [flags]",
+		Usage: "skixx browser maintenance prune [flags]",
 		Examples: []string{
-			"moth browser maintenance prune --dry-run",
-			"moth browser maintenance prune --profile research --yes --strict",
+			"skixx browser maintenance prune --dry-run",
+			"skixx browser maintenance prune --profile research --yes --strict",
 		},
 		Effects:          []Effect{EffectLocalState, EffectDestructive},
 		Idempotent:       true,
@@ -399,10 +399,10 @@ var browserSpecsByID = map[CommandID]browserSpecData{
 		Description: "Requires --all. Run the prune work and also kill verified stale owned browser " +
 			"processes; without --all the command is rejected, so use browser maintenance prune " +
 			"for non-killing maintenance.",
-		Usage: "moth browser maintenance reap --all [flags]",
+		Usage: "skixx browser maintenance reap --all [flags]",
 		Examples: []string{
-			"moth browser maintenance reap --all --dry-run",
-			"moth browser maintenance reap --all --yes --strict",
+			"skixx browser maintenance reap --all --dry-run",
+			"skixx browser maintenance reap --all --yes --strict",
 		},
 		Effects:          []Effect{EffectLocalState, EffectDestructive},
 		Idempotent:       true,

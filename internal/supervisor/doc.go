@@ -1,2 +1,2 @@
-// Package supervisor owns the local Moth daemon lifecycle.
+// Package supervisor owns the local Skixx daemon lifecycle.
 package supervisor

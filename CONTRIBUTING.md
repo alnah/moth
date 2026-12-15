@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for contributing to Moth. This guide covers local setup, checks, and the
+Thanks for contributing to Skixx. This guide covers local setup, checks, and the
 documentation rules.
 
 ## Requirements
@@ -10,13 +10,13 @@ documentation rules.
 - Podman or Docker for browser integration tests.
 - Optional external tools for integration tests: `yt-dlp`, `ffmpeg`, `ffprobe`,
   `pdftotext`, `ocrmypdf`, `tesseract`, and Trafilatura. Run
-  `moth tools check` to inspect what is available.
+  `skixx tools check` to inspect what is available.
 
 ## Setup
 
 ```sh
-git clone https://github.com/alnah/moth
-cd moth
+git clone https://github.com/alnah/skixx
+cd skixx
 go build ./...
 make help
 ```
@@ -65,7 +65,7 @@ setting to a local machine.
 
 ## Style
 
-- Format with `gofmt` and `goimports -local github.com/alnah/moth`.
+- Format with `gofmt` and `goimports -local github.com/alnah/skixx`.
 - Prefer standard library and explicit errors.
 - Wrap errors with context and `%w`.
 - Pass `context.Context` as the first parameter.
@@ -85,7 +85,7 @@ setting to a local machine.
 
 The README is the entry point, not the reference.
 
-- Generated references stay authoritative: `moth schema`, `moth help`, and
+- Generated references stay authoritative: `skixx schema`, `skixx help`, and
   `go doc`. Do not copy them into Markdown.
 - Add a note under `docs/` only when the content is not derivable from a
   generated reference, stays stable across releases, and is too long for the
@@ -112,6 +112,6 @@ a public issue for a security problem.
 
 ## License
 
-Moth is licensed under the Apache License 2.0. By contributing, you agree that
+Skixx is licensed under the Apache License 2.0. By contributing, you agree that
 your contribution is licensed under the same terms. See [LICENSE](LICENSE)
 and [NOTICE](NOTICE).

@@ -126,12 +126,12 @@ func TestSchemaCommandRunsWithoutDependencies(t *testing.T) {
 	catalog := newSchemaTestCatalog(t)
 	command := newSchemaCommand(catalog)
 
-	if got := command.Annotations["moth.no_dependencies"]; got != "true" {
-		t.Fatalf("schema command moth.no_dependencies annotation = %q, want %q", got, "true")
+	if got := command.Annotations["skixx.no_dependencies"]; got != "true" {
+		t.Fatalf("schema command skixx.no_dependencies annotation = %q, want %q", got, "true")
 	}
 
 	root := &cobra.Command{
-		Use:           "moth",
+		Use:           "skixx",
 		SilenceUsage:  true,
 		SilenceErrors: true,
 	}
@@ -284,7 +284,7 @@ func newSchemaTestFixture(t *testing.T) schemaTestFixture {
 
 	catalog := newSchemaTestCatalog(t)
 	root := &cobra.Command{
-		Use:           "moth",
+		Use:           "skixx",
 		SilenceUsage:  true,
 		SilenceErrors: true,
 	}
@@ -304,8 +304,8 @@ func newSchemaTestCatalog(t *testing.T) *Catalog {
 			Path:         []string{"web", "search"},
 			Summary:      "Search the web",
 			Description:  "Search a web provider and return ranked results.",
-			Usage:        "moth web search <query> [flags]",
-			Examples:     []string{`moth web search "golang testing"`},
+			Usage:        "skixx web search <query> [flags]",
+			Examples:     []string{`skixx web search "golang testing"`},
 			Effects:      []Effect{EffectRemoteRead},
 			Idempotent:   true,
 			OutputKind:   OutputJSON,
@@ -325,8 +325,8 @@ func newSchemaTestCatalog(t *testing.T) *Catalog {
 			Path:         []string{"browser", "page", "select"},
 			Summary:      "Select the active browser page",
 			Description:  "Choose the page targeted by later browser commands.",
-			Usage:        "moth browser page select <page-id> [flags]",
-			Examples:     []string{"moth browser page select 02FA"},
+			Usage:        "skixx browser page select <page-id> [flags]",
+			Examples:     []string{"skixx browser page select 02FA"},
 			Effects:      []Effect{EffectLocalState},
 			Idempotent:   true,
 			OutputKind:   OutputJSON,
@@ -349,8 +349,8 @@ func newSchemaTestCatalog(t *testing.T) *Catalog {
 			Path:         []string{"images", "search"},
 			Summary:      "Search images",
 			Description:  "Search an image provider and return ranked results.",
-			Usage:        "moth images search <query> [flags]",
-			Examples:     []string{`moth images search "mountain sunrise"`},
+			Usage:        "skixx images search <query> [flags]",
+			Examples:     []string{`skixx images search "mountain sunrise"`},
 			Effects:      []Effect{EffectRemoteRead},
 			Idempotent:   true,
 			OutputKind:   OutputJSON,

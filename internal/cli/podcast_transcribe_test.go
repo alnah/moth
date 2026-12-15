@@ -21,8 +21,8 @@ func TestPodcastTranscribeCommandIsRegistered(t *testing.T) {
 	if err != nil {
 		t.Fatalf("find podcast transcribe: %v", err)
 	}
-	if got := found.CommandPath(); got != "moth podcast transcribe" {
-		t.Fatalf("command path = %q, want moth podcast transcribe", got)
+	if got := found.CommandPath(); got != "skixx podcast transcribe" {
+		t.Fatalf("command path = %q, want skixx podcast transcribe", got)
 	}
 }
 
@@ -33,7 +33,7 @@ func TestPodcastTranscribeDownloadsToPrivateTemporaryFileBeforeTranscribing(t *t
 	harness.audio.sequence = &sequence
 	harness.transcription.sequence = &sequence
 	harness.audio.prepared = audio.Prepared{
-		Path:             "/tmp/moth-mono.mp3",
+		Path:             "/tmp/skixx-mono.mp3",
 		ChannelsOriginal: 2,
 		ChannelsSent:     1,
 		Downmixed:        true,
@@ -84,7 +84,7 @@ func TestPodcastTranscribeDownloadsToPrivateTemporaryFileBeforeTranscribing(t *t
 	if harness.transcription.calls != 1 {
 		t.Fatalf("Transcribe calls = %d, want 1", harness.transcription.calls)
 	}
-	if got := harness.transcription.request.FilePath; got != "/tmp/moth-mono.mp3" {
+	if got := harness.transcription.request.FilePath; got != "/tmp/skixx-mono.mp3" {
 		t.Fatalf("request file path = %q, want prepared mono path", got)
 	}
 
@@ -104,7 +104,7 @@ func TestPodcastTranscribeCleansTemporaryAudioAfterTranscriptionError(t *testing
 	harness.transcription.sequence = &sequence
 	harness.transcription.err = transcribeErr
 	harness.audio.prepared = audio.Prepared{
-		Path: "/tmp/moth-mono.mp3",
+		Path: "/tmp/skixx-mono.mp3",
 		Cleanup: func() error {
 			sequence = append(sequence, "cleanup")
 			return nil
@@ -200,7 +200,7 @@ func TestPodcastTranscribeForwardsProviderAndFeatureFlags(t *testing.T) {
 				"--speaker-name", "Bob",
 			},
 			want: transcription.Request{
-				FilePath: "/tmp/moth-mono.mp3",
+				FilePath: "/tmp/skixx-mono.mp3",
 				Language: "fr",
 				Provider: transcription.ProviderAssemblyAI,
 				Model:    "assemblyai-stt-3-7",
@@ -218,7 +218,7 @@ func TestPodcastTranscribeForwardsProviderAndFeatureFlags(t *testing.T) {
 				"--model", "whisper-1",
 			},
 			want: transcription.Request{
-				FilePath: "/tmp/moth-mono.mp3",
+				FilePath: "/tmp/skixx-mono.mp3",
 				Language: "en",
 				Provider: transcription.ProviderOpenAI,
 				Model:    "whisper-1",
@@ -229,7 +229,7 @@ func TestPodcastTranscribeForwardsProviderAndFeatureFlags(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			harness := newCommandHarness()
-			harness.audio.prepared = audio.Prepared{Path: "/tmp/moth-mono.mp3"}
+			harness.audio.prepared = audio.Prepared{Path: "/tmp/skixx-mono.mp3"}
 
 			args := append([]string{"podcast", "transcribe", "https://feed.test/rss", "episode-17"}, tt.args...)
 			_, stderr, err := harness.execute(args...)
@@ -263,8 +263,8 @@ func assertPrivatePodcastTemporaryPath(t *testing.T, harness *commandHarness) {
 		t.Fatal("download destination info = nil, want existing temporary file")
 	}
 	base := filepath.Base(harness.podcastAudio.toFilePath)
-	if !strings.HasPrefix(base, "moth-podcast-") {
-		t.Fatalf("temporary file name = %q, want moth-podcast-* prefix", base)
+	if !strings.HasPrefix(base, "skixx-podcast-") {
+		t.Fatalf("temporary file name = %q, want skixx-podcast-* prefix", base)
 	}
 	if runtime.GOOS != "windows" && harness.podcastAudio.pathInfo.Mode().Perm() != 0o600 {
 		t.Fatalf(

@@ -248,16 +248,16 @@ func TestClientBrowserPathMethodsSendOnlyCWD(t *testing.T) {
 	for _, call := range calls {
 		switch call.method {
 		case supervisor.MethodBrowserScreenshot, supervisor.MethodBrowserPDF:
-			if call.headers.Get("X-Moth-CWD") == "" {
-				t.Fatalf("%s missing X-Moth-CWD", call.method)
+			if call.headers.Get("X-Skixx-CWD") == "" {
+				t.Fatalf("%s missing X-Skixx-CWD", call.method)
 			}
-			if call.headers.Get("X-Moth-Local-State-Dir") != "" || call.headers.Get("X-Moth-Global-State-Dir") != "" {
+			if call.headers.Get("X-Skixx-Local-State-Dir") != "" || call.headers.Get("X-Skixx-Global-State-Dir") != "" {
 				t.Fatalf("%s sent state dirs, want CWD only", call.method)
 			}
 		case supervisor.MethodBrowserMetadata:
-			if call.headers.Get("X-Moth-CWD") != "" ||
-				call.headers.Get("X-Moth-Local-State-Dir") != "" ||
-				call.headers.Get("X-Moth-Global-State-Dir") != "" {
+			if call.headers.Get("X-Skixx-CWD") != "" ||
+				call.headers.Get("X-Skixx-Local-State-Dir") != "" ||
+				call.headers.Get("X-Skixx-Global-State-Dir") != "" {
 				t.Fatal("browser.metadata sent path headers, want none")
 			}
 		}
@@ -321,10 +321,10 @@ func TestClientBrowserRequestCanceled(t *testing.T) {
 
 func assertBrowserMetadataHeaders(t *testing.T, call browserClientCall) {
 	t.Helper()
-	if call.headers.Get("X-Moth-CWD") == "" {
-		t.Fatalf("%s missing X-Moth-CWD", call.method)
+	if call.headers.Get("X-Skixx-CWD") == "" {
+		t.Fatalf("%s missing X-Skixx-CWD", call.method)
 	}
-	for _, name := range []string{"X-Moth-CWD", "X-Moth-Local-State-Dir", "X-Moth-Global-State-Dir"} {
+	for _, name := range []string{"X-Skixx-CWD", "X-Skixx-Local-State-Dir", "X-Skixx-Global-State-Dir"} {
 		value := call.headers.Get(name)
 		if value == "" {
 			t.Fatalf("%s missing %s", call.method, name)

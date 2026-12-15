@@ -1,6 +1,6 @@
 # YouTube metadata contract
 
-Contract note for `moth youtube metadata`. The YouTube Data API is the primary
+Contract note for `skixx youtube metadata`. The YouTube Data API is the primary
 source; yt-dlp is a named fallback for documented fields the API omits. If this
 note and the code disagree, the official documentation wins and the code is a
 bug.

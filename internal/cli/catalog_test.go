@@ -162,7 +162,7 @@ func TestCatalogValidateRejectsCommandMissingIDAnnotation(t *testing.T) {
 	root := newCatalogTestRoot(command)
 
 	if err := NewCatalog().Validate(root); err == nil {
-		t.Fatal("validate command without moth.command.id annotation: error = nil, want error")
+		t.Fatal("validate command without skixx.command.id annotation: error = nil, want error")
 	}
 }
 
@@ -211,8 +211,8 @@ func newCatalogTestSpec(id CommandID) CommandSpec {
 		Path:         path,
 		Summary:      "Summary for " + string(id),
 		Description:  "Description for " + string(id),
-		Usage:        "moth " + strings.Join(path, " ") + " [flags]",
-		Examples:     []string{"moth " + strings.Join(path, " ")},
+		Usage:        "skixx " + strings.Join(path, " ") + " [flags]",
+		Examples:     []string{"skixx " + strings.Join(path, " ")},
 		Effects:      []Effect{EffectRemoteRead},
 		Idempotent:   true,
 		OutputKind:   OutputJSON,
@@ -233,7 +233,7 @@ func newCatalogTestCommand(id CommandID) *cobra.Command {
 		Use:  "search",
 		RunE: func(*cobra.Command, []string) error { return nil },
 		Annotations: map[string]string{
-			"moth.command.id": string(id),
+			"skixx.command.id": string(id),
 		},
 	}
 	command.Flags().String("query", "", "search query")
@@ -241,7 +241,7 @@ func newCatalogTestCommand(id CommandID) *cobra.Command {
 }
 
 func newCatalogTestRoot(command *cobra.Command) *cobra.Command {
-	root := &cobra.Command{Use: "moth"}
+	root := &cobra.Command{Use: "skixx"}
 	web := &cobra.Command{Use: "web"}
 	web.AddCommand(command)
 	root.AddCommand(web)

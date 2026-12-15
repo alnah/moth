@@ -6,7 +6,7 @@ import (
 	"github.com/alnah/skixx/internal/content"
 )
 
-// ToolName identifies an external executable managed by Moth.
+// ToolName identifies an external executable managed by Skixx.
 type ToolName string
 
 // External tool names checked by doctor.
@@ -57,7 +57,7 @@ const (
 	SourcePATH              ToolSource = "path"
 	SourceRodManagedCache   ToolSource = "rod_managed_cache"
 	SourceCommonInstallPath ToolSource = "common_install_path"
-	SourceMothVenv          ToolSource = "moth_venv"
+	SourceSkixxVenv         ToolSource = "skixx_venv"
 )
 
 // ToolState is the doctor status for one external dependency. OK means

@@ -55,7 +55,7 @@ func MigrateLegacyProfile(base StateDirs) error {
 		}
 		for _, name := range []string{persistentStateFileName, persistentLifecycleFileName} {
 			source := filepath.Join(root, name)
-			data, err := os.ReadFile(source) //nolint:gosec // Legacy path is under a configured Moth state root.
+			data, err := os.ReadFile(source) //nolint:gosec // Legacy path is under a configured Skixx state root.
 			if err != nil {
 				if os.IsNotExist(err) {
 					continue

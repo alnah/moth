@@ -48,7 +48,7 @@ func readAutomaticFallbackCalls(t *testing.T, path string) []string {
 // automatic file and the automatic_fallback warning.
 func TestYouTubeSubtitlesFallBackToAutomaticCaptionsByDefault(t *testing.T) {
 	argsPath := filepath.Join(t.TempDir(), "args.log")
-	t.Setenv("MOTH_FAKE_YTDLP_ARGS_FILE", argsPath)
+	t.Setenv("SKIXX_FAKE_YTDLP_ARGS_FILE", argsPath)
 	buildAutomaticSubtitleFallbackYTDLP(t)
 
 	outputDir := t.TempDir()
@@ -98,7 +98,7 @@ func TestYouTubeSubtitlesFallBackToAutomaticCaptionsByDefault(t *testing.T) {
 // automatic track when no regional track exists.
 func TestYouTubeSubtitlesFallBackToBaseLanguageForRegionalRequest(t *testing.T) {
 	argsPath := filepath.Join(t.TempDir(), "args.log")
-	t.Setenv("MOTH_FAKE_YTDLP_ARGS_FILE", argsPath)
+	t.Setenv("SKIXX_FAKE_YTDLP_ARGS_FILE", argsPath)
 	buildAutomaticSubtitleFallbackYTDLP(t)
 
 	outputDir := t.TempDir()
@@ -206,7 +206,7 @@ import (
 
 func main() {
 	args := os.Args[1:]
-	if argsPath := os.Getenv("MOTH_FAKE_YTDLP_ARGS_FILE"); argsPath != "" {
+	if argsPath := os.Getenv("SKIXX_FAKE_YTDLP_ARGS_FILE"); argsPath != "" {
 		file, err := os.OpenFile(argsPath, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
 		if err == nil {
 			fmt.Fprintln(file, strings.Join(args, " "))

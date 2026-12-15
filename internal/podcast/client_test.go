@@ -24,7 +24,7 @@ import (
 const (
 	podcastTestAPIKey    = "podcast-test-key"    //nolint:gosec // Fake credential for httptest only.
 	podcastTestAPISecret = "podcast-test-secret" //nolint:gosec // Fake credential for httptest only.
-	podcastTestUserAgent = "moth-test/1.0"
+	podcastTestUserAgent = "skixx-test/1.0"
 )
 
 var podcastTestNow = time.Unix(1_715_000_000, 0).UTC()

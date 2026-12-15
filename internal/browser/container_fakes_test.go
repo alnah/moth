@@ -77,7 +77,7 @@ func (runtime *fakeOCIRuntime) CreateContainer(_ context.Context, spec oci.Conta
 		return oci.Container{}, runtime.createErr
 	}
 	container := oci.Container{ID: "container-id", Name: spec.Name}
-	if spec.Labels["moth.role"] == "egress-proxy" {
+	if spec.Labels["skixx.role"] == "egress-proxy" {
 		container.ID = "proxy-id"
 		if runtime.proxyState.ID == "" {
 			relayPort := 18081

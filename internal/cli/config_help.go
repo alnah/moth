@@ -12,19 +12,19 @@ import (
 const configHelpTopic = "config"
 
 // newConfigHelp renders the config help topic: the JSON file shape, the
-// browser.mode values, and every non-secret key Moth accepts. The mode list,
+// browser.mode values, and every non-secret key Skixx accepts. The mode list,
 // limit bounds, and default text budget come from the same values help and
 // validation use, so the topic cannot drift. It never loads a config file or a
 // runtime dependency.
 func newConfigHelp() string {
-	return fmt.Sprintf(`moth config - Configuration file format
+	return fmt.Sprintf(`skixx config - Configuration file format
 
 Usage:
-  moth --config PATH <command>
+  skixx --config PATH <command>
 
 File:
   JSON object holding non-secret settings only. Unknown fields fail.
-  Moth loads the file only when --config PATH is passed.
+  Skixx loads the file only when --config PATH is passed.
   Precedence: flags, then the --config file, then environment and defaults.
 
 browser:

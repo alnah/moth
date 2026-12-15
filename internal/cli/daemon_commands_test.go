@@ -108,7 +108,7 @@ func TestDaemonRunPassesOptionsAndUsesRootContext(t *testing.T) {
 
 	stdout, stderr, err := executeRootCommand(
 		"daemon", "run",
-		"--runtime-dir", "/tmp/moth-test-run",
+		"--runtime-dir", "/tmp/skixx-test-run",
 		"--browser-bin", "/opt/chrome",
 	)
 	if err != nil {
@@ -120,7 +120,7 @@ func TestDaemonRunPassesOptionsAndUsesRootContext(t *testing.T) {
 	if hadDeadline {
 		t.Fatal("daemon run context has a deadline, want root context without CLI timeout")
 	}
-	if got.RuntimeDir != "/tmp/moth-test-run" || got.BrowserBin != "/opt/chrome" {
+	if got.RuntimeDir != "/tmp/skixx-test-run" || got.BrowserBin != "/opt/chrome" {
 		t.Fatalf("run options = %#v, want runtime dir and browser bin", got)
 	}
 }

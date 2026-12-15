@@ -51,7 +51,7 @@ func TestGlobalOutputFlagsArePersistent(t *testing.T) {
 func TestMaxResultsFlagIsRejected(t *testing.T) {
 	harness := newCommandHarness()
 
-	stdout, stderr, err := harness.execute("--max-results", "3", "web", "search", "moth")
+	stdout, stderr, err := harness.execute("--max-results", "3", "web", "search", "skixx")
 	if err == nil {
 		t.Fatal("execute --max-results error = nil, want invalid arguments error")
 	}
@@ -76,7 +76,7 @@ func TestLimitRoutesProviderResultCounts(t *testing.T) {
 	}{
 		{
 			name: "web search count",
-			args: []string{"--limit", "7", "web", "search", "moth"},
+			args: []string{"--limit", "7", "web", "search", "skixx"},
 			check: func(t *testing.T, harness *commandHarness) {
 				t.Helper()
 				if got := harness.webSearch.options.Count; got != 7 {
@@ -86,7 +86,7 @@ func TestLimitRoutesProviderResultCounts(t *testing.T) {
 		},
 		{
 			name: "youtube search max results",
-			args: []string{"--limit", "9", "youtube", "search", "moth"},
+			args: []string{"--limit", "9", "youtube", "search", "skixx"},
 			check: func(t *testing.T, harness *commandHarness) {
 				t.Helper()
 				if got := harness.youtube.search.MaxResults; got != 9 {
@@ -96,7 +96,7 @@ func TestLimitRoutesProviderResultCounts(t *testing.T) {
 		},
 		{
 			name: "podcast search max results",
-			args: []string{"--limit", "11", "podcast", "search", "moth"},
+			args: []string{"--limit", "11", "podcast", "search", "skixx"},
 			check: func(t *testing.T, harness *commandHarness) {
 				t.Helper()
 				if got := harness.podcast.search.MaxResults; got != 11 {
@@ -123,7 +123,7 @@ func TestConfigLimitRoutesProviderResultCounts(t *testing.T) {
 	configPath := writeCLIConfigFile(t, `{"limits": {"limit": 4}}`)
 
 	harness := newCommandHarness()
-	_, stderr, err := harness.execute("--config", configPath, "web", "search", "moth")
+	_, stderr, err := harness.execute("--config", configPath, "web", "search", "skixx")
 	if err != nil {
 		t.Fatalf("execute web search with config limit: %v\nstderr: %s", err, stderr)
 	}
@@ -136,7 +136,7 @@ func TestConfigRejectsLegacyMaxResultsKey(t *testing.T) {
 	configPath := writeCLIConfigFile(t, `{"limits": {"max_results": 4}}`)
 
 	harness := newCommandHarness()
-	stdout, stderr, err := harness.execute("--config", configPath, "web", "search", "moth")
+	stdout, stderr, err := harness.execute("--config", configPath, "web", "search", "skixx")
 	if err == nil {
 		t.Fatal("execute config with limits.max_results error = nil, want invalid arguments error")
 	}
@@ -312,11 +312,11 @@ func TestErrorDocumentsCarryHintAndDocs(t *testing.T) {
 			if strings.TrimSpace(document.Error.Hint) == "" {
 				t.Fatalf("error.hint is empty, want an actionable hint")
 			}
-			if !strings.Contains(document.Error.Hint, "moth") {
-				t.Fatalf("error.hint = %q, want it to name moth", document.Error.Hint)
+			if !strings.Contains(document.Error.Hint, "skixx") {
+				t.Fatalf("error.hint = %q, want it to name skixx", document.Error.Hint)
 			}
-			if !strings.HasPrefix(document.Error.Docs, "moth ") {
-				t.Fatalf("error.docs = %q, want a moth documentation command", document.Error.Docs)
+			if !strings.HasPrefix(document.Error.Docs, "skixx ") {
+				t.Fatalf("error.docs = %q, want a skixx documentation command", document.Error.Docs)
 			}
 		})
 	}

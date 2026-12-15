@@ -16,19 +16,19 @@ func TestEnsureNetworkReusesMatchingNetwork(t *testing.T) {
 			t.Fatalf("unexpected command %v", command.Args)
 		}
 		return tools.Result{Stdout: []byte(
-			`[{"Id":"network-id","Name":"moth-internal","Internal":true,"Labels":{"moth.managed":"true"}}]`,
+			`[{"Id":"network-id","Name":"skixx-internal","Internal":true,"Labels":{"skixx.managed":"true"}}]`,
 		)}, nil
 	}}
 	runtime := newTestRuntime(t, BackendPodman, runner, Info{})
 	network, err := runtime.EnsureNetwork(context.Background(), NetworkSpec{
-		Name:     "moth-internal",
+		Name:     "skixx-internal",
 		Internal: true,
-		Labels:   map[string]string{"moth.managed": "true"},
+		Labels:   map[string]string{"skixx.managed": "true"},
 	})
 	if err != nil {
 		t.Fatalf("EnsureNetwork() error = %v", err)
 	}
-	if network.ID != "network-id" || network.Name != "moth-internal" {
+	if network.ID != "network-id" || network.Name != "skixx-internal" {
 		t.Fatalf("EnsureNetwork() = %#v", network)
 	}
 	if len(runner.calls) != 1 {
@@ -39,18 +39,18 @@ func TestEnsureNetworkReusesMatchingNetwork(t *testing.T) {
 func TestEnsureNetworkReusesPodmanLowercaseNetwork(t *testing.T) {
 	runner := &fakeRunner{handler: func(command tools.Command) (tools.Result, error) {
 		return tools.Result{Stdout: []byte(
-			`[{"id":"network-id","name":"moth-internal","internal":true,"labels":{"moth.managed":"true"}}]`,
+			`[{"id":"network-id","name":"skixx-internal","internal":true,"labels":{"skixx.managed":"true"}}]`,
 		)}, nil
 	}}
 	runtime := newTestRuntime(t, BackendPodman, runner, Info{})
 	network, err := runtime.EnsureNetwork(context.Background(), NetworkSpec{
-		Name: "moth-internal", Internal: true,
-		Labels: map[string]string{"moth.managed": "true"},
+		Name: "skixx-internal", Internal: true,
+		Labels: map[string]string{"skixx.managed": "true"},
 	})
 	if err != nil {
 		t.Fatalf("EnsureNetwork(podman lowercase) error = %v", err)
 	}
-	if network.ID != "network-id" || network.Name != "moth-internal" {
+	if network.ID != "network-id" || network.Name != "skixx-internal" {
 		t.Fatalf("EnsureNetwork(podman lowercase) = %#v", network)
 	}
 }
@@ -69,21 +69,21 @@ func TestEnsureNetworkCreatesMissingInternalNetwork(t *testing.T) {
 	}
 	runtime := newTestRuntime(t, BackendPodman, runner, Info{})
 	network, err := runtime.EnsureNetwork(context.Background(), NetworkSpec{
-		Name:     "moth-internal",
+		Name:     "skixx-internal",
 		Internal: true,
-		Labels:   map[string]string{"moth.managed": "true"},
+		Labels:   map[string]string{"skixx.managed": "true"},
 	})
 	if err != nil {
 		t.Fatalf("EnsureNetwork(create) error = %v", err)
 	}
-	if network.ID != "created-id" || network.Name != "moth-internal" {
+	if network.ID != "created-id" || network.Name != "skixx-internal" {
 		t.Fatalf("EnsureNetwork(create) = %#v", network)
 	}
 	if len(runner.calls) != 2 {
 		t.Fatalf("EnsureNetwork(create) calls = %#v", runner.calls)
 	}
 	createArgs := strings.Join(runner.calls[1].Args, " ")
-	if !strings.Contains(createArgs, "network create --internal --label moth.managed=true moth-internal") {
+	if !strings.Contains(createArgs, "network create --internal --label skixx.managed=true skixx-internal") {
 		t.Fatalf("network create args = %q", createArgs)
 	}
 }
@@ -91,13 +91,13 @@ func TestEnsureNetworkCreatesMissingInternalNetwork(t *testing.T) {
 func TestEnsureNetworkRejectsConflictsAndErrors(t *testing.T) {
 	runner := &fakeRunner{handler: func(tools.Command) (tools.Result, error) {
 		return tools.Result{Stdout: []byte(
-			`[{"Id":"network-id","Name":"moth-internal","Labels":{"moth.managed":"false"}}]`,
+			`[{"Id":"network-id","Name":"skixx-internal","Labels":{"skixx.managed":"false"}}]`,
 		)}, nil
 	}}
 	runtime := newTestRuntime(t, BackendPodman, runner, Info{})
 	_, err := runtime.EnsureNetwork(context.Background(), NetworkSpec{
-		Name:   "moth-internal",
-		Labels: map[string]string{"moth.managed": "true"},
+		Name:   "skixx-internal",
+		Labels: map[string]string{"skixx.managed": "true"},
 	})
 	if !errors.Is(err, ErrNetworkConflict) {
 		t.Fatalf("EnsureNetwork(mismatch) error = %v, want ErrNetworkConflict", err)
@@ -107,7 +107,7 @@ func TestEnsureNetworkRejectsConflictsAndErrors(t *testing.T) {
 		return tools.Result{Stderr: []byte("daemon unavailable")}, errors.New("boom")
 	}}
 	errorRuntime := newTestRuntime(t, BackendPodman, errorRunner, Info{})
-	_, err = errorRuntime.EnsureNetwork(context.Background(), NetworkSpec{Name: "moth-internal"})
+	_, err = errorRuntime.EnsureNetwork(context.Background(), NetworkSpec{Name: "skixx-internal"})
 	if !errors.Is(err, ErrCommandFailed) {
 		t.Fatalf("EnsureNetwork(inspect error) error = %v, want ErrCommandFailed", err)
 	}
@@ -141,14 +141,14 @@ func TestRemoveNetwork(t *testing.T) {
 
 func TestListContainers(t *testing.T) {
 	listJSON := `[
-		{"Id":"one","Names":["/one"],"Labels":"moth.managed=true","State":"running"},
-		{"ID":"two","Name":"/two","Config":{"Labels":{"moth.managed":"true"}},"State":{"Running":true}}
+		{"Id":"one","Names":["/one"],"Labels":"skixx.managed=true","State":"running"},
+		{"ID":"two","Name":"/two","Config":{"Labels":{"skixx.managed":"true"}},"State":{"Running":true}}
 	]`
 	runner := &fakeRunner{handler: func(command tools.Command) (tools.Result, error) {
 		return tools.Result{Stdout: []byte(listJSON)}, nil
 	}}
 	runtime := newTestRuntime(t, BackendDocker, runner, Info{})
-	selector := LabelSelector{"moth.scope": "local", "moth.managed": "true"}
+	selector := LabelSelector{"skixx.scope": "local", "skixx.managed": "true"}
 	states, err := runtime.ListContainers(context.Background(), selector)
 	if err != nil {
 		t.Fatalf("ListContainers() error = %v", err)
@@ -156,12 +156,12 @@ func TestListContainers(t *testing.T) {
 	if len(states) != 2 || states[0].ID != "one" || states[1].ID != "two" {
 		t.Fatalf("ListContainers() = %#v", states)
 	}
-	if states[0].Labels["moth.managed"] != "true" || !states[0].Running || !states[1].Running {
+	if states[0].Labels["skixx.managed"] != "true" || !states[0].Running || !states[1].Running {
 		t.Fatalf("ListContainers() states = %#v", states)
 	}
 	args := strings.Join(runner.lastArgs(), " ")
-	if !strings.Contains(args, "--filter label=moth.managed=true") ||
-		!strings.Contains(args, "--filter label=moth.scope=local") {
+	if !strings.Contains(args, "--filter label=skixx.managed=true") ||
+		!strings.Contains(args, "--filter label=skixx.scope=local") {
 		t.Fatalf("ListContainers() args = %q", args)
 	}
 }
@@ -185,8 +185,8 @@ func TestParseContainerListTolerant(t *testing.T) {
 func TestInspectContainerTolerant(t *testing.T) {
 	inspectJSON := `[{
 		"Id":"container-id",
-		"Name":"/moth-browser",
-		"Config":{"Labels":{"moth.managed":"true"}},
+		"Name":"/skixx-browser",
+		"Config":{"Labels":{"skixx.managed":"true"}},
 		"State":{"Running":true,"StartedAt":"2026-12-09T10:00:00Z"},
 		"HostConfig":{"PortBindings":{"9222/tcp":[{"HostIp":"127.0.0.1","HostPort":"12345"}]}},
 		"NetworkSettings":{"Ports":{"9222/tcp":[{"HostIp":"127.0.0.1","HostPort":"12345"}]}}
@@ -199,13 +199,13 @@ func TestInspectContainerTolerant(t *testing.T) {
 	if err != nil {
 		t.Fatalf("InspectContainer() error = %v", err)
 	}
-	if state.ID != "container-id" || state.Name != "moth-browser" || !state.Running {
+	if state.ID != "container-id" || state.Name != "skixx-browser" || !state.Running {
 		t.Fatalf("InspectContainer() = %#v", state)
 	}
 	if len(state.Ports) != 1 || state.Ports[0].HostPort != 12345 || state.Ports[0].ContainerPort != 9222 {
 		t.Fatalf("InspectContainer() ports = %#v", state.Ports)
 	}
-	if state.Labels["moth.managed"] != "true" || state.StartedAt.IsZero() {
+	if state.Labels["skixx.managed"] != "true" || state.StartedAt.IsZero() {
 		t.Fatalf("InspectContainer() labels/started = %#v", state)
 	}
 

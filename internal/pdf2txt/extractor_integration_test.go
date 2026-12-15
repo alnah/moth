@@ -29,7 +29,7 @@ func TestIntegrationExtractSearchablePDFWithPDFToText(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Extract(searchable PDF with real pdftotext) error = %v, want nil", err)
 	}
-	if !strings.Contains(got.Text, "Searchable PDF text for Moth integration test") {
+	if !strings.Contains(got.Text, "Searchable PDF text for Skixx integration test") {
 		t.Fatalf("Extract(searchable PDF with real pdftotext) text = %q, want fixture text", got.Text)
 	}
 	assertWarningsMissing(t, got.Warnings, content.WarningOCRUsed, content.WarningToolMissing)
@@ -98,7 +98,7 @@ func requireTesseractLanguage(t *testing.T, tesseractPath string, language strin
 func writeSearchableIntegrationPDF(t *testing.T) string {
 	t.Helper()
 
-	textStream := []byte("BT /F1 24 Tf 72 720 Td (Searchable PDF text for Moth integration test.) Tj ET")
+	textStream := []byte("BT /F1 24 Tf 72 720 Td (Searchable PDF text for Skixx integration test.) Tj ET")
 	return writeIntegrationPDF(t, []integrationPDFObject{
 		{body: []byte("<< /Type /Catalog /Pages 2 0 R >>")},
 		{body: []byte("<< /Type /Pages /Kids [3 0 R] /Count 1 >>")},

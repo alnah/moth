@@ -11,7 +11,7 @@ import (
 )
 
 const (
-	trafilaturaPythonEnv = "MOTH_TRAFILATURA_PYTHON"
+	trafilaturaPythonEnv = "SKIXX_TRAFILATURA_PYTHON"
 	trafilaturaProbe     = `import trafilatura
 print(trafilatura.__version__)`
 )
@@ -99,7 +99,7 @@ func trafilaturaVenvTool(ctx context.Context) (ResolvedTool, bool, error) {
 			return ResolvedTool{}, false, fmt.Errorf("resolve trafilatura python: %w", err)
 		}
 		if isExistingExecutable(candidate) {
-			return resolvedTool(ToolTrafilatura, candidate, SourceMothVenv), true, nil
+			return resolvedTool(ToolTrafilatura, candidate, SourceSkixxVenv), true, nil
 		}
 	}
 	return ResolvedTool{}, false, nil
@@ -144,15 +144,15 @@ func trafilaturaVenvCandidates() []string {
 		if root == "" {
 			return nil
 		}
-		return []string{filepath.Join(root, "moth", "venv", "Scripts", "python.exe")}
+		return []string{filepath.Join(root, "skixx", "venv", "Scripts", "python.exe")}
 	}
 
 	if dataHome := os.Getenv("XDG_DATA_HOME"); dataHome != "" {
-		return []string{filepath.Join(dataHome, "moth", "venv", "bin", "python")}
+		return []string{filepath.Join(dataHome, "skixx", "venv", "bin", "python")}
 	}
 	home, err := os.UserHomeDir()
 	if err != nil || home == "" {
 		return nil
 	}
-	return []string{filepath.Join(home, ".local", "share", "moth", "venv", "bin", "python")}
+	return []string{filepath.Join(home, ".local", "share", "skixx", "venv", "bin", "python")}
 }

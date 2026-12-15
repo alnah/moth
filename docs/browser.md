@@ -1,7 +1,7 @@
 # Browser operations
 
 Operational guide for the persistent browser, browser isolation, and browser
-state. The command contract lives in `moth help browser` and `moth schema
+state. The command contract lives in `skixx help browser` and `skixx schema
 browser`; this note explains the runtime model and the failure modes.
 
 If this note and the code disagree, the code wins and this note is a bug.
@@ -25,12 +25,12 @@ set `browser.isolation=host`.
 Build both images before the first browser command:
 
 ```sh
-podman build -f docker/browser.Containerfile -t localhost/moth/browser:latest .
-podman build -f docker/egress.Containerfile -t localhost/moth/egress:latest .
+podman build -f docker/browser.Containerfile -t localhost/skixx/browser:latest .
+podman build -f docker/egress.Containerfile -t localhost/skixx/egress:latest .
 
 # Docker
-docker build -f docker/browser.Containerfile -t localhost/moth/browser:latest .
-docker build -f docker/egress.Containerfile -t localhost/moth/egress:latest .
+docker build -f docker/browser.Containerfile -t localhost/skixx/browser:latest .
+docker build -f docker/egress.Containerfile -t localhost/skixx/egress:latest .
 ```
 
 Backend selection follows `browser.backend`:
@@ -64,8 +64,8 @@ Host mode requires an explicit browser path:
 }
 ```
 
-`ROD_BROWSER_BIN` sets the same path through the environment. Moth does not
-search common install paths for a host browser. The internal `moth daemon run`
+`ROD_BROWSER_BIN` sets the same path through the environment. Skixx does not
+search common install paths for a host browser. The internal `skixx daemon run`
 command also accepts `--browser-bin`, and `browser session start --show` opens
 the browser window.
 
@@ -79,8 +79,8 @@ enabled.
 
 | Scope | Location |
 | --- | --- |
-| `local` | `.moth/browser` in the current directory. |
-| `global` | `~/.moth/browser`. |
+| `local` | `.skixx/browser` in the current directory. |
+| `global` | `~/.skixx/browser`. |
 | `auto` | Resolved at call time. |
 
 `auto` prefers a running local browser, then a running global browser, and
@@ -114,15 +114,15 @@ longer exists fails with `page_not_found` and exit code 1.
 
 ## Daemon
 
-Moth runs one local daemon per runtime directory. Browser commands start it on
+Skixx runs one local daemon per runtime directory. Browser commands start it on
 demand.
 
-`moth daemon status` reports `missing`, `stale`, or `running`, plus browser
+`skixx daemon status` reports `missing`, `stale`, or `running`, plus browser
 readiness with `isolation`, `ready`, `reason`, and `hint`. Container isolation
 without a container runtime stays `running` with `browser.ready` false and
 `browser.reason` set to `browser_isolation_unavailable`.
 
-`moth daemon stop` waits up to fifteen seconds for the runtime file to
+`skixx daemon stop` waits up to fifteen seconds for the runtime file to
 disappear. A missing runtime file, or one left by a dead daemon, is treated as
 stopped. The command is idempotent.
 
@@ -130,8 +130,8 @@ stopped. The command is idempotent.
 
 | Command | Effect |
 | --- | --- |
-| `moth browser maintenance prune` | Remove orphan state, lifecycle files, proxies, and networks; expire inactive pages. Never kills a browser process. |
-| `moth browser maintenance reap --all` | Same non-killing work plus verified stale owned process kills. |
+| `skixx browser maintenance prune` | Remove orphan state, lifecycle files, proxies, and networks; expire inactive pages. Never kills a browser process. |
+| `skixx browser maintenance reap --all` | Same non-killing work plus verified stale owned process kills. |
 
 `reap` without `--all` fails with `invalid_arguments` and points at `prune`.
 Both accept `--dry-run` and `--strict`, and both honor the global `--yes`.
@@ -157,14 +157,14 @@ with `approval_required`.
 | `browser_isolation_unavailable` | No container runtime, or container mode forced. | Start Podman or Docker, or set `browser.isolation=host` with `browser.bin`. |
 | `egress_blocked` | Destination rejected by policy. | Review `browser.network.allow_hosts` and `allow_ports`. |
 | `page_limit_reached` | A ninth navigable page was requested. | Close a page or reuse an equivalent URL. |
-| `page_not_found` | Named page id is gone. | Run `moth browser page list` and retry with a live id. |
-| `browser_state_unavailable` | Page handle or transport failed. | Run `moth browser session start`, then retry. |
+| `page_not_found` | Named page id is gone. | Run `skixx browser page list` and retry with a live id. |
+| `browser_state_unavailable` | Page handle or transport failed. | Run `skixx browser session start`, then retry. |
 | `approval_required` | Non-TTY run without consent. | Pass `--yes` from a trusted script, or run interactively. |
 
 ## Sources of truth
 
-- `moth help browser` for command usage, flags, and exit codes.
-- `moth schema browser` for the machine-readable contract.
-- `moth help config` for browser configuration keys.
+- `skixx help browser` for command usage, flags, and exit codes.
+- `skixx schema browser` for the machine-readable contract.
+- `skixx help config` for browser configuration keys.
 - `docker/browser.Containerfile`, `docker/egress.Containerfile`, and
   `docker/seccomp.json` for the container setup.

@@ -122,7 +122,7 @@ func TestContainerLauncherDefaultImage(t *testing.T) {
 		t.Fatalf("LaunchBrowser(default image) error = %v", err)
 	}
 	for _, spec := range runtime.containerSpecs {
-		if spec.Labels["moth.role"] == "egress-proxy" {
+		if spec.Labels["skixx.role"] == "egress-proxy" {
 			continue
 		}
 		if spec.Image != DefaultBrowserImage {

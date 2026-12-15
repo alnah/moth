@@ -34,7 +34,7 @@ func serveEgressProxy(ctx context.Context) error {
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	listen := envString("MOTH_EGRESS_LISTEN", "0.0.0.0:8080")
+	listen := envString("SKIXX_EGRESS_LISTEN", "0.0.0.0:8080")
 	policy := egressPolicyFromEnvironment()
 	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
 	proxy := &egress.Proxy{Policy: policy, Logger: logger}
@@ -51,12 +51,12 @@ func serveEgressProxy(ctx context.Context) error {
 	}()
 
 	var relayListener net.Listener
-	relayTarget := envString("MOTH_CDP_RELAY_TARGET", "")
+	relayTarget := envString("SKIXX_CDP_RELAY_TARGET", "")
 	if relayTarget != "" {
 		var err error
 		var listenConfig net.ListenConfig
 		relayListener, err = listenConfig.Listen(
-			ctx, "tcp", envString("MOTH_CDP_RELAY_LISTEN", "0.0.0.0:9223"),
+			ctx, "tcp", envString("SKIXX_CDP_RELAY_LISTEN", "0.0.0.0:9223"),
 		)
 		if err != nil {
 			_ = server.Close()
@@ -92,8 +92,8 @@ func serveEgressProxy(ctx context.Context) error {
 
 func egressPolicyFromEnvironment() egress.Policy {
 	policy := egress.DefaultPolicy()
-	policy.AllowHosts = envList("MOTH_EGRESS_ALLOW_HOSTS")
-	ports := envIntList("MOTH_EGRESS_ALLOW_PORTS")
+	policy.AllowHosts = envList("SKIXX_EGRESS_ALLOW_HOSTS")
+	ports := envIntList("SKIXX_EGRESS_ALLOW_PORTS")
 	if len(ports) > 0 {
 		policy.AllowPorts = ports
 	}

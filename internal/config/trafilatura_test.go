@@ -8,8 +8,8 @@ import (
 )
 
 func TestLoadFromEnvReadsTrafilaturaPythonWithoutLoggingPath(t *testing.T) {
-	pythonPath := "/tmp/moth-test-trafilatura-python"
-	t.Setenv("MOTH_TRAFILATURA_PYTHON", pythonPath)
+	pythonPath := "/tmp/skixx-test-trafilatura-python"
+	t.Setenv("SKIXX_TRAFILATURA_PYTHON", pythonPath)
 
 	var logOutput bytes.Buffer
 	logger := slog.New(slog.NewTextHandler(&logOutput, &slog.HandlerOptions{Level: slog.LevelDebug}))
@@ -20,7 +20,7 @@ func TestLoadFromEnvReadsTrafilaturaPythonWithoutLoggingPath(t *testing.T) {
 	}
 	if settings.TrafilaturaPython != pythonPath {
 		t.Fatalf(
-			"TrafilaturaPython = %q, want MOTH_TRAFILATURA_PYTHON value",
+			"TrafilaturaPython = %q, want SKIXX_TRAFILATURA_PYTHON value",
 			settings.TrafilaturaPython,
 		)
 	}

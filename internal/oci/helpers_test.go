@@ -77,11 +77,11 @@ func newTestRuntime(t *testing.T, backend Backend, runner *fakeRunner, info Info
 
 func testContainerSpec() ContainerSpec {
 	return ContainerSpec{
-		Name:      "moth-browser-default",
-		Image:     "moth/browser:test",
+		Name:      "skixx-browser-default",
+		Image:     "skixx/browser:test",
 		Command:   []string{"--headless"},
 		Env:       map[string]string{"B": "2", "A": "1"},
-		Labels:    map[string]string{"moth.managed": "true", "moth.scope": "local"},
+		Labels:    map[string]string{"skixx.managed": "true", "skixx.scope": "local"},
 		User:      "1000:1000",
 		UserNS:    "keep-id",
 		ReadOnly:  true,
@@ -89,13 +89,13 @@ func testContainerSpec() ContainerSpec {
 		CapDrop:   []string{"ALL"},
 		SecurityOpts: []string{
 			"no-new-privileges",
-			"seccomp=/etc/moth/seccomp.json",
+			"seccomp=/etc/skixx/seccomp.json",
 		},
 		Init:     true,
 		ShmSize:  1024,
-		Networks: []string{"moth-internal"},
+		Networks: []string{"skixx-internal"},
 		Publish:  []PortBinding{{HostIP: "127.0.0.1", HostPort: 0, ContainerPort: 9222, Protocol: "tcp"}},
-		Mounts:   []Mount{{Type: "volume", Source: "moth-profile", Destination: "/home/moth", ReadOnly: false}},
+		Mounts:   []Mount{{Type: "volume", Source: "skixx-profile", Destination: "/home/skixx", ReadOnly: false}},
 		Tmpfs:    []Tmpfs{{Destination: "/tmp", Size: 4096}},
 	}
 }

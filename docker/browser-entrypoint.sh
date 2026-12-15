@@ -12,7 +12,7 @@ if [ -z "$container_ip" ]; then
   container_ip="$(hostname -I 2>/dev/null | awk '{print $1}')"
 fi
 if [ -z "$container_ip" ]; then
-  echo "moth-browser: container IP is unavailable" >&2
+  echo "skixx-browser: container IP is unavailable" >&2
   kill "$chrome_pid" 2>/dev/null || true
   wait "$chrome_pid" 2>/dev/null || true
   exit 1

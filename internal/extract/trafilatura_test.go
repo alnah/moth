@@ -146,7 +146,7 @@ func TestTrafilaturaExtractReturnsDeadlineExceeded(t *testing.T) {
 
 func TestTrafilaturaExtractUsesMinimalEnvironment(t *testing.T) {
 	t.Setenv("OPENAI_API_KEY", "test-provider-value")
-	t.Setenv("MOTH_TEST_SECRET", "test-secret-value")
+	t.Setenv("SKIXX_TEST_SECRET", "test-secret-value")
 	pythonPath := buildFakePython(t)
 
 	result, err := extract.NewTrafilatura(defaultTrafilaturaOptions(pythonPath)).Extract(
@@ -181,7 +181,7 @@ func TestTrafilaturaExtractUsesMinimalEnvironment(t *testing.T) {
 			t.Errorf("child environment contains disallowed variable %q", name)
 		}
 	}
-	for _, name := range []string{"OPENAI_API_KEY", "MOTH_TEST_SECRET"} {
+	for _, name := range []string{"OPENAI_API_KEY", "SKIXX_TEST_SECRET"} {
 		if _, ok := environment[name]; ok {
 			t.Errorf("child environment contains test variable %q", name)
 		}

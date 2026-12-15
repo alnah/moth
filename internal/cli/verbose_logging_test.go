@@ -22,7 +22,7 @@ import (
 // process stderr stream, since both are stderr for a caller.
 func TestVerboseWritesDebugTracesToStderrWithoutChangingStdout(t *testing.T) {
 	quiet := newCommandHarness()
-	wantStdout, quietStderr, err := quiet.execute("web", "search", "moth")
+	wantStdout, quietStderr, err := quiet.execute("web", "search", "skixx")
 	if err != nil {
 		t.Fatalf("execute web search without --verbose: %v\nstderr: %s", err, quietStderr)
 	}
@@ -32,7 +32,7 @@ func TestVerboseWritesDebugTracesToStderrWithoutChangingStdout(t *testing.T) {
 
 	verbose := newCommandHarness()
 	gotStdout, commandStderr, processStderr, err := executeCapturingProcessStderr(t, func() (string, string, error) {
-		return verbose.execute("--verbose", "web", "search", "moth")
+		return verbose.execute("--verbose", "web", "search", "skixx")
 	})
 	if err != nil {
 		t.Fatalf("execute web search with --verbose: %v\nstderr: %s", err, commandStderr+processStderr)
@@ -74,7 +74,7 @@ func TestVerboseLogsFullCauseChain(t *testing.T) {
 		cause:   fmt.Errorf("query index: %w", errors.New("connection reset")),
 	}
 
-	_, stderr, err := harness.execute("--verbose", "web", "search", "moth")
+	_, stderr, err := harness.execute("--verbose", "web", "search", "skixx")
 	if err == nil {
 		t.Fatal("execute failing web search with --verbose error = nil, want failure")
 	}

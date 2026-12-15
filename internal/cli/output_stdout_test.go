@@ -23,7 +23,7 @@ func TestOutputDashWritesJSONDocumentToStdout(t *testing.T) {
 	t.Chdir(t.TempDir())
 
 	harness := newCommandHarness()
-	stdout, stderr, err := harness.execute("--output", "-", "web", "search", "moth")
+	stdout, stderr, err := harness.execute("--output", "-", "web", "search", "skixx")
 	if err != nil {
 		t.Fatalf("execute --output - web search: %v\nstderr: %s", err, stderr)
 	}

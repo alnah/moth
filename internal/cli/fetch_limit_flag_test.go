@@ -112,7 +112,7 @@ func TestWebFetchWithoutLimitFlagUnchanged(t *testing.T) {
 func TestWebSearchStillAcceptsLimitFlag(t *testing.T) {
 	harness := newCommandHarness()
 
-	stdout, stderr, err := harness.execute("web", "search", "moth", "--limit", "4")
+	stdout, stderr, err := harness.execute("web", "search", "skixx", "--limit", "4")
 	if err != nil {
 		t.Fatalf("execute web search --limit: %v\nstderr: %s", err, stderr)
 	}

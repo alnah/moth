@@ -150,7 +150,7 @@ func TestRodPoolReportsPageSetupFailures(t *testing.T) {
 	}
 	if _, err := pool.FetchPage(ctx, PageRequest{
 		URL:     server.URL + "/headers",
-		Headers: map[string]string{"X-Moth-Bad\nHeader": "value"},
+		Headers: map[string]string{"X-Skixx-Bad\nHeader": "value"},
 	}); err == nil {
 		t.Fatal("FetchPage(invalid extra header) error = nil, want header error")
 	}

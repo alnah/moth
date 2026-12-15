@@ -23,7 +23,7 @@ import (
 )
 
 const (
-	browserRequiredEnv       = "MOTH_BROWSER_REQUIRED"
+	browserRequiredEnv       = "SKIXX_BROWSER_REQUIRED"
 	browserIntegrationWait   = 30 * time.Second
 	browserIntegrationStop   = 10 * time.Second
 	browserIntegrationOutput = 45 * time.Second
@@ -116,7 +116,7 @@ func newBrowserIntegrationEnv(t *testing.T) *browserIntegrationEnv {
 		t.Fatalf("resolve test executable: %v", err)
 	}
 
-	configPath := filepath.Join(work, "moth.json")
+	configPath := filepath.Join(work, "skixx.json")
 	if err := os.WriteFile(configPath, []byte(`{"browser":{"isolation":"host"}}`), 0o600); err != nil {
 		t.Fatalf("write host isolation config: %v", err)
 	}
@@ -125,7 +125,7 @@ func newBrowserIntegrationEnv(t *testing.T) *browserIntegrationEnv {
 		Work:       work,
 		Tmp:        tmp,
 		Binary:     binary,
-		RuntimeDir: filepath.Join(home, ".moth", "run"),
+		RuntimeDir: filepath.Join(home, ".skixx", "run"),
 		ConfigPath: configPath,
 	}
 	env.env = env.environment()
@@ -136,7 +136,7 @@ func newBrowserIntegrationEnv(t *testing.T) *browserIntegrationEnv {
 func mustMkdirTemp(t *testing.T) string {
 	t.Helper()
 
-	dir, err := os.MkdirTemp("", "moth-integration-")
+	dir, err := os.MkdirTemp("", "skixx-integration-")
 	if err != nil {
 		t.Fatalf("create temporary directory: %v", err)
 	}
@@ -328,7 +328,7 @@ func (env *browserIntegrationEnv) poolProfile() string {
 }
 
 func (env *browserIntegrationEnv) localStatePath() string {
-	return filepath.Join(env.Work, ".moth", "browser", "state.json")
+	return filepath.Join(env.Work, ".skixx", "browser", "state.json")
 }
 
 func readBrowserState(path string) (browserStateFile, error) {

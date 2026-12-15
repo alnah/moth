@@ -14,7 +14,7 @@ func TestParseRSSMapsEnclosuresAndITunesDuration(t *testing.T) {
 	const feedXML = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
   <channel>
-    <title>Moth Radio</title>
+    <title>Skixx Radio</title>
     <item>
       <title>Episode 17</title>
       <link>https://podcasts.example/episodes/17</link>
@@ -33,7 +33,7 @@ func TestParseRSSMapsEnclosuresAndITunesDuration(t *testing.T) {
 	}
 
 	want := Feed{
-		Title: "Moth Radio",
+		Title: "Skixx Radio",
 		URL:   "https://podcasts.example/feed.xml",
 		Items: []Item{
 			{

@@ -11,7 +11,7 @@ import (
 )
 
 // podcastAudioTempPattern names the streaming download destination.
-const podcastAudioTempPattern = "moth-podcast-*"
+const podcastAudioTempPattern = "skixx-podcast-*"
 
 func addPodcastTranscribeCommand(
 	podcastCmd *cobra.Command,

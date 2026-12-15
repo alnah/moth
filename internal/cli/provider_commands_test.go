@@ -38,7 +38,7 @@ func TestPodcastAndYouTubeCommandTreeRegistration(t *testing.T) {
 				t.Fatalf("find provider command %v: %v", path, err)
 			}
 
-			wantPath := "moth " + strings.Join(path, " ")
+			wantPath := "skixx " + strings.Join(path, " ")
 			if command.CommandPath() != wantPath {
 				t.Fatalf("command path = %q, want %q", command.CommandPath(), wantPath)
 			}

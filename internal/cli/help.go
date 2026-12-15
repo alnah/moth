@@ -83,12 +83,12 @@ func newHelpCommandSpec() CommandSpec {
 		Path:        []string{"help"},
 		Summary:     "Help about any command",
 		Description: "Print catalog help for a command path, or the CLI schema document with --json.",
-		Usage:       "moth help [command] [flags]",
+		Usage:       "skixx help [command] [flags]",
 		Examples: []string{
-			"moth help",
-			"moth help config",
-			"moth help browser page select",
-			"moth help --json browser page select --pretty",
+			"skixx help",
+			"skixx help config",
+			"skixx help browser page select",
+			"skixx help --json browser page select --pretty",
 		},
 		Effects:      []Effect{EffectReadOnly},
 		Idempotent:   true,
@@ -279,7 +279,7 @@ func unknownCommandHelp(cmd *cobra.Command, args []string) error {
 	hint, _ := commandErrorGuidance(codeUnknownCommand)
 	if suggestion := closestCommandPath(cmd.Root(), name); suggestion != "" {
 		topic := strings.TrimPrefix(suggestion, cmd.Root().Name()+" ")
-		hint = fmt.Sprintf(`did you mean "%s"? run "moth help %s"`, suggestion, topic)
+		hint = fmt.Sprintf(`did you mean "%s"? run "skixx help %s"`, suggestion, topic)
 	}
 	return newCommandErrorWithHint(
 		codeUnknownCommand,

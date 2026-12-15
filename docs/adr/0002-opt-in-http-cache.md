@@ -6,7 +6,7 @@ Accepted.
 
 ## Context
 
-Moth keeps no provider response cache and no database, to respect content
+Skixx keeps no provider response cache and no database, to respect content
 creators and providers. Some workflows still fetch the same plain HTTP page
 repeatedly, and a cache would avoid redundant network work.
 

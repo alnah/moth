@@ -129,11 +129,11 @@ func newToolsCheckCommandSpec() CommandSpec {
 			"Writes one JSON report to stdout with an ok status and the missing_required list, " +
 			"and exits with exit code 0 even when a tool is missing. Only a check that cannot " +
 			"complete returns a JSON error document on stderr and exit code 1.",
-		Usage: "moth tools check [flags]",
+		Usage: "skixx tools check [flags]",
 		Examples: []string{
-			"moth tools check --pretty",
-			"moth tools check --tools-dir ~/.moth/tools",
-			"moth tools check --tool ffmpeg --tool tesseract",
+			"skixx tools check --pretty",
+			"skixx tools check --tools-dir ~/.skixx/tools",
+			"skixx tools check --tool ffmpeg --tool tesseract",
 		},
 		Effects:      []Effect{EffectLocalState},
 		Idempotent:   true,

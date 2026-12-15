@@ -78,7 +78,7 @@ func TestContainerReaperSkipsUnownedAndUnverifiedStoppedContainers(t *testing.T)
 		runtime := &fakeOCIRuntime{containerState: oci.ContainerState{
 			ID:      "container-id",
 			Running: false,
-			Labels:  map[string]string{"moth.managed": "true"},
+			Labels:  map[string]string{"skixx.managed": "true"},
 		}}
 		service := NewPersistentService(PersistentServiceOptions{
 			StateDirs: dirs,

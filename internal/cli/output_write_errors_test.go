@@ -14,7 +14,7 @@ func TestRenderResultReportsStdoutWriteFailure(t *testing.T) {
 	var stderr bytes.Buffer
 	root.SetOut(failingWriter{err: errors.New("disk full")})
 	root.SetErr(&stderr)
-	root.SetArgs([]string{"web", "search", "moth"})
+	root.SetArgs([]string{"web", "search", "skixx"})
 
 	err := root.Execute()
 	if err == nil {

@@ -15,8 +15,8 @@ import (
 )
 
 const (
-	daemonRecoveryHelperEnv  = "MOTH_TEST_DAEMON_RECOVERY_HELPER"
-	daemonRecoveryRuntimeEnv = "MOTH_TEST_DAEMON_RECOVERY_RUNTIME_DIR"
+	daemonRecoveryHelperEnv  = "SKIXX_TEST_DAEMON_RECOVERY_HELPER"
+	daemonRecoveryRuntimeEnv = "SKIXX_TEST_DAEMON_RECOVERY_RUNTIME_DIR"
 )
 
 func TestDaemonRecoversAfterSIGKILL(t *testing.T) {

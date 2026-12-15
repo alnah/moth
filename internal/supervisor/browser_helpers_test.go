@@ -258,9 +258,9 @@ func newBrowserTestServer(t *testing.T, options supervisor.ServerOptions) (*supe
 func browserRequestMetadata(t *testing.T, cwd string, local string, global string) map[string]string {
 	t.Helper()
 	return map[string]string{
-		"X-Moth-CWD":              cwd,
-		"X-Moth-Local-State-Dir":  local,
-		"X-Moth-Global-State-Dir": global,
+		"X-Skixx-CWD":              cwd,
+		"X-Skixx-Local-State-Dir":  local,
+		"X-Skixx-Global-State-Dir": global,
 	}
 }
 
@@ -308,7 +308,7 @@ func browserTestStateDirs(t *testing.T) (string, browser.StateDirs) {
 	t.Helper()
 	cwd := t.TempDir()
 	return cwd, browser.StateDirs{
-		Local:  filepath.Join(cwd, ".moth", "browser"),
-		Global: filepath.Join(t.TempDir(), ".moth", "browser"),
+		Local:  filepath.Join(cwd, ".skixx", "browser"),
+		Global: filepath.Join(t.TempDir(), ".skixx", "browser"),
 	}
 }

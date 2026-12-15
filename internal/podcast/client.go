@@ -20,7 +20,7 @@ import (
 
 const (
 	defaultPodcastIndexBaseURL   = "https://api.podcastindex.org/api/1.0"
-	defaultPodcastIndexUserAgent = "moth/1.0"
+	defaultPodcastIndexUserAgent = "skixx/1.0"
 )
 
 // Config contains Podcast Index client dependencies and credentials.

@@ -110,7 +110,7 @@ func TestBrowserApprovalCommandsMarkScriptedApproval(t *testing.T) {
 		{
 			name: "interact type",
 			args: func(*testing.T) []string {
-				return []string{"browser", "interact", "type", "#query", "moth"}
+				return []string{"browser", "interact", "type", "#query", "skixx"}
 			},
 		},
 	}

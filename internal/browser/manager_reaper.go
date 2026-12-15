@@ -78,7 +78,7 @@ func (manager *ProfileManager) reapManagedContainers(
 		return report, nil
 	}
 	states, err := manager.options.Runtime.ListContainers(ctx, oci.LabelSelector{
-		"moth.managed": managedTrueLabel,
+		"skixx.managed": managedTrueLabel,
 	})
 	if err != nil {
 		report.Failed++
@@ -90,18 +90,18 @@ func (manager *ProfileManager) reapManagedContainers(
 
 	remaining := make(map[string]oci.ContainerState, len(states))
 	for _, state := range states {
-		if state.ID != "" && state.Labels["moth.managed"] == managedTrueLabel {
+		if state.ID != "" && state.Labels["skixx.managed"] == managedTrueLabel {
 			remaining[state.ID] = state
 		}
 	}
 	ordered := sortedManagedContainers(remaining)
 
 	for _, state := range ordered {
-		if state.Labels["moth.role"] != browserRoleLabel {
+		if state.Labels["skixx.role"] != browserRoleLabel {
 			continue
 		}
 		if options.Profile != "" &&
-			strings.TrimSpace(state.Labels["moth.profile"]) != strings.TrimSpace(options.Profile) {
+			strings.TrimSpace(state.Labels["skixx.profile"]) != strings.TrimSpace(options.Profile) {
 			continue
 		}
 		key, ok := manager.containerKey(state.Labels)
@@ -126,11 +126,11 @@ func (manager *ProfileManager) reapManagedContainers(
 
 	used := runningBrowserKeys(remaining)
 	for _, state := range sortedManagedContainers(remaining) {
-		if state.Labels["moth.role"] != proxyRoleLabel {
+		if state.Labels["skixx.role"] != proxyRoleLabel {
 			continue
 		}
 		if options.Profile != "" &&
-			strings.TrimSpace(state.Labels["moth.profile"]) != strings.TrimSpace(options.Profile) {
+			strings.TrimSpace(state.Labels["skixx.profile"]) != strings.TrimSpace(options.Profile) {
 			continue
 		}
 		key, ok := manager.containerKey(state.Labels)
@@ -283,7 +283,7 @@ func (manager *ProfileManager) removeProxyContainer(
 	if dryRun {
 		report.Decisions = append(report.Decisions, ReapDecision{
 			Action: "remove_container", Reason: "dry_run", Scope: key.Scope,
-			ProfileName: key.Profile, ContainerID: state.ID, Network: state.Labels["moth.network"],
+			ProfileName: key.Profile, ContainerID: state.ID, Network: state.Labels["skixx.network"],
 			Owned: true,
 		})
 		return true
@@ -316,7 +316,7 @@ func (manager *ProfileManager) removeProxyContainer(
 	report.RemovedProxies++
 	report.Decisions = append(report.Decisions, ReapDecision{
 		Action: "remove_container", Reason: "proxy_orphan", Scope: key.Scope,
-		ProfileName: key.Profile, ContainerID: state.ID, Network: state.Labels["moth.network"],
+		ProfileName: key.Profile, ContainerID: state.ID, Network: state.Labels["skixx.network"],
 		Owned: true,
 	})
 	return true
@@ -368,11 +368,11 @@ func (manager *ProfileManager) managedNetworkNames() []string {
 }
 
 func (manager *ProfileManager) containerKey(labels map[string]string) (InstanceKey, bool) {
-	scope := strings.TrimSpace(labels["moth.scope"])
+	scope := strings.TrimSpace(labels["skixx.scope"])
 	if scope != "local" && scope != "global" {
 		return InstanceKey{}, false
 	}
-	profile := strings.TrimSpace(labels["moth.profile"])
+	profile := strings.TrimSpace(labels["skixx.profile"])
 	if profile == "" || profile != normalizedBrowserProfile(profile) {
 		return InstanceKey{}, false
 	}
@@ -380,7 +380,7 @@ func (manager *ProfileManager) containerKey(labels map[string]string) (InstanceK
 }
 
 func (manager *ProfileManager) proxyNetworkMatches(state oci.ContainerState) bool {
-	network := strings.TrimSpace(state.Labels["moth.network"])
+	network := strings.TrimSpace(state.Labels["skixx.network"])
 	if network == "" {
 		return true
 	}
@@ -419,11 +419,11 @@ func (manager *ProfileManager) orphanBrowserTTL() time.Duration {
 func runningBrowserKeys(states map[string]oci.ContainerState) map[InstanceKey]bool {
 	used := make(map[InstanceKey]bool)
 	for _, state := range states {
-		if state.Labels["moth.role"] != browserRoleLabel || !state.Running {
+		if state.Labels["skixx.role"] != browserRoleLabel || !state.Running {
 			continue
 		}
-		scope := strings.TrimSpace(state.Labels["moth.scope"])
-		profile := strings.TrimSpace(state.Labels["moth.profile"])
+		scope := strings.TrimSpace(state.Labels["skixx.scope"])
+		profile := strings.TrimSpace(state.Labels["skixx.profile"])
 		if (scope == "local" || scope == "global") && profile != "" {
 			used[InstanceKey{Scope: scope, Profile: profile}] = true
 		}
@@ -445,8 +445,8 @@ func sortedManagedContainers(states map[string]oci.ContainerState) []oci.Contain
 func skipManagedDecision(state oci.ContainerState, reason string) ReapDecision {
 	return ReapDecision{
 		Action: "skip", Reason: reason,
-		Scope:       state.Labels["moth.scope"],
-		ProfileName: state.Labels["moth.profile"],
+		Scope:       state.Labels["skixx.scope"],
+		ProfileName: state.Labels["skixx.profile"],
 		ContainerID: state.ID,
 		Owned:       true,
 	}

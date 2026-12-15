@@ -24,7 +24,7 @@ import (
 // ErrUnknownCommand reports a command name that is not registered.
 var ErrUnknownCommand = errors.New("unknown command")
 
-const noDependenciesAnnotation = "moth.no_dependencies"
+const noDependenciesAnnotation = "skixx.no_dependencies"
 
 type rootFlags struct {
 	Output        outputFlags
@@ -121,8 +121,8 @@ func NewRootCommand(deps Dependencies) *cobra.Command {
 	catalog := NewCatalog()
 
 	cmd := &cobra.Command{
-		Use:               "moth",
-		Short:             "Moth content discovery CLI",
+		Use:               "skixx",
+		Short:             "Skixx content discovery CLI",
 		Args:              cobra.ArbitraryArgs,
 		SilenceUsage:      true,
 		SilenceErrors:     true,
@@ -180,7 +180,7 @@ func NewRootCommand(deps Dependencies) *cobra.Command {
 		))
 	})
 
-	cmd.Flags().VarP(helpRequest, "help", "h", "help for moth")
+	cmd.Flags().VarP(helpRequest, "help", "h", "help for skixx")
 	cmd.Flags().Lookup("help").NoOptDefVal = "true"
 
 	flags := cmd.PersistentFlags()
@@ -196,7 +196,7 @@ func NewRootCommand(deps Dependencies) *cobra.Command {
 	)
 	addBoolFlag(flags, &options.Terminal.NoInput, noInputFlagSpec)
 	addBoolFlag(flags, &options.Terminal.Yes, yesFlagSpec)
-	flags.StringVar(&options.ConfigPath, "config", "", "config file path; run moth help config for the file format")
+	flags.StringVar(&options.ConfigPath, "config", "", "config file path; run skixx help config for the file format")
 	flags.BoolVar(&options.Verbose, "verbose", false, "enable verbose logs")
 	flags.IntVar(&limitOptions.Retries, "retries", limitOptions.Retries, retriesFlagUsage)
 	flags.DurationVar(&limitOptions.RetryBase, "retry-base", limitOptions.RetryBase, retryBaseFlagUsage)
@@ -354,26 +354,26 @@ func newCommandErrorWithHint(code string, message string, cause error, hint stri
 func commandErrorGuidance(code string) (string, string) {
 	switch code {
 	case codeInvalidArguments:
-		return `run "moth --help" to review command usage`, "moth help"
+		return `run "skixx --help" to review command usage`, "skixx help"
 	case codeUnknownCommand:
-		return `run "moth --help" to list available commands`, "moth help"
+		return `run "skixx --help" to list available commands`, "skixx help"
 	case codeApprovalRequired:
-		return "rerun with --yes to approve the destructive action", "moth help"
+		return "rerun with --yes to approve the destructive action", "skixx help"
 	case codePolicyDenied:
 		return "review browser.mode and browser.approval_hosts, then rerun with " +
-			"--yes when the mode requires approval", "moth help browser"
+			"--yes when the mode requires approval", "skixx help browser"
 	case codeBrowserStateUnavailable:
-		return `run "moth browser session start" to launch the persistent browser`, "moth help browser session start"
+		return `run "skixx browser session start" to launch the persistent browser`, "skixx help browser session start"
 	case codeBrowserIsolationUnavailable:
-		return supervisor.BrowserIsolationHint, "moth help config"
+		return supervisor.BrowserIsolationHint, "skixx help config"
 	case codeEgressBlocked:
-		return "verify the URL and the allowed egress destinations, then retry", "moth help web fetch"
+		return "verify the URL and the allowed egress destinations, then retry", "skixx help web fetch"
 	case codePageLimit:
-		return `close a page with "moth browser page close <page-id>", then retry`, "moth help browser page close"
+		return `close a page with "skixx browser page close <page-id>", then retry`, "skixx help browser page close"
 	case codeRateLimited:
-		return "retry later: the upstream provider is throttling requests", "moth help youtube subtitles"
+		return "retry later: the upstream provider is throttling requests", "skixx help youtube subtitles"
 	case codeCommandFailed:
-		return "rerun with --verbose to inspect the cause and failing step", "moth help"
+		return "rerun with --verbose to inspect the cause and failing step", "skixx help"
 	default:
 		return "", ""
 	}

@@ -58,7 +58,7 @@ func TestBrowserCommandTreeRegistration(t *testing.T) {
 				t.Fatalf("find browser command %v: %v", path, err)
 			}
 
-			wantPath := "moth " + strings.Join(path, " ")
+			wantPath := "skixx " + strings.Join(path, " ")
 			if command.CommandPath() != wantPath {
 				t.Fatalf("command path = %q, want %q", command.CommandPath(), wantPath)
 			}

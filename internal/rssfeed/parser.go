@@ -21,7 +21,7 @@ type ParseOptions struct {
 	MaxBytes int64
 }
 
-// Feed is the stable feed model used by Moth acquisition code.
+// Feed is the stable feed model used by Skixx acquisition code.
 type Feed struct {
 	Title string
 	URL   string
@@ -52,7 +52,7 @@ func NewParser() Parser {
 	return Parser{}
 }
 
-// Parse reads a feed with a byte cap and maps it to the Moth feed model.
+// Parse reads a feed with a byte cap and maps it to the Skixx feed model.
 func (parser Parser) Parse(ctx context.Context, reader io.Reader, options ParseOptions) (Feed, error) {
 	if err := ctx.Err(); err != nil {
 		return Feed{}, fmt.Errorf("parse feed: %w", err)

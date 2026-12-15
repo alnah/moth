@@ -35,7 +35,7 @@ func TestBrowserCLIRealLifecycle(t *testing.T) {
 	opened := env.run(t, "browser", "page", "open", pageURL, "--pretty")
 	requireCommandSuccess(t, "browser open", opened)
 	page := decodeJSON[browserPageEnvelope](t, opened.Stdout)
-	if page.Page.Title != "Moth integration page" || !page.Page.Active {
+	if page.Page.Title != "Skixx integration page" || !page.Page.Active {
 		t.Fatalf("browser open page = %#v, want active integration page", page.Page)
 	}
 
@@ -58,7 +58,7 @@ func TestBrowserCLIRealLifecycle(t *testing.T) {
 
 	stopDaemonAndWait(t, env, browser.Tree)
 
-	logPath := filepath.Join(env.Home, ".moth", "log", "daemon.log")
+	logPath := filepath.Join(env.Home, ".skixx", "log", "daemon.log")
 	logData, err := os.ReadFile(logPath) //nolint:gosec // Test path is isolated under Home.
 	if err != nil {
 		t.Fatalf("read daemon log: %v", err)
@@ -114,8 +114,8 @@ func newIntegrationPageServer(t *testing.T) *httptest.Server {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		_, _ = w.Write([]byte(`<!doctype html>
 <html>
-<head><title>Moth integration page</title></head>
-<body><h1>Moth integration page</h1></body>
+<head><title>Skixx integration page</title></head>
+<body><h1>Skixx integration page</h1></body>
 </html>`))
 	}))
 	t.Cleanup(server.Close)

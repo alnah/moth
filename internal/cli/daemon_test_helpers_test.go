@@ -17,11 +17,11 @@ type testDaemon struct {
 func newShortRuntimeDir(t *testing.T) string {
 	t.Helper()
 
-	dir, err := os.MkdirTemp("", "moth-cli-run-")
+	dir, err := os.MkdirTemp("", "skixx-cli-run-")
 	if err != nil {
 		t.Fatalf("create runtime dir: %v", err)
 	}
-	home, err := os.MkdirTemp("", "moth-cli-home-")
+	home, err := os.MkdirTemp("", "skixx-cli-home-")
 	if err != nil {
 		t.Fatalf("create test home: %v", err)
 	}

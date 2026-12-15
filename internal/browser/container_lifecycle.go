@@ -46,8 +46,8 @@ func (service *PersistentService) containerOwned(state persistentBrowserState, c
 		return false
 	}
 	labels := container.Labels
-	return labels["moth.managed"] == "true" &&
-		labels["moth.scope"] == normalizedScope(state.Scope) &&
-		labels["moth.profile"] == normalizedBrowserProfile(state.Profile) &&
-		labels["moth.instance_id"] == state.InstanceID
+	return labels["skixx.managed"] == "true" &&
+		labels["skixx.scope"] == normalizedScope(state.Scope) &&
+		labels["skixx.profile"] == normalizedBrowserProfile(state.Profile) &&
+		labels["skixx.instance_id"] == state.InstanceID
 }

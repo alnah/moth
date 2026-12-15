@@ -31,7 +31,7 @@ const rawArtifactNameAttempts = 1000
 var errArtifactDestinationUnavailable = errors.New("artifact destination unavailable")
 
 // prepareArtifactDestination returns the absolute directory that receives
-// command artifacts: explicit when set, otherwise the private Moth artifact
+// command artifacts: explicit when set, otherwise the private Skixx artifact
 // directory below the user cache root, which is absolute. It resolves the path
 // before creating it and creates the directory with private permissions before
 // the producer runs.
@@ -49,7 +49,7 @@ func prepareArtifactDestination(explicit string) (string, error) {
 				err,
 			)
 		}
-		dir = filepath.Join(cacheRoot, "moth", "artifacts")
+		dir = filepath.Join(cacheRoot, "skixx", "artifacts")
 	}
 	return prepareArtifactDirectory(dir)
 }

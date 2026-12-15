@@ -98,7 +98,7 @@ func newContainerPoolWorker(ctx context.Context, config poolConfig) (Worker, err
 		)
 	}
 	if setter, ok := connection.(interface{ SetDownloadDir(string, string) }); ok {
-		setter.SetDownloadDir(launch.DownloadDir, "/home/moth/downloads")
+		setter.SetDownloadDir(launch.DownloadDir, "/home/skixx/downloads")
 	}
 	return &containerPoolWorker{
 		launcher:    launcher,
@@ -122,7 +122,7 @@ func containerPoolStateDir(root string, profile string) (string, error) {
 		if err != nil {
 			return "", fmt.Errorf("resolve container pool home: %w", err)
 		}
-		root = filepath.Join(home, ".moth", "browser", "pool")
+		root = filepath.Join(home, ".skixx", "browser", "pool")
 	}
 	if err := os.MkdirAll(root, 0o700); err != nil {
 		return "", fmt.Errorf("create container pool state root: %w", err)

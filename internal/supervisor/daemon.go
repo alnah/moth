@@ -358,20 +358,20 @@ func DefaultRuntimeDir() string {
 }
 
 func defaultRuntimeDir() string {
-	return filepath.Join(defaultMothDir(), "run")
+	return filepath.Join(defaultSkixxDir(), "run")
 }
 
 func proxyEnvironmentForConfig(hosts []string, ports []int) map[string]string {
 	env := map[string]string{}
 	if len(hosts) > 0 {
-		env["MOTH_EGRESS_ALLOW_HOSTS"] = strings.Join(hosts, ",")
+		env["SKIXX_EGRESS_ALLOW_HOSTS"] = strings.Join(hosts, ",")
 	}
 	if len(ports) > 0 {
 		values := make([]string, 0, len(ports))
 		for _, port := range ports {
 			values = append(values, strconv.Itoa(port))
 		}
-		env["MOTH_EGRESS_ALLOW_PORTS"] = strings.Join(values, ",")
+		env["SKIXX_EGRESS_ALLOW_PORTS"] = strings.Join(values, ",")
 	}
 	if len(env) == 0 {
 		return nil

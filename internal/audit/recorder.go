@@ -82,7 +82,7 @@ func DefaultDir() string {
 	if err != nil || home == "" {
 		home = os.TempDir()
 	}
-	return filepath.Join(home, ".moth", auditDirName)
+	return filepath.Join(home, ".skixx", auditDirName)
 }
 
 // Record appends one sanitized event and enforces rotation and retention.

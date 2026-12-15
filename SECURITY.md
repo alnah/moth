@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Moth is pre-1.0 software. Users must upgrade to the latest release when a
+Skixx is pre-1.0 software. Users must upgrade to the latest release when a
 security fix is published.
 
 Security fixes are not backported to older v0 releases unless a maintainer says
@@ -22,7 +22,7 @@ Include:
 - affected version, tag, commit, or release asset;
 - operating system and architecture;
 - command, flags, config fields, and relevant environment variable names;
-- external tool versions from `moth tools check`, when relevant;
+- external tool versions from `skixx tools check`, when relevant;
 - steps to reproduce;
 - expected and actual behavior;
 - impact;
@@ -56,24 +56,24 @@ The following are usually out of scope:
 - provider outages, quota limits, billing behavior, or API policy changes;
 - provider terms-of-service disputes;
 - bugs in third-party services, APIs, browsers, websites, or external tools,
-  unless Moth invokes or handles them unsafely;
+  unless Skixx invokes or handles them unsafely;
 - malicious URLs, feeds, PDFs, media files, or webpages intentionally supplied by
-  a user, unless Moth violates its documented bounds or trust boundaries;
+  a user, unless Skixx violates its documented bounds or trust boundaries;
 - content quality, legality, or rights disputes for third-party content;
-- model or agent output quality when another system consumes Moth JSON;
+- model or agent output quality when another system consumes Skixx JSON;
 - vulnerabilities only present in unsupported Go versions or unsupported
   operating systems;
 - reports that require already-compromised local credentials or arbitrary local
-  code execution outside Moth.
+  code execution outside Skixx.
 
 ## User responsibilities
 
-Moth is a CLI for local use or trusted job runners. If you expose it through a
+Skixx is a CLI for local use or trusted job runners. If you expose it through a
 server, queue, bot, or agent platform, you are responsible for validating user
 input, controlling filesystem paths, isolating browser state, protecting
 credentials, and enforcing provider terms and quotas.
 
-Do not put secrets in config files. Moth credentials are environment-only.
+Do not put secrets in config files. Skixx credentials are environment-only.
 
 Use `ROD_NO_SANDBOX=1` only in trusted CI or container environments where Chrome
 cannot start with its sandbox enabled.

@@ -28,7 +28,7 @@ func TestServerFetchRenderedReturnsHTMLAndForwardsRequest(t *testing.T) {
 		URL:       "https://example.test/page",
 		MaxBytes:  4096,
 		Headers:   map[string]string{"Accept-Language": "fr"},
-		UserAgent: "Moth/1.0",
+		UserAgent: "Skixx/1.0",
 	})
 	if reply.Error != nil {
 		t.Fatalf("fetch rendered error = %#v, want nil", reply.Error)
@@ -46,7 +46,7 @@ func TestServerFetchRenderedReturnsHTMLAndForwardsRequest(t *testing.T) {
 	if request.URL != "https://example.test/page" || request.MaxBytes != 4096 {
 		t.Fatalf("page request = %#v, want URL and max bytes", request)
 	}
-	if request.Headers["Accept-Language"] != "fr" || request.UserAgent != "Moth/1.0" {
+	if request.Headers["Accept-Language"] != "fr" || request.UserAgent != "Skixx/1.0" {
 		t.Fatalf("page request headers = %#v user agent = %q", request.Headers, request.UserAgent)
 	}
 }
@@ -174,7 +174,7 @@ func TestClientFetchRendered(t *testing.T) {
 		URL:       "https://example.test/page",
 		MaxBytes:  2048,
 		Headers:   map[string]string{"Accept": "text/html"},
-		UserAgent: "Moth/1.0",
+		UserAgent: "Skixx/1.0",
 	})
 	if err != nil {
 		t.Fatalf("FetchRenderedPage() error = %v", err)
@@ -187,7 +187,7 @@ func TestClientFetchRendered(t *testing.T) {
 	if request.URL != page.URL || request.MaxBytes != 2048 {
 		t.Fatalf("page request = %#v, want URL and max bytes", request)
 	}
-	if request.Headers["Accept"] != "text/html" || request.UserAgent != "Moth/1.0" {
+	if request.Headers["Accept"] != "text/html" || request.UserAgent != "Skixx/1.0" {
 		t.Fatalf("page request headers = %#v user agent = %q", request.Headers, request.UserAgent)
 	}
 }
@@ -280,7 +280,7 @@ func TestExportedDefaultRuntimeDir(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 
-	want := filepath.Join(home, ".moth", "run")
+	want := filepath.Join(home, ".skixx", "run")
 	if got := supervisor.DefaultRuntimeDir(); got != want {
 		t.Fatalf("DefaultRuntimeDir() = %q, want %q", got, want)
 	}

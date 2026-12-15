@@ -13,11 +13,11 @@ import (
 	"github.com/alnah/skixx/internal/tools"
 )
 
-const trafilaturaVenvSource tools.ToolSource = "moth_venv"
+const trafilaturaVenvSource tools.ToolSource = "skixx_venv"
 
 func TestResolveTrafilaturaPythonPrefersExplicitPath(t *testing.T) {
 	explicitPath := fakeExecutablePath(t, filepath.Join(t.TempDir(), "explicit"), "python3")
-	t.Setenv("MOTH_TRAFILATURA_PYTHON", explicitPath)
+	t.Setenv("SKIXX_TRAFILATURA_PYTHON", explicitPath)
 
 	venvPython := createTrafilaturaVenv(t)
 	pathDir := t.TempDir()
@@ -43,8 +43,8 @@ func TestResolveTrafilaturaPythonPrefersExplicitPath(t *testing.T) {
 	}
 }
 
-func TestResolveTrafilaturaPythonUsesMothVenv(t *testing.T) {
-	t.Setenv("MOTH_TRAFILATURA_PYTHON", "")
+func TestResolveTrafilaturaPythonUsesSkixxVenv(t *testing.T) {
+	t.Setenv("SKIXX_TRAFILATURA_PYTHON", "")
 	venvPython := createTrafilaturaVenv(t)
 
 	pathDir := t.TempDir()
@@ -56,7 +56,7 @@ func TestResolveTrafilaturaPythonUsesMothVenv(t *testing.T) {
 		t.Fatalf("resolve trafilatura python from venv: %v", err)
 	}
 	if filepath.Clean(resolved.Path) != filepath.Clean(venvPython) {
-		t.Fatalf("resolved path = %q, want Moth venv Python %q", resolved.Path, venvPython)
+		t.Fatalf("resolved path = %q, want Skixx venv Python %q", resolved.Path, venvPython)
 	}
 	if resolved.Source != trafilaturaVenvSource {
 		t.Fatalf("resolved source = %q, want %q", resolved.Source, trafilaturaVenvSource)
@@ -64,7 +64,7 @@ func TestResolveTrafilaturaPythonUsesMothVenv(t *testing.T) {
 }
 
 func TestResolveTrafilaturaPythonUsesPython3ThenPythonFromPATH(t *testing.T) {
-	t.Setenv("MOTH_TRAFILATURA_PYTHON", "")
+	t.Setenv("SKIXX_TRAFILATURA_PYTHON", "")
 	setTrafilaturaDataHome(t)
 
 	tests := []struct {
@@ -101,7 +101,7 @@ func TestResolveTrafilaturaPythonRejectsInvalidExplicitPath(t *testing.T) {
 		createTrafilaturaVenv(t)
 		pathDir := t.TempDir()
 		fakeExecutablePath(t, pathDir, "python3")
-		t.Setenv("MOTH_TRAFILATURA_PYTHON", missingPath)
+		t.Setenv("SKIXX_TRAFILATURA_PYTHON", missingPath)
 		t.Setenv("PATH", pathDir)
 
 		_, err := tools.ResolveTrafilaturaPython(context.Background(), tools.ResolveOptions{
@@ -122,7 +122,7 @@ func TestResolveTrafilaturaPythonRejectsInvalidExplicitPath(t *testing.T) {
 			t.Fatalf("write non-executable python: %v", err)
 		}
 		createTrafilaturaVenv(t)
-		t.Setenv("MOTH_TRAFILATURA_PYTHON", path)
+		t.Setenv("SKIXX_TRAFILATURA_PYTHON", path)
 
 		_, err := tools.ResolveTrafilaturaPython(context.Background(), tools.ResolveOptions{
 			ExplicitPath: path,
@@ -228,7 +228,7 @@ func TestDoctorReportsTrafilaturaStatus(t *testing.T) {
 
 			t.Setenv("PATH", isolatedPATH(t))
 			t.Setenv("ROD_BROWSER_BIN", browserPath)
-			t.Setenv("MOTH_TRAFILATURA_PYTHON", pythonPath)
+			t.Setenv("SKIXX_TRAFILATURA_PYTHON", pythonPath)
 			setTrafilaturaDataHome(t)
 
 			report, err := tools.Doctor(context.Background(), tools.DoctorOptions{
@@ -300,9 +300,9 @@ func setTrafilaturaDataHome(t *testing.T) string {
 
 func trafilaturaVenvPythonPath(dataHome string) string {
 	if runtime.GOOS == "windows" {
-		return filepath.Join(dataHome, "moth", "venv", "Scripts", "python.exe")
+		return filepath.Join(dataHome, "skixx", "venv", "Scripts", "python.exe")
 	}
-	return filepath.Join(dataHome, "moth", "venv", "bin", "python")
+	return filepath.Join(dataHome, "skixx", "venv", "bin", "python")
 }
 
 type fakeTrafilaturaProbeRunner struct {

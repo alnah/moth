@@ -153,7 +153,7 @@ func verboseAttempt(text string) (int, bool) {
 }
 
 // commandProvider returns the remote provider group named by the second segment
-// of a Cobra command path, such as "web" for "moth web fetch". It returns ""
+// of a Cobra command path, such as "web" for "skixx web fetch". It returns ""
 // when the path has no such segment or the segment is not a provider group.
 func commandProvider(commandPath string) string {
 	segments := strings.Split(commandPath, " ")

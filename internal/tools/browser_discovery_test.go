@@ -69,7 +69,7 @@ func TestDoctorBrowserExplicitPathWinsOverRodBrowserBinAndCommonInstallPaths(t *
 
 	toolsDir := t.TempDir()
 	installFakeRequiredTools(t, toolsDir)
-	explicitPath := "/opt/moth/browser/chrome"
+	explicitPath := "/opt/skixx/browser/chrome"
 	rodBrowserPath := "/opt/rod/chromium"
 
 	t.Setenv("PATH", isolatedPATH(t))

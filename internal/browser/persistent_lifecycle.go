@@ -434,7 +434,7 @@ func (service *PersistentService) configureConnectionDownloads(
 		return
 	}
 	if setter, ok := connection.(interface{ SetDownloadDir(string, string) }); ok {
-		setter.SetDownloadDir(filepath.Join(filepath.Dir(dataDir), "downloads"), "/home/moth/downloads")
+		setter.SetDownloadDir(filepath.Join(filepath.Dir(dataDir), "downloads"), "/home/skixx/downloads")
 	}
 }
 

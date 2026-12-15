@@ -50,7 +50,7 @@ func defaultArtifactDirCases() []defaultArtifactDirCase {
 }
 
 // isolateUserCacheDir points every user cache root at a temporary directory and
-// returns the default artifact directory of Moth below it. The platform roots
+// returns the default artifact directory of Skixx below it. The platform roots
 // are set together so the test keeps working on Unix, Darwin and Windows.
 func isolateUserCacheDir(t *testing.T) string {
 	t.Helper()
@@ -67,7 +67,7 @@ func isolateUserCacheDir(t *testing.T) string {
 	if !strings.HasPrefix(filepath.Clean(root), filepath.Clean(cacheRoot)) {
 		t.Fatalf("isolated user cache dir = %q, want a path below %q", root, cacheRoot)
 	}
-	return filepath.Join(root, "moth", "artifacts")
+	return filepath.Join(root, "skixx", "artifacts")
 }
 
 // requireArtifactInsideDirectory asserts that path is absolute and names an
@@ -113,7 +113,7 @@ func assertWorkingDirectoryUntouched(t *testing.T, cwd string) {
 }
 
 // requireArtifactDirectoryMode asserts the private 0750 mode of the default
-// artifact directory and of the moth directory above it.
+// artifact directory and of the skixx directory above it.
 func requireArtifactDirectoryMode(t *testing.T, artifactDir string) {
 	t.Helper()
 

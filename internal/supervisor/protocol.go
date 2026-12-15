@@ -79,7 +79,7 @@ var (
 	ErrBrowserIsolationUnavailable = errors.New("browser isolation unavailable")
 
 	// DaemonSpecEnv carries the internal daemon spawn spec outside CLI arguments.
-	DaemonSpecEnv = "MOTH_DAEMON_SPEC"
+	DaemonSpecEnv = "SKIXX_DAEMON_SPEC"
 )
 
 // Runtime describes the durable endpoint and credentials of a running daemon.

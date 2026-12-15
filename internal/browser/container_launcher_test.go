@@ -110,8 +110,8 @@ func TestContainerLauncherReusesLabeledEgressProxy(t *testing.T) {
 	server := newBrowserVersionServer(t, "ws://debug")
 	runtime := &fakeOCIRuntime{
 		listStates: []oci.ContainerState{{
-			ID: "proxy-id", Name: "moth-egress-proxy", Running: true,
-			Labels: map[string]string{"moth.managed": "true", "moth.role": "egress-proxy"},
+			ID: "proxy-id", Name: "skixx-egress-proxy", Running: true,
+			Labels: map[string]string{"skixx.managed": "true", "skixx.role": "egress-proxy"},
 			Ports: []oci.PortBinding{
 				{HostIP: "127.0.0.1", HostPort: 18080, ContainerPort: 8080},
 				{HostIP: "127.0.0.1", HostPort: serverPort(t, server), ContainerPort: 9223},
@@ -132,7 +132,7 @@ func TestContainerLauncherReusesLabeledEgressProxy(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("LaunchBrowser(reuse proxy) error = %v", err)
 	}
-	if len(runtime.containerSpecs) != 1 || runtime.containerSpecs[0].Labels["moth.role"] == "egress-proxy" {
+	if len(runtime.containerSpecs) != 1 || runtime.containerSpecs[0].Labels["skixx.role"] == "egress-proxy" {
 		t.Fatalf("container specs = %#v, want browser only", runtime.containerSpecs)
 	}
 }
@@ -168,7 +168,7 @@ func TestContainerLauncherProxySpecIsHardened(t *testing.T) {
 	launcher := NewContainerLauncher(ContainerLauncherOptions{
 		Runtime: runtime, Image: "browser", SeccompProfile: "/tmp/seccomp.json",
 		HTTPClient: server.Client(),
-		ProxyEnv:   map[string]string{"MOTH_EGRESS_ALLOW_HOSTS": "example.org"},
+		ProxyEnv:   map[string]string{"SKIXX_EGRESS_ALLOW_HOSTS": "example.org"},
 		ProxyProbe: func(context.Context, string, int) error { return nil },
 	})
 	if _, err := launcher.LaunchBrowser(context.Background(), LaunchRequest{
@@ -193,15 +193,15 @@ func TestContainerLauncherProxySpecIsHardened(t *testing.T) {
 		proxy.Publish[1].ContainerPort != egressRelayPort {
 		t.Fatalf("proxy publish = %#v", proxy.Publish)
 	}
-	if proxy.Env["MOTH_CDP_RELAY_TARGET"] != containerName(LaunchRequest{
+	if proxy.Env["SKIXX_CDP_RELAY_TARGET"] != containerName(LaunchRequest{
 		Scope: "local", Profile: "default", InstanceID: "instance-id",
 	})+":9222" {
 		t.Fatalf("proxy relay env = %#v", proxy.Env)
 	}
-	if proxy.Labels["moth.role"] != "egress-proxy" || proxy.Labels["moth.managed"] != "true" {
+	if proxy.Labels["skixx.role"] != "egress-proxy" || proxy.Labels["skixx.managed"] != "true" {
 		t.Fatalf("proxy labels = %#v", proxy.Labels)
 	}
-	if proxy.Env["MOTH_EGRESS_ALLOW_HOSTS"] != "example.org" {
+	if proxy.Env["SKIXX_EGRESS_ALLOW_HOSTS"] != "example.org" {
 		t.Fatalf("proxy env = %#v", proxy.Env)
 	}
 }
@@ -220,8 +220,8 @@ func TestEgressProxyEnsureErrorsAndStoppedReuse(t *testing.T) {
 
 	runtime := &fakeOCIRuntime{
 		listStates: []oci.ContainerState{{
-			ID: "stopped-proxy", Name: "moth-egress-proxy", Running: false,
-			Labels: map[string]string{"moth.managed": "true", "moth.role": "egress-proxy"},
+			ID: "stopped-proxy", Name: "skixx-egress-proxy", Running: false,
+			Labels: map[string]string{"skixx.managed": "true", "skixx.role": "egress-proxy"},
 		}},
 		containerState: oci.ContainerState{
 			ID: "container-id", Running: true,
@@ -408,8 +408,8 @@ func TestContainerLauncherRecreatesProxyWithoutRelay(t *testing.T) {
 	server := newBrowserVersionServer(t, "ws://debug")
 	runtime := &fakeOCIRuntime{
 		listStates: []oci.ContainerState{{
-			ID: "legacy-proxy", Name: "moth-egress-local-legacy", Running: true,
-			Labels: map[string]string{"moth.managed": "true", "moth.role": "egress-proxy"},
+			ID: "legacy-proxy", Name: "skixx-egress-local-legacy", Running: true,
+			Labels: map[string]string{"skixx.managed": "true", "skixx.role": "egress-proxy"},
 			Ports:  []oci.PortBinding{{HostIP: "127.0.0.1", HostPort: 18080, ContainerPort: 8080}},
 		}},
 		containerState: oci.ContainerState{

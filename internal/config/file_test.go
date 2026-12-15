@@ -24,7 +24,7 @@ func TestLoadFileAcceptsValidSchema(t *testing.T) {
 		{
 			name: "all non-secret settings",
 			json: `{
-				"browser": {"bin": "/opt/moth/chrome"},
+				"browser": {"bin": "/opt/skixx/chrome"},
 				"limits": {
 					"timeout": "30s",
 					"limit": 10,
@@ -35,7 +35,7 @@ func TestLoadFileAcceptsValidSchema(t *testing.T) {
 				}
 			}`,
 			want: FileConfig{
-				Browser: BrowserConfig{Bin: "/opt/moth/chrome"},
+				Browser: BrowserConfig{Bin: "/opt/skixx/chrome"},
 				Limits: limits.Options{
 					Timeout:   30 * time.Second,
 					Limit:     10,
@@ -268,7 +268,7 @@ func assertErrorOmits(t *testing.T, err error, forbidden string) {
 func writeConfigFile(t *testing.T, body string) string {
 	t.Helper()
 
-	path := filepath.Join(t.TempDir(), "moth.json")
+	path := filepath.Join(t.TempDir(), "skixx.json")
 	if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
 		t.Fatalf("write config fixture: %v", err)
 	}

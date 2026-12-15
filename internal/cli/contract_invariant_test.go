@@ -222,7 +222,7 @@ func invariantCases() []invariantCase {
 		{
 			id: "images.search",
 			args: func(invariantPaths) []string {
-				return []string{"images", "search", "moth"}
+				return []string{"images", "search", "skixx"}
 			},
 		},
 		{
@@ -249,7 +249,7 @@ func invariantCases() []invariantCase {
 		{
 			id: "podcast.search",
 			args: func(invariantPaths) []string {
-				return []string{"podcast", "search", "moth"}
+				return []string{"podcast", "search", "skixx"}
 			},
 		},
 		{
@@ -282,7 +282,7 @@ func invariantCases() []invariantCase {
 		{
 			id: "videos.search",
 			args: func(invariantPaths) []string {
-				return []string{"videos", "search", "moth"}
+				return []string{"videos", "search", "skixx"}
 			},
 		},
 		{
@@ -294,7 +294,7 @@ func invariantCases() []invariantCase {
 		{
 			id: "web.search",
 			args: func(invariantPaths) []string {
-				return []string{"web", "search", "moth"}
+				return []string{"web", "search", "skixx"}
 			},
 		},
 		{
@@ -315,7 +315,7 @@ func invariantCases() []invariantCase {
 		{
 			id: "youtube.search",
 			args: func(invariantPaths) []string {
-				return []string{"youtube", "search", "moth"}
+				return []string{"youtube", "search", "skixx"}
 			},
 		},
 		{

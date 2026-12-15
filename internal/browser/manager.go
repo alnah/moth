@@ -205,7 +205,7 @@ func (manager *ProfileManager) instanceLocked(
 		ContainerID: status.ContainerID,
 		DebugURL:    status.DebugURL,
 		Isolation:   status.Isolation,
-		DownloadDir: DownloadDir{Host: status.DataDir, Container: "/home/moth/downloads"},
+		DownloadDir: DownloadDir{Host: status.DataDir, Container: "/home/skixx/downloads"},
 	}
 	if manager.options.Runtime != nil {
 		if info, err := manager.options.Runtime.Info(ctx); err == nil {

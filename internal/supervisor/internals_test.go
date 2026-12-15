@@ -104,7 +104,7 @@ func TestDecodeCallReply(t *testing.T) {
 func TestDefaultRuntimeDir(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	if got := defaultRuntimeDir(); got != filepath.Join(home, ".moth", "run") {
+	if got := defaultRuntimeDir(); got != filepath.Join(home, ".skixx", "run") {
 		t.Fatalf("defaultRuntimeDir() = %q, want home runtime dir", got)
 	}
 }
@@ -112,7 +112,7 @@ func TestDefaultRuntimeDir(t *testing.T) {
 func TestDefaultLogPath(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
-	want := filepath.Join(home, ".moth", "log", "daemon.log")
+	want := filepath.Join(home, ".skixx", "log", "daemon.log")
 	if got := DefaultLogPath(); got != want {
 		t.Fatalf("DefaultLogPath() = %q, want %q", got, want)
 	}
@@ -577,14 +577,14 @@ func TestHandleCallRejectsMissingMethod(t *testing.T) {
 
 func TestDefaultRuntimeDirFallback(t *testing.T) {
 	t.Setenv("HOME", "")
-	want := filepath.Join(os.TempDir(), ".moth", "run")
+	want := filepath.Join(os.TempDir(), ".skixx", "run")
 	if got := defaultRuntimeDir(); got != want {
 		t.Fatalf("defaultRuntimeDir() = %q, want %q", got, want)
 	}
 }
 
 func TestRunUsesDefaultRuntimeDir(t *testing.T) {
-	home, err := os.MkdirTemp("", "moth-home-")
+	home, err := os.MkdirTemp("", "skixx-home-")
 	if err != nil {
 		t.Fatalf("create home: %v", err)
 	}
@@ -608,7 +608,7 @@ func TestRunUsesDefaultRuntimeDir(t *testing.T) {
 		}
 	})
 
-	runtimeDir := filepath.Join(home, ".moth", "run")
+	runtimeDir := filepath.Join(home, ".skixx", "run")
 	deadline := time.Now().Add(2 * time.Second)
 	for {
 		if _, readErr := ReadRuntime(runtimeDir); readErr == nil {

@@ -51,7 +51,7 @@ func TestHelpRendersCatalogSections(t *testing.T) {
 		"browser profile",
 		spec.Examples[0],
 		"browser state unavailable",
-		"moth browser page list",
+		"skixx browser page list",
 	} {
 		if !strings.Contains(output, want) {
 			t.Errorf("rendered help missing %q:\n%s", want, output)
@@ -182,8 +182,8 @@ func newHelpTestFixture(t *testing.T) helpTestFixture {
 			Path:         []string{"browser", "page", "list"},
 			Summary:      "List open browser pages",
 			Description:  "Show the pages tracked by the current browser session.",
-			Usage:        "moth browser page list [flags]",
-			Examples:     []string{"moth browser page list --pretty"},
+			Usage:        "skixx browser page list [flags]",
+			Examples:     []string{"skixx browser page list --pretty"},
 			Effects:      []Effect{EffectLocalState},
 			Idempotent:   true,
 			OutputKind:   OutputJSON,
@@ -202,8 +202,8 @@ func newHelpTestFixture(t *testing.T) helpTestFixture {
 			Path:         []string{"browser", "page", "select"},
 			Summary:      "Select the active browser page",
 			Description:  "Choose the page targeted by later browser commands.",
-			Usage:        "moth browser page select <page-id> [flags]",
-			Examples:     []string{"moth browser page select 02FA"},
+			Usage:        "skixx browser page select <page-id> [flags]",
+			Examples:     []string{"skixx browser page select 02FA"},
 			Effects:      []Effect{EffectLocalState},
 			Idempotent:   true,
 			OutputKind:   OutputJSON,
@@ -226,8 +226,8 @@ func newHelpTestFixture(t *testing.T) helpTestFixture {
 	}
 
 	root := &cobra.Command{
-		Use:           "moth",
-		Short:         "Moth content discovery CLI",
+		Use:           "skixx",
+		Short:         "Skixx content discovery CLI",
 		SilenceUsage:  true,
 		SilenceErrors: true,
 	}

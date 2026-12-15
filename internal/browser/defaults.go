@@ -9,7 +9,7 @@ import (
 )
 
 // DefaultBrowserImage is the hardened browser image expected by container mode.
-const DefaultBrowserImage = "localhost/moth/browser:latest"
+const DefaultBrowserImage = "localhost/skixx/browser:latest"
 
 const defaultSeccompFileName = "seccomp.json"
 

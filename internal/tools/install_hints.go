@@ -96,6 +96,6 @@ func chromiumHints(osName string) []string {
 
 func trafilaturaHints() []string {
 	return []string{
-		"install Python 3 and Trafilatura with uv, a venv, or pip, or set MOTH_TRAFILATURA_PYTHON",
+		"install Python 3 and Trafilatura with uv, a venv, or pip, or set SKIXX_TRAFILATURA_PYTHON",
 	}
 }

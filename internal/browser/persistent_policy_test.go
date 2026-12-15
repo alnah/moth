@@ -119,7 +119,7 @@ func TestPersistentServiceInteractiveAllowsLocalEffects(t *testing.T) {
 	if _, err := service.OpenPage(ctx, OpenPageRequest{URL: "https://example.test"}); err != nil {
 		t.Fatalf("OpenPage() error = %v", err)
 	}
-	if err := service.Input(ctx, InputRequest{Selector: "input", Text: "moth"}); err != nil {
+	if err := service.Input(ctx, InputRequest{Selector: "input", Text: "skixx"}); err != nil {
 		t.Fatalf("Input(interactive) error = %v", err)
 	}
 	if _, err := service.Download(ctx, DownloadRequest{Selector: "a", Path: "file"}); err != nil {

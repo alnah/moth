@@ -34,7 +34,7 @@ type Pool struct {
 	sessions map[string]*poolSession
 }
 
-// ResolvePoolSize clamps explicit or automatic worker counts to Moth browser bounds.
+// ResolvePoolSize clamps explicit or automatic worker counts to Skixx browser bounds.
 func ResolvePoolSize(workers int) int {
 	if workers < 0 {
 		return minPoolSize

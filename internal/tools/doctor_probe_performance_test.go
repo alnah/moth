@@ -188,7 +188,7 @@ func newDoctorProbeFixture(tb testing.TB) tools.DoctorOptions {
 
 	tb.Setenv("PATH", tb.TempDir())
 	tb.Setenv("ROD_BROWSER_BIN", browserPath)
-	tb.Setenv("MOTH_TRAFILATURA_PYTHON", pythonPath)
+	tb.Setenv("SKIXX_TRAFILATURA_PYTHON", pythonPath)
 
 	return tools.DoctorOptions{
 		ToolsDir:                   toolsDir,

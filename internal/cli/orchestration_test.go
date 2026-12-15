@@ -56,7 +56,7 @@ func TestSearchCommandsRouteTypedOptionsAndRenderContentPack(t *testing.T) {
 			name: "web",
 			args: []string{
 				"--limit", "7",
-				"web", "search", "moth testing",
+				"web", "search", "skixx testing",
 				"--offset", "3",
 				"--country", "FR",
 				"--lang", "fr",
@@ -64,7 +64,7 @@ func TestSearchCommandsRouteTypedOptionsAndRenderContentPack(t *testing.T) {
 			},
 			wantMethod: "web",
 			want: websearch.Options{
-				Query:      "moth testing",
+				Query:      "skixx testing",
 				Count:      7,
 				Country:    "FR",
 				Language:   "fr",

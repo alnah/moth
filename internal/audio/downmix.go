@@ -11,7 +11,7 @@ import (
 // downmix writes one mono MP3 under TempDir and returns its path.
 // It removes the temporary file on any failure.
 func (preparer *Preparer) downmix(ctx context.Context, sourcePath string) (string, error) {
-	tempFile, err := os.CreateTemp(preparer.TempDir, "moth-audio-*.mp3")
+	tempFile, err := os.CreateTemp(preparer.TempDir, "skixx-audio-*.mp3")
 	if err != nil {
 		return "", fmt.Errorf("audio prepare %q create temp: %w", sourcePath, err)
 	}

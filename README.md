@@ -1,16 +1,16 @@
-# Moth
+# Skixx
 
-[![CI](https://github.com/alnah/moth/actions/workflows/ci.yml/badge.svg)](https://github.com/alnah/moth/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/alnah/moth)](https://github.com/alnah/moth/releases)
-[![Codecov](https://codecov.io/gh/alnah/moth/graph/badge.svg)](https://codecov.io/gh/alnah/moth)
-[![Go Reference](https://pkg.go.dev/badge/github.com/alnah/moth.svg)](https://pkg.go.dev/github.com/alnah/moth)
+[![CI](https://github.com/alnah/skixx/actions/workflows/ci.yml/badge.svg)](https://github.com/alnah/skixx/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/alnah/skixx)](https://github.com/alnah/skixx/releases)
+[![Codecov](https://codecov.io/gh/alnah/skixx/graph/badge.svg)](https://codecov.io/gh/alnah/skixx)
+[![Go Reference](https://pkg.go.dev/badge/github.com/alnah/skixx.svg)](https://pkg.go.dev/github.com/alnah/skixx)
 
-> Moth is a command-line interface (CLI) that discovers, retrieves, extracts,
+> Skixx is a command-line interface (CLI) that discovers, retrieves, extracts,
 > transcribes, and normalizes web and media content as JSON for educational
 > purpose.
 
-Moth runs provider API calls, browser capture, and local acquisition tools from
-one JSON-first CLI. Coding agents can use its JSON output. Moth keeps no
+Skixx runs provider API calls, browser capture, and local acquisition tools from
+one JSON-first CLI. Coding agents can use its JSON output. Skixx keeps no
 provider response cache and no database to respect content creators and
 providers. Teachers, schools, publishers, or learners should pair it with
 [Ogmi](https://github.com/alnah/ogmi) to design educational materials based on
@@ -18,10 +18,10 @@ authentic documents.
 
 ## Status
 
-Moth is v0 software. Commands and JSON structures may change before a stable
+Skixx is v0 software. Commands and JSON structures may change before a stable
 release.
 
-Moth is not affiliated with Brave, YouTube, Google, Podcast Index, AssemblyAI,
+Skixx is not affiliated with Brave, YouTube, Google, Podcast Index, AssemblyAI,
 OpenAI, Chrome, Chromium, yt-dlp, FFmpeg, Poppler, OCRmyPDF, Tesseract, or any
 content provider. Provider APIs, websites, and downloaded content keep their
 own terms and rights.
@@ -49,14 +49,14 @@ own terms and rights.
 ## Quick start
 
 ```sh
-go install github.com/alnah/moth/cmd/moth@latest
+go install github.com/alnah/skixx/cmd/skixx@latest
 
-moth version
-moth schema --pretty
-moth tools check --pretty
+skixx version
+skixx schema --pretty
+skixx tools check --pretty
 
-moth web fetch https://example.com --pretty
-BRAVE_API_KEY=... moth web search "open data portals" --limit 5 --pretty
+skixx web fetch https://example.com --pretty
+BRAVE_API_KEY=... skixx web search "open data portals" --limit 5 --pretty
 ```
 
 Page text is extracted by default. `--text=false` skips extraction, and
@@ -67,7 +67,7 @@ Page text is extracted by default. `--text=false` skips extraction, and
 ### Go install
 
 ```sh
-go install github.com/alnah/moth/cmd/moth@latest
+go install github.com/alnah/skixx/cmd/skixx@latest
 ```
 
 ### Release assets
@@ -75,13 +75,13 @@ go install github.com/alnah/moth/cmd/moth@latest
 Tagged releases publish archives and checksums on GitHub Releases:
 
 ```text
-https://github.com/alnah/moth/releases
+https://github.com/alnah/skixx/releases
 ```
 
 ### Text extraction
 
 Trafilatura gives the best page text. Install Python 3 and the `trafilatura`
-package; Moth does not install Python automatically.
+package; Skixx does not install Python automatically.
 
 Unix:
 
@@ -90,7 +90,7 @@ python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install trafilatura==2.4.0
-export MOTH_TRAFILATURA_PYTHON="$PWD/.venv/bin/python"
+export SKIXX_TRAFILATURA_PYTHON="$PWD/.venv/bin/python"
 ```
 
 Windows PowerShell:
@@ -100,16 +100,16 @@ py -3 -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 python -m pip install trafilatura==2.4.0
-$env:MOTH_TRAFILATURA_PYTHON = "$PWD\.venv\Scripts\python.exe"
+$env:SKIXX_TRAFILATURA_PYTHON = "$PWD\.venv\Scripts\python.exe"
 ```
 
 Interpreter resolution order:
 
-1. `MOTH_TRAFILATURA_PYTHON`
-2. Moth virtual environment:
-   - Unix: `$XDG_DATA_HOME/moth/venv/bin/python`, otherwise
-     `~/.local/share/moth/venv/bin/python`
-   - Windows: `%LOCALAPPDATA%\moth\venv\Scripts\python.exe`
+1. `SKIXX_TRAFILATURA_PYTHON`
+2. Skixx virtual environment:
+   - Unix: `$XDG_DATA_HOME/skixx/venv/bin/python`, otherwise
+     `~/.local/share/skixx/venv/bin/python`
+   - Windows: `%LOCALAPPDATA%\skixx\venv\Scripts\python.exe`
 3. `python3` from `PATH`, then `python` from `PATH`
 
 If Python or Trafilatura is unavailable, extraction falls back to visible HTML
@@ -118,8 +118,8 @@ never starts Python.
 
 ### External tools
 
-Some commands need local executables. Run `moth tools check` to inspect what is
-available, or `moth tools check --tool ffmpeg --tool tesseract`.
+Some commands need local executables. Run `skixx tools check` to inspect what is
+available, or `skixx tools check --tool ffmpeg --tool tesseract`.
 
 | Tool | Used by |
 | --- | --- |
@@ -151,9 +151,9 @@ A missing tool keeps the report on stdout and exits 0, with `ok: false`,
 | tools | `check` | External tool availability |
 | schema, help, version | | Contract, human help, version |
 
-`moth schema` prints the command tree, flags, output schemas, artifact
+`skixx schema` prints the command tree, flags, output schemas, artifact
 destinations, examples, and exit codes without network access or credentials.
-`moth help <command>` prints the same catalog as text.
+`skixx help <command>` prints the same catalog as text.
 
 ### Fetching
 
@@ -199,8 +199,8 @@ Failures print one JSON error document to stderr, with `code`, `message`,
   "error": {
     "code": "invalid_arguments",
     "message": "unknown flag: --json",
-    "hint": "run \"moth --help\" to review command usage",
-    "docs": "moth help"
+    "hint": "run \"skixx --help\" to review command usage",
+    "docs": "skixx help"
   },
   "warnings": []
 }
@@ -223,7 +223,7 @@ Page and PDF items with extracted text publish `metadata.text_bytes`,
 | 4 | Remote failure: provider, network, or remote operation. |
 | 5 | Policy refusal: approval required, browser policy, blocked egress. |
 
-`moth help` and `moth schema` publish the same list.
+`skixx help` and `skixx schema` publish the same list.
 
 ### Limits
 
@@ -255,7 +255,7 @@ description. Common codes:
 | `tool_missing` | An external tool is missing; the command stays usable. |
 | `missing_required_tools` | A tools check found missing required tools; exit stays 0. |
 
-`moth schema` publishes every warning code and error code with a description.
+`skixx schema` publishes every warning code and error code with a description.
 `--strict` is opt-in on `web`, `images`, and `videos search`; it keeps only
 items carrying every query term.
 
@@ -271,8 +271,8 @@ manifest on stdout with absolute `path`, `bytes`, and `content_type` per file.
 `--output-file -` and `--output-dir -` are rejected.
 
 YouTube audio and subtitles default to the user cache directory
-`moth/artifacts`, such as `~/.cache/moth/artifacts` on Linux,
-`~/Library/Caches/moth/artifacts` on macOS, and `%LocalAppData%\moth\artifacts`
+`skixx/artifacts`, such as `~/.cache/skixx/artifacts` on Linux,
+`~/Library/Caches/skixx/artifacts` on macOS, and `%LocalAppData%\skixx\artifacts`
 on Windows.
 
 ### Approval
@@ -302,13 +302,13 @@ config file.
 
 ## Configuration
 
-Moth loads a JSON config only with `--config PATH`. Unknown fields fail.
+Skixx loads a JSON config only with `--config PATH`. Unknown fields fail.
 
 ```json
 {
   "browser": {
     "isolation": "container",
-    "image": "localhost/moth/browser:latest"
+    "image": "localhost/skixx/browser:latest"
   },
   "limits": {
     "timeout": "30s",
@@ -328,7 +328,7 @@ Precedence: flags, then the config file, then environment and defaults.
 disables the deadline. `limits.max_bytes`, `limits.retry_base`, and
 `limits.retry_max` must be greater than 0, and `limits.retry_base` must not
 exceed `limits.retry_max`. `limits.max_text_bytes` must be greater than 0 and
-defaults to 65536 bytes (64 KiB). Run `moth help config` for the full key list.
+defaults to 65536 bytes (64 KiB). Run `skixx help config` for the full key list.
 
 ## Browser
 
@@ -349,9 +349,9 @@ live in [`docs/browser.md`](docs/browser.md).
 AssemblyAI is the default.
 
 ```sh
-ASSEMBLYAI_API_KEY=... moth audio transcribe talk.mp3 --diarization
-OPENAI_API_KEY=... moth audio transcribe talk.mp3 --provider openai
-moth audio transcribe --capabilities --provider openai --pretty
+ASSEMBLYAI_API_KEY=... skixx audio transcribe talk.mp3 --diarization
+OPENAI_API_KEY=... skixx audio transcribe talk.mp3 --provider openai
+skixx audio transcribe --capabilities --provider openai --pretty
 ```
 
 AssemblyAI supports diarization and speaker identification. OpenAI supports
@@ -359,13 +359,13 @@ neither; `--diarization` or `--speaker-name` with `--provider openai` fails
 before any provider call. OpenAI-only options with AssemblyAI fail with
 `invalid_arguments`. There is no fallback between providers.
 
-Before upload, Moth probes the source with `ffprobe` and downmixes multichannel
+Before upload, Skixx probes the source with `ffprobe` and downmixes multichannel
 audio to mono with `ffmpeg -ac 1`. The source stays untouched; generated files
 are owner-only and removed afterwards.
 
 Transcript JSON keeps one `audio` item with timed `segments` in integer
 milliseconds and provider metadata (`provider`, `model`, `chunks`, optional
-`language` and `duration_seconds`). See `moth help audio transcribe` for flags.
+`language` and `duration_seconds`). See `skixx help audio transcribe` for flags.
 
 ## Benchmark
 
@@ -373,7 +373,7 @@ The local benchmark compares Trafilatura with Readability on 20 public-domain
 Aesop fables from Project Gutenberg eBook #11339:
 
 ```sh
-/tmp/moth-trafilatura-venv/bin/python scripts/benchmark_trafilatura.py \
+/tmp/skixx-trafilatura-venv/bin/python scripts/benchmark_trafilatura.py \
   --manifest testdata/benchmark/trafilatura/manifest.json \
   --runs 3
 ```
@@ -394,8 +394,8 @@ checks, not general rankings.
 | [`SECURITY.md`](SECURITY.md) | Private vulnerability reporting |
 | [`docs/README.md`](docs/README.md) | Documentation index |
 
-`moth schema`, `moth help`, and `go doc` are the authoritative references.
-`moth schema` also publishes `next` edges, `recipes`, and every public warning
+`skixx schema`, `skixx help`, and `go doc` are the authoritative references.
+`skixx schema` also publishes `next` edges, `recipes`, and every public warning
 and error code.
 
 ## Development
@@ -412,7 +412,7 @@ conventions.
 
 ## Security
 
-Moth retrieves untrusted URLs, starts browsers, executes explicit local tools,
+Skixx retrieves untrusted URLs, starts browsers, executes explicit local tools,
 and writes files requested by CLI arguments. Use it locally or in trusted job
 runners, and validate inputs before exposing it through another service.
 
@@ -422,7 +422,7 @@ vulnerabilities privately; see [`SECURITY.md`](SECURITY.md).
 
 ## License
 
-Moth software source code is licensed under the Apache License, Version 2.0.
+Skixx software source code is licensed under the Apache License, Version 2.0.
 See [LICENSE](LICENSE).
 
 Third-party services, APIs, websites, media, trademarks, and downloaded content
