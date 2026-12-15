@@ -7,7 +7,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/alnah/moth/internal/podcast"
+	"github.com/alnah/skixx/internal/podcast"
 )
 
 // addPodcastTranscriptCommand wires the podcast transcript leaf command below

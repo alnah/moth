@@ -16,15 +16,15 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/alnah/moth/internal/config"
-	"github.com/alnah/moth/internal/content"
-	"github.com/alnah/moth/internal/httpclient"
+	"github.com/alnah/skixx/internal/config"
+	"github.com/alnah/skixx/internal/content"
+	"github.com/alnah/skixx/internal/httpclient"
 )
 
 const (
 	podcastTestAPIKey    = "podcast-test-key"    //nolint:gosec // Fake credential for httptest only.
 	podcastTestAPISecret = "podcast-test-secret" //nolint:gosec // Fake credential for httptest only.
-	podcastTestUserAgent = "moth-test/1.0"
+	podcastTestUserAgent = "skixx-test/1.0"
 )
 
 var podcastTestNow = time.Unix(1_715_000_000, 0).UTC()

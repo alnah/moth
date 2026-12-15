@@ -8,9 +8,9 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/alnah/moth/internal/content"
-	"github.com/alnah/moth/internal/limits"
-	"github.com/alnah/moth/internal/tools"
+	"github.com/alnah/skixx/internal/content"
+	"github.com/alnah/skixx/internal/limits"
+	"github.com/alnah/skixx/internal/tools"
 )
 
 const (

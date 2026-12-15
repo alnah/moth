@@ -8,9 +8,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/alnah/moth/internal/audit"
-	"github.com/alnah/moth/internal/browser"
-	"github.com/alnah/moth/internal/supervisor"
+	"github.com/alnah/skixx/internal/audit"
+	"github.com/alnah/skixx/internal/browser"
+	"github.com/alnah/skixx/internal/supervisor"
 )
 
 type recordingAudit struct {

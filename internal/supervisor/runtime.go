@@ -13,7 +13,7 @@ import (
 
 const (
 	runtimeFileName = "daemon.json"
-	socketFileName  = "moth.sock"
+	socketFileName  = "skixx.sock"
 	lockFileName    = "daemon.lock"
 	logDirName      = "log"
 	logFileName     = "daemon.log"
@@ -48,15 +48,15 @@ func ReadRuntime(runtimeDir string) (Runtime, error) {
 
 // DefaultLogPath returns the per-user daemon log path.
 func DefaultLogPath() string {
-	return filepath.Join(defaultMothDir(), logDirName, logFileName)
+	return filepath.Join(defaultSkixxDir(), logDirName, logFileName)
 }
 
-func defaultMothDir() string {
+func defaultSkixxDir() string {
 	home, err := os.UserHomeDir()
 	if err != nil || home == "" {
 		home = os.TempDir()
 	}
-	return filepath.Join(home, ".moth")
+	return filepath.Join(home, ".skixx")
 }
 
 func writeRuntime(runtimeDir string, runtime Runtime) error {

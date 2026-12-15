@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/alnah/moth/internal/limits"
+	"github.com/alnah/skixx/internal/limits"
 )
 
 // Bounds for Podcast Index response bodies. documentBodyMax reuses the root

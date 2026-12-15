@@ -9,13 +9,13 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/alnah/moth/internal/browser"
+	"github.com/alnah/skixx/internal/browser"
 )
 
 const (
-	headerCWD            = "X-Moth-CWD"
-	headerLocalStateDir  = "X-Moth-Local-State-Dir"
-	headerGlobalStateDir = "X-Moth-Global-State-Dir"
+	headerCWD            = "X-Skixx-CWD"
+	headerLocalStateDir  = "X-Skixx-Local-State-Dir"
+	headerGlobalStateDir = "X-Skixx-Global-State-Dir"
 )
 
 type requestMetadata struct {

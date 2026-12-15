@@ -8,8 +8,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/alnah/moth/internal/limits"
-	"github.com/alnah/moth/internal/pdf2txt"
+	"github.com/alnah/skixx/internal/limits"
+	"github.com/alnah/skixx/internal/pdf2txt"
 )
 
 func addPDFCommands(root *cobra.Command, rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) {
@@ -109,11 +109,11 @@ func newPDFExtractTextCommandSpec() CommandSpec {
 		Description: "Extract text from a local PDF file with optional OCR fallback. Download remote PDFs first. " +
 			"A missing or unreadable local input fails with exit code 3 before any tool runs. " +
 			"A page selection past pages_total fails with exit code 2 before pdftotext runs.",
-		Usage: "moth pdf extract-text <file> [flags]",
+		Usage: "skixx pdf extract-text <file> [flags]",
 		Examples: []string{
-			"moth pdf extract-text document.pdf",
-			"moth pdf extract-text document.pdf --pages 1-40",
-			"moth pdf extract-text scan.pdf --ocr --ocr-language fra --output-file scan.txt",
+			"skixx pdf extract-text document.pdf",
+			"skixx pdf extract-text document.pdf --pages 1-40",
+			"skixx pdf extract-text scan.pdf --ocr --ocr-language fra --output-file scan.txt",
 		},
 		Effects:      []Effect{EffectLocalWrite},
 		Idempotent:   true,

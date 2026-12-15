@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alnah/moth/internal/browser"
+	"github.com/alnah/skixx/internal/browser"
 )
 
 // TestBrowserReapWithoutAllIsRejected pins the split between prune and reap:

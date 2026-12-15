@@ -19,17 +19,17 @@ func searchInputProbes() []searchInputProbe {
 	return []searchInputProbe{
 		{
 			name:  "web search",
-			args:  []string{"web", "search", "moth"},
+			args:  []string{"web", "search", "skixx"},
 			calls: func(harness *commandHarness) int { return harness.webSearch.calls },
 		},
 		{
 			name:  "images search",
-			args:  []string{"images", "search", "moth"},
+			args:  []string{"images", "search", "skixx"},
 			calls: func(harness *commandHarness) int { return harness.webSearch.calls },
 		},
 		{
 			name:  "videos search",
-			args:  []string{"videos", "search", "moth"},
+			args:  []string{"videos", "search", "skixx"},
 			calls: func(harness *commandHarness) int { return harness.webSearch.calls },
 		},
 	}

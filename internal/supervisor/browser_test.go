@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alnah/moth/internal/browser"
-	"github.com/alnah/moth/internal/supervisor"
+	"github.com/alnah/skixx/internal/browser"
+	"github.com/alnah/skixx/internal/supervisor"
 )
 
 func TestServerBrowserStartRequiresMetadata(t *testing.T) {
@@ -42,7 +42,7 @@ func TestServerBrowserStartRejectsRelativeStateDirs(t *testing.T) {
 
 	reply := callBrowserServer(t, httpServer, supervisor.MethodBrowserStart, supervisor.BrowserStartParams{
 		Scope: "local",
-	}, browserRequestMetadata(t, cwd, ".moth/browser", dirs.Global))
+	}, browserRequestMetadata(t, cwd, ".skixx/browser", dirs.Global))
 	if reply.Error == nil || reply.Error.Code != supervisor.CodeProtocolError {
 		t.Fatalf("start with relative state dir error = %#v, want %q", reply.Error, supervisor.CodeProtocolError)
 	}
@@ -355,7 +355,7 @@ func TestServerBrowserPoolHandlersResolveClientPaths(t *testing.T) {
 	pool := newFakePool(worker)
 	cwd := t.TempDir()
 	_, httpServer := newBrowserTestServer(t, supervisor.ServerOptions{Pool: pool})
-	cwdHeaders := map[string]string{"X-Moth-CWD": cwd}
+	cwdHeaders := map[string]string{"X-Skixx-CWD": cwd}
 
 	screenshotReply := callBrowserServer(t, httpServer, supervisor.MethodBrowserScreenshot,
 		supervisor.BrowserScreenshotParams{

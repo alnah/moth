@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alnah/moth/internal/content"
-	"github.com/alnah/moth/internal/pdf2txt"
-	"github.com/alnah/moth/internal/tools"
+	"github.com/alnah/skixx/internal/content"
+	"github.com/alnah/skixx/internal/pdf2txt"
+	"github.com/alnah/skixx/internal/tools"
 )
 
 // pageLimitToolRunner fakes pdfinfo and pdftotext for CLI page-range tests.
@@ -120,7 +120,6 @@ func TestPDFExtractTextWithoutPDFInfoKeepsPageRange(t *testing.T) {
 	if stdout == "" {
 		t.Fatal("stdout = empty, want the extracted content pack")
 	}
-
 }
 
 // hasArgSequence reports whether args contains want as one contiguous run.

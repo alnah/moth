@@ -1,20 +1,20 @@
 # Rollback
 
-This runbook restores a previous Moth release without losing browser state or
+This runbook restores a previous Skixx release without losing browser state or
 configuration. It applies to a local, single-user install.
 
 ## Before upgrading
 
-1. Record the current version: `moth version`.
+1. Record the current version: `skixx version`.
 2. Record the target version and keep its release archive and checksum.
-3. Stop the daemon: `moth daemon stop`.
+3. Stop the daemon: `skixx daemon stop`.
 4. Back up local state and configuration:
 
 ```sh
-backup="$HOME/moth-rollback-$(date +%Y%m%dT%H%M%S)"
+backup="$HOME/skixx-rollback-$(date +%Y%m%dT%H%M%S)"
 mkdir -p "$backup"
-cp -R "$HOME/.moth" "$backup/moth" 2>/dev/null || true
-cp "$HOME/.config/moth/config.json" "$backup/config.json" 2>/dev/null || true
+cp -R "$HOME/.skixx" "$backup/skixx" 2>/dev/null || true
+cp "$HOME/.config/skixx/config.json" "$backup/config.json" 2>/dev/null || true
 ```
 
 5. Verify the backup exists before replacing the binary.
@@ -24,8 +24,8 @@ cp "$HOME/.config/moth/config.json" "$backup/config.json" 2>/dev/null || true
 Install the previous tagged version, then verify identity:
 
 ```sh
-go install github.com/alnah/moth/cmd/moth@vX.Y.Z
-moth version
+go install github.com/alnah/skixx/cmd/skixx@vX.Y.Z
+skixx version
 ```
 
 For a release archive, verify the published checksum before replacing the
@@ -33,11 +33,11 @@ binary. Never install a version whose checksum does not match.
 
 ## Restore state
 
-1. Start the previous binary: `moth daemon run` in its usual service context.
-2. Run `moth daemon status`. `status` and `browser.ready` must be read together.
-3. Run `moth tools check`.
-4. Smoke test one read command, for example `moth web fetch https://example.com`.
-5. If browser state is incompatible, stop the daemon, move `$HOME/.moth` aside,
+1. Start the previous binary: `skixx daemon run` in its usual service context.
+2. Run `skixx daemon status`. `status` and `browser.ready` must be read together.
+3. Run `skixx tools check`.
+4. Smoke test one read command, for example `skixx web fetch https://example.com`.
+5. If browser state is incompatible, stop the daemon, move `$HOME/.skixx` aside,
    restore the backup, and start again. Do not mix state directories from two
    versions.
 

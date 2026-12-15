@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/alnah/moth/internal/oci"
+	"github.com/alnah/skixx/internal/oci"
 )
 
 const (
@@ -304,7 +304,7 @@ func (service *PersistentService) stateDir(scope string) string {
 func (service *PersistentService) loadState(scope string) (persistentBrowserState, error) {
 	scope = normalizedScope(scope)
 	path := filepath.Join(service.stateDir(scope), persistentStateFileName)
-	data, err := os.ReadFile(path) //nolint:gosec // State path is scoped by configured Moth state directories.
+	data, err := os.ReadFile(path) //nolint:gosec // State path is scoped by configured Skixx state directories.
 	if err != nil {
 		return persistentBrowserState{}, err
 	}

@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"strconv"
 
-	"github.com/alnah/moth/internal/tools"
+	"github.com/alnah/skixx/internal/tools"
 )
 
 // pdfInfoPagesPattern matches the Pages line printed by pdfinfo.

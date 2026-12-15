@@ -3,8 +3,8 @@ SHELL := /bin/sh
 GO ?= go
 GORELEASER ?= goreleaser
 
-GOIMPORTS_LOCAL := github.com/alnah/moth
-BROWSER_TEST_ENV := MOTH_BROWSER_REQUIRED=1
+GOIMPORTS_LOCAL := github.com/alnah/skixx
+BROWSER_TEST_ENV := SKIXX_BROWSER_REQUIRED=1
 
 .PHONY: help
 help: ## Show available targets.
@@ -84,8 +84,8 @@ build: ## Build all packages.
 	$(GO) build ./...
 
 .PHONY: install
-install: ## Install moth into GOPATH/bin or GOBIN.
-	$(GO) install ./cmd/moth
+install: ## Install skixx into GOPATH/bin or GOBIN.
+	$(GO) install ./cmd/skixx
 
 .PHONY: actionlint
 actionlint: ## Lint GitHub Actions workflows.

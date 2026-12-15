@@ -3,7 +3,7 @@ package ytdlp
 import (
 	"sort"
 
-	"github.com/alnah/moth/internal/content"
+	"github.com/alnah/skixx/internal/content"
 )
 
 func mapMetadata(metadata ytdlpMetadata) content.Item {

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alnah/moth/internal/supervisor"
+	"github.com/alnah/skixx/internal/supervisor"
 )
 
 type processEntry struct {
@@ -112,7 +112,7 @@ func (env *browserIntegrationEnv) waitPoolTree(t *testing.T, daemonPID int) proc
 func (env *browserIntegrationEnv) assertNoTestChrome(t *testing.T) {
 	t.Helper()
 
-	persistentProfile := filepath.Join(env.Work, ".moth", "browser", "chrome-data")
+	persistentProfile := filepath.Join(env.Work, ".skixx", "browser", "chrome-data")
 	poolProfile := env.poolProfile()
 	for _, entry := range readProcessTable(t) {
 		if !processRunning(entry) {

@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/alnah/moth/internal/content"
+	"github.com/alnah/skixx/internal/content"
 )
 
 // schemaGlobalFlagNames are the root persistent flags every command accepts.

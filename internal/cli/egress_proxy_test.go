@@ -3,8 +3,8 @@ package cli
 import "testing"
 
 func TestEgressPolicyFromEnvironment(t *testing.T) {
-	t.Setenv("MOTH_EGRESS_ALLOW_HOSTS", "example.org, API.example.org")
-	t.Setenv("MOTH_EGRESS_ALLOW_PORTS", "443,8080,99999")
+	t.Setenv("SKIXX_EGRESS_ALLOW_HOSTS", "example.org, API.example.org")
+	t.Setenv("SKIXX_EGRESS_ALLOW_PORTS", "443,8080,99999")
 	policy := egressPolicyFromEnvironment()
 	if len(policy.AllowHosts) != 2 || policy.AllowHosts[0] != "example.org" || policy.AllowHosts[1] != "API.example.org" {
 		t.Fatalf("AllowHosts = %#v", policy.AllowHosts)

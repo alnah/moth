@@ -1,6 +1,6 @@
 package config
 
-import "github.com/alnah/moth/internal/limits"
+import "github.com/alnah/skixx/internal/limits"
 
 // RuntimeConfig contains merged non-secret settings for one CLI execution.
 type RuntimeConfig struct {

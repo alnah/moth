@@ -11,12 +11,12 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/alnah/moth/internal/browser"
-	"github.com/alnah/moth/internal/content"
-	"github.com/alnah/moth/internal/extract"
-	"github.com/alnah/moth/internal/httpdownload"
-	"github.com/alnah/moth/internal/webfetch"
-	"github.com/alnah/moth/internal/websearch"
+	"github.com/alnah/skixx/internal/browser"
+	"github.com/alnah/skixx/internal/content"
+	"github.com/alnah/skixx/internal/extract"
+	"github.com/alnah/skixx/internal/httpdownload"
+	"github.com/alnah/skixx/internal/webfetch"
+	"github.com/alnah/skixx/internal/websearch"
 )
 
 // searchFlags holds the provider filters and pagination of one group search
@@ -301,8 +301,8 @@ func newSearchCommandSpec(group searchGroup) CommandSpec {
 		Path:         []string{group.name, "search"},
 		Summary:      group.commandSummary,
 		Description:  group.description,
-		Usage:        "moth " + group.name + " search <query> [flags]",
-		Examples:     []string{"moth " + group.name + " search \"moth\""},
+		Usage:        "skixx " + group.name + " search <query> [flags]",
+		Examples:     []string{"skixx " + group.name + " search \"skixx\""},
 		Effects:      []Effect{EffectRemoteRead},
 		Idempotent:   true,
 		OutputKind:   OutputJSON,
@@ -392,13 +392,13 @@ func newFetchCommandSpec() CommandSpec {
 		Summary: "Fetch one or more URLs",
 		Description: "Fetch one to twenty URLs sequentially, optionally rendering them, " +
 			"extracting page text by default, or writing the raw body of one URL.",
-		Usage: "moth web fetch <url>... [flags]",
+		Usage: "skixx web fetch <url>... [flags]",
 		Examples: []string{
-			"moth web fetch https://example.com",
-			"moth web fetch https://example.com https://example.org --text",
-			"moth web fetch https://example.com --render --extractor trafilatura",
-			"moth web fetch https://example.com --cache-dir .moth-cache",
-			"moth web fetch https://example.com/data.json --raw --output-file data.json",
+			"skixx web fetch https://example.com",
+			"skixx web fetch https://example.com https://example.org --text",
+			"skixx web fetch https://example.com --render --extractor trafilatura",
+			"skixx web fetch https://example.com --cache-dir .skixx-cache",
+			"skixx web fetch https://example.com/data.json --raw --output-file data.json",
 		},
 		Effects:      []Effect{EffectRemoteRead, EffectLocalWrite},
 		Idempotent:   true,
@@ -780,7 +780,7 @@ func outputDirRequiresRawError() error {
 		code:         codeInvalidArguments,
 		message:      message,
 		hint:         "add --raw to write the exact response body, or use --output-file with --raw",
-		docs:         "moth help web fetch",
+		docs:         "skixx help web fetch",
 		writeContext: "write command error",
 	}
 }

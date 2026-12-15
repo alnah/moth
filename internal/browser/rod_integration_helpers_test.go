@@ -13,10 +13,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alnah/moth/internal/tools"
+	"github.com/alnah/skixx/internal/tools"
 )
 
-const browserRequiredEnv = "MOTH_BROWSER_REQUIRED"
+const browserRequiredEnv = "SKIXX_BROWSER_REQUIRED"
 
 func newBrowserTestContext(t *testing.T, timeout time.Duration) context.Context {
 	t.Helper()
@@ -95,7 +95,7 @@ func handleBrowserUnavailable(t *testing.T, err error) {
 
 func newBrowserTempDir(t *testing.T) string {
 	t.Helper()
-	root, err := os.MkdirTemp("", "moth-browser-*")
+	root, err := os.MkdirTemp("", "skixx-browser-*")
 	if err != nil {
 		t.Fatalf("create browser temp root: %v", err)
 	}

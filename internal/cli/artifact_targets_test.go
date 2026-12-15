@@ -41,7 +41,7 @@ func TestCommandsRejectUnsupportedArtifactDestinations(t *testing.T) {
 			args: func(dir string) []string {
 				return []string{
 					"--output-file", filepath.Join(dir, "result.json"),
-					"web", "search", "moth",
+					"web", "search", "skixx",
 				}
 			},
 			wantFlag: "output-file",

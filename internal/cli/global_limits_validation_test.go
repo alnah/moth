@@ -43,7 +43,7 @@ func TestGlobalLimitFlagsRejectOutOfRangeValuesBeforeService(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			harness := newCommandHarness()
 
-			stdout, stderr, err := harness.execute("--"+tt.flag, tt.value, "web", "search", "moth")
+			stdout, stderr, err := harness.execute("--"+tt.flag, tt.value, "web", "search", "skixx")
 			assertGlobalLimitRejected(t, stdout, stderr, err, tt.messageParts...)
 
 			if got := harness.webSearch.calls; got != 0 {
@@ -61,7 +61,7 @@ func TestTimeoutFlagRejectsNegativeAndZeroDisablesDeadline(t *testing.T) {
 		t.Run("rejects "+value, func(t *testing.T) {
 			harness := newCommandHarness()
 
-			stdout, stderr, err := harness.execute("--timeout", value, "web", "search", "moth")
+			stdout, stderr, err := harness.execute("--timeout", value, "web", "search", "skixx")
 			assertGlobalLimitRejected(t, stdout, stderr, err, "timeout", "0")
 
 			if got := harness.webSearch.calls; got != 0 {
@@ -73,7 +73,7 @@ func TestTimeoutFlagRejectsNegativeAndZeroDisablesDeadline(t *testing.T) {
 	t.Run("zero disables the deadline", func(t *testing.T) {
 		harness := newCommandHarness()
 
-		stdout, stderr, err := harness.execute("--timeout", "0s", "web", "search", "moth")
+		stdout, stderr, err := harness.execute("--timeout", "0s", "web", "search", "skixx")
 		if err != nil {
 			t.Fatalf("execute --timeout 0s: %v\nstderr: %s", err, stderr)
 		}
@@ -129,7 +129,7 @@ func TestRetriesFlagRejectsNegative(t *testing.T) {
 		t.Run("rejects "+value, func(t *testing.T) {
 			harness := newCommandHarness()
 
-			stdout, stderr, err := harness.execute("--retries", value, "web", "search", "moth")
+			stdout, stderr, err := harness.execute("--retries", value, "web", "search", "skixx")
 			assertGlobalLimitRejected(t, stdout, stderr, err, "retries", "0")
 
 			if got := harness.webSearch.calls; got != 0 {
@@ -141,7 +141,7 @@ func TestRetriesFlagRejectsNegative(t *testing.T) {
 	t.Run("accepts zero", func(t *testing.T) {
 		harness := newCommandHarness()
 
-		stdout, stderr, err := harness.execute("--retries", "0", "web", "search", "moth")
+		stdout, stderr, err := harness.execute("--retries", "0", "web", "search", "skixx")
 		if err != nil {
 			t.Fatalf("execute --retries 0: %v\nstderr: %s", err, stderr)
 		}
@@ -182,7 +182,7 @@ func TestRetryDelayFlagsRequirePositiveValues(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			harness := newCommandHarness()
 
-			stdout, stderr, err := harness.execute("--"+tt.flag, tt.value, "web", "search", "moth")
+			stdout, stderr, err := harness.execute("--"+tt.flag, tt.value, "web", "search", "skixx")
 			assertGlobalLimitRejected(t, stdout, stderr, err, tt.flag, "0")
 
 			if got := harness.webSearch.calls; got != 0 {
@@ -222,7 +222,7 @@ func TestRetryBaseMustNotExceedRetryMax(t *testing.T) {
 		stdout, stderr, err := harness.execute(
 			"--retry-base", "2s",
 			"--retry-max", "1s",
-			"web", "search", "moth",
+			"web", "search", "skixx",
 		)
 		assertGlobalLimitRejected(t, stdout, stderr, err, "retry-base", "retry-max")
 
@@ -237,7 +237,7 @@ func TestRetryBaseMustNotExceedRetryMax(t *testing.T) {
 		stdout, stderr, err := harness.execute(
 			"--retry-base", "1s",
 			"--retry-max", "1s",
-			"web", "search", "moth",
+			"web", "search", "skixx",
 		)
 		if err != nil {
 			t.Fatalf("execute equal retry bounds: %v\nstderr: %s", err, stderr)
@@ -280,7 +280,7 @@ func TestConfigGlobalLimitsValidatedAfterMerge(t *testing.T) {
 			configPath := writeCLIConfigFile(t, tt.config)
 			harness := newCommandHarness()
 
-			stdout, stderr, err := harness.execute("--config", configPath, "web", "search", "moth")
+			stdout, stderr, err := harness.execute("--config", configPath, "web", "search", "skixx")
 			assertGlobalLimitRejected(t, stdout, stderr, err, tt.messageParts...)
 
 			if got := harness.webSearch.calls; got != 0 {
@@ -312,7 +312,7 @@ func TestConfigGlobalLimitsValidatedAfterMerge(t *testing.T) {
 		configPath := writeCLIConfigFile(t, `{"limits": {"timeout": "0s"}}`)
 		harness := newCommandHarness()
 
-		stdout, stderr, err := harness.execute("--config", configPath, "web", "search", "moth")
+		stdout, stderr, err := harness.execute("--config", configPath, "web", "search", "skixx")
 		if err != nil {
 			t.Fatalf("execute config timeout 0s: %v\nstderr: %s", err, stderr)
 		}

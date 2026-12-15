@@ -8,9 +8,9 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/alnah/moth/internal/audit"
-	"github.com/alnah/moth/internal/browser"
-	"github.com/alnah/moth/internal/oci"
+	"github.com/alnah/skixx/internal/audit"
+	"github.com/alnah/skixx/internal/browser"
+	"github.com/alnah/skixx/internal/oci"
 )
 
 const (
@@ -79,7 +79,7 @@ var (
 	ErrBrowserIsolationUnavailable = errors.New("browser isolation unavailable")
 
 	// DaemonSpecEnv carries the internal daemon spawn spec outside CLI arguments.
-	DaemonSpecEnv = "MOTH_DAEMON_SPEC"
+	DaemonSpecEnv = "SKIXX_DAEMON_SPEC"
 )
 
 // Runtime describes the durable endpoint and credentials of a running daemon.

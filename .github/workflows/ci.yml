@@ -68,7 +68,7 @@ jobs:
 
       - name: Check goimports
         run: |
-          output="$(go tool goimports -l -local github.com/alnah/moth .)"
+          output="$(go tool goimports -l -local github.com/alnah/skixx .)"
           if [ -n "$output" ]; then
             printf '%s\n' "$output"
             exit 1
@@ -129,7 +129,7 @@ jobs:
   browser-test:
     runs-on: ubuntu-latest
     env:
-      MOTH_BROWSER_REQUIRED: "1"
+      SKIXX_BROWSER_REQUIRED: "1"
       ROD_NO_SANDBOX: "1"
     steps:
       - name: Checkout
@@ -161,7 +161,7 @@ jobs:
   windows-test:
     runs-on: windows-latest
     env:
-      MOTH_BROWSER_REQUIRED: "1"
+      SKIXX_BROWSER_REQUIRED: "1"
     steps:
       - name: Checkout
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
@@ -200,7 +200,7 @@ jobs:
   macos-test:
     runs-on: macos-latest
     env:
-      MOTH_BROWSER_REQUIRED: "1"
+      SKIXX_BROWSER_REQUIRED: "1"
       ROD_NO_SANDBOX: "1"
     steps:
       - name: Checkout

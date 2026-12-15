@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alnah/moth/internal/supervisor"
+	"github.com/alnah/skixx/internal/supervisor"
 )
 
 func TestRuntimePathsAreStable(t *testing.T) {
@@ -17,8 +17,8 @@ func TestRuntimePathsAreStable(t *testing.T) {
 	if got := supervisor.RuntimePath(runtimeDir); got != filepath.Join(runtimeDir, "daemon.json") {
 		t.Fatalf("RuntimePath() = %q, want daemon.json under runtime dir", got)
 	}
-	if got := supervisor.SocketPath(runtimeDir); got != filepath.Join(runtimeDir, "moth.sock") {
-		t.Fatalf("SocketPath() = %q, want moth.sock under runtime dir", got)
+	if got := supervisor.SocketPath(runtimeDir); got != filepath.Join(runtimeDir, "skixx.sock") {
+		t.Fatalf("SocketPath() = %q, want skixx.sock under runtime dir", got)
 	}
 }
 

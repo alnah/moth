@@ -1,6 +1,6 @@
 # Architectural decisions
 
-Decision log for Moth. Each record captures one decision, its context, and its
+Decision log for Skixx. Each record captures one decision, its context, and its
 consequences. Records are immutable once accepted; a later record supersedes an
 earlier one instead of rewriting it.
 

@@ -6,7 +6,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/alnah/moth/internal/limits"
+	"github.com/alnah/skixx/internal/limits"
 )
 
 func TestMergeFileConfigAppliesPresentFieldsUnlessFlagSet(t *testing.T) {

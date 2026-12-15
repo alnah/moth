@@ -15,7 +15,7 @@ func TestVerboseLogsCommandStartedOnce(t *testing.T) {
 	}{
 		{name: "success", args: []string{"--verbose", "version"}},
 		{name: "failure", args: []string{"--verbose", "no-such-command"}, wantErr: true},
-		{name: "nested command", args: []string{"--verbose", "web", "search", "moth"}},
+		{name: "nested command", args: []string{"--verbose", "web", "search", "skixx"}},
 	}
 
 	for _, tt := range tests {

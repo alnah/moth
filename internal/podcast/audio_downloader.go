@@ -8,9 +8,9 @@ import (
 	"os"
 	"time"
 
-	"github.com/alnah/moth/internal/egress"
-	"github.com/alnah/moth/internal/httpdownload"
-	"github.com/alnah/moth/internal/rssfeed"
+	"github.com/alnah/skixx/internal/egress"
+	"github.com/alnah/skixx/internal/httpdownload"
+	"github.com/alnah/skixx/internal/rssfeed"
 )
 
 // audioFileMode keeps downloaded audio readable by its owner only.

@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-func TestResolvePoolSizeClampsToMothBrowserBounds(t *testing.T) {
+func TestResolvePoolSizeClampsToSkixxBrowserBounds(t *testing.T) {
 	previousMaxProcs := runtime.GOMAXPROCS(16)
 	defer runtime.GOMAXPROCS(previousMaxProcs)
 

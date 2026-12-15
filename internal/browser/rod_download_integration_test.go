@@ -13,7 +13,7 @@ import (
 )
 
 func TestRodPoolDownloadsLocalFileThroughPersistentPage(t *testing.T) {
-	fixture := []byte("moth download fixture\n")
+	fixture := []byte("skixx download fixture\n")
 	server := newBrowserTestServer(t, func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/page":

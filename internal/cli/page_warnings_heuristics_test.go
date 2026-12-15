@@ -4,8 +4,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/alnah/moth/internal/httpdownload"
-	"github.com/alnah/moth/internal/webfetch"
+	"github.com/alnah/skixx/internal/httpdownload"
+	"github.com/alnah/skixx/internal/webfetch"
 )
 
 // TestWebFetchReportsCaptchaAndAuthWarnings requires web fetch to publish

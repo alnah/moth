@@ -8,9 +8,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/alnah/moth/internal/egress"
-	"github.com/alnah/moth/internal/httpdownload"
-	"github.com/alnah/moth/internal/rssfeed"
+	"github.com/alnah/skixx/internal/egress"
+	"github.com/alnah/skixx/internal/httpdownload"
+	"github.com/alnah/skixx/internal/rssfeed"
 )
 
 // defaultFeedDownloadMaxBytes bounds the RSS document read for one episode.

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alnah/moth/internal/content"
+	"github.com/alnah/skixx/internal/content"
 )
 
 // htmlEntityPattern matches an unresolved HTML character reference.

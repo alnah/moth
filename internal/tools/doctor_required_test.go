@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/alnah/moth/internal/tools"
+	"github.com/alnah/skixx/internal/tools"
 )
 
 // TestDoctorReportMissingRequiredListsMissingToolsOnly keeps the doctor error

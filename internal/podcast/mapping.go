@@ -3,8 +3,8 @@ package podcast
 import (
 	"sort"
 
-	"github.com/alnah/moth/internal/content"
-	"github.com/alnah/moth/internal/htmltext"
+	"github.com/alnah/skixx/internal/content"
+	"github.com/alnah/skixx/internal/htmltext"
 )
 
 func mapPodcastFeeds(feeds []podcastFeed) []content.Item {

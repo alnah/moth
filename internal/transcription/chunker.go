@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/alnah/moth/internal/tools"
+	"github.com/alnah/skixx/internal/tools"
 )
 
 // Chunk describes one ffmpeg-generated audio chunk.
@@ -84,7 +84,7 @@ func (client *Client) planChunksForRequest(
 	outputDir := request.OutputDir
 	var cleanup func()
 	if outputDir == "" {
-		createdDir, err := os.MkdirTemp("", "moth-transcription-*")
+		createdDir, err := os.MkdirTemp("", "skixx-transcription-*")
 		if err != nil {
 			return nil, nil, fmt.Errorf("openai transcription: create chunk directory: %w", err)
 		}

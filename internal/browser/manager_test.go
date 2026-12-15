@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alnah/moth/internal/oci"
+	"github.com/alnah/skixx/internal/oci"
 )
 
 type profileLauncher struct {
@@ -152,9 +152,9 @@ func TestContainerLauncherBuildsHardenedContainer(t *testing.T) {
 	}
 	launcher := NewContainerLauncher(ContainerLauncherOptions{
 		Runtime:        runtime,
-		Image:          "moth/browser:test",
-		NetworkName:    "moth-internal",
-		SeccompProfile: "/etc/moth/seccomp.json",
+		Image:          "skixx/browser:test",
+		NetworkName:    "skixx-internal",
+		SeccompProfile: "/etc/skixx/seccomp.json",
 		HTTPClient:     server.Client(),
 		CDPTimeout:     time.Second,
 		ProxyProbe:     func(context.Context, string, int) error { return nil },
@@ -175,9 +175,9 @@ func TestContainerLauncherBuildsHardenedContainer(t *testing.T) {
 		t.Fatalf("container specs = %#v", runtime.containerSpecs)
 	}
 	proxySpec := runtime.containerSpecs[0]
-	if proxySpec.Labels["moth.role"] != "egress-proxy" || len(proxySpec.Networks) != 2 ||
-		!containsAny(strings.Join(proxySpec.Networks, " "), "moth-internal") ||
-		!containsAny(strings.Join(proxySpec.Networks, " "), "moth-external") {
+	if proxySpec.Labels["skixx.role"] != "egress-proxy" || len(proxySpec.Networks) != 2 ||
+		!containsAny(strings.Join(proxySpec.Networks, " "), "skixx-internal") ||
+		!containsAny(strings.Join(proxySpec.Networks, " "), "skixx-external") {
 		t.Fatalf("proxy spec = %#v", proxySpec)
 	}
 	spec := runtime.containerSpecs[1]
@@ -200,11 +200,11 @@ func TestContainerLauncherBuildsHardenedContainer(t *testing.T) {
 	if len(spec.NetworkAliases) != 0 {
 		t.Fatalf("container aliases = %#v, want container-name relay target", spec.NetworkAliases)
 	}
-	if spec.Labels["moth.managed"] != "true" || spec.Labels["moth.profile"] != "research" {
+	if spec.Labels["skixx.managed"] != "true" || spec.Labels["skixx.profile"] != "research" {
 		t.Fatalf("container labels = %#v", spec.Labels)
 	}
 	if len(spec.SecurityOpts) < 2 || !matchString(spec.SecurityOpts, "no-new-privileges") ||
-		!matchString(spec.SecurityOpts, "seccomp=/etc/moth/seccomp.json") {
+		!matchString(spec.SecurityOpts, "seccomp=/etc/skixx/seccomp.json") {
 		t.Fatalf("container security opts = %#v", spec.SecurityOpts)
 	}
 	if len(spec.Tmpfs) != 4 || spec.ShmSize <= 0 {

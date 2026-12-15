@@ -4,8 +4,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/alnah/moth/internal/content"
-	"github.com/alnah/moth/internal/pagewarn"
+	"github.com/alnah/skixx/internal/content"
+	"github.com/alnah/skixx/internal/pagewarn"
 )
 
 const captchaDemoBody = `<!doctype html>

@@ -6,7 +6,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/alnah/moth/internal/audit"
+	"github.com/alnah/skixx/internal/audit"
 )
 
 // interactionFlags holds the planning flag of a destructive command: --dry-run

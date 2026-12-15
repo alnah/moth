@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alnah/moth/internal/content"
+	"github.com/alnah/skixx/internal/content"
 )
 
 // TestWarningCatalogCoversEveryDeclaredWarning requires the public catalog to

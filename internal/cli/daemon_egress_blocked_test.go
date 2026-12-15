@@ -8,9 +8,9 @@ import (
 	"os"
 	"testing"
 
-	"github.com/alnah/moth/internal/egress"
-	"github.com/alnah/moth/internal/supervisor"
-	"github.com/alnah/moth/internal/webfetch"
+	"github.com/alnah/skixx/internal/egress"
+	"github.com/alnah/skixx/internal/supervisor"
+	"github.com/alnah/skixx/internal/webfetch"
 )
 
 // TestDaemonEgressBlockedKeepsCLIContract requires a destination refused by the

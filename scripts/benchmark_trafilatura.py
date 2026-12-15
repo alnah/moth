@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Local Trafilatura versus Readability benchmark for Moth."""
+"""Local Trafilatura versus Readability benchmark for Skixx."""
 
 from __future__ import annotations
 

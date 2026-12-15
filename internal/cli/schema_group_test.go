@@ -133,7 +133,7 @@ func newSchemaGroupTestFixture(t *testing.T) schemaGroupFixture {
 	registerSchemaGroupTestSpecs(t, catalog)
 
 	root := &cobra.Command{
-		Use:           "moth",
+		Use:           "skixx",
 		SilenceUsage:  true,
 		SilenceErrors: true,
 	}
@@ -154,8 +154,8 @@ func registerSchemaGroupTestSpecs(t *testing.T, catalog *Catalog) {
 			Path:         []string{"web", "fetch"},
 			Summary:      "Fetch a web page",
 			Description:  "Fetch one URL and return extracted content.",
-			Usage:        "moth web fetch <url> [flags]",
-			Examples:     []string{"moth web fetch https://example.com"},
+			Usage:        "skixx web fetch <url> [flags]",
+			Examples:     []string{"skixx web fetch https://example.com"},
 			Effects:      []Effect{EffectRemoteRead},
 			Idempotent:   true,
 			OutputKind:   OutputJSON,
@@ -169,8 +169,8 @@ func registerSchemaGroupTestSpecs(t *testing.T, catalog *Catalog) {
 			Path:         []string{"browser", "page", "navigate"},
 			Summary:      "Navigate the active browser page",
 			Description:  "Open one URL in the active browser page.",
-			Usage:        "moth browser page navigate <url> [flags]",
-			Examples:     []string{"moth browser page navigate https://example.com"},
+			Usage:        "skixx browser page navigate <url> [flags]",
+			Examples:     []string{"skixx browser page navigate https://example.com"},
 			Effects:      []Effect{EffectLocalState},
 			Idempotent:   true,
 			OutputKind:   OutputJSON,
@@ -183,8 +183,8 @@ func registerSchemaGroupTestSpecs(t *testing.T, catalog *Catalog) {
 			Path:         []string{"browser", "session", "start"},
 			Summary:      "Start a browser session",
 			Description:  "Start the supervised browser session.",
-			Usage:        "moth browser session start [flags]",
-			Examples:     []string{"moth browser session start"},
+			Usage:        "skixx browser session start [flags]",
+			Examples:     []string{"skixx browser session start"},
 			Effects:      []Effect{EffectLocalState},
 			Idempotent:   true,
 			OutputKind:   OutputJSON,

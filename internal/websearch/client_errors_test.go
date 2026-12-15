@@ -7,8 +7,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/alnah/moth/internal/config"
-	"github.com/alnah/moth/internal/httpclient"
+	"github.com/alnah/skixx/internal/config"
+	"github.com/alnah/skixx/internal/httpclient"
 )
 
 func TestSearchReturnsContextualProviderErrorForNon2xx(t *testing.T) {

@@ -50,7 +50,7 @@ func (service *PersistentService) lifecyclePath(scope string) string {
 func (service *PersistentService) loadLifecycle(scope string) (persistentLifecycle, error) {
 	scope = normalizedScope(scope)
 	path := service.lifecyclePath(scope)
-	data, err := os.ReadFile(path) //nolint:gosec // Lifecycle path is derived from the configured Moth state directory.
+	data, err := os.ReadFile(path) //nolint:gosec // Lifecycle path is derived from the configured Skixx state directory.
 	if err != nil {
 		return persistentLifecycle{}, err
 	}

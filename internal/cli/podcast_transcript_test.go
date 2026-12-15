@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alnah/moth/internal/content"
-	"github.com/alnah/moth/internal/podcast"
+	"github.com/alnah/skixx/internal/content"
+	"github.com/alnah/skixx/internal/podcast"
 )
 
 func TestPodcastTranscriptCommandIsRegistered(t *testing.T) {
@@ -20,8 +20,8 @@ func TestPodcastTranscriptCommandIsRegistered(t *testing.T) {
 	if err != nil {
 		t.Fatalf("find podcast transcript: %v", err)
 	}
-	if got := found.CommandPath(); got != "moth podcast transcript" {
-		t.Fatalf("command path = %q, want moth podcast transcript", got)
+	if got := found.CommandPath(); got != "skixx podcast transcript" {
+		t.Fatalf("command path = %q, want skixx podcast transcript", got)
 	}
 	for _, name := range []string{"language", "type", "format"} {
 		if found.Flags().Lookup(name) == nil {

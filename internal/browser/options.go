@@ -6,8 +6,8 @@ import (
 	"strings"
 	"sync/atomic"
 
-	"github.com/alnah/moth/internal/egress"
-	"github.com/alnah/moth/internal/oci"
+	"github.com/alnah/skixx/internal/egress"
+	"github.com/alnah/skixx/internal/oci"
 )
 
 // Option changes browser pool and worker creation behavior.

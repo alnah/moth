@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alnah/moth/internal/supervisor"
+	"github.com/alnah/skixx/internal/supervisor"
 )
 
 func TestClientHealthStartsDaemonOnDemand(t *testing.T) {

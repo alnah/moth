@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alnah/moth/internal/oci"
+	"github.com/alnah/skixx/internal/oci"
 )
 
 func TestStopStopsAndRemovesContainer(t *testing.T) {
@@ -65,10 +65,10 @@ func TestReaperStopsOnlyVerifiedContainer(t *testing.T) {
 		ID:      "container-id",
 		Running: true,
 		Labels: map[string]string{
-			"moth.managed":     "true",
-			"moth.scope":       "local",
-			"moth.profile":     "research",
-			"moth.instance_id": "instance-id",
+			"skixx.managed":     "true",
+			"skixx.scope":       "local",
+			"skixx.profile":     "research",
+			"skixx.instance_id": "instance-id",
 		},
 	}}
 	service := NewPersistentService(PersistentServiceOptions{
@@ -99,7 +99,7 @@ func TestReaperNeverStopsUnlabeledContainer(t *testing.T) {
 	runtime := &fakeOCIRuntime{containerState: oci.ContainerState{
 		ID:      "container-id",
 		Running: true,
-		Labels:  map[string]string{"moth.managed": "true"},
+		Labels:  map[string]string{"skixx.managed": "true"},
 	}}
 	service := NewPersistentService(PersistentServiceOptions{
 		StateDirs:            dirs,
@@ -191,9 +191,9 @@ func TestContainerStopFailuresAreReported(t *testing.T) {
 
 func verifiedContainerLabels() map[string]string {
 	return map[string]string{
-		"moth.managed":     "true",
-		"moth.scope":       "local",
-		"moth.profile":     "research",
-		"moth.instance_id": "instance-id",
+		"skixx.managed":     "true",
+		"skixx.scope":       "local",
+		"skixx.profile":     "research",
+		"skixx.instance_id": "instance-id",
 	}
 }

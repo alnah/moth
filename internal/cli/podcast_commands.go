@@ -7,8 +7,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/alnah/moth/internal/content"
-	"github.com/alnah/moth/internal/podcast"
+	"github.com/alnah/skixx/internal/content"
+	"github.com/alnah/skixx/internal/podcast"
 )
 
 // podcastSearchFlags holds the provider filters of the podcast search command.

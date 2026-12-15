@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/alnah/moth/internal/extract"
+	"github.com/alnah/skixx/internal/extract"
 )
 
 func TestExtractLinksResolvesAbsoluteURLsInDocumentOrder(t *testing.T) {

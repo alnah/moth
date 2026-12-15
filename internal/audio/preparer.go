@@ -8,7 +8,7 @@ import (
 	"os/exec"
 	"time"
 
-	"github.com/alnah/moth/internal/tools"
+	"github.com/alnah/skixx/internal/tools"
 )
 
 // toolOutputLimitBytes bounds captured ffprobe and ffmpeg output.

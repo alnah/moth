@@ -11,8 +11,8 @@ import (
 	"net/url"
 	"testing"
 
-	"github.com/alnah/moth/internal/browser"
-	"github.com/alnah/moth/internal/supervisor"
+	"github.com/alnah/skixx/internal/browser"
+	"github.com/alnah/skixx/internal/supervisor"
 )
 
 func TestServerBrowserConnectRoundTrip(t *testing.T) {
@@ -72,7 +72,7 @@ func TestServerBrowserHandlersRequireMetadata(t *testing.T) {
 		{"accessibility", supervisor.MethodBrowserAccessibility, supervisor.BrowserAccessibilityParams{}, nil},
 		{"challenge", supervisor.MethodBrowserChallenge, supervisor.BrowserChallengeParams{}, nil},
 		{"download", supervisor.MethodBrowserDownload, supervisor.BrowserDownloadParams{Selector: "#a", Path: "a.bin"},
-			map[string]string{"X-Moth-CWD": cwd}},
+			map[string]string{"X-Skixx-CWD": cwd}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -87,7 +87,7 @@ func TestServerBrowserHandlersRequireMetadata(t *testing.T) {
 func TestServerBrowserParamErrors(t *testing.T) {
 	cwd := t.TempDir()
 	_, httpServer := newBrowserTestServer(t, supervisor.ServerOptions{})
-	headers := map[string]string{"X-Moth-CWD": cwd}
+	headers := map[string]string{"X-Skixx-CWD": cwd}
 	tests := []struct {
 		name   string
 		method string
@@ -131,7 +131,7 @@ func TestServerBrowserPoolHandlerErrors(t *testing.T) {
 	pool := newFakePool(worker)
 	cwd := t.TempDir()
 	_, httpServer := newBrowserTestServer(t, supervisor.ServerOptions{Pool: pool})
-	headers := map[string]string{"X-Moth-CWD": cwd}
+	headers := map[string]string{"X-Skixx-CWD": cwd}
 
 	tests := []struct {
 		name   string

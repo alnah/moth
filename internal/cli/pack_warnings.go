@@ -3,7 +3,7 @@ package cli
 import (
 	"slices"
 
-	"github.com/alnah/moth/internal/content"
+	"github.com/alnah/skixx/internal/content"
 )
 
 // aggregateItemWarnings returns value with every item warning repeated at pack

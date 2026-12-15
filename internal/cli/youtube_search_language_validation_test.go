@@ -14,7 +14,7 @@ func TestYouTubeSearchRejectsUnknownLanguageBeforeProviderCall(t *testing.T) {
 			harness := newCommandHarness()
 
 			stdout, stderr, err := harness.execute(
-				"youtube", "search", "moth", "--lang", language,
+				"youtube", "search", "skixx", "--lang", language,
 			)
 			assertYouTubeInvalidArguments(t, stdout, stderr, err)
 
@@ -58,7 +58,7 @@ func TestYouTubeSearchCanonicalizesKnownLanguage(t *testing.T) {
 			harness := newCommandHarness()
 
 			stdout, stderr, err := harness.execute(
-				"youtube", "search", "moth", "--lang", tt.requested,
+				"youtube", "search", "skixx", "--lang", tt.requested,
 			)
 			if err != nil {
 				t.Fatalf("execute youtube search --lang %q: %v\nstderr: %s", tt.requested, err, stderr)

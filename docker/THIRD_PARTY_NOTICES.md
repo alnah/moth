@@ -11,4 +11,4 @@ on the Playwright Docker seccomp profile:
 - License: Apache License 2.0
 
 The profile is used to run Chromium with its sandbox under the browser
-container. Moth keeps `SYS_CHROOT` in its container capabilities.
+container. Skixx keeps `SYS_CHROOT` in its container capabilities.

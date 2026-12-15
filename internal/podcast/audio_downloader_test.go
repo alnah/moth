@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alnah/moth/internal/egress"
-	"github.com/alnah/moth/internal/httpdownload"
+	"github.com/alnah/skixx/internal/egress"
+	"github.com/alnah/skixx/internal/httpdownload"
 )
 
 func TestAudioDownloaderDownloadsRSSEnclosureWithLimits(t *testing.T) {

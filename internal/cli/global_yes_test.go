@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alnah/moth/internal/browser"
-	"github.com/alnah/moth/internal/supervisor"
+	"github.com/alnah/skixx/internal/browser"
+	"github.com/alnah/skixx/internal/supervisor"
 )
 
 // TestYesIsGlobalPersistentFlag pins the global --yes contract: one root

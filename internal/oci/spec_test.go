@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alnah/moth/internal/tools"
+	"github.com/alnah/skixx/internal/tools"
 )
 
 func TestBuildCreateArgsPodmanSecurityInvariants(t *testing.T) {
@@ -18,25 +18,25 @@ func TestBuildCreateArgsPodmanSecurityInvariants(t *testing.T) {
 	}
 	joined := strings.Join(args, " ")
 	for _, want := range []string{
-		"create --name moth-browser-default",
+		"create --name skixx-browser-default",
 		"--read-only",
 		"--read-only-tmpfs=false",
 		"--pids-limit 512",
 		"--cap-drop ALL",
 		"--security-opt no-new-privileges",
-		"--security-opt seccomp=/etc/moth/seccomp.json",
+		"--security-opt seccomp=/etc/skixx/seccomp.json",
 		"--userns keep-id",
 		"--init",
 		"--shm-size 1024",
-		"--label moth.managed=true",
-		"--label moth.scope=local",
+		"--label skixx.managed=true",
+		"--label skixx.scope=local",
 		"--env A=1",
 		"--env B=2",
-		"--network moth-internal",
+		"--network skixx-internal",
 		"--publish 127.0.0.1::9222/tcp",
-		"--mount type=volume,source=moth-profile,destination=/home/moth",
+		"--mount type=volume,source=skixx-profile,destination=/home/skixx",
 		"--tmpfs /tmp:rw,size=4096",
-		"moth/browser:test --headless",
+		"skixx/browser:test --headless",
 	} {
 		if !strings.Contains(joined, want) {
 			t.Fatalf("podman args %q missing %q", joined, want)
@@ -139,7 +139,7 @@ func TestBuildCreateArgsRejectsUnsafeSpecs(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			spec := base
 			spec.Env = map[string]string{"A": "1"}
-			spec.Labels = map[string]string{"moth.managed": "true"}
+			spec.Labels = map[string]string{"skixx.managed": "true"}
 			spec.Publish = []PortBinding{{HostIP: "127.0.0.1", ContainerPort: 80}}
 			spec.Mounts = []Mount{{Type: "volume", Source: "profile", Destination: "/data"}}
 			spec.Tmpfs = []Tmpfs{{Destination: "/tmp", Size: 1024}}
@@ -190,13 +190,13 @@ func TestBuildCreateArgsDockerBindUsesVolumeFlag(t *testing.T) {
 	runtime := newTestRuntime(t, BackendDocker, &fakeRunner{}, Info{})
 	runtime.platform = "darwin"
 	spec := testContainerSpec()
-	spec.Mounts = []Mount{{Type: "bind", Source: "/host/profile", Destination: "/home/moth/chrome-data", ReadOnly: true}}
+	spec.Mounts = []Mount{{Type: "bind", Source: "/host/profile", Destination: "/home/skixx/chrome-data", ReadOnly: true}}
 	args, err := runtime.buildCreateArgs(spec)
 	if err != nil {
 		t.Fatalf("buildCreateArgs() error = %v", err)
 	}
 	joined := strings.Join(args, " ")
-	if !strings.Contains(joined, "-v /host/profile:/home/moth/chrome-data:ro") {
+	if !strings.Contains(joined, "-v /host/profile:/home/skixx/chrome-data:ro") {
 		t.Fatalf("docker bind args = %q, want -v", joined)
 	}
 	if strings.Contains(joined, "--mount type=bind") {
@@ -216,13 +216,13 @@ func TestBuildCreateArgsDockerWindowsAndPodmanKeepMount(t *testing.T) {
 			runtime := newTestRuntime(t, tt.backend, &fakeRunner{}, Info{})
 			runtime.platform = tt.platform
 			spec := testContainerSpec()
-			spec.Mounts = []Mount{{Type: "bind", Source: "/host/profile", Destination: "/home/moth/chrome-data"}}
+			spec.Mounts = []Mount{{Type: "bind", Source: "/host/profile", Destination: "/home/skixx/chrome-data"}}
 			args, err := runtime.buildCreateArgs(spec)
 			if err != nil {
 				t.Fatalf("buildCreateArgs() error = %v", err)
 			}
 			joined := strings.Join(args, " ")
-			if !strings.Contains(joined, "--mount type=bind,source=/host/profile,destination=/home/moth/chrome-data") {
+			if !strings.Contains(joined, "--mount type=bind,source=/host/profile,destination=/home/skixx/chrome-data") {
 				t.Fatalf("args = %q, want --mount bind", joined)
 			}
 			if strings.Contains(joined, "-v /host/profile") {
@@ -233,12 +233,12 @@ func TestBuildCreateArgsDockerWindowsAndPodmanKeepMount(t *testing.T) {
 }
 
 func TestFormatDockerVolumeMount(t *testing.T) {
-	mount := Mount{Type: "bind", Source: "/host/profile", Destination: "/home/moth/chrome-data", ReadOnly: true}
-	if got := formatDockerVolumeMount(mount); got != "/host/profile:/home/moth/chrome-data:ro" {
+	mount := Mount{Type: "bind", Source: "/host/profile", Destination: "/home/skixx/chrome-data", ReadOnly: true}
+	if got := formatDockerVolumeMount(mount); got != "/host/profile:/home/skixx/chrome-data:ro" {
 		t.Fatalf("formatDockerVolumeMount() = %q", got)
 	}
 	mount.ReadOnly = false
-	if got := formatDockerVolumeMount(mount); got != "/host/profile:/home/moth/chrome-data" {
+	if got := formatDockerVolumeMount(mount); got != "/host/profile:/home/skixx/chrome-data" {
 		t.Fatalf("formatDockerVolumeMount(rw) = %q", got)
 	}
 }

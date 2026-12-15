@@ -11,11 +11,11 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/alnah/moth/internal/browser"
-	"github.com/alnah/moth/internal/content"
-	"github.com/alnah/moth/internal/pdf2txt"
-	"github.com/alnah/moth/internal/podcast"
-	"github.com/alnah/moth/internal/ytdlp"
+	"github.com/alnah/skixx/internal/browser"
+	"github.com/alnah/skixx/internal/content"
+	"github.com/alnah/skixx/internal/pdf2txt"
+	"github.com/alnah/skixx/internal/podcast"
+	"github.com/alnah/skixx/internal/ytdlp"
 )
 
 // artifactOutputFileCase describes one command that writes a single artifact

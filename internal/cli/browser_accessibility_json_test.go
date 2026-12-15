@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alnah/moth/internal/browser"
+	"github.com/alnah/skixx/internal/browser"
 )
 
 func TestBrowserAccessibilityJSONIncludesNodeIDAndBounds(t *testing.T) {

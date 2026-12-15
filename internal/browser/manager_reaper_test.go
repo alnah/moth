@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alnah/moth/internal/oci"
+	"github.com/alnah/skixx/internal/oci"
 )
 
 func TestManagerReapRemovesStoppedOrphanAndProxyThenNetworks(t *testing.T) {
@@ -108,11 +108,11 @@ func TestManagerReapIgnoresOtherProfilesAndBadLabels(t *testing.T) {
 	dirs := newTestStateDirs(t)
 	runtime := &fakeOCIRuntime{listStates: []oci.ContainerState{
 		managedBrowserContainer("other-profile", "other", false, time.Time{}),
-		{ID: "unlabeled", Labels: map[string]string{"moth.managed": "true"}},
+		{ID: "unlabeled", Labels: map[string]string{"skixx.managed": "true"}},
 		{ID: "bad-labels", Labels: map[string]string{
-			"moth.managed": "true", "moth.role": "browser", "moth.scope": "local",
+			"skixx.managed": "true", "skixx.role": "browser", "skixx.scope": "local",
 		}},
-		{ID: "not-managed", Labels: map[string]string{"moth.role": "browser"}},
+		{ID: "not-managed", Labels: map[string]string{"skixx.role": "browser"}},
 		managedProxyContainer("other-proxy", "other"),
 	}}
 	manager := newReapingManager(dirs, runtime)
@@ -268,8 +268,8 @@ func managedBrowserContainer(id, profile string, running bool, started time.Time
 	return oci.ContainerState{
 		ID: id, Running: running, StartedAt: started,
 		Labels: map[string]string{
-			"moth.managed": "true", "moth.role": "browser", "moth.network": defaultContainerNetwork,
-			"moth.scope": "local", "moth.profile": profile, "moth.isolation": string(IsolationContainer),
+			"skixx.managed": "true", "skixx.role": "browser", "skixx.network": defaultContainerNetwork,
+			"skixx.scope": "local", "skixx.profile": profile, "skixx.isolation": string(IsolationContainer),
 		},
 	}
 }
@@ -278,8 +278,8 @@ func managedProxyContainer(id, profile string) oci.ContainerState {
 	return oci.ContainerState{
 		ID: id, Running: true,
 		Labels: map[string]string{
-			"moth.managed": "true", "moth.role": "egress-proxy", "moth.network": defaultContainerNetwork,
-			"moth.scope": "local", "moth.profile": profile, "moth.isolation": string(IsolationContainer),
+			"skixx.managed": "true", "skixx.role": "egress-proxy", "skixx.network": defaultContainerNetwork,
+			"skixx.scope": "local", "skixx.profile": profile, "skixx.isolation": string(IsolationContainer),
 		},
 	}
 }
@@ -440,7 +440,7 @@ func TestManagerReapSkipsUnreadableOrMismatchedStateAndUnknownAge(t *testing.T) 
 func TestManagerReapSkipsMismatchedProxyNetwork(t *testing.T) {
 	dirs := newTestStateDirs(t)
 	proxy := managedProxyContainer("proxy-network", "research")
-	proxy.Labels["moth.network"] = "moth-other"
+	proxy.Labels["skixx.network"] = "skixx-other"
 	runtime := &fakeOCIRuntime{listStates: []oci.ContainerState{proxy}}
 	manager := newReapingManager(dirs, runtime)
 	report, err := manager.Reap(context.Background(), fixedPersistentClock())

@@ -176,7 +176,7 @@ func (service *PersistentService) reapConnectedHostState(
 	return report, reapErr
 }
 
-// maintainExternalState maintains one live browser Moth does not own: it reaps
+// maintainExternalState maintains one live browser Skixx does not own: it reaps
 // through CDP when reachable and otherwise removes the dead state.
 func (service *PersistentService) maintainExternalState(
 	ctx context.Context,

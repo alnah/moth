@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/alnah/moth/internal/tools"
+	"github.com/alnah/skixx/internal/tools"
 )
 
 const maxBytesTestLimit int64 = 64

@@ -144,7 +144,6 @@ func TestRemovedGlobalFlagsLeaveDocumentationSurfaces(t *testing.T) {
 			t.Errorf("root help missing retained --%s:\n%s", name, help)
 		}
 	}
-
 }
 
 // helpMentionsFlag reports whether rendered help carries a flag line for name.

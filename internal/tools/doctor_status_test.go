@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/alnah/moth/internal/tools"
+	"github.com/alnah/skixx/internal/tools"
 )
 
 // doctorReportStatus is the public status capability the report must expose.

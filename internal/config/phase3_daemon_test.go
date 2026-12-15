@@ -12,8 +12,8 @@ func TestLoadFilePhase3ContainerFieldsAndMerge(t *testing.T) {
 			"approval_hosts": ["example.org"],
 			"critical_actions": ["input", "download"],
 			"network": {"allow_hosts": ["api.example.org"], "allow_ports": [443, 8443]},
-			"image": "moth/browser:test",
-			"seccomp_profile": "/etc/moth/seccomp.json"
+			"image": "skixx/browser:test",
+			"seccomp_profile": "/etc/skixx/seccomp.json"
 		}
 	}`))
 	if err != nil {
@@ -21,8 +21,8 @@ func TestLoadFilePhase3ContainerFieldsAndMerge(t *testing.T) {
 	}
 	if got.Browser.Backend != "podman" || got.Browser.Isolation != "container" ||
 		got.Browser.Mode != "approval" || len(got.Browser.ApprovalHosts) != 1 ||
-		len(got.Browser.CriticalActions) != 2 || got.Browser.Image != "moth/browser:test" ||
-		got.Browser.SeccompProfile != "/etc/moth/seccomp.json" {
+		len(got.Browser.CriticalActions) != 2 || got.Browser.Image != "skixx/browser:test" ||
+		got.Browser.SeccompProfile != "/etc/skixx/seccomp.json" {
 		t.Fatalf("LoadFile() browser = %#v", got.Browser)
 	}
 	if got.Browser.Network.AllowHosts[0] != "api.example.org" || got.Browser.Network.AllowPorts[1] != 8443 {
@@ -49,8 +49,8 @@ func TestLoadFilePhase3ContainerFieldsAndMerge(t *testing.T) {
 	if merged.BrowserBackend != "podman" || merged.BrowserIsolation != "container" ||
 		merged.BrowserMode != "approval" || len(merged.BrowserApprovalHosts) != 1 ||
 		len(merged.BrowserCriticalActions) != 2 || len(merged.BrowserAllowHosts) != 1 ||
-		len(merged.BrowserAllowPorts) != 2 || merged.BrowserImage != "moth/browser:test" ||
-		merged.BrowserSeccompProfile != "/etc/moth/seccomp.json" {
+		len(merged.BrowserAllowPorts) != 2 || merged.BrowserImage != "skixx/browser:test" ||
+		merged.BrowserSeccompProfile != "/etc/skixx/seccomp.json" {
 		t.Fatalf("MergeFileConfig() = %#v", merged)
 	}
 	if !applied.BrowserBackend || !applied.BrowserIsolation || !applied.BrowserMode ||

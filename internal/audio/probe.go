@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/alnah/moth/internal/tools"
+	"github.com/alnah/skixx/internal/tools"
 )
 
 // Probe reads the first audio stream channel count and format duration.

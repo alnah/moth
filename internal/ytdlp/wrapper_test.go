@@ -14,8 +14,8 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/alnah/moth/internal/content"
-	"github.com/alnah/moth/internal/tools"
+	"github.com/alnah/skixx/internal/content"
+	"github.com/alnah/skixx/internal/tools"
 )
 
 const ytdlpVideoURL = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
@@ -182,8 +182,8 @@ func newFakeYTDLPClient(t *testing.T, scenario string) (*Client, string) {
 	t.Helper()
 
 	argsPath := filepath.Join(t.TempDir(), "args.txt")
-	t.Setenv("MOTH_FAKE_YTDLP_ARGS_FILE", argsPath)
-	t.Setenv("MOTH_FAKE_YTDLP_SCENARIO", scenario)
+	t.Setenv("SKIXX_FAKE_YTDLP_ARGS_FILE", argsPath)
+	t.Setenv("SKIXX_FAKE_YTDLP_SCENARIO", scenario)
 
 	return New(Config{ToolPath: buildFakeYTDLP(t)}), argsPath
 }
@@ -218,11 +218,11 @@ const metadataJSON = ` + "`" + `{
 
 func main() {
 	args := os.Args[1:]
-	if argsPath := os.Getenv("MOTH_FAKE_YTDLP_ARGS_FILE"); argsPath != "" {
+	if argsPath := os.Getenv("SKIXX_FAKE_YTDLP_ARGS_FILE"); argsPath != "" {
 		_ = os.WriteFile(argsPath, []byte(strings.Join(args, "\n")+"\n"), 0o600)
 	}
 
-	scenario := os.Getenv("MOTH_FAKE_YTDLP_SCENARIO")
+	scenario := os.Getenv("SKIXX_FAKE_YTDLP_SCENARIO")
 	switch {
 	case scenario == "bad-metadata-json":
 		fmt.Print(` + "`" + `{"id":` + "`" + `)

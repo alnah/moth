@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alnah/moth/internal/audit"
-	"github.com/alnah/moth/internal/browser"
+	"github.com/alnah/skixx/internal/audit"
+	"github.com/alnah/skixx/internal/browser"
 )
 
 const approvalTestToken = "approval-test-token"

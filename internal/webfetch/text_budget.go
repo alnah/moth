@@ -4,7 +4,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/alnah/moth/internal/limits"
+	"github.com/alnah/skixx/internal/limits"
 )
 
 // TextBudget describes the effective extracted-text ceiling of one fetch.

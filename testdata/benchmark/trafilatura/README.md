@@ -32,7 +32,7 @@ Each manifest page has a unique `id`, a Gutenberg `url` with fragment, relative 
 ## Run
 
 ```sh
-/tmp/moth-trafilatura-venv/bin/python scripts/benchmark_trafilatura.py \
+/tmp/skixx-trafilatura-venv/bin/python scripts/benchmark_trafilatura.py \
   --manifest testdata/benchmark/trafilatura/manifest.json \
   --runs 3
 ```
@@ -40,7 +40,7 @@ Each manifest page has a unique `id`, a Gutenberg `url` with fragment, relative 
 Optional stable JSON output:
 
 ```sh
-/tmp/moth-trafilatura-venv/bin/python scripts/benchmark_trafilatura.py \
+/tmp/skixx-trafilatura-venv/bin/python scripts/benchmark_trafilatura.py \
   --manifest testdata/benchmark/trafilatura/manifest.json \
   --runs 3 \
   --json /tmp/trafilatura-benchmark.json

@@ -15,8 +15,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alnah/moth/internal/browser"
-	"github.com/alnah/moth/internal/supervisor"
+	"github.com/alnah/skixx/internal/browser"
+	"github.com/alnah/skixx/internal/supervisor"
 )
 
 // currentCaptureConnection records captures that target the live page instead
@@ -433,8 +433,8 @@ func newCurrentCaptureClient(
 		Version:    testVersion,
 		WorkingDir: workingDir,
 		StateDirs: browser.StateDirs{
-			Local:  filepath.Join(workingDir, ".moth", "browser"),
-			Global: filepath.Join(t.TempDir(), ".moth", "browser"),
+			Local:  filepath.Join(workingDir, ".skixx", "browser"),
+			Global: filepath.Join(t.TempDir(), ".skixx", "browser"),
 		},
 		HTTPClient: &http.Client{Transport: transport, Timeout: 5 * time.Second},
 	})
@@ -457,9 +457,9 @@ func decodeCurrentCaptureParams(t *testing.T, params json.RawMessage) map[string
 func assertCurrentCaptureHeaders(t *testing.T, call browserClientCall) {
 	t.Helper()
 	for _, name := range []string{
-		"X-Moth-CWD",
-		"X-Moth-Local-State-Dir",
-		"X-Moth-Global-State-Dir",
+		"X-Skixx-CWD",
+		"X-Skixx-Local-State-Dir",
+		"X-Skixx-Global-State-Dir",
 	} {
 		if call.headers.Get(name) == "" {
 			t.Fatalf("%s missing %s for an active-page capture", call.method, name)

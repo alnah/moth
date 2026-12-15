@@ -9,9 +9,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/alnah/moth/internal/content"
-	"github.com/alnah/moth/internal/pdf2txt"
-	"github.com/alnah/moth/internal/tools"
+	"github.com/alnah/skixx/internal/content"
+	"github.com/alnah/skixx/internal/pdf2txt"
+	"github.com/alnah/skixx/internal/tools"
 )
 
 // openingPDF2Text models the extractor's first filesystem access: it opens the

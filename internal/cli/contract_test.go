@@ -235,7 +235,7 @@ func TestContractVersionSchemaGolden(t *testing.T) {
 // TestContractInvalidCatalogFailsValidation proves the startup gate rejects an
 // executable public command that has no catalog spec.
 func TestContractInvalidCatalogFailsValidation(t *testing.T) {
-	root := &cobra.Command{Use: "moth"}
+	root := &cobra.Command{Use: "skixx"}
 	root.AddCommand(&cobra.Command{
 		Use:  "orphan",
 		RunE: func(*cobra.Command, []string) error { return nil },
@@ -423,13 +423,13 @@ func contractDifference(want []CommandID, got []CommandID) []CommandID {
 }
 
 // contractVersionHelpGolden is the stable catalog help for version.
-const contractVersionHelpGolden = `moth version - Print Moth version
+const contractVersionHelpGolden = `skixx version - Print Skixx version
 
 Summary:
-  Print Moth version
+  Print Skixx version
 
 Usage:
-  moth version
+  skixx version
 
 When to use:
   Print the build version as a stable JSON document.
@@ -456,8 +456,8 @@ Flags:
   (none)
 
 Examples:
-  moth version
-  moth version --pretty
+  skixx version
+  skixx version --pretty
 
 Exit codes:
   0	success
@@ -468,18 +468,18 @@ Exit codes:
   5	policy refusal
 
 See also:
-  moth audio
-  moth browser
-  moth daemon
-  moth help
-  moth images
-  moth pdf
-  moth podcast
-  moth schema
-  moth tools
-  moth videos
-  moth web
-  moth youtube
+  skixx audio
+  skixx browser
+  skixx daemon
+  skixx help
+  skixx images
+  skixx pdf
+  skixx podcast
+  skixx schema
+  skixx tools
+  skixx videos
+  skixx web
+  skixx youtube
 `
 
 // contractVersionSchemaGolden is the stable machine schema for version.
@@ -487,7 +487,7 @@ See also:
 // the golden content is one compact JSON document followed by a newline.
 const contractVersionSchemaGolden = `{"type":"cli_schema","schema_version":"1","global_flags":[` +
 	`{"name":"config","type":"string","required":false,"description":` +
-	`"config file path; run moth help config for the file format"},` +
+	`"config file path; run skixx help config for the file format"},` +
 	`{"name":"limit","type":"int","required":false,"description":"maximum result count (1-20 inclusive, default 10)"},` +
 	`{"name":"max-bytes","type":"int64","required":false,"description":` +
 	`"maximum downloaded bytes (--max-bytes must be greater than 0)"},` +
@@ -565,14 +565,14 @@ const contractVersionSchemaGolden = `{"type":"cli_schema","schema_version":"1","
 	`{"code":"unknown_command","description":"The command name is unknown."},` +
 	`{"code":"video_unavailable","description":"The requested video is unavailable."}],` +
 	`"commands":[` +
-	`{"id":"version","path":["version"],"description":"Print Moth version",` +
-	`"usage":"moth version","effects":["read_only"],` +
+	`{"id":"version","path":["version"],"description":"Print Skixx version",` +
+	`"usage":"skixx version","effects":["read_only"],` +
 	`"input_schema":{"type":"object"},"output_schema":"version","output_kind":"document","artifacts":[],` +
 	`"output_modes":["json"],"flags":[],` +
 	`"exit_codes":[{"code":0,"meaning":"success"},{"code":1,"meaning":"negative result"},` +
 	`{"code":2,"meaning":"invalid arguments"},{"code":3,"meaning":"local failure"},` +
 	`{"code":4,"meaning":"remote failure"},{"code":5,"meaning":"policy refusal"}],` +
-	`"examples":["moth version","moth version --pretty"]}],"next":{"version":[]},` +
+	`"examples":["skixx version","skixx version --pretty"]}],"next":{"version":[]},` +
 	`"recipes":[{"id":"triage-environment","goal":"Check the binary, tools, daemon,` +
 	` and browser before a browser run.","steps":[{"command":"tools.check"},{"command":"daemon.status"},` +
 	`{"command":"browser.session.status"},{"command":"version"}],"signals":["missing_required_tools",` +

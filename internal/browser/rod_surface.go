@@ -7,7 +7,7 @@ import (
 
 	"github.com/go-rod/rod"
 
-	"github.com/alnah/moth/internal/egress"
+	"github.com/alnah/skixx/internal/egress"
 )
 
 type rodSession struct {

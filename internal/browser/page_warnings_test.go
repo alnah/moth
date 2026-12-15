@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/alnah/moth/internal/content"
+	"github.com/alnah/skixx/internal/content"
 )
 
 // TestExtractPageItemWarnsCaptchaChallenge requires a rendered reCAPTCHA page

@@ -11,7 +11,7 @@ import (
 	"github.com/spf13/pflag"
 )
 
-const commandIDAnnotation = "moth.command.id"
+const commandIDAnnotation = "skixx.command.id"
 
 // Catalog stores command specifications indexed by command ID.
 type Catalog struct {

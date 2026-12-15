@@ -24,7 +24,7 @@ func TestSetDownloadDirAndContainerConfiguration(t *testing.T) {
 	service := &PersistentService{isolation: IsolationContainer}
 	service.configureConnectionDownloads(connection, "/profile/chrome-data")
 	if worker.downloadHostDir != filepath.Join("/profile", "downloads") ||
-		worker.downloadContainerDir != "/home/moth/downloads" {
+		worker.downloadContainerDir != "/home/skixx/downloads" {
 		t.Fatalf("service download dirs = %q %q", worker.downloadHostDir, worker.downloadContainerDir)
 	}
 	hostWorker := &rodWorker{}

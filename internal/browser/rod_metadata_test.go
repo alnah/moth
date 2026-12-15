@@ -7,7 +7,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/alnah/moth/internal/egress"
+	"github.com/alnah/skixx/internal/egress"
 )
 
 func TestRodWorkerResponseMetadataUsesBoundedHTTPProbe(t *testing.T) {

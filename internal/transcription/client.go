@@ -7,9 +7,9 @@ import (
 	"os"
 	"strings"
 
-	"github.com/alnah/moth/internal/config"
-	"github.com/alnah/moth/internal/httpclient"
-	"github.com/alnah/moth/internal/tools"
+	"github.com/alnah/skixx/internal/config"
+	"github.com/alnah/skixx/internal/httpclient"
+	"github.com/alnah/skixx/internal/tools"
 )
 
 // Config contains OpenAI transcription client dependencies and credentials.

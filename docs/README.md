@@ -1,6 +1,6 @@
 # Documentation
 
-Public documentation for Moth. The README is the entry point; this directory
+Public documentation for Skixx. The README is the entry point; this directory
 holds the deep notes that would otherwise bloat it.
 
 | Document | Purpose |
@@ -13,8 +13,8 @@ holds the deep notes that would otherwise bloat it.
 
 Generated references stay authoritative and are never copied here:
 
-- `moth schema` publishes the versioned CLI contract.
-- `moth help` publishes human-readable command help.
+- `skixx schema` publishes the versioned CLI contract.
+- `skixx help` publishes human-readable command help.
 - `go doc` publishes the Go API.
 
 A note in this directory explains rationale, operations, or an external
@@ -24,7 +24,7 @@ contract. It must not restate a generated reference.
 
 Create a note only when all three conditions hold:
 
-1. The content is not derivable from `moth schema`, `moth help`, or `go doc`.
+1. The content is not derivable from `skixx schema`, `skixx help`, or `go doc`.
 2. The content stays stable across more than one release.
 3. The content is too long for the README, roughly over 50 lines.
 

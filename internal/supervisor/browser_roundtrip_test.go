@@ -8,9 +8,9 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/alnah/moth/internal/browser"
-	"github.com/alnah/moth/internal/content"
-	"github.com/alnah/moth/internal/supervisor"
+	"github.com/alnah/skixx/internal/browser"
+	"github.com/alnah/skixx/internal/content"
+	"github.com/alnah/skixx/internal/supervisor"
 )
 
 func TestServerBrowserPersistentCommandsRoundTrip(t *testing.T) {
@@ -49,7 +49,7 @@ func TestServerBrowserPersistentCommandsRoundTrip(t *testing.T) {
 	))
 	decodeBrowserResult[struct{}](t, callBrowserServer(
 		t, httpServer, supervisor.MethodBrowserInput,
-		supervisor.BrowserInputParams{Selector: "input", Text: "moth"}, headers,
+		supervisor.BrowserInputParams{Selector: "input", Text: "skixx"}, headers,
 	))
 	decodeBrowserResult[struct{}](t, callBrowserServer(
 		t, httpServer, supervisor.MethodBrowserWait,
@@ -129,7 +129,7 @@ func TestClientBrowserPersistentCommandsRoundTrip(t *testing.T) {
 	if err := client.Click(context.Background(), browser.InteractionRequest{Selector: "button"}); err != nil {
 		t.Fatalf("Click() error = %v", err)
 	}
-	if err := client.Input(context.Background(), browser.InputRequest{Selector: "input", Text: "moth"}); err != nil {
+	if err := client.Input(context.Background(), browser.InputRequest{Selector: "input", Text: "skixx"}); err != nil {
 		t.Fatalf("Input() error = %v", err)
 	}
 	if err := client.Wait(context.Background(), browser.WaitRequest{
@@ -178,7 +178,7 @@ func TestClientBrowserAccessibilityValueStateAndA11yIDRoundTrip(t *testing.T) {
 	if err := client.Click(context.Background(), browser.InteractionRequest{A11yID: "27"}); err != nil {
 		t.Fatalf("Click(A11yID) error = %v", err)
 	}
-	if err := client.Input(context.Background(), browser.InputRequest{A11yID: "28", Text: "moth"}); err != nil {
+	if err := client.Input(context.Background(), browser.InputRequest{A11yID: "28", Text: "skixx"}); err != nil {
 		t.Fatalf("Input(A11yID) error = %v", err)
 	}
 
@@ -204,8 +204,8 @@ func TestClientBrowserAccessibilityValueStateAndA11yIDRoundTrip(t *testing.T) {
 			if err := json.Unmarshal(call.params, &params); err != nil {
 				t.Fatalf("decode input params: %v", err)
 			}
-			if params.A11yID != "28" || params.Text != "moth" {
-				t.Fatalf("input params = %#v, want a11y_id 28 and text moth", params)
+			if params.A11yID != "28" || params.Text != "skixx" {
+				t.Fatalf("input params = %#v, want a11y_id 28 and text skixx", params)
 			}
 			seenInput = true
 		}
@@ -245,7 +245,7 @@ func TestServerBrowserAccessibilityIDAndValueStateRoundTrip(t *testing.T) {
 	))
 	decodeBrowserResult[struct{}](t, callBrowserServer(
 		t, httpServer, supervisor.MethodBrowserInput,
-		supervisor.BrowserInputParams{A11yID: "28", Text: "moth"}, headers,
+		supervisor.BrowserInputParams{A11yID: "28", Text: "skixx"}, headers,
 	))
 	tree := decodeBrowserResult[supervisor.BrowserAccessibilityResult](t, callBrowserServer(
 		t, httpServer, supervisor.MethodBrowserAccessibility,
@@ -261,7 +261,7 @@ func TestServerBrowserAccessibilityIDAndValueStateRoundTrip(t *testing.T) {
 	if connection.clickRequest.A11yID != "27" {
 		t.Fatalf("connection click request = %#v, want a11y_id 27", connection.clickRequest)
 	}
-	if connection.inputRequest.A11yID != "28" || connection.inputRequest.Text != "moth" {
-		t.Fatalf("connection input request = %#v, want a11y_id 28 and text moth", connection.inputRequest)
+	if connection.inputRequest.A11yID != "28" || connection.inputRequest.Text != "skixx" {
+		t.Fatalf("connection input request = %#v, want a11y_id 28 and text skixx", connection.inputRequest)
 	}
 }

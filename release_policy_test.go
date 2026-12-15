@@ -1,4 +1,4 @@
-package moth_test
+package skixx_test
 
 import (
 	"context"

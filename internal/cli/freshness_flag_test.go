@@ -9,8 +9,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/alnah/moth/internal/config"
-	"github.com/alnah/moth/internal/websearch"
+	"github.com/alnah/skixx/internal/config"
+	"github.com/alnah/skixx/internal/websearch"
 )
 
 const freshnessTestAPIKey = "brave-freshness-token"
@@ -102,7 +102,7 @@ func TestWebSearchFreshnessRoutesCanonicalValueToBrave(t *testing.T) {
 			harness := newFreshnessHarness(newFreshnessServer(t, probe))
 
 			stdout, stderr, err := harness.execute(
-				"web", "search", "moth", "--freshness", tt.raw,
+				"web", "search", "skixx", "--freshness", tt.raw,
 			)
 			if err != nil {
 				t.Fatalf("execute web search --freshness %q: %v\nstderr: %s", tt.raw, err, stderr)
@@ -136,7 +136,7 @@ func TestWebSearchFreshnessRejectsUnknownValuesBeforeProviderCall(t *testing.T) 
 			harness := newFreshnessHarness(newFreshnessServer(t, probe))
 
 			stdout, stderr, err := harness.execute(
-				"web", "search", "moth", "--freshness", invalid,
+				"web", "search", "skixx", "--freshness", invalid,
 			)
 			assertInvalidEnumRejected(t, stdout, stderr, err, invalid, accepted)
 
@@ -158,7 +158,7 @@ func TestFreshnessFlagIsWebSearchOnly(t *testing.T) {
 		probe := &freshnessProbe{}
 		harness := newFreshnessHarness(newFreshnessServer(t, probe))
 
-		stdout, stderr, err := harness.execute("web", "search", "moth", "--freshness", "pw")
+		stdout, stderr, err := harness.execute("web", "search", "skixx", "--freshness", "pw")
 		if err != nil {
 			t.Fatalf("execute web search --freshness pw: %v\nstderr: %s", err, stderr)
 		}
@@ -176,22 +176,22 @@ func TestFreshnessFlagIsWebSearchOnly(t *testing.T) {
 	}{
 		{
 			name:  "images search",
-			args:  []string{"images", "search", "moth"},
+			args:  []string{"images", "search", "skixx"},
 			calls: func(harness *commandHarness) int { return harness.webSearch.calls },
 		},
 		{
 			name:  "videos search",
-			args:  []string{"videos", "search", "moth"},
+			args:  []string{"videos", "search", "skixx"},
 			calls: func(harness *commandHarness) int { return harness.webSearch.calls },
 		},
 		{
 			name:  "youtube search",
-			args:  []string{"youtube", "search", "moth"},
+			args:  []string{"youtube", "search", "skixx"},
 			calls: func(harness *commandHarness) int { return harness.youtube.searchCalls },
 		},
 		{
 			name:  "podcast search",
-			args:  []string{"podcast", "search", "moth"},
+			args:  []string{"podcast", "search", "skixx"},
 			calls: func(harness *commandHarness) int { return harness.podcast.searchCalls },
 		},
 	}

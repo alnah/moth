@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alnah/moth/internal/limits"
+	"github.com/alnah/skixx/internal/limits"
 )
 
 // TestLimitEffectiveValueReachesEveryProvider pins the effective limit sent to

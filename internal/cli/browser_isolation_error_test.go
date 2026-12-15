@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alnah/moth/internal/oci"
-	"github.com/alnah/moth/internal/supervisor"
+	"github.com/alnah/skixx/internal/oci"
+	"github.com/alnah/skixx/internal/supervisor"
 )
 
 // TestBrowserIsolationUnavailableErrorDocumentCarriesHostHint pins the
@@ -125,7 +125,7 @@ func startDaemonWithoutOCI(t *testing.T) string {
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)
 
-	runtimeDir, err := os.MkdirTemp("", "moth-run-")
+	runtimeDir, err := os.MkdirTemp("", "skixx-run-")
 	if err != nil {
 		t.Fatalf("create short runtime dir: %v", err)
 	}

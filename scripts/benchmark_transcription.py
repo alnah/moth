@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Benchmark Moth podcast transcription against downloaded SRT references.
+"""Benchmark Skixx podcast transcription against downloaded SRT references.
 
-The script downloads every reference subtitle before running the Moth binary.
+The script downloads every reference subtitle before running the Skixx binary.
 It inherits the process environment unchanged and never accepts, reads, or
 writes provider credentials: the binary resolves its own configuration.
 """
@@ -101,10 +101,10 @@ def positive_int(value: str) -> int:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Benchmark Moth podcast transcription against local SRT references."
+        description="Benchmark Skixx podcast transcription against local SRT references."
     )
     parser.add_argument("--manifest", required=True, type=Path, help="path to manifest.json")
-    parser.add_argument("--binary", required=True, type=Path, help="path to the moth binary")
+    parser.add_argument("--binary", required=True, type=Path, help="path to the skixx binary")
     parser.add_argument(
         "--timeout-seconds",
         type=positive_int,
@@ -264,7 +264,7 @@ def build_reference(episode: Episode, srt_path: Path) -> Reference:
 def download_file(url: str, destination: Path) -> None:
     request = urllib.request.Request(
         url,
-        headers={"User-Agent": "moth-transcription-benchmark/1"},
+        headers={"User-Agent": "skixx-transcription-benchmark/1"},
     )
     try:
         with urllib.request.urlopen(request, timeout=DOWNLOAD_TIMEOUT_SECONDS) as response:
@@ -738,7 +738,7 @@ def run_benchmark(manifest_path: Path, binary: Path, timeout_seconds: int) -> di
     binary_version = read_binary_version(binary)
     log(f"binary {binary} version {binary_version}")
 
-    with tempfile.TemporaryDirectory(prefix="moth-transcription-benchmark-") as temp:
+    with tempfile.TemporaryDirectory(prefix="skixx-transcription-benchmark-") as temp:
         references = download_references(episodes, Path(temp))
         log("references downloaded; starting timed transcriptions")
         runs_by_provider = transcribe_all(episodes, binary, references, timeout_seconds)

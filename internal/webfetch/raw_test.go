@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alnah/moth/internal/egress"
-	"github.com/alnah/moth/internal/extract"
-	"github.com/alnah/moth/internal/httpdownload"
-	"github.com/alnah/moth/internal/webfetch"
+	"github.com/alnah/skixx/internal/egress"
+	"github.com/alnah/skixx/internal/extract"
+	"github.com/alnah/skixx/internal/httpdownload"
+	"github.com/alnah/skixx/internal/webfetch"
 )
 
 // countingExtractor records extractor calls so raw fetches can prove they

@@ -19,7 +19,7 @@ func TestRodPoolPropagatesCustomHeadersAndUserAgent(t *testing.T) {
 		case "/headers":
 			select {
 			case observations <- headerObservation{
-				testHeader: r.Header.Get("X-Moth-Test"),
+				testHeader: r.Header.Get("X-Skixx-Test"),
 				userAgent:  r.UserAgent(),
 			}:
 			default:
@@ -33,11 +33,11 @@ func TestRodPoolPropagatesCustomHeadersAndUserAgent(t *testing.T) {
 
 	pool := newBrowserPool(t)
 	ctx := newBrowserTestContext(t, 15*time.Second)
-	const userAgent = "MothBrowserTest/1.0"
+	const userAgent = "SkixxBrowserTest/1.0"
 
 	item, err := pool.FetchPage(ctx, PageRequest{
 		URL:       server.URL + "/headers",
-		Headers:   map[string]string{"X-Moth-Test": "header-value"},
+		Headers:   map[string]string{"X-Skixx-Test": "header-value"},
 		UserAgent: userAgent,
 	})
 	handleBrowserUnavailable(t, err)
@@ -51,7 +51,7 @@ func TestRodPoolPropagatesCustomHeadersAndUserAgent(t *testing.T) {
 	select {
 	case got := <-observations:
 		if got.testHeader != "header-value" {
-			t.Fatalf("server X-Moth-Test = %q, want header-value", got.testHeader)
+			t.Fatalf("server X-Skixx-Test = %q, want header-value", got.testHeader)
 		}
 		if got.userAgent != userAgent {
 			t.Fatalf("server User-Agent = %q, want %q", got.userAgent, userAgent)

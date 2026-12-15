@@ -7,11 +7,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/alnah/moth/internal/podcast"
+	"github.com/alnah/skixx/internal/podcast"
 )
 
 // podcastAudioTempPattern names the streaming download destination.
-const podcastAudioTempPattern = "moth-podcast-*"
+const podcastAudioTempPattern = "skixx-podcast-*"
 
 func addPodcastTranscribeCommand(
 	podcastCmd *cobra.Command,

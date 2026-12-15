@@ -8,7 +8,7 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/alnah/moth/internal/tools"
+	"github.com/alnah/skixx/internal/tools"
 )
 
 func TestResolveUsesExplicitEnvToolsDirThenPATH(t *testing.T) {

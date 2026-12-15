@@ -1,7 +1,7 @@
 package websearch
 
 import (
-	"github.com/alnah/moth/internal/content"
+	"github.com/alnah/skixx/internal/content"
 )
 
 // LowRelevanceWarning reports content.WarningLowRelevance when no returned item

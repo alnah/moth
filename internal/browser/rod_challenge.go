@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/alnah/moth/internal/content"
+	"github.com/alnah/skixx/internal/content"
 )
 
 // DetectManualChallenge inspects the selected page for a manual challenge. It

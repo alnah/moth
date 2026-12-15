@@ -33,7 +33,7 @@ type versionShortcut struct {
 
 // register adds --version to the root command flags.
 func (shortcut *versionShortcut) register(cmd *cobra.Command) {
-	cmd.Flags().BoolVar(&shortcut.requested, versionFlagName, false, "print the Moth version and exit")
+	cmd.Flags().BoolVar(&shortcut.requested, versionFlagName, false, "print the Skixx version and exit")
 }
 
 // active reports whether cmd asks for the root version shortcut.
@@ -59,7 +59,7 @@ func renderVersion(cmd *cobra.Command, output outputFlags) error {
 func addVersionCommand(root *cobra.Command, rootOptions *rootFlags, catalog *Catalog) {
 	cmd := &cobra.Command{
 		Use:   "version",
-		Short: "Print Moth version",
+		Short: "Print Skixx version",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) != 0 {
 				return newInvalidArgumentsError(errors.New("version accepts no positional arguments"))
@@ -76,10 +76,10 @@ func newVersionCommandSpec() CommandSpec {
 	return CommandSpec{
 		ID:           "version",
 		Path:         []string{"version"},
-		Summary:      "Print Moth version",
+		Summary:      "Print Skixx version",
 		Description:  "Print the build version as a stable JSON document.",
-		Usage:        "moth version",
-		Examples:     []string{"moth version", "moth version --pretty"},
+		Usage:        "skixx version",
+		Examples:     []string{"skixx version", "skixx version --pretty"},
 		Effects:      []Effect{EffectReadOnly},
 		Idempotent:   true,
 		OutputKind:   OutputJSON,

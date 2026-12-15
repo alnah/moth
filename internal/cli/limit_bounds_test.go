@@ -21,31 +21,31 @@ func limitProviderProbes() []limitProviderProbe {
 	return []limitProviderProbe{
 		{
 			name:  "web search",
-			args:  []string{"web", "search", "moth"},
+			args:  []string{"web", "search", "skixx"},
 			calls: func(harness *commandHarness) int { return harness.webSearch.calls },
 			count: func(harness *commandHarness) int { return harness.webSearch.options.Count },
 		},
 		{
 			name:  "images search",
-			args:  []string{"images", "search", "moth"},
+			args:  []string{"images", "search", "skixx"},
 			calls: func(harness *commandHarness) int { return harness.webSearch.calls },
 			count: func(harness *commandHarness) int { return harness.webSearch.options.Count },
 		},
 		{
 			name:  "videos search",
-			args:  []string{"videos", "search", "moth"},
+			args:  []string{"videos", "search", "skixx"},
 			calls: func(harness *commandHarness) int { return harness.webSearch.calls },
 			count: func(harness *commandHarness) int { return harness.webSearch.options.Count },
 		},
 		{
 			name:  "youtube search",
-			args:  []string{"youtube", "search", "moth"},
+			args:  []string{"youtube", "search", "skixx"},
 			calls: func(harness *commandHarness) int { return harness.youtube.searchCalls },
 			count: func(harness *commandHarness) int { return harness.youtube.search.MaxResults },
 		},
 		{
 			name:  "podcast search",
-			args:  []string{"podcast", "search", "moth"},
+			args:  []string{"podcast", "search", "skixx"},
 			calls: func(harness *commandHarness) int { return harness.podcast.searchCalls },
 			count: func(harness *commandHarness) int { return harness.podcast.search.MaxResults },
 		},

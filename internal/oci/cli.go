@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/alnah/moth/internal/tools"
+	"github.com/alnah/skixx/internal/tools"
 )
 
 const (

@@ -26,7 +26,7 @@ func (worker *rodWorker) CaptureDownload(ctx context.Context, request DownloadRe
 	downloadDir := worker.downloadHostDir
 	if downloadDir == "" {
 		tmpErr := error(nil)
-		downloadDir, tmpErr = os.MkdirTemp("", "moth-browser-download-*")
+		downloadDir, tmpErr = os.MkdirTemp("", "skixx-browser-download-*")
 		if tmpErr != nil {
 			return CapturedDownload{}, fmt.Errorf("create download directory: %w", tmpErr)
 		}

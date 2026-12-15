@@ -10,10 +10,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alnah/moth/internal/audit"
-	"github.com/alnah/moth/internal/browser"
-	"github.com/alnah/moth/internal/extract"
-	"github.com/alnah/moth/internal/supervisor"
+	"github.com/alnah/skixx/internal/audit"
+	"github.com/alnah/skixx/internal/browser"
+	"github.com/alnah/skixx/internal/extract"
+	"github.com/alnah/skixx/internal/supervisor"
 )
 
 func TestExitCodeMapsCommandOutcomes(t *testing.T) {
@@ -125,16 +125,16 @@ func TestExecuteUsageErrorsCarryUsageExitCode(t *testing.T) {
 }
 
 func TestMainRoutesErrorsThroughCLIExitCode(t *testing.T) {
-	source, err := os.ReadFile(filepath.Join("..", "..", "cmd", "moth", "main.go"))
+	source, err := os.ReadFile(filepath.Join("..", "..", "cmd", "skixx", "main.go"))
 	if err != nil {
-		t.Fatalf("read cmd/moth/main.go: %v", err)
+		t.Fatalf("read cmd/skixx/main.go: %v", err)
 	}
 
 	mainSource := string(source)
 	if !strings.Contains(mainSource, "os.Exit(cli.ExitCode(") {
-		t.Fatalf("cmd/moth/main.go must exit with cli.ExitCode(err); source:\n%s", mainSource)
+		t.Fatalf("cmd/skixx/main.go must exit with cli.ExitCode(err); source:\n%s", mainSource)
 	}
 	if strings.Contains(mainSource, "os.Exit(1)") {
-		t.Fatalf("cmd/moth/main.go still exits with the literal code 1; source:\n%s", mainSource)
+		t.Fatalf("cmd/skixx/main.go still exits with the literal code 1; source:\n%s", mainSource)
 	}
 }

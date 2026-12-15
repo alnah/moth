@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alnah/moth/internal/egress"
+	"github.com/alnah/skixx/internal/egress"
 )
 
 func TestRodPoolCapturesPDFAndResponseMetadata(t *testing.T) {
@@ -21,7 +21,7 @@ func TestRodPoolCapturesPDFAndResponseMetadata(t *testing.T) {
 			_, _ = w.Write([]byte(`<!doctype html><title>Printable</title><h1>Printable report</h1>`))
 		case "/metadata":
 			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-			w.Header().Set("X-Moth-Test", "metadata")
+			w.Header().Set("X-Skixx-Test", "metadata")
 			w.WriteHeader(http.StatusAccepted)
 			_, _ = w.Write([]byte("metadata body"))
 		default:
@@ -53,8 +53,8 @@ func TestRodPoolCapturesPDFAndResponseMetadata(t *testing.T) {
 	if !strings.HasPrefix(metadata.ContentType, "text/plain") {
 		t.Fatalf("ResponseMetadata(real pool) content type = %q, want text/plain", metadata.ContentType)
 	}
-	if got := metadata.Headers["x-moth-test"]; len(got) != 1 || got[0] != "metadata" {
-		t.Fatalf("ResponseMetadata(real pool) x-moth-test = %#v, want [metadata]", got)
+	if got := metadata.Headers["x-skixx-test"]; len(got) != 1 || got[0] != "metadata" {
+		t.Fatalf("ResponseMetadata(real pool) x-skixx-test = %#v, want [metadata]", got)
 	}
 }
 

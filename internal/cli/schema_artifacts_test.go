@@ -124,8 +124,8 @@ func TestSchemaSortsArtifactKinds(t *testing.T) {
 		Path:         []string{"fixture", "artifacts"},
 		Summary:      "Fixture artifacts",
 		Description:  "Fixture artifacts",
-		Usage:        "moth fixture artifacts",
-		Examples:     []string{"moth fixture artifacts"},
+		Usage:        "skixx fixture artifacts",
+		Examples:     []string{"skixx fixture artifacts"},
 		Effects:      []Effect{EffectLocalWrite},
 		Idempotent:   true,
 		OutputKind:   OutputJSON,
@@ -143,7 +143,7 @@ func TestSchemaSortsArtifactKinds(t *testing.T) {
 	}
 
 	root := &cobra.Command{
-		Use:           "moth",
+		Use:           "skixx",
 		SilenceUsage:  true,
 		SilenceErrors: true,
 	}

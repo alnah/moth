@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alnah/moth/internal/supervisor"
+	"github.com/alnah/skixx/internal/supervisor"
 )
 
 func TestServerHealthWithValidToken(t *testing.T) {
@@ -123,7 +123,7 @@ func TestServerHealthRequiresPost(t *testing.T) {
 	request, err := http.NewRequestWithContext(
 		context.Background(),
 		http.MethodGet,
-		"http://moth"+supervisor.CallPath,
+		"http://skixx"+supervisor.CallPath,
 		nil,
 	)
 	if err != nil {

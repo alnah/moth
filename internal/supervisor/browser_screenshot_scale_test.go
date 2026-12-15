@@ -10,8 +10,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/alnah/moth/internal/browser"
-	"github.com/alnah/moth/internal/supervisor"
+	"github.com/alnah/skixx/internal/browser"
+	"github.com/alnah/skixx/internal/supervisor"
 )
 
 // scaleRecordingWorker records screenshot requests that reach the pool.

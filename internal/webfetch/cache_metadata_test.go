@@ -4,9 +4,9 @@ import (
 	"context"
 	"testing"
 
-	"github.com/alnah/moth/internal/content"
-	"github.com/alnah/moth/internal/httpdownload"
-	"github.com/alnah/moth/internal/webfetch"
+	"github.com/alnah/skixx/internal/content"
+	"github.com/alnah/skixx/internal/httpdownload"
+	"github.com/alnah/skixx/internal/webfetch"
 )
 
 // TestFetchReportsCacheMissThenHit requires a cache-backed fetch to publish

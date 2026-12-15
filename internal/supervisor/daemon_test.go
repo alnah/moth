@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alnah/moth/internal/supervisor"
+	"github.com/alnah/skixx/internal/supervisor"
 )
 
 func TestRunStopsOnContextCancelAndRemovesRuntime(t *testing.T) {

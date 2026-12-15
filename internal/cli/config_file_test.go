@@ -9,12 +9,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alnah/moth/internal/browser"
-	"github.com/alnah/moth/internal/extract"
-	"github.com/alnah/moth/internal/limits"
-	"github.com/alnah/moth/internal/pdf2txt"
-	"github.com/alnah/moth/internal/webfetch"
-	"github.com/alnah/moth/internal/websearch"
+	"github.com/alnah/skixx/internal/browser"
+	"github.com/alnah/skixx/internal/extract"
+	"github.com/alnah/skixx/internal/limits"
+	"github.com/alnah/skixx/internal/pdf2txt"
+	"github.com/alnah/skixx/internal/webfetch"
+	"github.com/alnah/skixx/internal/websearch"
 )
 
 func TestConfigLimitAppliesToSearchCommands(t *testing.T) {
@@ -27,7 +27,7 @@ func TestConfigLimitAppliesToSearchCommands(t *testing.T) {
 	}{
 		{
 			name: "web search",
-			args: []string{"--config", configPath, "web", "search", "moth"},
+			args: []string{"--config", configPath, "web", "search", "skixx"},
 			assert: func(t *testing.T, harness *commandHarness) {
 				t.Helper()
 				if harness.webSearch.options.Count != 13 {
@@ -37,7 +37,7 @@ func TestConfigLimitAppliesToSearchCommands(t *testing.T) {
 		},
 		{
 			name: "youtube search",
-			args: []string{"--config", configPath, "youtube", "search", "moth"},
+			args: []string{"--config", configPath, "youtube", "search", "skixx"},
 			assert: func(t *testing.T, harness *commandHarness) {
 				t.Helper()
 				if harness.youtube.search.MaxResults != 13 {
@@ -47,7 +47,7 @@ func TestConfigLimitAppliesToSearchCommands(t *testing.T) {
 		},
 		{
 			name: "podcast search",
-			args: []string{"--config", configPath, "podcast", "search", "moth"},
+			args: []string{"--config", configPath, "podcast", "search", "skixx"},
 			assert: func(t *testing.T, harness *commandHarness) {
 				t.Helper()
 				if harness.podcast.search.MaxResults != 13 {
@@ -194,7 +194,7 @@ func TestConfigTimeoutCreatesCommandContextDeadline(t *testing.T) {
 	harness := newCommandHarness()
 	started := time.Now()
 
-	stdout, stderr, err := harness.execute("--config", configPath, "web", "search", "moth")
+	stdout, stderr, err := harness.execute("--config", configPath, "web", "search", "skixx")
 	if err != nil {
 		t.Fatalf("execute search command: %v\nstderr: %s", err, stderr)
 	}
@@ -212,7 +212,7 @@ func TestConfigFlagPrecedence(t *testing.T) {
 		{
 			name:   "limit flag overrides config",
 			config: `{"limits": {"limit": 13}}`,
-			args:   []string{"--limit", "5", "web", "search", "moth"},
+			args:   []string{"--limit", "5", "web", "search", "skixx"},
 			assert: func(t *testing.T, harness *commandHarness, _ time.Time) {
 				t.Helper()
 				if harness.webSearch.options.Count != 5 {
@@ -234,7 +234,7 @@ func TestConfigFlagPrecedence(t *testing.T) {
 		{
 			name:   "timeout flag overrides config",
 			config: `{"limits": {"timeout": "20s"}}`,
-			args:   []string{"--timeout", "1s", "web", "search", "moth"},
+			args:   []string{"--timeout", "1s", "web", "search", "skixx"},
 			assert: func(t *testing.T, harness *commandHarness, started time.Time) {
 				t.Helper()
 				assertContextDeadlineNear(t, harness.webSearch.hadDeadline, harness.webSearch.deadline, started, time.Second)
@@ -289,7 +289,7 @@ func TestConfigRetryValuesFeedDefaultDependencyAssemblyWithoutFlags(t *testing.T
 
 func TestConfigValuesFeedDefaultDependencyAssembly(t *testing.T) {
 	configPath := writeCLIConfigFile(t, `{
-		"browser": {"bin": "/opt/moth/chrome"},
+		"browser": {"bin": "/opt/skixx/chrome"},
 		"limits": {
 			"timeout": "9s",
 			"limit": 13,
@@ -310,7 +310,7 @@ func TestConfigValuesFeedDefaultDependencyAssembly(t *testing.T) {
 	if !factoryCalled {
 		t.Fatal("default dependency factory was not called")
 	}
-	if got.BrowserBin != "/opt/moth/chrome" {
+	if got.BrowserBin != "/opt/skixx/chrome" {
 		t.Fatalf("default dependency browser bin = %q, want config browser.bin", got.BrowserBin)
 	}
 	wantLimits := limits.Options{
@@ -358,7 +358,7 @@ func TestConfigLoadErrorsRenderStableJSON(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			harness := newCommandHarness()
-			stdout, stderr, err := harness.execute("--config", tt.path, "web", "search", "moth")
+			stdout, stderr, err := harness.execute("--config", tt.path, "web", "search", "skixx")
 			if err == nil {
 				t.Fatal("execute command error = nil, want config load error")
 			}
@@ -393,12 +393,12 @@ func TestConfigLoadErrorsRenderStableJSON(t *testing.T) {
 func TestConfigDoesNotAffectCommandsWhenFlagIsAbsent(t *testing.T) {
 	harness := newCommandHarness()
 
-	stdout, stderr, err := harness.execute("web", "search", "moth")
+	stdout, stderr, err := harness.execute("web", "search", "skixx")
 	if err != nil {
 		t.Fatalf("execute search command without config: %v\nstderr: %s", err, stderr)
 	}
 	assertContentPackJSON(t, stdout)
-	if harness.webSearch.options != (websearch.Options{Query: "moth", Count: limits.DefaultLimit}) {
+	if harness.webSearch.options != (websearch.Options{Query: "skixx", Count: limits.DefaultLimit}) {
 		t.Fatalf("websearch options = %#v, want documented default limit without config override", harness.webSearch.options)
 	}
 }
@@ -459,7 +459,7 @@ func executeWithDefaultDependencyFactory(t *testing.T, args ...string) (defaultD
 func writeCLIConfigFile(t *testing.T, body string) string {
 	t.Helper()
 
-	path := filepath.Join(t.TempDir(), "moth.json")
+	path := filepath.Join(t.TempDir(), "skixx.json")
 	if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
 		t.Fatalf("write CLI config fixture: %v", err)
 	}

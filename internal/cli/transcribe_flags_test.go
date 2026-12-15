@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alnah/moth/internal/audio"
-	"github.com/alnah/moth/internal/transcription"
+	"github.com/alnah/skixx/internal/audio"
+	"github.com/alnah/skixx/internal/transcription"
 )
 
 type fakeAudio struct {
@@ -261,7 +261,7 @@ func TestTranscribePreparesAudioAndCleansUp(t *testing.T) {
 			harness.transcription.sequence = &sequence
 			harness.transcription.err = tt.transcribeErr
 			harness.audio.prepared = audio.Prepared{
-				Path:             "/tmp/moth-mono.mp3",
+				Path:             "/tmp/skixx-mono.mp3",
 				ChannelsOriginal: 2,
 				ChannelsSent:     1,
 				Downmixed:        true,
@@ -287,7 +287,7 @@ func TestTranscribePreparesAudioAndCleansUp(t *testing.T) {
 			if harness.transcription.calls != 1 {
 				t.Fatalf("Transcribe calls = %d, want 1", harness.transcription.calls)
 			}
-			if got := harness.transcription.request.FilePath; got != "/tmp/moth-mono.mp3" {
+			if got := harness.transcription.request.FilePath; got != "/tmp/skixx-mono.mp3" {
 				t.Fatalf("request file path = %q, want prepared path", got)
 			}
 			wantSequence := []string{"prepare", "transcribe", "cleanup"}

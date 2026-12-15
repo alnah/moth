@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alnah/moth/internal/content"
+	"github.com/alnah/skixx/internal/content"
 )
 
 func TestPersistentServiceStartIsIdempotentAndReplacesStaleState(t *testing.T) {
@@ -132,7 +132,7 @@ func TestPersistentServiceReopensStoredBrowserAndPersistsActivePages(t *testing.
 		t.Fatalf("SwitchPage() = %#v, want first page active", switched)
 	}
 
-	if err := secondService.Input(ctx, InputRequest{Selector: "input[name=q]", Text: "moth"}); err != nil {
+	if err := secondService.Input(ctx, InputRequest{Selector: "input[name=q]", Text: "skixx"}); err != nil {
 		t.Fatalf("PersistentService.Input(active) error = %v, want nil", err)
 	}
 	if err := secondService.Click(ctx, InteractionRequest{Selector: "button[type=submit]"}); err != nil {
@@ -157,7 +157,7 @@ func TestPersistentServiceReopensStoredBrowserAndPersistsActivePages(t *testing.
 	}
 
 	wantActions := []persistentBrowserAction{
-		{Kind: "input", PageID: firstPage.ID, Selector: "input[name=q]", Text: "moth"},
+		{Kind: "input", PageID: firstPage.ID, Selector: "input[name=q]", Text: "skixx"},
 		{Kind: "click", PageID: firstPage.ID, Selector: "button[type=submit]"},
 		{Kind: "wait", PageID: firstPage.ID, Selector: "main.ready"},
 		{Kind: "ax-tree", PageID: firstPage.ID},
@@ -312,16 +312,16 @@ func TestPersistentServiceDelegatesStatelessOperationsAndReportsUnavailableCapab
 	}
 }
 
-func TestDefaultStateDirsUseHomeMothBrowserForGlobalState(t *testing.T) {
+func TestDefaultStateDirsUseHomeSkixxBrowserForGlobalState(t *testing.T) {
 	home := t.TempDir()
 	setTestUserHome(t, home)
 
 	stateDirs := defaultStateDirs()
 
-	if stateDirs.Local != filepath.Join(".moth", "browser") {
-		t.Fatalf("default local state dir = %q, want .moth/browser", stateDirs.Local)
+	if stateDirs.Local != filepath.Join(".skixx", "browser") {
+		t.Fatalf("default local state dir = %q, want .skixx/browser", stateDirs.Local)
 	}
-	wantGlobal := filepath.Join(home, ".moth", "browser")
+	wantGlobal := filepath.Join(home, ".skixx", "browser")
 	if stateDirs.Global != wantGlobal {
 		t.Fatalf("default global state dir = %q, want %q", stateDirs.Global, wantGlobal)
 	}

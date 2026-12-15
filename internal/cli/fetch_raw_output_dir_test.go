@@ -396,13 +396,3 @@ func isSafeArtifactNameRune(char rune) bool {
 		return false
 	}
 }
-
-// readmeTableRowContaining returns the first line containing marker.
-func readmeTableRowContaining(document string, marker string) string {
-	for line := range strings.SplitSeq(document, "\n") {
-		if strings.Contains(line, marker) {
-			return line
-		}
-	}
-	return ""
-}

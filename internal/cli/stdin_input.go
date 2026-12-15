@@ -17,9 +17,9 @@ import (
 const stdinArgument = "-"
 
 // stdinBufferPattern names the temporary file that buffers one stdin payload.
-// os.CreateTemp creates it owner-only, and the moth-stdin prefix keeps a
+// os.CreateTemp creates it owner-only, and the skixx-stdin prefix keeps a
 // leftover recognisable.
-const stdinBufferPattern = "moth-stdin-*"
+const stdinBufferPattern = "skixx-stdin-*"
 
 // errLocalInputUnavailable marks a local input that exists but is not a
 // regular file, so commands reject it before any pipeline work. ExitCode maps

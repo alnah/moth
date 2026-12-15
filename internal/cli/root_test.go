@@ -16,8 +16,8 @@ func TestRootCommandHelpExecutesWithoutProcessExit(t *testing.T) {
 	}
 
 	combined := stdout + stderr
-	if !strings.Contains(strings.ToLower(combined), "moth") {
-		t.Fatalf("help output = %q, want it to mention moth", combined)
+	if !strings.Contains(strings.ToLower(combined), "skixx") {
+		t.Fatalf("help output = %q, want it to mention skixx", combined)
 	}
 }
 
@@ -28,8 +28,8 @@ func TestRootCommandWithoutArgsShowsHelp(t *testing.T) {
 	}
 
 	combined := stdout + stderr
-	if !strings.Contains(strings.ToLower(combined), "moth") {
-		t.Fatalf("help output = %q, want it to mention moth", combined)
+	if !strings.Contains(strings.ToLower(combined), "skixx") {
+		t.Fatalf("help output = %q, want it to mention skixx", combined)
 	}
 }
 

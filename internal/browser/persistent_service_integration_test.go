@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alnah/moth/internal/egress"
+	"github.com/alnah/skixx/internal/egress"
 )
 
 func TestPersistentServiceRealBrowserSequentialOperations(t *testing.T) {
@@ -45,7 +45,7 @@ func TestPersistentServiceRealBrowserSequentialOperations(t *testing.T) {
 			_, _ = w.Write([]byte(`<!doctype html><title>Printable persistent</title><h1>Printable report</h1>`))
 		case "/metadata":
 			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-			w.Header().Set("X-Moth-Test", "persistent")
+			w.Header().Set("X-Skixx-Test", "persistent")
 			w.WriteHeader(http.StatusAccepted)
 			_, _ = w.Write([]byte("metadata body"))
 		default:

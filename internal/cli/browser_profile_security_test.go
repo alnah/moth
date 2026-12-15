@@ -5,7 +5,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/alnah/moth/internal/config"
+	"github.com/alnah/skixx/internal/config"
 )
 
 func TestBrowserStartAcceptsProfileFlag(t *testing.T) {

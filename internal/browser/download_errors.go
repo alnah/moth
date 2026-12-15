@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/alnah/moth/internal/limits"
+	"github.com/alnah/skixx/internal/limits"
 )
 
 // defaultDownloadWaitLimit is the wait window named when the caller sets no

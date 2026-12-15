@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/alnah/moth/internal/egress"
+	"github.com/alnah/skixx/internal/egress"
 )
 
 func TestCallReplyErrorMapsEgressBlockedCode(t *testing.T) {

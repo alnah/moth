@@ -37,7 +37,7 @@ func TestUnknownCommandHelpPointsAtWebFetch(t *testing.T) {
 		if validErr != nil {
 			t.Fatalf("execute web fetch --help: %v\nstderr: %s", validErr, validStderr)
 		}
-		if !strings.Contains(validStdout, "moth web fetch") {
+		if !strings.Contains(validStdout, "skixx web fetch") {
 			t.Fatalf("web fetch --help = %q, want the web fetch help page", validStdout)
 		}
 	})

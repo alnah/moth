@@ -4,8 +4,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/alnah/moth/internal/content"
-	"github.com/alnah/moth/internal/tools"
+	"github.com/alnah/skixx/internal/content"
+	"github.com/alnah/skixx/internal/tools"
 )
 
 // handleOCRError classifies an OCR failure and records the first-pass text the

@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alnah/moth/internal/browser"
-	"github.com/alnah/moth/internal/oci"
-	"github.com/alnah/moth/internal/supervisor"
+	"github.com/alnah/skixx/internal/browser"
+	"github.com/alnah/skixx/internal/oci"
+	"github.com/alnah/skixx/internal/supervisor"
 )
 
 type profileBrowserTestLauncher struct {
@@ -84,7 +84,7 @@ func TestServerContainerProfilesAndHandlers(t *testing.T) {
 	})
 	_, httpServer := newBrowserTestServer(t, supervisor.ServerOptions{
 		BrowserIsolation:         browser.IsolationContainer,
-		BrowserImage:             "moth/browser:test",
+		BrowserImage:             "skixx/browser:test",
 		BrowserSeccompProfile:    "/tmp/seccomp.json",
 		Runtime:                  runtime,
 		PersistentServiceFactory: newProfileBrowserTestFactory(launcher, connector),
@@ -193,11 +193,11 @@ func newProfileBrowserTestFactory(
 
 func shortRuntimeDir(t *testing.T) string {
 	t.Helper()
-	dir, err := os.MkdirTemp("/tmp", "moth-")
+	dir, err := os.MkdirTemp("/tmp", "skixx-")
 	if err != nil {
 		t.Fatalf("create short runtime dir: %v", err)
 	}
-	home, err := os.MkdirTemp("/tmp", "moth-home-")
+	home, err := os.MkdirTemp("/tmp", "skixx-home-")
 	if err != nil {
 		t.Fatalf("create test home: %v", err)
 	}
@@ -215,7 +215,7 @@ func TestDaemonContainerWithInjectedRuntimeStarts(t *testing.T) {
 	runtime := &profileTestRuntime{}
 	daemon, err := launchDaemonWithOptions(runtimeDir, testVersion, supervisor.RunOptions{
 		BrowserIsolation: string(browser.IsolationContainer),
-		BrowserImage:     "moth/browser:test",
+		BrowserImage:     "skixx/browser:test",
 		OCIRuntime:       runtime,
 	})
 	if err != nil {
@@ -233,8 +233,8 @@ func TestClientContainerOptionsReachDaemonSpec(t *testing.T) {
 		Version:               testVersion,
 		BrowserBackend:        "docker",
 		BrowserIsolation:      "container",
-		BrowserImage:          "moth/browser:test",
-		BrowserSeccompProfile: "/etc/moth/seccomp.json",
+		BrowserImage:          "skixx/browser:test",
+		BrowserSeccompProfile: "/etc/skixx/seccomp.json",
 		CommandFunc: func(_ context.Context, spec supervisor.DaemonSpec) error {
 			got = spec
 			var err error
@@ -252,7 +252,7 @@ func TestClientContainerOptionsReachDaemonSpec(t *testing.T) {
 		t.Fatalf("Health() error = %v", err)
 	}
 	if got.BrowserBackend != "docker" || got.BrowserIsolation != "container" ||
-		got.BrowserImage != "moth/browser:test" || got.BrowserSeccompProfile != "/etc/moth/seccomp.json" {
+		got.BrowserImage != "skixx/browser:test" || got.BrowserSeccompProfile != "/etc/skixx/seccomp.json" {
 		t.Fatalf("DaemonSpec = %#v", got)
 	}
 }
@@ -271,7 +271,7 @@ func TestDaemonAuditDefaultsToHomeAndSurvivesRuntimeRemoval(t *testing.T) {
 	if _, err := client.Health(context.Background()); err != nil {
 		t.Fatalf("Health() error = %v", err)
 	}
-	auditDir := filepath.Join(home, ".moth", "audit")
+	auditDir := filepath.Join(home, ".skixx", "audit")
 	if _, err := os.Stat(auditDir); err != nil {
 		t.Fatalf("default audit dir missing: %v", err)
 	}
@@ -335,7 +335,7 @@ func TestServerReapRunsGlobalContainerReaper(t *testing.T) {
 	})
 	server, httpServer := newBrowserTestServer(t, supervisor.ServerOptions{
 		BrowserIsolation:         browser.IsolationContainer,
-		BrowserImage:             "moth/browser:test",
+		BrowserImage:             "skixx/browser:test",
 		BrowserSeccompProfile:    "/tmp/seccomp.json",
 		Runtime:                  runtime,
 		PersistentServiceFactory: newProfileBrowserTestFactory(launcher, connector),
@@ -351,8 +351,8 @@ func TestServerReapRunsGlobalContainerReaper(t *testing.T) {
 	runtime.listStates = []oci.ContainerState{{
 		ID: "orphan-browser", Running: false,
 		Labels: map[string]string{
-			"moth.managed": "true", "moth.role": "browser", "moth.scope": "local",
-			"moth.profile": "research", "moth.isolation": "container",
+			"skixx.managed": "true", "skixx.role": "browser", "skixx.scope": "local",
+			"skixx.profile": "research", "skixx.isolation": "container",
 		},
 	}}
 	report, err := server.ReapWithOptions(context.Background(), browser.ReapOptions{DryRun: true})
@@ -396,13 +396,13 @@ func TestServerContainerMaintenanceUsesGlobalReaperWithoutService(t *testing.T) 
 	runtime := &profileTestRuntime{listStates: []oci.ContainerState{{
 		ID: "orphan-browser", Running: false,
 		Labels: map[string]string{
-			"moth.managed": "true", "moth.role": "browser", "moth.scope": "local",
-			"moth.profile": "research", "moth.isolation": "container",
+			"skixx.managed": "true", "skixx.role": "browser", "skixx.scope": "local",
+			"skixx.profile": "research", "skixx.isolation": "container",
 		},
 	}}}
 	_, httpServer := newBrowserTestServer(t, supervisor.ServerOptions{
 		BrowserIsolation:      browser.IsolationContainer,
-		BrowserImage:          "moth/browser:test",
+		BrowserImage:          "skixx/browser:test",
 		BrowserSeccompProfile: "/tmp/seccomp.json",
 		Runtime:               runtime,
 	})
@@ -429,13 +429,13 @@ func TestServerContainerPruneDoesNotStopRunningOrphan(t *testing.T) {
 	runtime := &profileTestRuntime{listStates: []oci.ContainerState{{
 		ID: "stale-browser", Running: true, StartedAt: now.Add(-time.Hour),
 		Labels: map[string]string{
-			"moth.managed": "true", "moth.role": "browser", "moth.scope": "local",
-			"moth.profile": "research", "moth.isolation": "container",
+			"skixx.managed": "true", "skixx.role": "browser", "skixx.scope": "local",
+			"skixx.profile": "research", "skixx.isolation": "container",
 		},
 	}}}
 	_, httpServer := newBrowserTestServer(t, supervisor.ServerOptions{
 		BrowserIsolation:      browser.IsolationContainer,
-		BrowserImage:          "moth/browser:test",
+		BrowserImage:          "skixx/browser:test",
 		BrowserSeccompProfile: "/tmp/seccomp.json",
 		Runtime:               runtime,
 		Clock:                 func() time.Time { return now },
@@ -455,17 +455,17 @@ func TestServerContainerMaintenanceDryRunAndProfileFilter(t *testing.T) {
 	cwd, dirs := browserTestStateDirs(t)
 	runtime := &profileTestRuntime{listStates: []oci.ContainerState{
 		{ID: "research-browser", Running: false, Labels: map[string]string{
-			"moth.managed": "true", "moth.role": "browser", "moth.scope": "local",
-			"moth.profile": "research", "moth.isolation": "container",
+			"skixx.managed": "true", "skixx.role": "browser", "skixx.scope": "local",
+			"skixx.profile": "research", "skixx.isolation": "container",
 		}},
 		{ID: "other-browser", Running: false, Labels: map[string]string{
-			"moth.managed": "true", "moth.role": "browser", "moth.scope": "local",
-			"moth.profile": "other", "moth.isolation": "container",
+			"skixx.managed": "true", "skixx.role": "browser", "skixx.scope": "local",
+			"skixx.profile": "other", "skixx.isolation": "container",
 		}},
 	}}
 	_, httpServer := newBrowserTestServer(t, supervisor.ServerOptions{
 		BrowserIsolation:      browser.IsolationContainer,
-		BrowserImage:          "moth/browser:test",
+		BrowserImage:          "skixx/browser:test",
 		BrowserSeccompProfile: "/tmp/seccomp.json",
 		Runtime:               runtime,
 	})

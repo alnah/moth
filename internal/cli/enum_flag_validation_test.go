@@ -23,7 +23,7 @@ func searchSafeProbes() []searchSafeProbe {
 	return []searchSafeProbe{
 		{
 			name:     "web search",
-			args:     []string{"web", "search", "moth"},
+			args:     []string{"web", "search", "skixx"},
 			accepted: []string{"off", "moderate", "strict"},
 			invalid:  []string{"bogus", "none", "active"},
 			calls:    func(harness *commandHarness) int { return harness.webSearch.calls },
@@ -31,7 +31,7 @@ func searchSafeProbes() []searchSafeProbe {
 		},
 		{
 			name:     "images search",
-			args:     []string{"images", "search", "moth"},
+			args:     []string{"images", "search", "skixx"},
 			accepted: []string{"off", "moderate", "strict"},
 			invalid:  []string{"bogus", "none"},
 			calls:    func(harness *commandHarness) int { return harness.webSearch.calls },
@@ -39,7 +39,7 @@ func searchSafeProbes() []searchSafeProbe {
 		},
 		{
 			name:     "videos search",
-			args:     []string{"videos", "search", "moth"},
+			args:     []string{"videos", "search", "skixx"},
 			accepted: []string{"off", "moderate", "strict"},
 			invalid:  []string{"bogus", "none"},
 			calls:    func(harness *commandHarness) int { return harness.webSearch.calls },
@@ -47,7 +47,7 @@ func searchSafeProbes() []searchSafeProbe {
 		},
 		{
 			name:     "youtube search",
-			args:     []string{"youtube", "search", "moth"},
+			args:     []string{"youtube", "search", "skixx"},
 			accepted: []string{"none", "moderate", "strict"},
 			invalid:  []string{"bogus", "off", "strictest"},
 			calls:    func(harness *commandHarness) int { return harness.youtube.searchCalls },
@@ -261,7 +261,7 @@ func TestTranscribeModelAllowsOpenSetButRejectsExplicitEmpty(t *testing.T) {
 		model   string
 		wantErr bool
 	}{
-		{name: "open set model", model: "moth-custom-42"},
+		{name: "open set model", model: "skixx-custom-42"},
 		{name: "explicit empty", model: "", wantErr: true},
 	}
 

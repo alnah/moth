@@ -15,9 +15,9 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/alnah/moth/internal/config"
-	"github.com/alnah/moth/internal/content"
-	"github.com/alnah/moth/internal/httpclient"
+	"github.com/alnah/skixx/internal/config"
+	"github.com/alnah/skixx/internal/content"
+	"github.com/alnah/skixx/internal/httpclient"
 )
 
 const youtubeTestAPIKey = "youtube-test-key"

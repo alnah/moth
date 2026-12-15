@@ -3,7 +3,7 @@ package supervisor
 import (
 	"testing"
 
-	"github.com/alnah/moth/internal/browser"
+	"github.com/alnah/skixx/internal/browser"
 )
 
 func TestRequestPolicyForConfig(t *testing.T) {
@@ -34,11 +34,11 @@ func TestRequestPolicyForConfig(t *testing.T) {
 
 func TestProxyEnvironmentForConfig(t *testing.T) {
 	env := proxyEnvironmentForConfig([]string{"example.org", "api.example.org"}, []int{443, 8443})
-	if env["MOTH_EGRESS_ALLOW_HOSTS"] != "example.org,api.example.org" {
-		t.Fatalf("allow hosts env = %q", env["MOTH_EGRESS_ALLOW_HOSTS"])
+	if env["SKIXX_EGRESS_ALLOW_HOSTS"] != "example.org,api.example.org" {
+		t.Fatalf("allow hosts env = %q", env["SKIXX_EGRESS_ALLOW_HOSTS"])
 	}
-	if env["MOTH_EGRESS_ALLOW_PORTS"] != "443,8443" {
-		t.Fatalf("allow ports env = %q", env["MOTH_EGRESS_ALLOW_PORTS"])
+	if env["SKIXX_EGRESS_ALLOW_PORTS"] != "443,8443" {
+		t.Fatalf("allow ports env = %q", env["SKIXX_EGRESS_ALLOW_PORTS"])
 	}
 	if proxyEnvironmentForConfig(nil, nil) != nil {
 		t.Fatal("empty proxy env should be nil")

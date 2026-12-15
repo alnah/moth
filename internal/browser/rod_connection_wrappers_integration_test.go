@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alnah/moth/internal/egress"
+	"github.com/alnah/skixx/internal/egress"
 )
 
 func TestRodPersistentConnectionRunsStatelessAndPersistentWrappers(t *testing.T) {
@@ -26,7 +26,7 @@ func TestRodPersistentConnectionRunsStatelessAndPersistentWrappers(t *testing.T)
 			_, _ = w.Write([]byte(`<!doctype html><title>Printable wrapper</title><h1>Printable</h1>`))
 		case "/metadata":
 			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-			w.Header().Set("X-Moth-Test", "wrapper")
+			w.Header().Set("X-Skixx-Test", "wrapper")
 			w.WriteHeader(http.StatusAccepted)
 			_, _ = w.Write([]byte("metadata body"))
 		default:

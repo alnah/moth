@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alnah/moth/internal/ytdlp"
+	"github.com/alnah/skixx/internal/ytdlp"
 )
 
 // TestYouTubeAcquisitionFailuresUseNamedErrorCodes pins the stable JSON code,

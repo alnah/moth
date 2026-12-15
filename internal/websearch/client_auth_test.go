@@ -7,8 +7,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/alnah/moth/internal/config"
-	"github.com/alnah/moth/internal/content"
+	"github.com/alnah/skixx/internal/config"
+	"github.com/alnah/skixx/internal/content"
 )
 
 func TestSearchFailsBeforeRequestWhenAPIKeyMissing(t *testing.T) {

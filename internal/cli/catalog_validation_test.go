@@ -208,7 +208,7 @@ func TestAttachCommandSpecPanicsOnInvalidSpec(t *testing.T) {
 }
 
 func TestMustValidateCatalogPanicsOnMismatch(t *testing.T) {
-	root := &cobra.Command{Use: "moth"}
+	root := &cobra.Command{Use: "skixx"}
 	root.AddCommand(&cobra.Command{
 		Use:  "orphan",
 		RunE: func(*cobra.Command, []string) error { return nil },

@@ -173,7 +173,7 @@ func TestYouTubeHelpDocumentsInputKinds(t *testing.T) {
 		{
 			name:           "metadata",
 			args:           []string{"help", "youtube", "metadata"},
-			wantUsage:      "moth youtube metadata",
+			wantUsage:      "skixx youtube metadata",
 			wantTokens:     []string{"video id", "url"},
 			wantURLExample: true,
 			forbidden:      []string{},
@@ -181,14 +181,14 @@ func TestYouTubeHelpDocumentsInputKinds(t *testing.T) {
 		{
 			name:       "subtitles",
 			args:       []string{"help", "youtube", "subtitles"},
-			wantUsage:  "moth youtube subtitles <url>",
+			wantUsage:  "skixx youtube subtitles <url>",
 			wantTokens: []string{"url"},
 			forbidden:  []string{"url or id", "video id"},
 		},
 		{
 			name:       "audio",
 			args:       []string{"help", "youtube", "audio"},
-			wantUsage:  "moth youtube audio <url>",
+			wantUsage:  "skixx youtube audio <url>",
 			wantTokens: []string{"url"},
 			forbidden:  []string{"url or id", "video id"},
 		},

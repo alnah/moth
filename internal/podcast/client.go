@@ -12,15 +12,15 @@ import (
 	"strings"
 	"time"
 
-	"github.com/alnah/moth/internal/config"
-	"github.com/alnah/moth/internal/content"
-	"github.com/alnah/moth/internal/egress"
-	"github.com/alnah/moth/internal/httpclient"
+	"github.com/alnah/skixx/internal/config"
+	"github.com/alnah/skixx/internal/content"
+	"github.com/alnah/skixx/internal/egress"
+	"github.com/alnah/skixx/internal/httpclient"
 )
 
 const (
 	defaultPodcastIndexBaseURL   = "https://api.podcastindex.org/api/1.0"
-	defaultPodcastIndexUserAgent = "moth/1.0"
+	defaultPodcastIndexUserAgent = "skixx/1.0"
 )
 
 // Config contains Podcast Index client dependencies and credentials.

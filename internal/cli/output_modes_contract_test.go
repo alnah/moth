@@ -45,7 +45,7 @@ var outputModeContracts = []outputModeContract{
 		},
 		rejectedFlag: "--output-file",
 		hintFlags:    []string{"--output"},
-		invocation:   []string{"web", "search", "moth"},
+		invocation:   []string{"web", "search", "skixx"},
 	},
 	{
 		id:       "pdf.extract-text",

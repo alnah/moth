@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/alnah/moth/internal/browser"
+	"github.com/alnah/skixx/internal/browser"
 )
 
 func newBrowserStatusResult(value browser.BrowserStatus) BrowserStatusResult {

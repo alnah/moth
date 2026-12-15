@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alnah/moth/internal/tools"
+	"github.com/alnah/skixx/internal/tools"
 )
 
 func TestDoctorInstallHintsAreSpecificToPlatformAndTool(t *testing.T) {

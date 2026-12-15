@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alnah/moth/internal/extract"
-	"github.com/alnah/moth/internal/httpdownload"
-	"github.com/alnah/moth/internal/webfetch"
+	"github.com/alnah/skixx/internal/extract"
+	"github.com/alnah/skixx/internal/httpdownload"
+	"github.com/alnah/skixx/internal/webfetch"
 )
 
 // fixedPageDownloader returns one fixed HTTP response for every request.

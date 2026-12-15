@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/alnah/moth/internal/content"
+	"github.com/alnah/skixx/internal/content"
 )
 
 const youtubeWatchBaseURL = "https://www.youtube.com/watch?v="

@@ -6,8 +6,8 @@ import (
 	"maps"
 	"strings"
 
-	"github.com/alnah/moth/internal/content"
-	"github.com/alnah/moth/internal/ytdlp"
+	"github.com/alnah/skixx/internal/content"
+	"github.com/alnah/skixx/internal/ytdlp"
 )
 
 const youtubeWatchBaseURL = "https://www.youtube.com/watch?v="

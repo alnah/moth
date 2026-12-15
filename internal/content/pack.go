@@ -1,9 +1,9 @@
 package content
 
-// TypeContentPack identifies normalized Moth content JSON documents.
+// TypeContentPack identifies normalized Skixx content JSON documents.
 const TypeContentPack = "content_pack"
 
-// Pack is the normalized JSON payload returned by Moth commands.
+// Pack is the normalized JSON payload returned by Skixx commands.
 type Pack struct {
 	Type     string         `json:"type"`
 	Items    []Item         `json:"items"`

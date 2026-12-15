@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/alnah/moth/internal/transcription"
+	"github.com/alnah/skixx/internal/transcription"
 )
 
 func TestParseProviderMapsNames(t *testing.T) {

@@ -11,10 +11,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alnah/moth/internal/audio"
-	"github.com/alnah/moth/internal/content"
-	"github.com/alnah/moth/internal/pdf2txt"
-	"github.com/alnah/moth/internal/webfetch"
+	"github.com/alnah/skixx/internal/audio"
+	"github.com/alnah/skixx/internal/content"
+	"github.com/alnah/skixx/internal/pdf2txt"
+	"github.com/alnah/skixx/internal/webfetch"
 )
 
 // observedInput captures one service input path and the bytes behind it at

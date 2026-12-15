@@ -247,7 +247,7 @@ func outputFlagHint(cmd *cobra.Command, name string, accepted []ArtifactKind) er
 		code:         codeInvalidArguments,
 		message:      message,
 		hint:         acceptedOutputHint(accepted),
-		docs:         "moth help",
+		docs:         "skixx help",
 		writeContext: "write command error",
 	}
 }

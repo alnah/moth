@@ -5,8 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/alnah/moth/internal/audit"
-	"github.com/alnah/moth/internal/browser"
+	"github.com/alnah/skixx/internal/audit"
+	"github.com/alnah/skixx/internal/browser"
 )
 
 // approvalBrowser records the consent marker carried by the context that
@@ -110,7 +110,7 @@ func TestBrowserApprovalCommandsMarkScriptedApproval(t *testing.T) {
 		{
 			name: "interact type",
 			args: func(*testing.T) []string {
-				return []string{"browser", "interact", "type", "#query", "moth"}
+				return []string{"browser", "interact", "type", "#query", "skixx"}
 			},
 		},
 	}

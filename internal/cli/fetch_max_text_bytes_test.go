@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alnah/moth/internal/extract"
-	"github.com/alnah/moth/internal/httpdownload"
-	"github.com/alnah/moth/internal/webfetch"
+	"github.com/alnah/skixx/internal/extract"
+	"github.com/alnah/skixx/internal/httpdownload"
+	"github.com/alnah/skixx/internal/webfetch"
 )
 
 // maxTextBytesSource is long enough to exceed the default 64 KiB text budget

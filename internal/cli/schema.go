@@ -11,7 +11,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
-	"github.com/alnah/moth/internal/content"
+	"github.com/alnah/skixx/internal/content"
 )
 
 // cliSchemaVersion is the version of the machine-readable CLI schema document.
@@ -102,11 +102,11 @@ func newCLISchemaCommandSpec() CommandSpec {
 		Path:        []string{"schema"},
 		Summary:     "Print the CLI command schema",
 		Description: "Print the CLI schema for every command, one exact command ID, or one command path prefix at any depth.",
-		Usage:       "moth schema [command-path] [flags]",
+		Usage:       "skixx schema [command-path] [flags]",
 		Examples: []string{
-			"moth schema",
-			"moth schema version --pretty",
-			"moth schema browser.capture --pretty",
+			"skixx schema",
+			"skixx schema version --pretty",
+			"skixx schema browser.capture --pretty",
 		},
 		Effects:      []Effect{EffectReadOnly},
 		Idempotent:   true,

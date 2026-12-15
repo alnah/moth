@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/alnah/moth/internal/oci"
+	"github.com/alnah/skixx/internal/oci"
 )
 
 //nolint:gocyclo // Test keeps launch, use, policy and close invariants explicit.
@@ -67,7 +67,7 @@ func TestContainerPoolWorkerLaunchesUsesAndClosesContainer(t *testing.T) {
 	if len(runtime.containerSpecs) != 2 {
 		t.Fatalf("container specs = %#v, want proxy and browser", runtime.containerSpecs)
 	}
-	if runtime.containerSpecs[1].Labels["moth.role"] != "browser" {
+	if runtime.containerSpecs[1].Labels["skixx.role"] != "browser" {
 		t.Fatalf("browser labels = %#v", runtime.containerSpecs[1].Labels)
 	}
 	if runtime.containerSpecs[1].Image != DefaultBrowserImage {
@@ -160,15 +160,15 @@ func TestContainerPoolAssignsUniqueProfilesAndSeccomp(t *testing.T) {
 	}
 	profiles := make(map[string]struct{})
 	for _, spec := range runtime.containerSpecs {
-		if spec.Labels["moth.role"] == "browser" {
-			profiles[spec.Labels["moth.profile"]] = struct{}{}
+		if spec.Labels["skixx.role"] == "browser" {
+			profiles[spec.Labels["skixx.profile"]] = struct{}{}
 		}
 	}
 	if len(profiles) != 2 {
 		t.Fatalf("browser profiles = %#v, want two", profiles)
 	}
 	for _, spec := range runtime.containerSpecs {
-		if spec.Labels["moth.role"] == "browser" && !hasSecurityOptPrefix(spec.SecurityOpts, "seccomp=") {
+		if spec.Labels["skixx.role"] == "browser" && !hasSecurityOptPrefix(spec.SecurityOpts, "seccomp=") {
 			t.Fatalf("browser security opts = %#v", spec.SecurityOpts)
 		}
 	}

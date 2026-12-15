@@ -6,7 +6,7 @@ Accepted.
 
 ## Context
 
-Moth is consumed by coding agents and scripts, not only by humans. Callers need
+Skixx is consumed by coding agents and scripts, not only by humans. Callers need
 one stable document per run, machine-readable errors, and exit codes that can be
 checked without parsing prose.
 
@@ -22,12 +22,12 @@ Every data command prints exactly one JSON document per run.
 - Failures print one JSON error document to standard error, with `code`,
   `message`, `warnings`, and `hint` or `docs` when guidance exists. Standard
   output stays empty.
-- Exit codes are stable and published by `moth help` and `moth schema`.
+- Exit codes are stable and published by `skixx help` and `skixx schema`.
 - Content, browser, daemon, and tools results always carry a `warnings` array,
   present even when empty.
-- Human-readable output is a separate channel: `moth help` prints text unless
+- Human-readable output is a separate channel: `skixx help` prints text unless
   `--json` is passed.
-- The CLI contract is versioned as `schema_version` in `moth schema`.
+- The CLI contract is versioned as `schema_version` in `skixx schema`.
 
 ## Consequences
 

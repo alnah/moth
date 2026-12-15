@@ -3,12 +3,12 @@ package cli
 import (
 	"maps"
 
-	"github.com/alnah/moth/internal/browser"
-	"github.com/alnah/moth/internal/content"
-	"github.com/alnah/moth/internal/podcast"
-	"github.com/alnah/moth/internal/supervisor"
-	"github.com/alnah/moth/internal/transcription"
-	"github.com/alnah/moth/internal/ytdlp"
+	"github.com/alnah/skixx/internal/browser"
+	"github.com/alnah/skixx/internal/content"
+	"github.com/alnah/skixx/internal/podcast"
+	"github.com/alnah/skixx/internal/supervisor"
+	"github.com/alnah/skixx/internal/transcription"
+	"github.com/alnah/skixx/internal/ytdlp"
 )
 
 // daemonStatusDocument is the daemon status payload. Browser mirrors the

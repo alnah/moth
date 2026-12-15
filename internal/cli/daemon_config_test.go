@@ -9,16 +9,16 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alnah/moth/internal/audit"
-	"github.com/alnah/moth/internal/browser"
-	"github.com/alnah/moth/internal/supervisor"
-	"github.com/alnah/moth/internal/tools"
+	"github.com/alnah/skixx/internal/audit"
+	"github.com/alnah/skixx/internal/browser"
+	"github.com/alnah/skixx/internal/supervisor"
+	"github.com/alnah/skixx/internal/tools"
 )
 
 //nolint:gocyclo // Test keeps args, env filtering and JSON propagation explicit.
 func TestDaemonCommandPropagatesContainerConfigThroughEnvironment(t *testing.T) {
 	spec := supervisor.DaemonSpec{
-		RuntimeDir:             "/tmp/moth-run",
+		RuntimeDir:             "/tmp/skixx-run",
 		BrowserBin:             "/opt/chrome",
 		BrowserBackend:         "podman",
 		BrowserIsolation:       "container",
@@ -27,8 +27,8 @@ func TestDaemonCommandPropagatesContainerConfigThroughEnvironment(t *testing.T) 
 		BrowserCriticalActions: []string{"input"},
 		BrowserAllowHosts:      []string{"example.org"},
 		BrowserAllowPorts:      []int{443, 8443},
-		BrowserImage:           "moth/browser:test",
-		BrowserSeccompProfile:  "/etc/moth/seccomp.json",
+		BrowserImage:           "skixx/browser:test",
+		BrowserSeccompProfile:  "/etc/skixx/seccomp.json",
 	}
 	cmd, err := daemonCommand(context.Background(), spec)
 	if err != nil {
@@ -36,7 +36,7 @@ func TestDaemonCommandPropagatesContainerConfigThroughEnvironment(t *testing.T) 
 	}
 	wantArgs := []string{
 		"daemon", "run",
-		"--runtime-dir", "/tmp/moth-run",
+		"--runtime-dir", "/tmp/skixx-run",
 		"--browser-bin", "/opt/chrome",
 	}
 	if !reflect.DeepEqual(cmd.Args[1:], wantArgs) {
@@ -87,8 +87,8 @@ func TestDaemonRunPropagatesContainerConfigFromEnvironment(t *testing.T) {
 		BrowserCriticalActions: []string{"input"},
 		BrowserAllowHosts:      []string{"example.org"},
 		BrowserAllowPorts:      []int{443, 8443},
-		BrowserImage:           "moth/browser:test",
-		BrowserSeccompProfile:  "/etc/moth/seccomp.json",
+		BrowserImage:           "skixx/browser:test",
+		BrowserSeccompProfile:  "/etc/skixx/seccomp.json",
 	})
 	if err != nil {
 		t.Fatalf("marshal daemon spec: %v", err)
@@ -101,8 +101,8 @@ func TestDaemonRunPropagatesContainerConfigFromEnvironment(t *testing.T) {
 	}
 	if got.BrowserBackend != "docker" || got.BrowserIsolation != "container" ||
 		got.BrowserMode != "approval" || len(got.BrowserApprovalHosts) != 1 ||
-		len(got.BrowserCriticalActions) != 1 || got.BrowserImage != "moth/browser:test" ||
-		got.BrowserSeccompProfile != "/etc/moth/seccomp.json" {
+		len(got.BrowserCriticalActions) != 1 || got.BrowserImage != "skixx/browser:test" ||
+		got.BrowserSeccompProfile != "/etc/skixx/seccomp.json" {
 		t.Fatalf("RunOptions = %#v", got)
 	}
 }
@@ -142,7 +142,7 @@ func TestCLIErrorMapsBrowserIsolationUnavailable(t *testing.T) {
 func TestDaemonEnvironmentReplacesParentInternalSpec(t *testing.T) {
 	t.Setenv(supervisor.DaemonSpecEnv, `{"browser_isolation":"host"}`)
 	spec := supervisor.DaemonSpec{
-		RuntimeDir:       "/tmp/moth-run",
+		RuntimeDir:       "/tmp/skixx-run",
 		BrowserIsolation: "container",
 	}
 	cmd, err := daemonCommand(context.Background(), spec)
@@ -196,7 +196,7 @@ func TestDaemonRunDefaultsToContainerAndImage(t *testing.T) {
 	if _, stderr, err := executeRootCommand("daemon", "run"); err != nil {
 		t.Fatalf("execute daemon run: %v\nstderr: %s", err, stderr)
 	}
-	if got.BrowserIsolation != "container" || got.BrowserImage != "localhost/moth/browser:latest" {
+	if got.BrowserIsolation != "container" || got.BrowserImage != "localhost/skixx/browser:latest" {
 		t.Fatalf("RunOptions = %#v, want container and default image", got)
 	}
 }

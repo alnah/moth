@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alnah/moth/internal/tools"
+	"github.com/alnah/skixx/internal/tools"
 )
 
 // silentLimitBytes is the audio ceiling used by the silent refusal cases.

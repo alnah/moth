@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alnah/moth/internal/extract"
+	"github.com/alnah/skixx/internal/extract"
 )
 
 func TestTrafilaturaExtractUsesDefaults(t *testing.T) {
@@ -41,7 +41,7 @@ func TestTrafilaturaExtractReturnsErrUnavailableForEmptyPythonPath(t *testing.T)
 	if !errors.Is(err, extract.ErrUnavailable) {
 		t.Fatalf("Trafilatura.Extract(empty python) error = %v, want ErrUnavailable", err)
 	}
-	if !strings.Contains(err.Error(), "moth tools check") {
+	if !strings.Contains(err.Error(), "skixx tools check") {
 		t.Fatalf("Trafilatura.Extract(empty python) error = %v, want tools check hint", err)
 	}
 }

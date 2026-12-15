@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alnah/moth/internal/content"
-	"github.com/alnah/moth/internal/tools"
+	"github.com/alnah/skixx/internal/content"
+	"github.com/alnah/skixx/internal/tools"
 )
 
 func TestExtractPDFToTextFailureHidesCommandLineAndTemporaryPaths(t *testing.T) {
@@ -46,7 +46,7 @@ func TestExtractPDFToTextFailureHidesCommandLineAndTemporaryPaths(t *testing.T) 
 		inputPDF,
 		filepath.Dir(inputPDF),
 		tempRoot,
-		"moth-pdf2txt-",
+		"skixx-pdf2txt-",
 		"/tmp",
 	)
 }
@@ -94,7 +94,7 @@ func TestExtractOCRMyPDFFailureHidesCommandLineAndTemporaryPaths(t *testing.T) {
 		inputPDF,
 		filepath.Dir(inputPDF),
 		tempRoot,
-		"moth-pdf2txt-",
+		"skixx-pdf2txt-",
 		"/tmp",
 	)
 }
@@ -104,7 +104,7 @@ func TestExtractContextCanceledHidesCommandLineAndTemporaryPaths(t *testing.T) {
 	tempRoot := t.TempDir()
 	readyPath := filepath.Join(t.TempDir(), "ready")
 	toolPath := buildFakePDFTool(t, "pdftotext-hang")
-	t.Setenv("MOTH_FAKE_READY", readyPath)
+	t.Setenv("SKIXX_FAKE_READY", readyPath)
 	extractor := New(Options{
 		Runner:        tools.LocalRunner{},
 		PDFToTextPath: toolPath,
@@ -138,7 +138,7 @@ func TestExtractContextCanceledHidesCommandLineAndTemporaryPaths(t *testing.T) {
 		filepath.Dir(inputPDF),
 		tempRoot,
 		readyPath,
-		"moth-pdf2txt-",
+		"skixx-pdf2txt-",
 		"/tmp",
 	)
 }
@@ -184,7 +184,7 @@ func main() {
 
 	switch {
 	case strings.HasPrefix(name, "pdftotext") && strings.HasSuffix(name, "-hang"):
-		if readyPath := os.Getenv("MOTH_FAKE_READY"); readyPath != "" {
+		if readyPath := os.Getenv("SKIXX_FAKE_READY"); readyPath != "" {
 			_ = os.WriteFile(readyPath, []byte("ready\n"), 0o600)
 		}
 		time.Sleep(time.Hour)

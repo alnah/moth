@@ -13,7 +13,7 @@ import (
 	"github.com/go-rod/rod/lib/launcher/flags"
 	"github.com/go-rod/rod/lib/proto"
 
-	"github.com/alnah/moth/internal/egress"
+	"github.com/alnah/skixx/internal/egress"
 )
 
 const browserCloseTimeout = 5 * time.Second
@@ -212,7 +212,7 @@ func screenshotScale(scale float64) float64 {
 
 // invalidatePage drops the cached handle of pageID so the next lookup rebuilds
 // it from the live browser. An empty pageID drops every cached handle. Browser
-// targets stay open; only Moth's handles and their contexts are discarded. Each
+// targets stay open; only Skixx's handles and their contexts are discarded. Each
 // session keeps its active index in range: it is clamped to the remaining
 // handles and set to -1 when no handle remains.
 func (worker *rodWorker) invalidatePage(pageID string) {

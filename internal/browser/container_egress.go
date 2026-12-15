@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/alnah/moth/internal/oci"
+	"github.com/alnah/skixx/internal/oci"
 )
 
 type egressProxy struct {
@@ -33,24 +33,24 @@ func (launcher *ContainerLauncher) ensureEgressProxy(ctx context.Context, reques
 	}
 	if _, err := launcher.runtime.EnsureNetwork(ctx, oci.NetworkSpec{
 		Name: launcher.networkName, Internal: true,
-		Labels: map[string]string{"moth.managed": "true"},
+		Labels: map[string]string{"skixx.managed": "true"},
 	}); err != nil {
 		return egressProxy{}, fmt.Errorf("%w: ensure internal network: %w", ErrContainerLaunch, err)
 	}
 	if _, err := launcher.runtime.EnsureNetwork(ctx, oci.NetworkSpec{
 		Name: launcher.proxyNetworkName, Internal: false,
-		Labels: map[string]string{"moth.managed": "true"},
+		Labels: map[string]string{"skixx.managed": "true"},
 	}); err != nil {
 		return egressProxy{}, fmt.Errorf("%w: ensure external network: %w", ErrContainerLaunch, err)
 	}
 
 	proxyName := egressProxyName(request)
 	existing, err := launcher.runtime.ListContainers(ctx, oci.LabelSelector{
-		"moth.managed": "true",
-		"moth.role":    "egress-proxy",
-		"moth.network": launcher.networkName,
-		"moth.scope":   normalizedScope(request.Scope),
-		"moth.profile": normalizedBrowserProfile(request.Profile),
+		"skixx.managed": "true",
+		"skixx.role":    "egress-proxy",
+		"skixx.network": launcher.networkName,
+		"skixx.scope":   normalizedScope(request.Scope),
+		"skixx.profile": normalizedBrowserProfile(request.Profile),
 	})
 	if err != nil {
 		return egressProxy{}, fmt.Errorf("%w: list egress proxies: %w", ErrContainerLaunch, err)
@@ -122,12 +122,12 @@ func (launcher *ContainerLauncher) proxyContainerSpec(request LaunchRequest) oci
 		Image: launcher.proxyImage,
 		Env:   proxyEnvironment(launcher.proxyEnv, containerName(request)+":9222"),
 		Labels: map[string]string{
-			"moth.managed":   "true",
-			"moth.role":      "egress-proxy",
-			"moth.network":   launcher.networkName,
-			"moth.scope":     normalizedScope(request.Scope),
-			"moth.profile":   normalizedBrowserProfile(request.Profile),
-			"moth.isolation": string(IsolationContainer),
+			"skixx.managed":   "true",
+			"skixx.role":      "egress-proxy",
+			"skixx.network":   launcher.networkName,
+			"skixx.scope":     normalizedScope(request.Scope),
+			"skixx.profile":   normalizedBrowserProfile(request.Profile),
+			"skixx.isolation": string(IsolationContainer),
 		},
 		User:         "1000:1000",
 		UserNS:       "keep-id",
@@ -152,14 +152,14 @@ func (launcher *ContainerLauncher) proxyContainerSpec(request LaunchRequest) oci
 }
 
 func egressProxyName(request LaunchRequest) string {
-	return "moth-egress-" + normalizedScope(request.Scope) + "-" + ProfileHash(request.Profile)[:12]
+	return "skixx-egress-" + normalizedScope(request.Scope) + "-" + ProfileHash(request.Profile)[:12]
 }
 
 func proxyEnvironment(extra map[string]string, relayTarget string) map[string]string {
 	env := map[string]string{
-		"MOTH_EGRESS_LISTEN":    "0.0.0.0:" + strconv.Itoa(egressProxyPort),
-		"MOTH_CDP_RELAY_LISTEN": "0.0.0.0:" + strconv.Itoa(egressRelayPort),
-		"MOTH_CDP_RELAY_TARGET": relayTarget,
+		"SKIXX_EGRESS_LISTEN":    "0.0.0.0:" + strconv.Itoa(egressProxyPort),
+		"SKIXX_CDP_RELAY_LISTEN": "0.0.0.0:" + strconv.Itoa(egressRelayPort),
+		"SKIXX_CDP_RELAY_TARGET": relayTarget,
 	}
 	maps.Copy(env, extra)
 	return env

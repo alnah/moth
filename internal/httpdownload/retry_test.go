@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alnah/moth/internal/egress"
+	"github.com/alnah/skixx/internal/egress"
 )
 
 // Retry contract: Options carries Attempts, RetryBase, and RetryMax. Attempts

@@ -6,7 +6,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/alnah/moth/internal/tools"
+	"github.com/alnah/skixx/internal/tools"
 )
 
 func TestDoctorProbesOnlySelectedRequiredTools(t *testing.T) {
@@ -45,7 +45,7 @@ func TestDoctorProbesOnlySelectedStandaloneTools(t *testing.T) {
 
 	t.Setenv("PATH", isolatedPATH(t))
 	t.Setenv("ROD_BROWSER_BIN", browserPath)
-	t.Setenv("MOTH_TRAFILATURA_PYTHON", pythonPath)
+	t.Setenv("SKIXX_TRAFILATURA_PYTHON", pythonPath)
 
 	report, err := tools.Doctor(context.Background(), tools.DoctorOptions{
 		OnlyTools: []tools.ToolName{tools.ToolTrafilatura, tools.ToolChromium},
@@ -73,7 +73,7 @@ func TestDoctorWithoutToolFilterProbesEveryTool(t *testing.T) {
 
 	t.Setenv("PATH", isolatedPATH(t))
 	t.Setenv("ROD_BROWSER_BIN", browserPath)
-	t.Setenv("MOTH_TRAFILATURA_PYTHON", pythonPath)
+	t.Setenv("SKIXX_TRAFILATURA_PYTHON", pythonPath)
 
 	report, err := tools.Doctor(context.Background(), tools.DoctorOptions{
 		ToolsDir:                   toolsDir,

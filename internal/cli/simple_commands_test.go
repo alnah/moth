@@ -7,10 +7,10 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/alnah/moth/internal/extract"
-	"github.com/alnah/moth/internal/limits"
-	"github.com/alnah/moth/internal/transcription"
-	"github.com/alnah/moth/internal/websearch"
+	"github.com/alnah/skixx/internal/extract"
+	"github.com/alnah/skixx/internal/limits"
+	"github.com/alnah/skixx/internal/transcription"
+	"github.com/alnah/skixx/internal/websearch"
 )
 
 func TestWebImagesVideosSearchRouteOptions(t *testing.T) {

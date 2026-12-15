@@ -89,7 +89,7 @@ func runToolsCheckWithRealDoctor(t *testing.T, extraArgs ...string) []string {
 
 	t.Setenv("PATH", t.TempDir())
 	t.Setenv("ROD_BROWSER_BIN", filepath.Join(t.TempDir(), "missing-chromium"))
-	t.Setenv("MOTH_TRAFILATURA_PYTHON", filepath.Join(t.TempDir(), "missing-python"))
+	t.Setenv("SKIXX_TRAFILATURA_PYTHON", filepath.Join(t.TempDir(), "missing-python"))
 
 	harness := newCommandHarness()
 	harness.deps.Tools = toolsAdapter{}

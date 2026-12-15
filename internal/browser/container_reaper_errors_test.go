@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/alnah/moth/internal/oci"
+	"github.com/alnah/skixx/internal/oci"
 )
 
 func TestContainerReaperReportsUnavailableRuntimeAndMissingContainer(t *testing.T) {
@@ -78,7 +78,7 @@ func TestContainerReaperSkipsUnownedAndUnverifiedStoppedContainers(t *testing.T)
 		runtime := &fakeOCIRuntime{containerState: oci.ContainerState{
 			ID:      "container-id",
 			Running: false,
-			Labels:  map[string]string{"moth.managed": "true"},
+			Labels:  map[string]string{"skixx.managed": "true"},
 		}}
 		service := NewPersistentService(PersistentServiceOptions{
 			StateDirs: dirs,

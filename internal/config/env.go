@@ -11,7 +11,7 @@ const (
 	podcastIndexAPIKeyEnv    = "PODCASTINDEX_API_KEY"    //nolint:gosec // Environment variable name, not credential value.
 	podcastIndexAPISecretEnv = "PODCASTINDEX_API_SECRET" //nolint:gosec // Environment variable name, not credential value.
 	rodBrowserBinEnv         = "ROD_BROWSER_BIN"
-	trafilaturaPythonEnv     = "MOTH_TRAFILATURA_PYTHON"
+	trafilaturaPythonEnv     = "SKIXX_TRAFILATURA_PYTHON"
 
 	// OpenAIAPIKeyEnv names the environment variable that supplies the OpenAI key.
 	OpenAIAPIKeyEnv = "OPENAI_API_KEY" //nolint:gosec // Environment variable name, not credential value.

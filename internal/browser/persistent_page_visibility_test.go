@@ -21,7 +21,7 @@ func TestListPagesHidesNonNavigablePages(t *testing.T) {
 		{name: "about blank", url: "about:blank"},
 		{name: "devtools", url: "devtools://devtools/bundled/inspector.html"},
 		{name: "extension", url: "chrome-extension://abcdefghijklmnop/popup.html"},
-		{name: "file", url: "file:///tmp/moth.html"},
+		{name: "file", url: "file:///tmp/skixx.html"},
 		{name: "data", url: "data:text/html,<title>inline</title>"},
 	}
 

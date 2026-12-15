@@ -237,7 +237,7 @@ func (connection *rodBrowserConnection) Disconnect(context.Context) error {
 }
 
 // RehydratePageContexts drops cached page handles so the next lookup rebuilds
-// them from the live browser. Open targets stay untouched; only Moth's cached
+// them from the live browser. Open targets stay untouched; only Skixx's cached
 // handles and their contexts are discarded. The context is accepted for the
 // interface contract and unused: rehydration is local and immediate. Calling it
 // repeatedly is safe and reports an error only when the connection has no

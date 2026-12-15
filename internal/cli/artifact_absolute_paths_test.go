@@ -59,7 +59,7 @@ func TestDescribeArtifactPublishesAbsolutePath(t *testing.T) {
 	cwd := t.TempDir()
 	t.Chdir(cwd)
 
-	if err := os.WriteFile("artifact.bin", []byte("moth"), 0o600); err != nil {
+	if err := os.WriteFile("artifact.bin", []byte("skixx"), 0o600); err != nil {
 		t.Fatalf("write relative artifact: %v", err)
 	}
 

@@ -4,13 +4,13 @@ import (
 	"errors"
 	"io/fs"
 
-	"github.com/alnah/moth/internal/audit"
-	"github.com/alnah/moth/internal/browser"
-	"github.com/alnah/moth/internal/egress"
-	"github.com/alnah/moth/internal/extract"
-	"github.com/alnah/moth/internal/supervisor"
-	"github.com/alnah/moth/internal/tools"
-	"github.com/alnah/moth/internal/ytdlp"
+	"github.com/alnah/skixx/internal/audit"
+	"github.com/alnah/skixx/internal/browser"
+	"github.com/alnah/skixx/internal/egress"
+	"github.com/alnah/skixx/internal/extract"
+	"github.com/alnah/skixx/internal/supervisor"
+	"github.com/alnah/skixx/internal/tools"
+	"github.com/alnah/skixx/internal/ytdlp"
 )
 
 // ErrNegativeResult reports a completed command whose result is negative.

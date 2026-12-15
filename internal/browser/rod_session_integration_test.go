@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alnah/moth/internal/content"
+	"github.com/alnah/skixx/internal/content"
 )
 
 func TestRodPoolPersistentSessionSwitchCloseAndChallenge(t *testing.T) {
@@ -170,7 +170,7 @@ async function submitQuery() {
 		SessionName: "interactions",
 		PageID:      page.ID,
 		Selector:    "#query",
-		Text:        "moth browser",
+		Text:        "skixx browser",
 	}); err != nil {
 		t.Fatalf("Input(real Rod page) error = %v, want nil", err)
 	}
@@ -194,8 +194,8 @@ async function submitQuery() {
 
 	select {
 	case got := <-submissions:
-		if got != "moth browser" {
-			t.Fatalf("submitted value = %q, want moth browser", got)
+		if got != "skixx browser" {
+			t.Fatalf("submitted value = %q, want skixx browser", got)
 		}
 	case <-ctx.Done():
 		t.Fatalf("submitted value not received before context done: %v", ctx.Err())

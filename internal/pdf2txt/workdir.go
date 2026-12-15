@@ -14,7 +14,7 @@ func (extractor *Extractor) createWorkDir() (ownedWorkDir, error) {
 	if root == "" {
 		root = os.TempDir()
 	}
-	path, err := os.MkdirTemp(root, "moth-pdf2txt-*")
+	path, err := os.MkdirTemp(root, "skixx-pdf2txt-*")
 	if err != nil {
 		return ownedWorkDir{}, fmt.Errorf("create PDF extraction temp dir: %w", err)
 	}

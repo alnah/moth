@@ -104,7 +104,7 @@ formatters:
       simplify: true
     goimports:
       local-prefixes:
-        - github.com/alnah/moth
+        - github.com/alnah/skixx
 
 issues:
   max-issues-per-linter: 0

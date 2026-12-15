@@ -13,18 +13,18 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alnah/moth/internal/browser"
-	"github.com/alnah/moth/internal/content"
-	"github.com/alnah/moth/internal/extract"
-	"github.com/alnah/moth/internal/limits"
-	"github.com/alnah/moth/internal/pdf2txt"
-	"github.com/alnah/moth/internal/podcast"
-	"github.com/alnah/moth/internal/tools"
-	"github.com/alnah/moth/internal/transcription"
-	"github.com/alnah/moth/internal/webfetch"
-	"github.com/alnah/moth/internal/websearch"
-	"github.com/alnah/moth/internal/youtube"
-	"github.com/alnah/moth/internal/ytdlp"
+	"github.com/alnah/skixx/internal/browser"
+	"github.com/alnah/skixx/internal/content"
+	"github.com/alnah/skixx/internal/extract"
+	"github.com/alnah/skixx/internal/limits"
+	"github.com/alnah/skixx/internal/pdf2txt"
+	"github.com/alnah/skixx/internal/podcast"
+	"github.com/alnah/skixx/internal/tools"
+	"github.com/alnah/skixx/internal/transcription"
+	"github.com/alnah/skixx/internal/webfetch"
+	"github.com/alnah/skixx/internal/websearch"
+	"github.com/alnah/skixx/internal/youtube"
+	"github.com/alnah/skixx/internal/ytdlp"
 )
 
 func TestExecuteRendersTopLevelJSONErrorsWithoutProcessExit(t *testing.T) {
@@ -56,7 +56,7 @@ func TestSearchCommandsRouteTypedOptionsAndRenderContentPack(t *testing.T) {
 			name: "web",
 			args: []string{
 				"--limit", "7",
-				"web", "search", "moth testing",
+				"web", "search", "skixx testing",
 				"--offset", "3",
 				"--country", "FR",
 				"--lang", "fr",
@@ -64,7 +64,7 @@ func TestSearchCommandsRouteTypedOptionsAndRenderContentPack(t *testing.T) {
 			},
 			wantMethod: "web",
 			want: websearch.Options{
-				Query:      "moth testing",
+				Query:      "skixx testing",
 				Count:      7,
 				Country:    "FR",
 				Language:   "fr",

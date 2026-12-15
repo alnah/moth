@@ -7,12 +7,12 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/alnah/moth/internal/supervisor"
+	"github.com/alnah/skixx/internal/supervisor"
 )
 
 func TestDaemonCommandBuildsArgs(t *testing.T) {
 	cmd, err := daemonCommand(context.Background(), supervisor.DaemonSpec{
-		RuntimeDir: "/tmp/moth-run",
+		RuntimeDir: "/tmp/skixx-run",
 		BrowserBin: "/opt/chrome",
 	})
 	if err != nil {
@@ -21,7 +21,7 @@ func TestDaemonCommandBuildsArgs(t *testing.T) {
 
 	wantArgs := []string{
 		"daemon", "run",
-		"--runtime-dir", "/tmp/moth-run",
+		"--runtime-dir", "/tmp/skixx-run",
 		"--browser-bin", "/opt/chrome",
 	}
 	if len(cmd.Args) != len(wantArgs)+1 {
@@ -36,14 +36,14 @@ func TestDaemonCommandRejectsCanceledContext(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
-	_, err := daemonCommand(ctx, supervisor.DaemonSpec{RuntimeDir: "/tmp/moth-run"})
+	_, err := daemonCommand(ctx, supervisor.DaemonSpec{RuntimeDir: "/tmp/skixx-run"})
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("daemonCommand(canceled) error = %v, want context.Canceled", err)
 	}
 }
 
 func TestDaemonCommandDoesNotUseCommandContext(t *testing.T) {
-	cmd, err := daemonCommand(context.Background(), supervisor.DaemonSpec{RuntimeDir: "/tmp/moth-run"})
+	cmd, err := daemonCommand(context.Background(), supervisor.DaemonSpec{RuntimeDir: "/tmp/skixx-run"})
 	if err != nil {
 		t.Fatalf("daemonCommand() error = %v", err)
 	}

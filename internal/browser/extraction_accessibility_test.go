@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alnah/moth/internal/content"
+	"github.com/alnah/skixx/internal/content"
 )
 
 func TestReaderModeExtractsArticleAndReportsClearFallback(t *testing.T) {

@@ -11,15 +11,15 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alnah/moth/internal/ytdlp"
+	"github.com/alnah/skixx/internal/ytdlp"
 )
 
 var (
 	fakeScreenshotBytes = []byte("\x89PNG\r\n\x1a\nmoth screenshot")
 	fakePDFBytes        = []byte("%PDF-1.4\nmoth pdf\n")
-	fakeDownloadBytes   = []byte("moth download")
+	fakeDownloadBytes   = []byte("skixx download")
 	fakeSubtitleBytes   = []byte("WEBVTT\n\n00:00.000 --> 00:01.000\nmoth\n")
-	fakeAudioBytes      = []byte("moth audio")
+	fakeAudioBytes      = []byte("skixx audio")
 )
 
 type artifactManifestArtifact struct {

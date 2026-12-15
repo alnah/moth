@@ -3,7 +3,7 @@ package cli
 import (
 	"testing"
 
-	"github.com/alnah/moth/internal/supervisor"
+	"github.com/alnah/skixx/internal/supervisor"
 )
 
 var _ BrowserService = (*supervisor.Client)(nil)

@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alnah/moth/internal/egress"
+	"github.com/alnah/skixx/internal/egress"
 )
 
 // TestResponseMetadataReportsKnownContentLengthBytes pins body_bytes to the
