@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alnah/moth/internal/browser"
+	"github.com/alnah/skixx/internal/browser"
 )
 
 // TestErrorDocumentsCarryHintsForBrowserFailures pins the guidance contract:

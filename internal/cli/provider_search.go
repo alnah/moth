@@ -6,7 +6,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/alnah/moth/internal/content"
+	"github.com/alnah/skixx/internal/content"
 )
 
 // runProviderSearch validates one provider search query, opens the command

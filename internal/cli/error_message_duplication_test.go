@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alnah/moth/internal/browser"
+	"github.com/alnah/skixx/internal/browser"
 )
 
 // TestJSONErrorMessageKeepsOneSentinelLabel pins the error message contract:

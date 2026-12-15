@@ -1,4 +1,4 @@
-module github.com/alnah/moth
+module github.com/alnah/skixx
 
 go 1.27.5
 

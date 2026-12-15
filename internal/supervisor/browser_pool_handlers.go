@@ -6,7 +6,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/alnah/moth/internal/browser"
+	"github.com/alnah/skixx/internal/browser"
 )
 
 func (server *Server) handleBrowserScreenshot(

@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/alnah/moth/internal/limits"
-	"github.com/alnah/moth/internal/webfetch"
+	"github.com/alnah/skixx/internal/limits"
+	"github.com/alnah/skixx/internal/webfetch"
 )
 
 // configHelpTopic is the help topic that documents the JSON config file.

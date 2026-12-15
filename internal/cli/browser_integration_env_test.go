@@ -18,8 +18,8 @@ import (
 
 	"github.com/ysmood/leakless"
 
-	"github.com/alnah/moth/internal/supervisor"
-	"github.com/alnah/moth/internal/tools"
+	"github.com/alnah/skixx/internal/supervisor"
+	"github.com/alnah/skixx/internal/tools"
 )
 
 const (

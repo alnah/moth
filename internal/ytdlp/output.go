@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/alnah/moth/internal/content"
+	"github.com/alnah/skixx/internal/content"
 )
 
 func parseMetadataItem(output []byte) (content.Item, error) {

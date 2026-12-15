@@ -18,8 +18,8 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/alnah/moth/internal/httpclient"
-	"github.com/alnah/moth/internal/transcription"
+	"github.com/alnah/skixx/internal/httpclient"
+	"github.com/alnah/skixx/internal/transcription"
 )
 
 const (

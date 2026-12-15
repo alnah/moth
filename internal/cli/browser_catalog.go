@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/alnah/moth/internal/browser"
+	"github.com/alnah/skixx/internal/browser"
 )
 
 // browserSpecData holds the catalog fields that vary between browser commands.

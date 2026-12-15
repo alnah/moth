@@ -7,7 +7,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/alnah/moth/internal/tools"
+	"github.com/alnah/skixx/internal/tools"
 )
 
 // automaticSubtitleFallbackRunner simulates a video that has no published

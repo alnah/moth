@@ -13,9 +13,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/alnah/moth/internal/browser"
-	"github.com/alnah/moth/internal/content"
-	"github.com/alnah/moth/internal/supervisor"
+	"github.com/alnah/skixx/internal/browser"
+	"github.com/alnah/skixx/internal/content"
+	"github.com/alnah/skixx/internal/supervisor"
 )
 
 type browserTestLauncher struct {

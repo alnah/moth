@@ -3,7 +3,7 @@ package tools
 import (
 	"encoding/json"
 
-	"github.com/alnah/moth/internal/content"
+	"github.com/alnah/skixx/internal/content"
 )
 
 // ToolName identifies an external executable managed by Moth.

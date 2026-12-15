@@ -9,7 +9,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/alnah/moth/internal/browser"
+	"github.com/alnah/skixx/internal/browser"
 )
 
 const (

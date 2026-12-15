@@ -10,7 +10,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/alnah/moth/internal/oci"
+	"github.com/alnah/skixx/internal/oci"
 )
 
 func TestDefaultSeccompProfileWritesStableOwnerOnlyFile(t *testing.T) {

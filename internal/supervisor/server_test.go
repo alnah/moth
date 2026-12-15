@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alnah/moth/internal/supervisor"
+	"github.com/alnah/skixx/internal/supervisor"
 )
 
 func TestServerHealthWithValidToken(t *testing.T) {

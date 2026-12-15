@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alnah/moth/internal/browser"
+	"github.com/alnah/skixx/internal/browser"
 )
 
 // contextWaitBrowser simulates a browser service wait that runs until the

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alnah/moth/internal/ytdlp"
+	"github.com/alnah/skixx/internal/ytdlp"
 )
 
 // TestYouTubeSubtitlesRateLimitedReportsRetryLater pins the user-facing

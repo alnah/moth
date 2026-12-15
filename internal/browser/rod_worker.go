@@ -13,7 +13,7 @@ import (
 	"github.com/go-rod/rod/lib/launcher/flags"
 	"github.com/go-rod/rod/lib/proto"
 
-	"github.com/alnah/moth/internal/egress"
+	"github.com/alnah/skixx/internal/egress"
 )
 
 const browserCloseTimeout = 5 * time.Second

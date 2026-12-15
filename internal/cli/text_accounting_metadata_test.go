@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alnah/moth/internal/limits"
+	"github.com/alnah/skixx/internal/limits"
 )
 
 // textAccountingPack mirrors the content pack fields that carry text

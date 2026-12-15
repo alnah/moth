@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alnah/moth/internal/supervisor"
+	"github.com/alnah/skixx/internal/supervisor"
 )
 
 type testDaemon struct {

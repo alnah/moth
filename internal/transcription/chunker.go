@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/alnah/moth/internal/tools"
+	"github.com/alnah/skixx/internal/tools"
 )
 
 // Chunk describes one ffmpeg-generated audio chunk.

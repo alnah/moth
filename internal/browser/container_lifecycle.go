@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/alnah/moth/internal/oci"
+	"github.com/alnah/skixx/internal/oci"
 )
 
 func isContainerState(state persistentBrowserState) bool {

@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alnah/moth/internal/transcription"
+	"github.com/alnah/skixx/internal/transcription"
 )
 
 // transcriptionPackItem mirrors one item of the content_pack returned by the

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alnah/moth/internal/content"
-	"github.com/alnah/moth/internal/pdf2txt"
+	"github.com/alnah/skixx/internal/content"
+	"github.com/alnah/skixx/internal/pdf2txt"
 )
 
 // recordingPDF2Text counts extractor calls so tests can prove URLs never reach the PDF service.

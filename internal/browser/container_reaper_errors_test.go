@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/alnah/moth/internal/oci"
+	"github.com/alnah/skixx/internal/oci"
 )
 
 func TestContainerReaperReportsUnavailableRuntimeAndMissingContainer(t *testing.T) {

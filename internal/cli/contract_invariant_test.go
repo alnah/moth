@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alnah/moth/internal/browser"
-	"github.com/alnah/moth/internal/content"
-	"github.com/alnah/moth/internal/podcast"
+	"github.com/alnah/skixx/internal/browser"
+	"github.com/alnah/skixx/internal/content"
+	"github.com/alnah/skixx/internal/podcast"
 )
 
 // invariantPaths holds the files and directories one invariant command needs.

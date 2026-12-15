@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/alnah/moth/internal/tools"
+	"github.com/alnah/skixx/internal/tools"
 )
 
 // downmix writes one mono MP3 under TempDir and returns its path.

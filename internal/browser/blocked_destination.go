@@ -6,8 +6,8 @@ import (
 
 	"github.com/go-rod/rod"
 
-	"github.com/alnah/moth/internal/egress"
-	"github.com/alnah/moth/internal/htmltext"
+	"github.com/alnah/skixx/internal/egress"
+	"github.com/alnah/skixx/internal/htmltext"
 )
 
 // isBlockedDestinationBody reports whether body is the egress refusal page.

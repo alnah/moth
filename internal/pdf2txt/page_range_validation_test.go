@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alnah/moth/internal/tools"
+	"github.com/alnah/skixx/internal/tools"
 )
 
 // pageCountRunner serves one pdfinfo page count and canned pdftotext text while

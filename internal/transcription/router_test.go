@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/alnah/moth/internal/transcription"
+	"github.com/alnah/skixx/internal/transcription"
 )
 
 // Compile-time contract: the existing OpenAI client must stay interchangeable.

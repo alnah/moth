@@ -3,7 +3,7 @@ package supervisor
 import (
 	"testing"
 
-	"github.com/alnah/moth/internal/browser"
+	"github.com/alnah/skixx/internal/browser"
 )
 
 func TestRequestPolicyForConfig(t *testing.T) {

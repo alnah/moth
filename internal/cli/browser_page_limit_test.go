@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alnah/moth/internal/supervisor"
+	"github.com/alnah/skixx/internal/supervisor"
 )
 
 // TestBrowserPageLimitKeepsNamedErrorCode pins the user-facing contract: a

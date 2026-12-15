@@ -10,10 +10,10 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/alnah/moth/internal/egress"
-	"github.com/alnah/moth/internal/extract"
-	"github.com/alnah/moth/internal/httpdownload"
-	"github.com/alnah/moth/internal/webfetch"
+	"github.com/alnah/skixx/internal/egress"
+	"github.com/alnah/skixx/internal/extract"
+	"github.com/alnah/skixx/internal/httpdownload"
+	"github.com/alnah/skixx/internal/webfetch"
 )
 
 // TestWebFetchCacheIsExplicit requires response caching to stay off unless the

@@ -8,7 +8,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/alnah/moth/internal/egress"
+	"github.com/alnah/skixx/internal/egress"
 )
 
 func TestAudioDownloaderBlocksLoopbackFeedByDefault(t *testing.T) {

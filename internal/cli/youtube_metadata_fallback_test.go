@@ -6,9 +6,9 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/alnah/moth/internal/content"
-	"github.com/alnah/moth/internal/youtube"
-	"github.com/alnah/moth/internal/ytdlp"
+	"github.com/alnah/skixx/internal/content"
+	"github.com/alnah/skixx/internal/youtube"
+	"github.com/alnah/skixx/internal/ytdlp"
 )
 
 // TestYouTubeMetadataFallsBackToYTDLPForMissingFields requires the API to stay

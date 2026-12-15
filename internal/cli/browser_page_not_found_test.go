@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alnah/moth/internal/browser"
+	"github.com/alnah/skixx/internal/browser"
 )
 
 // TestBrowserPageNotFoundErrorDocument pins the CLI contract: a vanished page

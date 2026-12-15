@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alnah/moth/internal/ytdlp"
+	"github.com/alnah/skixx/internal/ytdlp"
 )
 
 // buildAutomaticSubtitleFallbackYTDLP installs a fake yt-dlp that writes no

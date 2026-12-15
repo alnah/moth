@@ -1,6 +1,6 @@
 package supervisor
 
-import "github.com/alnah/moth/internal/browser"
+import "github.com/alnah/skixx/internal/browser"
 
 func requestPolicyForConfig(mode string, approvalHosts []string, criticalActions []string) browser.RequestPolicy {
 	var policy browser.RequestPolicy

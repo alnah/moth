@@ -7,8 +7,8 @@ import (
 
 	"golang.org/x/net/html"
 
-	"github.com/alnah/moth/internal/content"
-	"github.com/alnah/moth/internal/pagewarn"
+	"github.com/alnah/skixx/internal/content"
+	"github.com/alnah/skixx/internal/pagewarn"
 )
 
 type pageLink struct {

@@ -15,8 +15,8 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/alnah/moth/internal/egress"
-	"github.com/alnah/moth/internal/limits"
+	"github.com/alnah/skixx/internal/egress"
+	"github.com/alnah/skixx/internal/limits"
 )
 
 // Semantic downloader errors.

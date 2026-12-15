@@ -9,8 +9,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/alnah/moth/internal/config"
-	"github.com/alnah/moth/internal/websearch"
+	"github.com/alnah/skixx/internal/config"
+	"github.com/alnah/skixx/internal/websearch"
 )
 
 const freshnessTestAPIKey = "brave-freshness-token"

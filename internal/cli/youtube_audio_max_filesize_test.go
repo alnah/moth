@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alnah/moth/internal/ytdlp"
+	"github.com/alnah/skixx/internal/ytdlp"
 )
 
 // TestYouTubeAudioReportsMaxFilesizeRefusal requires a yt-dlp refusal caused by

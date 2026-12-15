@@ -8,9 +8,9 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/alnah/moth/internal/browser"
-	"github.com/alnah/moth/internal/egress"
-	"github.com/alnah/moth/internal/supervisor"
+	"github.com/alnah/skixx/internal/browser"
+	"github.com/alnah/skixx/internal/egress"
+	"github.com/alnah/skixx/internal/supervisor"
 )
 
 // egressBlockedCode is the dedicated daemon wire code for an egress refusal.

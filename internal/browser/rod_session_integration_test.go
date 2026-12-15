@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alnah/moth/internal/content"
+	"github.com/alnah/skixx/internal/content"
 )
 
 func TestRodPoolPersistentSessionSwitchCloseAndChallenge(t *testing.T) {

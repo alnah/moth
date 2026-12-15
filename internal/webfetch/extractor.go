@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/alnah/moth/internal/extract"
+	"github.com/alnah/skixx/internal/extract"
 )
 
 const (

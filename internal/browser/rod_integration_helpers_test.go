@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alnah/moth/internal/tools"
+	"github.com/alnah/skixx/internal/tools"
 )
 
 const browserRequiredEnv = "MOTH_BROWSER_REQUIRED"

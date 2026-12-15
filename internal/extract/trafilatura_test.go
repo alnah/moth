@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alnah/moth/internal/extract"
+	"github.com/alnah/skixx/internal/extract"
 )
 
 func TestTrafilaturaExtractReturnsDecodedResult(t *testing.T) {

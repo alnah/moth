@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/alnah/moth/internal/content"
+	"github.com/alnah/skixx/internal/content"
 )
 
 // searchRelevancePack mirrors the content pack fields under test for the

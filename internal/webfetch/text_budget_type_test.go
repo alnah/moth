@@ -3,7 +3,7 @@ package webfetch_test
 import (
 	"testing"
 
-	"github.com/alnah/moth/internal/webfetch"
+	"github.com/alnah/skixx/internal/webfetch"
 )
 
 // TestTextBudgetCarriesCeilingAndCutOffset pins the public value type that

@@ -5,7 +5,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/alnah/moth/internal/tools"
+	"github.com/alnah/skixx/internal/tools"
 )
 
 // Backend identifies a supported OCI CLI.

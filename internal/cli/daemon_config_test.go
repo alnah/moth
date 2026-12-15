@@ -9,10 +9,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alnah/moth/internal/audit"
-	"github.com/alnah/moth/internal/browser"
-	"github.com/alnah/moth/internal/supervisor"
-	"github.com/alnah/moth/internal/tools"
+	"github.com/alnah/skixx/internal/audit"
+	"github.com/alnah/skixx/internal/browser"
+	"github.com/alnah/skixx/internal/supervisor"
+	"github.com/alnah/skixx/internal/tools"
 )
 
 //nolint:gocyclo // Test keeps args, env filtering and JSON propagation explicit.

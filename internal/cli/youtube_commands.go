@@ -7,9 +7,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/alnah/moth/internal/content"
-	"github.com/alnah/moth/internal/youtube"
-	"github.com/alnah/moth/internal/ytdlp"
+	"github.com/alnah/skixx/internal/content"
+	"github.com/alnah/skixx/internal/youtube"
+	"github.com/alnah/skixx/internal/ytdlp"
 )
 
 // youtubeSearchFlags holds the provider filters of the youtube search command.

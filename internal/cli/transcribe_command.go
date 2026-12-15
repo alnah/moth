@@ -9,7 +9,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
-	"github.com/alnah/moth/internal/transcription"
+	"github.com/alnah/skixx/internal/transcription"
 )
 
 // transcribeOptions holds the provider and feature flags of the transcribe command.

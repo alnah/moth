@@ -3,7 +3,7 @@ package browser
 import (
 	"testing"
 
-	"github.com/alnah/moth/internal/egress"
+	"github.com/alnah/skixx/internal/egress"
 )
 
 func TestIsBlockedDestinationBodyRecognizesRefusalDocuments(t *testing.T) {

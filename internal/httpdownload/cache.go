@@ -9,7 +9,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/alnah/moth/internal/limits"
+	"github.com/alnah/skixx/internal/limits"
 )
 
 const (

@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alnah/moth/internal/egress"
+	"github.com/alnah/skixx/internal/egress"
 )
 
 func TestPersistentServiceRealBrowserSequentialOperations(t *testing.T) {

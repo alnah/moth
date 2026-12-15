@@ -5,9 +5,9 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/alnah/moth/internal/content"
-	"github.com/alnah/moth/internal/httpdownload"
-	"github.com/alnah/moth/internal/webfetch"
+	"github.com/alnah/skixx/internal/content"
+	"github.com/alnah/skixx/internal/httpdownload"
+	"github.com/alnah/skixx/internal/webfetch"
 )
 
 // heuristicPageWarningItem fetches one HTML body at url and returns the single

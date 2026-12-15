@@ -3,8 +3,8 @@ package httpdownload
 import (
 	"net/http"
 
-	"github.com/alnah/moth/internal/egress"
-	"github.com/alnah/moth/internal/httpclient"
+	"github.com/alnah/skixx/internal/egress"
+	"github.com/alnah/skixx/internal/httpclient"
 )
 
 // httpDoer sends one HTTP request. Both *http.Client and *httpclient.Client

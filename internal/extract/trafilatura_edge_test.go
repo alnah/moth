@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alnah/moth/internal/extract"
+	"github.com/alnah/skixx/internal/extract"
 )
 
 func TestTrafilaturaExtractUsesDefaults(t *testing.T) {

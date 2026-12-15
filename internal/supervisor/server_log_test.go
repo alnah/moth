@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alnah/moth/internal/supervisor"
+	"github.com/alnah/skixx/internal/supervisor"
 )
 
 const logTestToken = "super-secret-token"

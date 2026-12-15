@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alnah/moth/internal/audio"
-	"github.com/alnah/moth/internal/transcription"
+	"github.com/alnah/skixx/internal/audio"
+	"github.com/alnah/skixx/internal/transcription"
 )
 
 type fakeAudio struct {

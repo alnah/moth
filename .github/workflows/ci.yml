@@ -68,7 +68,7 @@ jobs:
 
       - name: Check goimports
         run: |
-          output="$(go tool goimports -l -local github.com/alnah/moth .)"
+          output="$(go tool goimports -l -local github.com/alnah/skixx .)"
           if [ -n "$output" ]; then
             printf '%s\n' "$output"
             exit 1

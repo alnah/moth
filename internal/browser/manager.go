@@ -7,7 +7,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/alnah/moth/internal/oci"
+	"github.com/alnah/skixx/internal/oci"
 )
 
 // ManagerOptions configures the profile-scoped persistent browser manager.

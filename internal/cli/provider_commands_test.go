@@ -8,11 +8,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alnah/moth/internal/limits"
-	"github.com/alnah/moth/internal/podcast"
-	"github.com/alnah/moth/internal/transcription"
-	"github.com/alnah/moth/internal/youtube"
-	"github.com/alnah/moth/internal/ytdlp"
+	"github.com/alnah/skixx/internal/limits"
+	"github.com/alnah/skixx/internal/podcast"
+	"github.com/alnah/skixx/internal/transcription"
+	"github.com/alnah/skixx/internal/youtube"
+	"github.com/alnah/skixx/internal/ytdlp"
 )
 
 // providerCommandPaths lists every public podcast and YouTube path of the target tree.

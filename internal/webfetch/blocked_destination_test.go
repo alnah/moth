@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alnah/moth/internal/egress"
-	"github.com/alnah/moth/internal/webfetch"
+	"github.com/alnah/skixx/internal/egress"
+	"github.com/alnah/skixx/internal/webfetch"
 )
 
 func TestFetchBrowserRejectsBlockedDestinationResponse(t *testing.T) {

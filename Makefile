@@ -3,7 +3,7 @@ SHELL := /bin/sh
 GO ?= go
 GORELEASER ?= goreleaser
 
-GOIMPORTS_LOCAL := github.com/alnah/moth
+GOIMPORTS_LOCAL := github.com/alnah/skixx
 BROWSER_TEST_ENV := MOTH_BROWSER_REQUIRED=1
 
 .PHONY: help

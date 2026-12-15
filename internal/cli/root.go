@@ -12,13 +12,13 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/alnah/moth/internal/browser"
-	"github.com/alnah/moth/internal/config"
-	"github.com/alnah/moth/internal/egress"
-	"github.com/alnah/moth/internal/httpdownload"
-	"github.com/alnah/moth/internal/limits"
-	"github.com/alnah/moth/internal/supervisor"
-	"github.com/alnah/moth/internal/ytdlp"
+	"github.com/alnah/skixx/internal/browser"
+	"github.com/alnah/skixx/internal/config"
+	"github.com/alnah/skixx/internal/egress"
+	"github.com/alnah/skixx/internal/httpdownload"
+	"github.com/alnah/skixx/internal/limits"
+	"github.com/alnah/skixx/internal/supervisor"
+	"github.com/alnah/skixx/internal/ytdlp"
 )
 
 // ErrUnknownCommand reports a command name that is not registered.

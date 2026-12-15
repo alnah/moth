@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alnah/moth/internal/tools"
+	"github.com/alnah/skixx/internal/tools"
 )
 
 func TestBuildCreateArgsPodmanSecurityInvariants(t *testing.T) {

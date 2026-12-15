@@ -6,7 +6,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/alnah/moth/internal/supervisor"
+	"github.com/alnah/skixx/internal/supervisor"
 )
 
 type realBrowser struct {

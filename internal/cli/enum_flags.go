@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/alnah/moth/internal/transcription"
+	"github.com/alnah/skixx/internal/transcription"
 )
 
 // enumFlag is one flag with a closed value set. name is the flag name without

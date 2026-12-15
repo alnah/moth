@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alnah/moth/internal/browser"
-	"github.com/alnah/moth/internal/supervisor"
-	"github.com/alnah/moth/internal/webfetch"
+	"github.com/alnah/skixx/internal/browser"
+	"github.com/alnah/skixx/internal/supervisor"
+	"github.com/alnah/skixx/internal/webfetch"
 )
 
 type fakeBrowserClient struct {

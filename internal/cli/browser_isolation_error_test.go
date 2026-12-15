@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alnah/moth/internal/oci"
-	"github.com/alnah/moth/internal/supervisor"
+	"github.com/alnah/skixx/internal/oci"
+	"github.com/alnah/skixx/internal/supervisor"
 )
 
 // TestBrowserIsolationUnavailableErrorDocumentCarriesHostHint pins the

@@ -16,7 +16,7 @@ builds:
       - -trimpath
       - -mod=readonly
     ldflags:
-      - -s -w -X github.com/alnah/moth/internal/cli.version={{ .Version }}
+      - -s -w -X github.com/alnah/skixx/internal/cli.version={{ .Version }}
     goos:
       - linux
       - darwin

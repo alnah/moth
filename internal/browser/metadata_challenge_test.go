@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alnah/moth/internal/content"
+	"github.com/alnah/skixx/internal/content"
 )
 
 func TestResponseMetadataIsNormalizedAndBoundedForJSON(t *testing.T) {

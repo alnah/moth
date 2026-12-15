@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/alnah/moth/internal/tools"
+	"github.com/alnah/skixx/internal/tools"
 )
 
 func TestSelectBackendByPlatform(t *testing.T) {

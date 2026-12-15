@@ -3,8 +3,8 @@ package webfetch
 import (
 	"strings"
 
-	"github.com/alnah/moth/internal/content"
-	"github.com/alnah/moth/internal/pagewarn"
+	"github.com/alnah/skixx/internal/content"
+	"github.com/alnah/skixx/internal/pagewarn"
 )
 
 // pageWarnings reports stable page facts from one fetch: empty_page when the

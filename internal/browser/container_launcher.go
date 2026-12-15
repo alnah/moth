@@ -16,7 +16,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/alnah/moth/internal/oci"
+	"github.com/alnah/skixx/internal/oci"
 )
 
 const (

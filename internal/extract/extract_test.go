@@ -3,7 +3,7 @@ package extract_test
 import (
 	"testing"
 
-	"github.com/alnah/moth/internal/extract"
+	"github.com/alnah/skixx/internal/extract"
 )
 
 func TestParseModeAcceptsSupportedModes(t *testing.T) {

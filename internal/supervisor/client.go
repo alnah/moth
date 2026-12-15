@@ -15,9 +15,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/alnah/moth/internal/audit"
-	"github.com/alnah/moth/internal/browser"
-	"github.com/alnah/moth/internal/egress"
+	"github.com/alnah/skixx/internal/audit"
+	"github.com/alnah/skixx/internal/browser"
+	"github.com/alnah/skixx/internal/egress"
 )
 
 // Client talks to the local Moth daemon.

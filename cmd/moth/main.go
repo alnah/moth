@@ -4,7 +4,7 @@ import (
 	"context"
 	"os"
 
-	"github.com/alnah/moth/internal/cli"
+	"github.com/alnah/skixx/internal/cli"
 )
 
 func main() {

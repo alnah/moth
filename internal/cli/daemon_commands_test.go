@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alnah/moth/internal/audit"
-	"github.com/alnah/moth/internal/supervisor"
+	"github.com/alnah/skixx/internal/audit"
+	"github.com/alnah/skixx/internal/supervisor"
 )
 
 func TestDaemonCommandHelpListsStatusAndStop(t *testing.T) {

@@ -7,7 +7,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/alnah/moth/internal/supervisor"
+	"github.com/alnah/skixx/internal/supervisor"
 )
 
 func TestDaemonCommandBuildsArgs(t *testing.T) {

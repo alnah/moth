@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"context"
 
-	"github.com/alnah/moth/internal/egress"
+	"github.com/alnah/skixx/internal/egress"
 )
 
 // isBlockedDestinationBody reports whether body is the egress refusal page.

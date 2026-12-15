@@ -6,9 +6,9 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/alnah/moth/internal/browser"
-	"github.com/alnah/moth/internal/content"
-	"github.com/alnah/moth/internal/webfetch"
+	"github.com/alnah/skixx/internal/browser"
+	"github.com/alnah/skixx/internal/content"
+	"github.com/alnah/skixx/internal/webfetch"
 )
 
 // invariantEmptyWebFetch returns one empty content pack, standing in for a

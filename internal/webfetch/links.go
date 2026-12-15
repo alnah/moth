@@ -1,8 +1,8 @@
 package webfetch
 
 import (
-	"github.com/alnah/moth/internal/content"
-	"github.com/alnah/moth/internal/extract"
+	"github.com/alnah/skixx/internal/content"
+	"github.com/alnah/skixx/internal/extract"
 )
 
 // toContentLinks maps extracted links to the content contract.

@@ -14,8 +14,8 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
-	"github.com/alnah/moth/internal/content"
-	"github.com/alnah/moth/internal/tools"
+	"github.com/alnah/skixx/internal/content"
+	"github.com/alnah/skixx/internal/tools"
 )
 
 const ytdlpVideoURL = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"

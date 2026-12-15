@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alnah/moth/internal/content"
-	"github.com/alnah/moth/internal/podcast"
+	"github.com/alnah/skixx/internal/content"
+	"github.com/alnah/skixx/internal/podcast"
 )
 
 func TestPodcastTranscriptCommandIsRegistered(t *testing.T) {

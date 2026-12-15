@@ -5,7 +5,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/alnah/moth/internal/audit"
+	"github.com/alnah/skixx/internal/audit"
 )
 
 // Mode is the browser capability policy mode.

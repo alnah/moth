@@ -10,7 +10,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/alnah/moth/internal/httpclient"
+	"github.com/alnah/skixx/internal/httpclient"
 )
 
 func TestAssemblyAIClientDefaults(t *testing.T) {

@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/alnah/moth/internal/tools"
+	"github.com/alnah/skixx/internal/tools"
 )
 
 func probeInfo(ctx context.Context, backend Backend, path string, runner tools.Runner) (Info, error) {

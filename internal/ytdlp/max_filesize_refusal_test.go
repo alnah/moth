@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alnah/moth/internal/tools"
+	"github.com/alnah/skixx/internal/tools"
 )
 
 // TestExtractAudioReportsMaxFilesizeRefusal covers yt-dlp aborting an audio

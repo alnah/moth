@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/alnah/moth/internal/browser"
+	"github.com/alnah/skixx/internal/browser"
 )
 
 func TestBrowserAccessibilityWireRoundTripKeepsValueAndState(t *testing.T) {

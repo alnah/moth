@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alnah/moth/internal/browser"
+	"github.com/alnah/skixx/internal/browser"
 )
 
 // TestBrowserCaptureDownloadFailuresUseNamedErrorCodes pins the stable JSON

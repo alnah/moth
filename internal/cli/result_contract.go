@@ -3,7 +3,7 @@ package cli
 import (
 	"slices"
 
-	"github.com/alnah/moth/internal/content"
+	"github.com/alnah/skixx/internal/content"
 )
 
 // ensureVerifiableResult applies the success invariant to one command result.

@@ -9,12 +9,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alnah/moth/internal/browser"
-	"github.com/alnah/moth/internal/extract"
-	"github.com/alnah/moth/internal/limits"
-	"github.com/alnah/moth/internal/pdf2txt"
-	"github.com/alnah/moth/internal/webfetch"
-	"github.com/alnah/moth/internal/websearch"
+	"github.com/alnah/skixx/internal/browser"
+	"github.com/alnah/skixx/internal/extract"
+	"github.com/alnah/skixx/internal/limits"
+	"github.com/alnah/skixx/internal/pdf2txt"
+	"github.com/alnah/skixx/internal/webfetch"
+	"github.com/alnah/skixx/internal/websearch"
 )
 
 func TestConfigLimitAppliesToSearchCommands(t *testing.T) {

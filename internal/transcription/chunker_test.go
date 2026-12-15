@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alnah/moth/internal/tools"
+	"github.com/alnah/skixx/internal/tools"
 )
 
 func TestPlanChunksUsesFFprobeDurationAndFFmpegOverlap(t *testing.T) {

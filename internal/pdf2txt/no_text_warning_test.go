@@ -7,8 +7,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/alnah/moth/internal/content"
-	"github.com/alnah/moth/internal/tools"
+	"github.com/alnah/skixx/internal/content"
+	"github.com/alnah/skixx/internal/tools"
 )
 
 const noTextWarningCode = "no_text"

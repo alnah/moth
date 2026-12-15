@@ -8,10 +8,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/alnah/moth/internal/content"
-	"github.com/alnah/moth/internal/egress"
-	"github.com/alnah/moth/internal/extract"
-	"github.com/alnah/moth/internal/httpdownload"
+	"github.com/alnah/skixx/internal/content"
+	"github.com/alnah/skixx/internal/egress"
+	"github.com/alnah/skixx/internal/extract"
+	"github.com/alnah/skixx/internal/httpdownload"
 )
 
 // ErrBrowserFetcherRequired reports that browser mode was requested without a browser dependency.

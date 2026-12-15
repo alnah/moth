@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/alnah/moth/internal/content"
-	"github.com/alnah/moth/internal/egress"
-	"github.com/alnah/moth/internal/webfetch"
+	"github.com/alnah/skixx/internal/content"
+	"github.com/alnah/skixx/internal/egress"
+	"github.com/alnah/skixx/internal/webfetch"
 )
 
 func TestWebFetchRenderBlockedDestinationIsExplicitPolicyFailure(t *testing.T) {

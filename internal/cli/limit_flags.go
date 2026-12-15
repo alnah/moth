@@ -3,7 +3,7 @@ package cli
 import (
 	"fmt"
 
-	"github.com/alnah/moth/internal/limits"
+	"github.com/alnah/skixx/internal/limits"
 )
 
 // limitFlagName names the global result limit flag.

@@ -10,10 +10,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alnah/moth/internal/audit"
-	"github.com/alnah/moth/internal/browser"
-	"github.com/alnah/moth/internal/extract"
-	"github.com/alnah/moth/internal/supervisor"
+	"github.com/alnah/skixx/internal/audit"
+	"github.com/alnah/skixx/internal/browser"
+	"github.com/alnah/skixx/internal/extract"
+	"github.com/alnah/skixx/internal/supervisor"
 )
 
 func TestExitCodeMapsCommandOutcomes(t *testing.T) {

@@ -8,8 +8,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/alnah/moth/internal/httpdownload"
-	"github.com/alnah/moth/internal/limits"
+	"github.com/alnah/skixx/internal/httpdownload"
+	"github.com/alnah/skixx/internal/limits"
 )
 
 type persistentPageWorker interface {

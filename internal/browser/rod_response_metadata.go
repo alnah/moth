@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/alnah/moth/internal/egress"
+	"github.com/alnah/skixx/internal/egress"
 )
 
 // metadataBodyReadLimit bounds the body bytes the metadata probe drains.

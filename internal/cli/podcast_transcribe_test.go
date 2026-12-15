@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alnah/moth/internal/audio"
-	"github.com/alnah/moth/internal/podcast"
-	"github.com/alnah/moth/internal/transcription"
+	"github.com/alnah/skixx/internal/audio"
+	"github.com/alnah/skixx/internal/podcast"
+	"github.com/alnah/skixx/internal/transcription"
 )
 
 func TestPodcastTranscribeCommandIsRegistered(t *testing.T) {

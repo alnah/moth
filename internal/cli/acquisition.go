@@ -8,8 +8,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/alnah/moth/internal/limits"
-	"github.com/alnah/moth/internal/pdf2txt"
+	"github.com/alnah/skixx/internal/limits"
+	"github.com/alnah/skixx/internal/pdf2txt"
 )
 
 func addPDFCommands(root *cobra.Command, rootOptions *rootFlags, deps *Dependencies, catalog *Catalog) {

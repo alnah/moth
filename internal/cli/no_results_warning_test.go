@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alnah/moth/internal/content"
-	"github.com/alnah/moth/internal/podcast"
-	"github.com/alnah/moth/internal/websearch"
-	"github.com/alnah/moth/internal/youtube"
+	"github.com/alnah/skixx/internal/content"
+	"github.com/alnah/skixx/internal/podcast"
+	"github.com/alnah/skixx/internal/websearch"
+	"github.com/alnah/skixx/internal/youtube"
 )
 
 // discoveryCommand describes one command covered by the no_results contract.

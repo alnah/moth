@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alnah/moth/internal/browser"
-	"github.com/alnah/moth/internal/oci"
-	"github.com/alnah/moth/internal/supervisor"
+	"github.com/alnah/skixx/internal/browser"
+	"github.com/alnah/skixx/internal/oci"
+	"github.com/alnah/skixx/internal/supervisor"
 )
 
 type profileBrowserTestLauncher struct {

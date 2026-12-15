@@ -7,7 +7,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/alnah/moth/internal/limits"
+	"github.com/alnah/skixx/internal/limits"
 )
 
 // ErrUnsupportedConfigField reports a config field outside the file schema.

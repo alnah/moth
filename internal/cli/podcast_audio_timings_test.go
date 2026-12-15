@@ -15,8 +15,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alnah/moth/internal/egress"
-	"github.com/alnah/moth/internal/podcast"
+	"github.com/alnah/skixx/internal/egress"
+	"github.com/alnah/skixx/internal/podcast"
 )
 
 const (
