@@ -41,7 +41,7 @@ func TestHelpConfigDocumentsConfigFileFormat(t *testing.T) {
 
 // TestSchemaConfigFlagPointsToConfigHelp requires the schema's --config flag
 // to send an agent to the config help topic instead of leaving the file format
-// discoverable only from source or README.
+// discoverable only from source or config help.
 func TestSchemaConfigFlagPointsToConfigHelp(t *testing.T) {
 	_, document := contractSchemaForRoot(t)
 

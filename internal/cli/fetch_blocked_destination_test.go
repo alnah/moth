@@ -31,7 +31,8 @@ func TestWebFetchRenderBlockedDestinationIsExplicitPolicyFailure(t *testing.T) {
 	if !fetch.request.UseBrowser {
 		t.Fatalf("fetch request = %#v, want browser rendering", fetch.request)
 	}
-	// README maps policy refusals to exit 5; an egress refusal is a policy refusal.
+	// The exit code table maps policy refusals to exit 5; an egress refusal is a
+	// policy refusal.
 	if code := ExitCode(err); code != 5 {
 		t.Fatalf("ExitCode(%v) = %d, want 5 (policy refusal)", err, code)
 	}

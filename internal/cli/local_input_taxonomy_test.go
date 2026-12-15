@@ -147,39 +147,3 @@ func TestLocalInputPermissionDeniedExitsLocalFailureBeforePipeline(t *testing.T)
 		})
 	}
 }
-
-// TestReadmeDocumentsLocalInputExitCodeTaxonomy requires README to tie both
-// local input commands to exit code 3, so the documented taxonomy matches the
-// command behavior.
-func TestReadmeDocumentsLocalInputExitCodeTaxonomy(t *testing.T) {
-	readme := readReadmeLowercase(t)
-
-	for _, command := range []string{"moth audio transcribe", "moth pdf extract-text"} {
-		if !readmeLinksCommandToLocalExitCode(readme, command) {
-			t.Errorf("README does not document exit code 3 for %q", command)
-		}
-	}
-}
-
-// readmeLinksCommandToLocalExitCode reports whether one command mention sits
-// near an exit code 3 statement in the lowercase README.
-func readmeLinksCommandToLocalExitCode(readme string, command string) bool {
-	const window = 700
-
-	offset := 0
-	for offset < len(readme) {
-		index := strings.Index(readme[offset:], command)
-		if index < 0 {
-			return false
-		}
-		start := offset + index
-		end := min(start+window, len(readme))
-		section := readme[start:end]
-		if strings.Contains(section, "exit code 3") || strings.Contains(section, "exit 3") {
-			return true
-		}
-		offset = start + len(command)
-	}
-
-	return false
-}

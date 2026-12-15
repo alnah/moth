@@ -297,19 +297,3 @@ func rejectedFlagValue(flag string, dir string) string {
 	}
 	return filepath.Join(dir, "artifact.bin")
 }
-
-// TestReadmeDocumentsOutputModes requires the user documentation to publish the
-// same output mode vocabulary as the schema.
-func TestReadmeDocumentsOutputModes(t *testing.T) {
-	readme := readReadmeLowercase(t)
-
-	for _, fragment := range []string{
-		"output_modes",
-		outputModeArtifactFile,
-		outputModeArtifactDir,
-	} {
-		if !strings.Contains(readme, fragment) {
-			t.Errorf("README does not document output mode fragment %q", fragment)
-		}
-	}
-}

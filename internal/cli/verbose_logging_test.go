@@ -142,37 +142,6 @@ func TestVerboseLogsFailureMetadataWithoutLeakingURLSecrets(t *testing.T) {
 	}
 }
 
-// TestReadmeDocumentsVerboseFailureAttributes pins the documented verbose
-// format: the full cause chain, the failing step, provider and URL metadata,
-// the attempt count, and query redaction.
-func TestReadmeDocumentsVerboseFailureAttributes(t *testing.T) {
-	readme := strings.ReplaceAll(readReadmeLowercase(t), "\r\n", "\n")
-	start := strings.Index(readme, "`--verbose`")
-	if start < 0 {
-		t.Fatal("README does not document --verbose")
-	}
-	end := strings.Index(readme[start:], "\n\n")
-	if end < 0 {
-		t.Fatal("README does not terminate the --verbose paragraph")
-	}
-	section := readme[start : start+end]
-
-	for _, fragment := range []string{"cause", "step", "provider", "url", "attempt"} {
-		if !strings.Contains(section, fragment) {
-			t.Errorf("README verbose paragraph does not document %q", fragment)
-		}
-	}
-	if !containsAny(section, "chain", "full cause", "wrapped cause") {
-		t.Error("README does not describe the verbose cause as a chain")
-	}
-	if !containsAny(section, "redact", "redacted", "redaction") {
-		t.Error("README does not describe verbose URL redaction")
-	}
-	if !containsAny(section, "query", "token") {
-		t.Error("README does not state that sensitive URL query values are hidden")
-	}
-}
-
 // findVerboseFinishedLine returns the verbose trace for the finished command.
 func findVerboseFinishedLine(t *testing.T, logs string) string {
 	t.Helper()

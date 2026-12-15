@@ -376,8 +376,8 @@ func TestWebFetchFailureNamesURLAndWritesNoPartialOutput(t *testing.T) {
 	}
 }
 
-// TestWebFetchDocumentsMultipleURLForm pins the URL... form across help, schema,
-// and README.
+// TestWebFetchDocumentsMultipleURLForm pins the URL... form across help and
+// schema.
 func TestWebFetchDocumentsMultipleURLForm(t *testing.T) {
 	helpStdout, helpStderr, err := executeRootCommand("web", "fetch", "--help")
 	if err != nil {
@@ -414,10 +414,6 @@ func TestWebFetchDocumentsMultipleURLForm(t *testing.T) {
 		t.Fatal("schema is missing web.fetch")
 	}
 
-	readme := readReadmeLowercase(t)
-	if !strings.Contains(readme, "moth web fetch <url>...") {
-		t.Fatal("README does not document the web fetch <url>... form")
-	}
 }
 
 // numberedFetchURLs returns count distinct example URLs.

@@ -332,28 +332,6 @@ func TestWebFetchSchemaDocumentsOutputDir(t *testing.T) {
 	}
 }
 
-// TestWebFetchReadmeDocumentsOutputDir requires the raw fetch documentation and
-// the command table to name --output-dir.
-func TestWebFetchReadmeDocumentsOutputDir(t *testing.T) {
-	readme := readReadmeLowercase(t)
-
-	section := readmeWindowAround(readme, "`--raw` performs one http download", 1600)
-	if section == "" {
-		t.Fatal("README does not document raw fetch")
-	}
-	if !strings.Contains(section, "--output-dir") {
-		t.Error("README raw fetch section does not document --output-dir")
-	}
-
-	row := readmeTableRowContaining(readme, "| `moth web fetch <url>...` |")
-	if row == "" {
-		t.Fatal("README command table does not list web fetch")
-	}
-	if !strings.Contains(row, "--output-dir") {
-		t.Error("README web fetch table row does not document --output-dir")
-	}
-}
-
 // executeRawFetchIntoDir runs one raw fetch into dir and returns its manifest.
 func executeRawFetchIntoDir(
 	t *testing.T,

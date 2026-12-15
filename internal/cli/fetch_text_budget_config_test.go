@@ -21,7 +21,7 @@ func TestWebFetchHelpPublishesTextBudgetLimitsSection(t *testing.T) {
 	}
 
 	help := strings.ToLower(stdout)
-	limits := readmeWindowAround(help, "limits:", 1200)
+	limits := textWindowAround(help, "limits:", 1200)
 	if limits == "" {
 		t.Fatalf("web fetch help has no Limits section:\n%s", stdout)
 	}
@@ -270,31 +270,11 @@ func TestHelpConfigDocumentsMaxTextBytes(t *testing.T) {
 	}
 
 	lowered := strings.ToLower(stdout)
-	section := readmeWindowAround(lowered, "limits.max_text_bytes", 400)
+	section := textWindowAround(lowered, "limits.max_text_bytes", 400)
 	if section == "" {
 		t.Fatalf("help config does not document limits.max_text_bytes:\n%s", stdout)
 	}
 	if !containsAny(section, "greater than 0", "positive") {
 		t.Errorf("help config does not state the positive bound of limits.max_text_bytes:\n%s", stdout)
-	}
-}
-
-// TestReadmeDocumentsConfigTextBudget requires the README to document the
-// config key next to the flag, with its default and positive bound.
-func TestReadmeDocumentsConfigTextBudget(t *testing.T) {
-	readme := readReadmeLowercase(t)
-
-	section := readmeWindowAround(readme, "limits.max_text_bytes", 800)
-	if section == "" {
-		t.Fatal("README does not document limits.max_text_bytes")
-	}
-	if !containsAny(section, "config", "configuration") {
-		t.Error("README does not present limits.max_text_bytes as a config key")
-	}
-	if !containsAny(section, "65536", "64 kib", "64kib") {
-		t.Error("README does not state the default text budget")
-	}
-	if !containsAny(section, "greater than 0", "positive") {
-		t.Error("README does not state the positive bound of the text budget")
 	}
 }

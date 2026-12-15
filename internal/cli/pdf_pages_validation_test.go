@@ -98,7 +98,7 @@ func TestPDFExtractTextRejectsPageRangeBeyondDocumentTotal(t *testing.T) {
 }
 
 // TestPDFExtractTextWithoutPDFInfoKeepsPageRange requires a missing pdfinfo to
-// leave the requested range best effort, and the README to document that limit.
+// leave the requested range best effort.
 func TestPDFExtractTextWithoutPDFInfoKeepsPageRange(t *testing.T) {
 	harness := newCommandHarness()
 	runner := &pageLimitToolRunner{text: "page body.", pdfInfoMissing: true}
@@ -121,31 +121,6 @@ func TestPDFExtractTextWithoutPDFInfoKeepsPageRange(t *testing.T) {
 		t.Fatal("stdout = empty, want the extracted content pack")
 	}
 
-	readme := strings.ReplaceAll(readReadmeLowercase(t), "\r\n", "\n")
-	section := readmeWindowAround(readme, "`--pages", 900)
-	if section == "" {
-		t.Fatal("README does not document --pages")
-	}
-	if !containsAny(
-		section,
-		"pdfinfo is unavailable",
-		"pdfinfo is missing",
-		"pdfinfo unavailable",
-		"pdfinfo missing",
-		"without pdfinfo",
-	) {
-		t.Errorf("README --pages section does not document a missing pdfinfo:\n%s", section)
-	}
-	if !containsAny(
-		section,
-		"skipped",
-		"best effort",
-		"still passed to pdftotext",
-		"still extracts",
-		"no validation",
-	) {
-		t.Errorf("README --pages section does not document the best-effort fallback:\n%s", section)
-	}
 }
 
 // hasArgSequence reports whether args contains want as one contiguous run.
@@ -156,29 +131,4 @@ func hasArgSequence(args []string, want ...string) bool {
 		}
 	}
 	return false
-}
-
-// TestReadmeDocumentsPDFPageRangeBounds requires the README to document the
-// out-of-range contract: invalid_arguments, exit code 2, named total, no pdftotext.
-func TestReadmeDocumentsPDFPageRangeBounds(t *testing.T) {
-	readme := strings.ReplaceAll(readReadmeLowercase(t), "\r\n", "\n")
-	section := readmeWindowAround(readme, "`--pages", 900)
-	if section == "" {
-		t.Fatal("README does not document --pages")
-	}
-
-	for _, want := range []string{"pdfinfo", "invalid_arguments", "pages_total"} {
-		if !strings.Contains(section, want) {
-			t.Errorf("README --pages section does not mention %q:\n%s", want, section)
-		}
-	}
-	if !containsAny(section, "exit code 2", "exits 2", "exits with 2") {
-		t.Errorf("README --pages section does not document exit code 2:\n%s", section)
-	}
-	if !containsAny(section, "out of range", "beyond", "exceeds", "greater than") {
-		t.Errorf("README --pages section does not document the page total bound:\n%s", section)
-	}
-	if !containsAny(section, "before pdftotext", "no pdftotext", "without running pdftotext", "never reaches pdftotext") {
-		t.Errorf("README --pages section does not document that pdftotext is skipped:\n%s", section)
-	}
 }

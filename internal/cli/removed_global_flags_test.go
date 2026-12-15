@@ -107,8 +107,8 @@ func TestRemovedGlobalFlagsRunNoCommandWork(t *testing.T) {
 	}
 }
 
-// TestRemovedGlobalFlagsLeaveDocumentationSurfaces keeps the schema, root help,
-// and README aligned with the removed flags while retained global flags stay
+// TestRemovedGlobalFlagsLeaveDocumentationSurfaces keeps the schema and root
+// help aligned with the removed flags while retained global flags stay
 // documented.
 func TestRemovedGlobalFlagsLeaveDocumentationSurfaces(t *testing.T) {
 	root, document := contractSchemaForRoot(t)
@@ -145,12 +145,6 @@ func TestRemovedGlobalFlagsLeaveDocumentationSurfaces(t *testing.T) {
 		}
 	}
 
-	readme := readReadmeLowercase(t)
-	for _, name := range removedGlobalFlagNames {
-		if strings.Contains(readme, "--"+name) {
-			t.Errorf("README still mentions --%s, want it removed", name)
-		}
-	}
 }
 
 // helpMentionsFlag reports whether rendered help carries a flag line for name.

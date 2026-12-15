@@ -193,16 +193,6 @@ func TestYouTubeSubtitlesWithoutAnyTrackFailsWithSubtitlesMissing(t *testing.T) 
 	}
 }
 
-// TestReadmeDocumentsAutomaticSubtitleFallback requires the README to publish
-// the automatic_fallback warning code.
-func TestReadmeDocumentsAutomaticSubtitleFallback(t *testing.T) {
-	readme := readReadmeLowercase(t)
-
-	if !strings.Contains(readme, "automatic_fallback") {
-		t.Error("README does not document the automatic_fallback warning")
-	}
-}
-
 // automaticSubtitleFallbackYTDLPSource writes no published subtitles and
 // writes one automatic base-language track only when --write-auto-subs is set.
 const automaticSubtitleFallbackYTDLPSource = `package main

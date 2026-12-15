@@ -309,28 +309,6 @@ func TestSchemaDocumentsWebSearchFreshness(t *testing.T) {
 	}
 }
 
-// TestReadmeDocumentsWebSearchFreshness requires the README to document the
-// freshness values and their web-search-only scope.
-func TestReadmeDocumentsWebSearchFreshness(t *testing.T) {
-	readme := readReadmeLowercase(t)
-
-	section := readmeWindowAround(readme, "--freshness", 1200)
-	if section == "" {
-		t.Fatal("README does not document --freshness for web search")
-	}
-	for _, value := range []string{"pd", "pw", "pm", "py"} {
-		if !enumMessageNamesToken(section, value) {
-			t.Errorf("README freshness section does not name %q", value)
-		}
-	}
-	if !containsAny(section, "web search", "web.search") {
-		t.Error("README does not state that --freshness applies to web search")
-	}
-	if !strings.Contains(section, "brave") {
-		t.Error("README does not state that --freshness maps to the Brave freshness parameter")
-	}
-}
-
 // decodeSingleSchemaTestCommand decodes a schema document that must contain
 // exactly one command entry.
 func decodeSingleSchemaTestCommand(t *testing.T, output string) schemaTestCommand {

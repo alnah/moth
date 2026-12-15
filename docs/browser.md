@@ -1,0 +1,170 @@
+# Browser operations
+
+Operational guide for the persistent browser, browser isolation, and browser
+state. The command contract lives in `moth help browser` and `moth schema
+browser`; this note explains the runtime model and the failure modes.
+
+If this note and the code disagree, the code wins and this note is a bug.
+
+## Isolation model
+
+Container isolation is the default for every browser command. Host isolation is
+explicit and never selected automatically.
+
+| Mode | Runtime | Use |
+| --- | --- | --- |
+| `container` | Podman or Docker | Default. Untrusted URLs. |
+| `host` | Local Chrome or Chromium | Explicit fallback when no container runtime exists. |
+
+There is no automatic host fallback. When the container runtime is unavailable,
+every browser command fails with `browser_isolation_unavailable` and the hint to
+set `browser.isolation=host`.
+
+## Container mode
+
+Build both images before the first browser command:
+
+```sh
+podman build -f docker/browser.Containerfile -t localhost/moth/browser:latest .
+podman build -f docker/egress.Containerfile -t localhost/moth/egress:latest .
+
+# Docker
+docker build -f docker/browser.Containerfile -t localhost/moth/browser:latest .
+docker build -f docker/egress.Containerfile -t localhost/moth/egress:latest .
+```
+
+Backend selection follows `browser.backend`:
+
+| Value | Behavior |
+| --- | --- |
+| `auto` | Podman on Linux, Docker on macOS and Windows. |
+| `podman` | Podman only. Linux only. |
+| `docker` | Docker only. |
+
+On Linux, use rootless Podman with cgroups v2. On macOS and Windows, Docker
+Desktop is the supported runtime.
+
+Container browser traffic goes through the egress proxy. Destinations are
+bounded by `browser.network.allow_hosts` and `browser.network.allow_ports`. A
+blocked destination fails with `egress_blocked` and exit code 5.
+
+The embedded seccomp profile is written owner-only into each browser profile
+state directory. Set `browser.seccomp_profile` to override it.
+
+## Host mode
+
+Host mode requires an explicit browser path:
+
+```json
+{
+  "browser": {
+    "isolation": "host",
+    "bin": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+  }
+}
+```
+
+`ROD_BROWSER_BIN` sets the same path through the environment. Moth does not
+search common install paths for a host browser. The internal `moth daemon run`
+command also accepts `--browser-bin`, and `browser session start --show` opens
+the browser window.
+
+`ROD_NO_SANDBOX=1` disables the Chromium sandbox in host mode. Use it only in
+trusted CI or container environments where Chrome cannot start with its sandbox
+enabled.
+
+## State scopes
+
+`--scope` selects browser state for `browser session` commands only:
+
+| Scope | Location |
+| --- | --- |
+| `local` | `.moth/browser` in the current directory. |
+| `global` | `~/.moth/browser`. |
+| `auto` | Resolved at call time. |
+
+`auto` prefers a running local browser, then a running global browser, and
+otherwise reports local state. `session start`, `session stop`, and `session
+connect` use local state when a local state file exists, otherwise global.
+
+`browser page` commands follow the session of their profile. They publish
+`--scope` as not accepted and reject an explicit value. `browser interact`,
+`browser capture`, and `browser inspect` do not accept the flag.
+
+Profiles isolate concurrent browser instances within a scope. An omitted
+`--profile` uses the default profile. Names are 1 to 64 characters from `A-Z`,
+`a-z`, `0-9`, `.`, `-`, and `_`, and must not start with a dot.
+
+Treat browser state as local operational data. Do not share it across machines
+or users. State includes the debugger endpoint, process metadata, and active
+page identifiers. A status reports the resolved scope, the requested profile,
+and `data_dir`, the state that was found.
+
+## Pages
+
+A session holds at most 8 navigable pages. Only `http` and `https` pages are
+listed. Chromium internal targets, DevTools, extensions, `about:blank`, and
+`file` or `data` documents stay hidden. `browser_page` and `browser_pages` JSON
+carry the HTTP `status` of the current navigation, omitted when no navigation
+response was recorded.
+
+Commands that omit `--page` target the active page recorded in state. A stale
+recorded id is repaired to the most recently used live page. A named id that no
+longer exists fails with `page_not_found` and exit code 1.
+
+## Daemon
+
+Moth runs one local daemon per runtime directory. Browser commands start it on
+demand.
+
+`moth daemon status` reports `missing`, `stale`, or `running`, plus browser
+readiness with `isolation`, `ready`, `reason`, and `hint`. Container isolation
+without a container runtime stays `running` with `browser.ready` false and
+`browser.reason` set to `browser_isolation_unavailable`.
+
+`moth daemon stop` waits up to fifteen seconds for the runtime file to
+disappear. A missing runtime file, or one left by a dead daemon, is treated as
+stopped. The command is idempotent.
+
+## Maintenance
+
+| Command | Effect |
+| --- | --- |
+| `moth browser maintenance prune` | Remove orphan state, lifecycle files, proxies, and networks; expire inactive pages. Never kills a browser process. |
+| `moth browser maintenance reap --all` | Same non-killing work plus verified stale owned process kills. |
+
+`reap` without `--all` fails with `invalid_arguments` and points at `prune`.
+Both accept `--dry-run` and `--strict`, and both honor the global `--yes`.
+
+## Approval
+
+`browser.mode` accepts `readonly`, `interactive`, and `approval`:
+
+| Mode | Behavior |
+| --- | --- |
+| `readonly` | Denies mutating actions. |
+| `interactive` | Allows local mutation without prompts. |
+| `approval` | Prompts for configured hosts and critical actions. |
+
+`--yes` records explicit consent for one invocation. `--no-input` disables
+prompts and never grants approval. Without `--yes`, a non-TTY run fails closed
+with `approval_required`.
+
+## Troubleshooting
+
+| Error | Cause | Action |
+| --- | --- | --- |
+| `browser_isolation_unavailable` | No container runtime, or container mode forced. | Start Podman or Docker, or set `browser.isolation=host` with `browser.bin`. |
+| `egress_blocked` | Destination rejected by policy. | Review `browser.network.allow_hosts` and `allow_ports`. |
+| `page_limit_reached` | A ninth navigable page was requested. | Close a page or reuse an equivalent URL. |
+| `page_not_found` | Named page id is gone. | Run `moth browser page list` and retry with a live id. |
+| `browser_state_unavailable` | Page handle or transport failed. | Run `moth browser session start`, then retry. |
+| `approval_required` | Non-TTY run without consent. | Pass `--yes` from a trusted script, or run interactively. |
+
+## Sources of truth
+
+- `moth help browser` for command usage, flags, and exit codes.
+- `moth schema browser` for the machine-readable contract.
+- `moth help config` for browser configuration keys.
+- `docker/browser.Containerfile`, `docker/egress.Containerfile`, and
+  `docker/seccomp.json` for the container setup.

@@ -206,23 +206,3 @@ func TestStreamsInvariantIsScopedToDataCommands(t *testing.T) {
 		})
 	}
 }
-
-// TestReadmeDocumentsOutputKindContract requires the README to publish the
-// output_kind vocabulary and to scope the success invariant to data commands,
-// matching the schema and help contracts.
-func TestReadmeDocumentsOutputKindContract(t *testing.T) {
-	readme := strings.ReplaceAll(readReadmeLowercase(t), "\r\n", "\n")
-
-	if !strings.Contains(readme, "output_kind") {
-		t.Fatal("README does not document output_kind")
-	}
-	start := strings.Index(readme, "invariant")
-	if start < 0 {
-		t.Fatal("README does not document the success invariant")
-	}
-	end := min(start+400, len(readme))
-	section := readme[start:end]
-	if !strings.Contains(section, "data command") {
-		t.Errorf("README invariant text is not scoped to data commands:\n%s", section)
-	}
-}
