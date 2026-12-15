@@ -319,7 +319,10 @@ func TestProcessStateRejectsReusedPID(t *testing.T) {
 		name     string
 		identity ProcessIdentity
 	}{
-		{name: "different start", identity: ProcessIdentity{StartedAt: startedAt.Add(time.Second), Executable: "/opt/chrome"}},
+		{
+			name:     "different start",
+			identity: ProcessIdentity{StartedAt: startedAt.Add(time.Second), Executable: "/opt/chrome"},
+		},
 		{name: "different executable", identity: ProcessIdentity{StartedAt: startedAt, Executable: "/usr/bin/other"}},
 	}
 	for _, test := range tests {
