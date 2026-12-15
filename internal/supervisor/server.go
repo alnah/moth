@@ -60,6 +60,7 @@ type Server struct {
 	activityMu   sync.Mutex
 	lastActivity time.Time
 	activeCalls  atomic.Int64
+	metrics      SessionMetrics
 
 	closed    atomic.Bool
 	closeOnce sync.Once
@@ -349,9 +350,14 @@ func (server *Server) dispatch(
 		return nil, fmt.Errorf("%w: %s", errMethodNotFound, call.Method)
 	}
 	if err := server.containerRuntimeError(ctx, call.Method); err != nil {
+		server.metrics.errors.Add(1)
 		return nil, err
 	}
-	return handler(ctx, metadata, call.Params)
+	result, err := handler(ctx, metadata, call.Params)
+	if err != nil {
+		server.metrics.errors.Add(1)
+	}
+	return result, err
 }
 
 // containerRuntimeError reports a failed deferred container runtime selection
@@ -440,6 +446,7 @@ func (server *Server) healthWithContext(ctx context.Context) Health {
 		PID:            os.Getpid(),
 		StartedAt:      server.startedAt,
 		ActiveBrowsers: server.activeBrowsers(),
+		Metrics:        server.metrics.Snapshot(),
 		Browser:        &readiness,
 	}
 }

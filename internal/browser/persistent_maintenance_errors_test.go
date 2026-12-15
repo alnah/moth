@@ -310,3 +310,31 @@ func TestMaintainOwnedHostFailurePaths(t *testing.T) {
 		})
 	})
 }
+
+// TestProcessStateRejectsReusedPID requires a new process with the same PID but
+// a different start time or executable to stay unverified.
+func TestProcessStateRejectsReusedPID(t *testing.T) {
+	startedAt := time.Date(2026, 12, 14, 12, 0, 0, 0, time.UTC)
+	tests := []struct {
+		name     string
+		identity ProcessIdentity
+	}{
+		{name: "different start", identity: ProcessIdentity{StartedAt: startedAt.Add(time.Second), Executable: "/opt/chrome"}},
+		{name: "different executable", identity: ProcessIdentity{StartedAt: startedAt, Executable: "/usr/bin/other"}},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			service := NewPersistentService(PersistentServiceOptions{
+				InspectProcess: func(int) (ProcessIdentity, error) { return test.identity, nil },
+			})
+			status := service.processState(persistentBrowserState{
+				ChromePID:        4242,
+				ProcessStartedAt: startedAt,
+				Executable:       "/opt/chrome",
+			})
+			if !status.Alive || status.Verified {
+				t.Fatalf("processState(reused pid) = %#v, want alive but unverified", status)
+			}
+		})
+	}
+}

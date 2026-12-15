@@ -29,6 +29,7 @@ func (server *Server) handleBrowserStart(
 	if err != nil {
 		return nil, err
 	}
+	server.metrics.sessionsStarted.Add(1)
 	return marshalResult(newBrowserStatusResult(status))
 }
 
@@ -50,6 +51,7 @@ func (server *Server) handleBrowserStop(
 	if err != nil {
 		return nil, err
 	}
+	server.metrics.sessionsStopped.Add(1)
 	return marshalResult(newBrowserStatusResult(status))
 }
 
@@ -128,6 +130,7 @@ func (server *Server) handleBrowserOpen(
 	if err != nil {
 		return nil, err
 	}
+	server.metrics.pagesOpened.Add(1)
 	return marshalResult(newBrowserPageResult(page))
 }
 
@@ -203,6 +206,7 @@ func (server *Server) handleBrowserClosePage(
 	if err != nil {
 		return nil, err
 	}
+	server.metrics.pagesClosed.Add(1)
 	return marshalResult(struct{}{})
 }
 
@@ -417,6 +421,8 @@ func (server *Server) handleBrowserPrune(
 	if err != nil {
 		return nil, err
 	}
+	server.metrics.reaps.Add(1)
+	server.metrics.reaps.Add(1)
 	server.logReapReport("manual", report, nil)
 	return marshalResult(newBrowserMaintenanceResult(report))
 }

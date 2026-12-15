@@ -96,12 +96,13 @@ type Runtime struct {
 // configured browser isolation next to daemon liveness, so a running daemon
 // never hides an unavailable browser.
 type Health struct {
-	Status         string            `json:"status"`
-	Version        string            `json:"version"`
-	PID            int               `json:"pid"`
-	StartedAt      time.Time         `json:"started_at"`
-	ActiveBrowsers int               `json:"active_browsers"`
-	Browser        *BrowserReadiness `json:"browser,omitempty"`
+	Status         string                 `json:"status"`
+	Version        string                 `json:"version"`
+	PID            int                    `json:"pid"`
+	StartedAt      time.Time              `json:"started_at"`
+	ActiveBrowsers int                    `json:"active_browsers"`
+	Metrics        SessionMetricsSnapshot `json:"metrics"`
+	Browser        *BrowserReadiness      `json:"browser,omitempty"`
 }
 
 // Call is one daemon request.
