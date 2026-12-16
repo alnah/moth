@@ -79,26 +79,3 @@ func normalizeRequest(request Request) (normalizedRequest, error) {
 		OutputDir:                 request.OutputDir,
 	}, nil
 }
-
-func normalizeChunkPlan(options ChunkPlanOptions) (ChunkPlanOptions, error) {
-	if options.MaxUploadBytes <= 0 {
-		options.MaxUploadBytes = defaultMaxUploadBytes
-	}
-	if options.ChunkDuration <= 0 {
-		options.ChunkDuration = defaultChunkDuration
-	}
-	if options.Overlap < 0 {
-		return ChunkPlanOptions{}, fmt.Errorf("openai transcription chunk overlap cannot be negative")
-	}
-	if options.Overlap == 0 {
-		options.Overlap = defaultChunkOverlap
-	}
-	if options.Overlap >= options.ChunkDuration {
-		return ChunkPlanOptions{}, fmt.Errorf("openai transcription chunk overlap must be less than chunk duration")
-	}
-	if options.OutputDir == "" {
-		return ChunkPlanOptions{}, fmt.Errorf("openai transcription chunk output directory is required")
-	}
-
-	return options, nil
-}
