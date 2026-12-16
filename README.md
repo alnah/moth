@@ -5,16 +5,22 @@
 [![Codecov](https://codecov.io/gh/alnah/skixx/graph/badge.svg)](https://codecov.io/gh/alnah/skixx)
 [![Go Reference](https://pkg.go.dev/badge/github.com/alnah/skixx.svg)](https://pkg.go.dev/github.com/alnah/skixx)
 
-> Skixx is a command-line interface (CLI) that discovers, retrieves, extracts,
-> transcribes, and normalizes web and media content as JSON for educational
-> purpose.
+> Skixx is a command-line tool for education. It finds, fetches, extracts,
+> transcribes, and normalizes web and media content as JSON.
 
-Skixx runs provider API calls, browser capture, and local acquisition tools from
-one JSON-first CLI. Coding agents can use its JSON output. Skixx keeps no
-provider response cache and no database to respect content creators and
-providers. Teachers, schools, publishers, or learners should pair it with
-[Ogmi](https://github.com/alnah/ogmi) to design educational materials based on
+Skixx makes provider API calls, captures pages in a browser, and runs local
+tools from one CLI.
+It returns JSON by default, so coding agents can read the output. Skixx keeps
+no provider response cache and no database, to respect content creators and
+providers. Teachers, schools, publishers, and learners can pair Skixx with
+[Ogmi](https://github.com/alnah/ogmi) to build educational materials from
 authentic documents.
+
+**Who it is for:** developers, maintainers, and coding agents.
+
+**Start here:** [Quick start](#quick-start) for a first run,
+[Commands](#commands) for the command list, [Output](#output) for the JSON
+contract, and [Documentation](#documentation) for deep notes.
 
 ## Status
 
@@ -59,7 +65,7 @@ skixx web fetch https://example.com --pretty
 BRAVE_API_KEY=... skixx web search "open data portals" --limit 5 --pretty
 ```
 
-Page text is extracted by default. `--text=false` skips extraction, and
+Skixx extracts page text by default. `--text=false` skips extraction, and
 `--raw` writes the exact response body of one URL.
 
 ## Install
@@ -147,7 +153,7 @@ A missing tool keeps the report on stdout and exits 0, with `ok: false`,
 | pdf | `extract-text` | Local PDF text, optional OCR, page ranges |
 | audio | `transcribe` | Local audio through AssemblyAI or OpenAI |
 | browser | `session`, `page`, `interact`, `capture`, `inspect`, `maintenance` | Persistent browser control |
-| daemon | `status`, `stop` | Local daemon lifecycle |
+| daemon | `status`, `stop` | Local daemon (background service) lifecycle |
 | tools | `check` | External tool availability |
 | schema, help, version | | Contract, human help, version |
 
@@ -158,13 +164,15 @@ destinations, examples, and exit codes without network access or credentials.
 ### Fetching
 
 - `web fetch` accepts 1 to 20 URLs, fetches them sequentially in argument order,
-  and returns one pack. A failing URL adds `fetch_failed` and keeps its
-  successful siblings; the command exits non-zero only when every URL fails.
+  and returns one `content_pack`, a JSON result document. A failing URL adds
+  `fetch_failed` and keeps its successful siblings; the command exits non-zero
+  only when every URL fails.
 - `--render` uses the browser and follows browser isolation. `--cache-dir DIR`
   reuses plain HTTP responses; caching is off by default, `--no-cache` disables
   it, and `--render` bypasses it.
-- `--extractor auto|trafilatura|visible` selects text extraction. Text stops at
-  64 KiB on a whole word by default; `--max-text-bytes N` changes the ceiling.
+- `--extractor auto|trafilatura|visible` selects text extraction. Skixx stops
+  text at 64 KiB on a whole word by default; `--max-text-bytes N` changes the
+  ceiling.
 - `--raw` writes the exact response body of one URL to `--output-file`,
   `--output-dir`, or `--output -`.
 
@@ -250,7 +258,7 @@ description. Common codes:
 | `no_results` | The result list is empty. |
 | `low_relevance` | No returned item carries every query term. Brave groups only. |
 | `fetch_failed` | At least one URL in a batch failed. |
-| `truncated` | Text reached the configured budget and was cut. |
+| `truncated` | Skixx cut text at the configured budget. |
 | `text_unsupported` | Text extraction targets a non-HTML file. |
 | `tool_missing` | An external tool is missing; the command stays usable. |
 | `missing_required_tools` | A tools check found missing required tools; exit stays 0. |
@@ -264,14 +272,14 @@ items carrying every query term.
 `--output PATH` writes the success JSON document to a file. `--output -` keeps
 it on stdout.
 
-`--output-file PATH` and `--output-dir DIR` write command artifacts:
-screenshots, PDFs, downloads, raw bodies, YouTube audio and subtitles, podcast
-episode audio, and extracted PDF text. Artifact commands print a `content_pack`
-manifest on stdout with absolute `path`, `bytes`, and `content_type` per file.
-`--output-file -` and `--output-dir -` are rejected.
+An artifact is a file Skixx writes. Examples include screenshots, PDFs,
+downloads, raw bodies, YouTube audio and subtitles, podcast episode audio, and
+extracted PDF text. When a command writes an artifact, it prints a
+`content_pack` manifest on stdout with absolute `path`, `bytes`, and
+`content_type` per file. Skixx rejects `--output-file -` and `--output-dir -`.
 
-YouTube audio and subtitles default to the user cache directory
-`skixx/artifacts`, such as `~/.cache/skixx/artifacts` on Linux,
+Skixx writes YouTube audio and subtitles to the user cache directory
+`skixx/artifacts` by default, such as `~/.cache/skixx/artifacts` on Linux,
 `~/Library/Caches/skixx/artifacts` on macOS, and `%LocalAppData%\skixx\artifacts`
 on Windows.
 
@@ -288,8 +296,8 @@ prompts for configured hosts and critical actions.
 
 ## Credentials
 
-Credentials come from environment variables only. Do not put secrets in the
-config file.
+Skixx reads credentials from environment variables only. Do not put secrets in
+the config file.
 
 | Variable | Used by |
 | --- | --- |
@@ -302,7 +310,8 @@ config file.
 
 ## Configuration
 
-Skixx loads a JSON config only with `--config PATH`. Unknown fields fail.
+Skixx reads a JSON config only when you pass `--config PATH`. Unknown fields
+fail.
 
 ```json
 {
@@ -332,13 +341,13 @@ defaults to 65536 bytes (64 KiB). Run `skixx help config` for the full key list.
 
 ## Browser
 
-Browser commands run in a container by default and never fall back to the host.
-Set `browser.isolation=host` with `browser.bin` or `ROD_BROWSER_BIN` when no
-container runtime exists. Without a runtime, browser commands fail with
+Skixx runs browser commands in a container by default and never falls back to
+the host. Set `browser.isolation=host` with `browser.bin` or `ROD_BROWSER_BIN`
+when no container runtime exists. Without a runtime, browser commands fail with
 `browser_isolation_unavailable`, while non-browser commands keep working.
 
-A persistent session tracks up to 8 navigable pages per profile under
-`--scope auto|local|global`. Commands that omit `--page` act on the active page.
+Skixx keeps up to 8 navigable pages per profile under `--scope auto|local|global`.
+Commands that omit `--page` act on the active page.
 
 Build instructions, egress policy, state scopes, maintenance, and troubleshooting
 live in [`docs/browser.md`](docs/browser.md).
@@ -360,10 +369,10 @@ before any provider call. OpenAI-only options with AssemblyAI fail with
 `invalid_arguments`. There is no fallback between providers.
 
 Before upload, Skixx probes the source with `ffprobe` and downmixes multichannel
-audio to mono with `ffmpeg -ac 1`. The source stays untouched; generated files
-are owner-only and removed afterwards.
+audio to mono with `ffmpeg -ac 1`. Skixx leaves the source untouched. It writes
+generated files owner-only and removes them afterwards.
 
-Transcript JSON keeps one `audio` item with timed `segments` in integer
+Transcript JSON contains one `audio` item with timed `segments` in integer
 milliseconds and provider metadata (`provider`, `model`, `chunks`, optional
 `language` and `duration_seconds`). See `skixx help audio transcribe` for flags.
 
@@ -389,14 +398,22 @@ checks, not general rankings.
 | --- | --- |
 | [`docs/browser.md`](docs/browser.md) | Browser isolation, state, daemon, maintenance |
 | [`docs/youtube-metadata.md`](docs/youtube-metadata.md) | YouTube metadata provider contract |
+| [`docs/risks.md`](docs/risks.md) | Threat model, risks, mitigations, limits |
+| [`docs/rollback.md`](docs/rollback.md) | Rollback runbook |
 | [`docs/adr/`](docs/adr/README.md) | Architectural decisions |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Setup, checks, style, docs rules |
 | [`SECURITY.md`](SECURITY.md) | Private vulnerability reporting |
 | [`docs/README.md`](docs/README.md) | Documentation index |
 
-`skixx schema`, `skixx help`, and `go doc` are the authoritative references.
+Skixx publishes its contract in `skixx schema`, `skixx help`, and `go doc`.
 `skixx schema` also publishes `next` edges, `recipes`, and every public warning
 and error code.
+
+## Help
+
+Ask a question or report a bug in
+[GitHub Issues](https://github.com/alnah/skixx/issues). For security issues, see
+[`SECURITY.md`](SECURITY.md).
 
 ## Development
 
@@ -412,17 +429,17 @@ conventions.
 
 ## Security
 
-Skixx retrieves untrusted URLs, starts browsers, executes explicit local tools,
-and writes files requested by CLI arguments. Use it locally or in trusted job
-runners, and validate inputs before exposing it through another service.
+Skixx retrieves untrusted URLs, starts browsers, runs explicit local tools, and
+writes files requested by CLI arguments. Use it locally or in trusted job
+runners. Validate inputs before you expose Skixx through another service.
 
-Credentials are environment-only. `--yes` bypasses approval prompts by design;
-only pass it from a script trusted to consent on the user's behalf. Report
-vulnerabilities privately; see [`SECURITY.md`](SECURITY.md).
+Skixx reads credentials from the environment only. `--yes` bypasses approval
+prompts by design. Pass `--yes` only from a script you trust to consent on the
+user's behalf. Report vulnerabilities privately; see [`SECURITY.md`](SECURITY.md).
 
 ## License
 
-Skixx software source code is licensed under the Apache License, Version 2.0.
+Skixx uses the Apache License, Version 2.0 for its source code.
 See [LICENSE](LICENSE).
 
 Third-party services, APIs, websites, media, trademarks, and downloaded content

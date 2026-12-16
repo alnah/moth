@@ -2,20 +2,20 @@
 
 ## Supported versions
 
-Skixx is pre-1.0 software. Users must upgrade to the latest release when a
-security fix is published.
+Skixx is pre-1.0 software. Upgrade to the latest release when I publish a
+security fix.
 
-Security fixes are not backported to older v0 releases unless a maintainer says
-so explicitly in a GitHub Security Advisory or release note.
+I do not backport security fixes to older v0 releases unless I say so explicitly
+in a GitHub Security Advisory or release note.
 
 ## Reporting a vulnerability
 
 Do not report security vulnerabilities through public GitHub issues,
 discussions, or pull requests.
 
-Use GitHub private vulnerability reporting for this repository. If the GitHub
-interface does not expose private reporting, ask for a private contact path in a
-public issue without sharing sensitive details.
+Use GitHub private vulnerability reporting for this repository. If GitHub does
+not show private reporting, ask for a private contact path in a public issue.
+Do not share sensitive details.
 
 Include:
 
@@ -51,7 +51,7 @@ Report issues such as:
 
 ## Out of scope
 
-The following are usually out of scope:
+I usually treat these reports as out of scope:
 
 - provider outages, quota limits, billing behavior, or API policy changes;
 - provider terms-of-service disputes;
@@ -73,13 +73,14 @@ server, queue, bot, or agent platform, you are responsible for validating user
 input, controlling filesystem paths, isolating browser state, protecting
 credentials, and enforcing provider terms and quotas.
 
-Do not put secrets in config files. Skixx credentials are environment-only.
+Do not put secrets in config files. Skixx reads credentials from the environment
+only.
 
 Use `ROD_NO_SANDBOX=1` only in trusted CI or container environments where Chrome
 cannot start with its sandbox enabled.
 
 ## Disclosure
 
-If a vulnerability is confirmed, I will coordinate disclosure with the reporter,
+If I confirm a vulnerability, I will coordinate disclosure with the reporter,
 prepare a fix, publish a release, and document the issue in a GitHub Security
 Advisory when appropriate.

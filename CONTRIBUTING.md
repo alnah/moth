@@ -35,7 +35,7 @@ Before pushing, run the CI-equivalent checks:
 make check
 ```
 
-Browser integration tests need a browser and are part of the full suite:
+Browser integration tests need a browser. They are part of the full suite:
 
 ```sh
 make ci
@@ -85,25 +85,25 @@ setting to a local machine.
 
 The README is the entry point, not the reference.
 
-- Generated references stay authoritative: `skixx schema`, `skixx help`, and
-  `go doc`. Do not copy them into Markdown.
-- Add a note under `docs/` only when the content is not derivable from a
-  generated reference, stays stable across releases, and is too long for the
-  README.
+- Use generated references as the source of truth: `skixx schema`, `skixx help`,
+  and `go doc`. Do not copy them into Markdown.
+- Add a note under `docs/` only when three conditions hold: you cannot derive the
+  content from a generated reference; it stays stable across releases; it is too
+  long for the README.
 - Update `docs/README.md` when adding a note.
 - Record architectural decisions under `docs/adr/`, one decision per record.
 - Update docs in the same change as the code.
+- Write in plain language: short sentences, active voice, one term per concept.
 - Check links and command examples before opening a pull request.
 
 ## Commits and releases
 
-Commit prefixes drive the generated release notes. `docs:`, `test:`, `tests:`,
-`chore:`, `ci:`, and `build:` commits are excluded; `feat:` and `fix:` commits
-are kept.
+Commit prefixes decide which changes appear in the generated release notes.
+Skixx excludes `docs:`, `test:`, `tests:`, `chore:`, `ci:`, and `build:` commits.
+It keeps `feat:` and `fix:` commits.
 
-Releases follow `v0.Y.Z` tags, validated by
-`scripts/ensure-v0-release-tag.sh`. The public interface is unstable until
-v1.0.0.
+Releases use `v0.Y.Z` tags. `scripts/ensure-v0-release-tag.sh` validates each
+tag. The public interface is unstable until v1.0.0.
 
 ## Security
 
@@ -112,6 +112,6 @@ a public issue for a security problem.
 
 ## License
 
-Skixx is licensed under the Apache License 2.0. By contributing, you agree that
-your contribution is licensed under the same terms. See [LICENSE](LICENSE)
-and [NOTICE](NOTICE).
+Skixx uses the Apache License 2.0. When you contribute, you agree that your
+contribution uses the same license. See [LICENSE](LICENSE) and
+[NOTICE](NOTICE).

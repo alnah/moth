@@ -1,9 +1,9 @@
 # YouTube metadata contract
 
 Contract note for `skixx youtube metadata`. The YouTube Data API is the primary
-source; yt-dlp is a named fallback for documented fields the API omits. If this
-note and the code disagree, the official documentation wins and the code is a
-bug.
+source. yt-dlp is the fallback for documented fields the API does not return.
+If this note and the code disagree, the official documentation wins and the code
+is a bug.
 
 ## Sources
 
@@ -26,12 +26,12 @@ One call to `GET /youtube/v3/videos` with:
 
 | Parameter | Value | Notes |
 | --- | --- | --- |
-| `part` | `snippet,contentDetails,statistics` | Required; every part is needed by this contract. |
+| `part` | `snippet,contentDetails,statistics` | Required. This contract needs every part. |
 | `id` | one video ID | The endpoint accepts up to `50` comma-separated IDs; `youtube metadata` sends one. |
 | `key` | API key | Redacted from every error message. |
 
-Quota cost is `1 unit` per `videos.list` call, the cheapest documented read
-operation. `search.list` costs 100 units by comparison.
+A `videos.list` call costs 1 quota unit, the cheapest documented read
+operation. By comparison, `search.list` costs 100 units.
 
 ## Fields
 
@@ -47,9 +47,9 @@ operation. `search.list` costs 100 units by comparison.
 | `duration` | `contentDetails.duration` | string | string | Raw ISO 8601 value kept for traceability. |
 | `thumbnail_url` | `snippet.thumbnails` | object | string | First available size: `maxres`, `standard`, `high`, `medium`, `default`. |
 
-`statistics.viewCount` is a string in the API response, not a JSON number, and
-is converted once. No null and no fake zero is published: a key is absent when
-its API field is absent or cannot be converted. A genuine zero (`PT0S`,
+The API returns `statistics.viewCount` as a string, not a JSON number. Skixx
+converts it once. Skixx never publishes null or a fake zero: a key is absent
+when its API field is absent or cannot be converted. A genuine zero (`PT0S`,
 `viewCount` `0`) stays present.
 
 ## Duration conversion
@@ -68,9 +68,9 @@ YouTube publishes the ISO 8601 subset `PnDTnHnMnS` with seconds precision:
 | `P0D` | absent | Live broadcast marker; playback duration is unknown, not zero. |
 | missing | absent | Upcoming or active live premiere. |
 
-Years and months are rejected because they have no fixed second count. Weeks
-are a fixed seven days but outside the `PnDTnHnMnS` subset the API publishes,
-so they are rejected as well.
+Skixx rejects years and months because they have no fixed second count. A week
+is seven days, but the API subset `PnDTnHnMnS` does not include weeks, so Skixx
+rejects them too.
 
 ## Upload date semantics
 
@@ -92,17 +92,17 @@ error names the operation, the HTTP status, and the provider `reason`:
 | 403 | `keyExpired` / `ipRefererBlocked` | The key or its restrictions reject this caller. |
 | 404 | `videoNotFound` | The video does not exist or is not visible. |
 
-A failed call returns no item. The API key never appears in an error message:
-both the raw key and its URL-encoded form are redacted.
+A failed call returns no item. Skixx redacts the raw key and its URL-encoded
+form, so the API key never appears in an error message.
 
 ## Fallback rule
 
 The API stays primary. yt-dlp runs only when the API item lacks one of
-`duration_seconds`, `channel`, or `upload_date`, and it fills only those missing
-keys. A present API value is never overwritten, and `view_count` is API-only.
-An API failure is reported explicitly and never triggers the fallback; yt-dlp
-is not a retry for API errors. The fallback receives the canonical watch URL. yt-dlp names the channel
-`uploader`, and its `upload_date` is `YYYYMMDD`, which is normalized to
-`YYYY-MM-DD`. If the fallback fails, the command fails explicitly instead of
-returning a partially documented item; an upstream HTTP 429 from yt-dlp
-surfaces as `rate_limited`.
+`duration_seconds`, `channel`, or `upload_date`. yt-dlp fills only those missing
+keys. Skixx never overwrites a present API value, and `view_count` comes only
+from the API. Skixx reports an API failure explicitly and never triggers the
+fallback; yt-dlp is not a retry for API errors. The fallback receives the
+canonical watch URL. yt-dlp names the channel `uploader`, and its `upload_date`
+is `YYYYMMDD`, which Skixx normalizes to `YYYY-MM-DD`. If the fallback fails,
+Skixx fails the command instead of returning a partially documented item. If
+yt-dlp returns HTTP 429, the command fails with `rate_limited`.

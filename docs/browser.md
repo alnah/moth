@@ -1,24 +1,24 @@
 # Browser operations
 
-Operational guide for the persistent browser, browser isolation, and browser
-state. The command contract lives in `skixx help browser` and `skixx schema
-browser`; this note explains the runtime model and the failure modes.
+This guide is for operators who run browser commands. Run `skixx help browser`
+and `skixx schema browser` for the command contract. This note explains the
+runtime model and the failure modes.
 
 If this note and the code disagree, the code wins and this note is a bug.
 
 ## Isolation model
 
-Container isolation is the default for every browser command. Host isolation is
-explicit and never selected automatically.
+Skixx uses container isolation for every browser command by default. You must
+select host isolation explicitly; Skixx never selects it for you.
 
 | Mode | Runtime | Use |
 | --- | --- | --- |
 | `container` | Podman or Docker | Default. Untrusted URLs. |
 | `host` | Local Chrome or Chromium | Explicit fallback when no container runtime exists. |
 
-There is no automatic host fallback. When the container runtime is unavailable,
-every browser command fails with `browser_isolation_unavailable` and the hint to
-set `browser.isolation=host`.
+Skixx never falls back to host mode automatically. When the container runtime
+is unavailable, every browser command fails with
+`browser_isolation_unavailable` and suggests `browser.isolation=host`.
 
 ## Container mode
 
@@ -33,7 +33,7 @@ docker build -f docker/browser.Containerfile -t localhost/skixx/browser:latest .
 docker build -f docker/egress.Containerfile -t localhost/skixx/egress:latest .
 ```
 
-Backend selection follows `browser.backend`:
+Skixx selects the backend from `browser.backend`:
 
 | Value | Behavior |
 | --- | --- |
@@ -41,19 +41,22 @@ Backend selection follows `browser.backend`:
 | `podman` | Podman only. Linux only. |
 | `docker` | Docker only. |
 
-On Linux, use rootless Podman with cgroups v2. On macOS and Windows, Docker
-Desktop is the supported runtime.
+On Linux, use rootless Podman (Podman without root privileges) with cgroups v2
+(Linux control groups). On macOS and Windows, Docker Desktop is the supported
+runtime.
 
-Container browser traffic goes through the egress proxy. Destinations are
-bounded by `browser.network.allow_hosts` and `browser.network.allow_ports`. A
-blocked destination fails with `egress_blocked` and exit code 5.
+Browser container traffic goes through the egress proxy, a network gatekeeper
+for browser containers. `browser.network.allow_hosts` and
+`browser.network.allow_ports` limit destinations. A blocked destination fails
+with `egress_blocked` and exit code 5.
 
-The embedded seccomp profile is written owner-only into each browser profile
-state directory. Set `browser.seccomp_profile` to override it.
+Skixx writes the embedded seccomp profile, a Linux system-call filter,
+owner-only into each browser profile state directory. Set
+`browser.seccomp_profile` to override it.
 
 ## Host mode
 
-Host mode requires an explicit browser path:
+Host mode needs an explicit browser path:
 
 ```json
 {
@@ -83,17 +86,18 @@ enabled.
 | `global` | `~/.skixx/browser`. |
 | `auto` | Resolved at call time. |
 
-`auto` prefers a running local browser, then a running global browser, and
-otherwise reports local state. `session start`, `session stop`, and `session
-connect` use local state when a local state file exists, otherwise global.
+`auto` checks a running local browser first, then a running global browser, and
+otherwise uses local state. Skixx uses local state for `session start`, `session
+stop`, and `session connect` when a local state file exists; otherwise it uses
+global state.
 
 `browser page` commands follow the session of their profile. They publish
 `--scope` as not accepted and reject an explicit value. `browser interact`,
 `browser capture`, and `browser inspect` do not accept the flag.
 
-Profiles isolate concurrent browser instances within a scope. An omitted
-`--profile` uses the default profile. Names are 1 to 64 characters from `A-Z`,
-`a-z`, `0-9`, `.`, `-`, and `_`, and must not start with a dot.
+Profiles keep concurrent browser instances separate within a scope. If you omit
+`--profile`, Skixx uses the default profile. Names are 1 to 64 characters from
+`A-Z`, `a-z`, `0-9`, `.`, `-`, and `_`, and must not start with a dot.
 
 Treat browser state as local operational data. Do not share it across machines
 or users. State includes the debugger endpoint, process metadata, and active
@@ -102,15 +106,15 @@ and `data_dir`, the state that was found.
 
 ## Pages
 
-A session holds at most 8 navigable pages. Only `http` and `https` pages are
-listed. Chromium internal targets, DevTools, extensions, `about:blank`, and
+Skixx limits a session to 8 navigable pages. Skixx lists only `http` and `https`
+pages. Chromium internal targets, DevTools, extensions, `about:blank`, and
 `file` or `data` documents stay hidden. `browser_page` and `browser_pages` JSON
 carry the HTTP `status` of the current navigation, omitted when no navigation
 response was recorded.
 
-Commands that omit `--page` target the active page recorded in state. A stale
-recorded id is repaired to the most recently used live page. A named id that no
-longer exists fails with `page_not_found` and exit code 1.
+Commands that omit `--page` target the active page recorded in state. Skixx
+repairs a stale recorded id to the most recently used live page. A named id that
+no longer exists fails with `page_not_found` and exit code 1.
 
 ## Daemon
 
@@ -123,7 +127,7 @@ without a container runtime stays `running` with `browser.ready` false and
 `browser.reason` set to `browser_isolation_unavailable`.
 
 `skixx daemon stop` waits up to fifteen seconds for the runtime file to
-disappear. A missing runtime file, or one left by a dead daemon, is treated as
+disappear. Skixx treats a missing runtime file, or one left by a dead daemon, as
 stopped. The command is idempotent.
 
 ## Maintenance
@@ -146,9 +150,9 @@ Both accept `--dry-run` and `--strict`, and both honor the global `--yes`.
 | `interactive` | Allows local mutation without prompts. |
 | `approval` | Prompts for configured hosts and critical actions. |
 
-`--yes` records explicit consent for one invocation. `--no-input` disables
-prompts and never grants approval. Without `--yes`, a non-TTY run fails closed
-with `approval_required`.
+`--yes` records your consent for one invocation. `--no-input` disables prompts
+and never grants approval. Without `--yes`, a non-TTY run fails with
+`approval_required`.
 
 ## Troubleshooting
 

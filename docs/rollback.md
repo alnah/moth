@@ -1,7 +1,7 @@
 # Rollback
 
-This runbook restores a previous Skixx release without losing browser state or
-configuration. It applies to a local, single-user install.
+This runbook restores an earlier Skixx release without losing browser state or
+configuration. It applies to one local user.
 
 ## Before upgrading
 
@@ -43,13 +43,14 @@ binary. Never install a version whose checksum does not match.
 
 ## Failure policy
 
-- A failed rollback keeps the daemon stopped; do not leave two versions running.
-- A state downgrade that cannot be read is an explicit failure. Restore the
-  backup instead of editing state files by hand.
+- If a rollback fails, keep the daemon stopped. Do not leave two versions
+  running.
+- If an older version cannot read the state, treat it as an explicit failure.
+  Restore the backup instead of editing state files by hand.
 - Record the version, command output, and state backup path in the incident
   notes.
 
 ## Limits
 
-Rollback does not migrate state forward. A state directory written by a newer
-version may be unreadable by an older version; the backup is the recovery path.
+Rollback does not migrate state forward. An older version may not read a state
+directory written by a newer version. Use the backup to recover.

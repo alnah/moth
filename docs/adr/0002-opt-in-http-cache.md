@@ -10,34 +10,33 @@ Skixx keeps no provider response cache and no database, to respect content
 creators and providers. Some workflows still fetch the same plain HTTP page
 repeatedly, and a cache would avoid redundant network work.
 
-A cache enabled by default would hide staleness and change behavior between
-runs. A provider-level cache would also retain third-party responses beyond the
-user's intent.
+If Skixx enabled a cache by default, staleness would stay hidden and behavior
+would change between runs. A provider-level cache would also keep third-party
+responses longer than the user intends.
 
 ## Decision
 
-HTTP response caching is off unless the caller names a directory with
-`--cache-dir`.
+Skixx caches HTTP responses only when you pass `--cache-dir DIR`.
 
-- Entries are keyed by URL and written with owner-only permissions.
-- Cached entries are reused until the directory is removed. There is no
-  revalidation and no expiry.
-- A cached body larger than the request byte limit counts as a miss, so the
-  cache never bypasses a bound.
-- With a cache attached, each plain HTTP item reports `metadata.cache` as `hit`
-  or `miss`.
-- `--no-cache` disables caching explicitly and excludes `--cache-dir`.
-- The cache covers plain HTTP fetches only. `--render` always goes to the
+- Skixx keys entries by URL and writes them with owner-only permissions.
+- Skixx reuses cached entries until you remove the directory. It never
+  revalidates or expires entries.
+- If a cached body is larger than the request byte limit, Skixx treats it as a
+  miss. The cache never bypasses a bound.
+- With a cache, each plain HTTP item reports `metadata.cache` as `hit` or
+  `miss`.
+- `--no-cache` turns caching off and excludes `--cache-dir`.
+- The cache applies to plain HTTP fetches only. `--render` always uses the
   browser.
-- Provider API responses are never cached.
+- Skixx never caches provider API responses.
 
 ## Consequences
 
 - Default runs stay fresh and stateless.
-- Staleness is a caller decision, handled by removing the directory.
-- The cache is plain files, inspectable and deletable without a database.
-- Callers that need freshness must not pass `--cache-dir`.
-- Cache bounds follow the request byte limit, not a separate quota.
+- You decide when stale data is acceptable; remove the directory to refresh.
+- The cache is plain files. You can inspect or delete them without a database.
+- Do not pass `--cache-dir` when you need fresh data.
+- The request byte limit bounds the cache, not a separate quota.
 
 ## Alternatives considered
 

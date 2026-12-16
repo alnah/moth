@@ -1,8 +1,8 @@
 # Architectural decisions
 
-Decision log for Skixx. Each record captures one decision, its context, and its
-consequences. Records are immutable once accepted; a later record supersedes an
-earlier one instead of rewriting it.
+Decision log for Skixx. An Architectural Decision Record (ADR) captures one
+decision, its context, and its consequences. Do not change an accepted record.
+A later record replaces an earlier one instead of rewriting it.
 
 | ADR | Decision | Status | Date |
 | --- | --- | --- | --- |
