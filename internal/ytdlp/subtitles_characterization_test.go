@@ -540,7 +540,7 @@ func TestDownloadSubtitlesCharacterizesMaxBytesCleanup(t *testing.T) {
 	for _, want := range []string{
 		strconv.FormatInt(maxBytesTestLimit+1, 10),
 		strconv.FormatInt(maxBytesTestLimit, 10),
-		enPath,
+		strconv.Quote(enPath),
 	} {
 		if !strings.Contains(err.Error(), want) {
 			t.Fatalf("DownloadSubtitles error = %q, want %q", err, want)
