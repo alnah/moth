@@ -2,11 +2,7 @@ package audio
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
-	"strconv"
-	"strings"
-	"time"
 
 	"github.com/alnah/skixx/internal/tools"
 )
@@ -25,22 +21,7 @@ func (preparer *Preparer) Probe(ctx context.Context, sourcePath string) (Probe, 
 		return Probe{}, fmt.Errorf("audio probe %q: %w", sourcePath, err)
 	}
 
-	var response ffprobeResponse
-	if decodeErr := json.Unmarshal(result.Stdout, &response); decodeErr != nil {
-		return Probe{}, fmt.Errorf("audio probe %q decode: %w", sourcePath, decodeErr)
-	}
-	if len(response.Streams) == 0 {
-		return Probe{}, fmt.Errorf("audio probe %q: no audio stream", sourcePath)
-	}
-	seconds, parseErr := strconv.ParseFloat(strings.TrimSpace(response.Format.Duration), 64)
-	if parseErr != nil {
-		return Probe{}, fmt.Errorf("audio probe %q duration: %w", sourcePath, parseErr)
-	}
-
-	return Probe{
-		Channels: response.Streams[0].Channels,
-		Duration: time.Duration(seconds * float64(time.Second)),
-	}, nil
+	return decodeProbeResponse(sourcePath, result.Stdout)
 }
 
 // ffprobeArgs requests audio stream channels and format duration as JSON.
@@ -52,14 +33,4 @@ func ffprobeArgs(sourcePath string) []string {
 		"-of", "json",
 		sourcePath,
 	}
-}
-
-// ffprobeResponse is the ffprobe JSON subset used by Probe.
-type ffprobeResponse struct {
-	Streams []struct {
-		Channels int `json:"channels"`
-	} `json:"streams"`
-	Format struct {
-		Duration string `json:"duration"`
-	} `json:"format"`
 }
